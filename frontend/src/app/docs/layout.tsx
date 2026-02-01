@@ -9,24 +9,22 @@ export default function DocsLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-dvh docs-mode">
+    <div className="min-h-dvh docs-mode flex flex-col">
       <SiteHeader />
 
-      <main className="mx-auto max-w-6xl px-5 py-10">
-        <div className="grid gap-8 md:grid-cols-[280px_minmax(0,1fr)] md:items-start">
-          <aside className="hidden md:block">
-            <div className="sticky top-24">
-              <DocsSidebar />
-            </div>
+      <main className="mx-auto w-full max-w-6xl flex-1 overflow-hidden px-5 py-10">
+        <div className="grid h-full gap-8 md:grid-cols-[280px_minmax(0,1fr)]">
+          <aside className="hidden overflow-y-auto md:block">
+            <DocsSidebar />
           </aside>
 
-          <div className="min-w-0">
+          <div className="min-w-0 overflow-hidden">
             <div className="md:hidden">
               <DocsMobileNav />
             </div>
 
-            <div className="mt-6 md:mt-0">
-              <article className="prose-emw">{children}</article>
+            <div className="mt-6 h-full overflow-y-auto md:mt-0">
+              <article className="prose-emw pb-16">{children}</article>
             </div>
           </div>
         </div>
