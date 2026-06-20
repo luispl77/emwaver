@@ -5,11 +5,17 @@
 #          set-target esp32s3
 #   idf.py build
 #
-# The Air has no BLE/USB control transport: control is the outbound relay only.
+# The Air's runtime control is the outbound relay only; the USB-CDC serial port
+# exists purely for bench setup (WebSerial flashing + Wi-Fi/relay provisioning).
 
 # Outbound relay transport (set your relay for bench testing).
 CONFIG_EMWAVER_AIR_TRANSPORT=y
 CONFIG_EMWAVER_AIR_RELAY_URI="ws://127.0.0.1:3922"
+
+# USB-CDC serial control transport for browser (WebSerial) flashing + provisioning.
+# Replaces USB-MIDI on the single USB port.
+CONFIG_EMWAVER_USB_CDC=y
+CONFIG_TINYUSB_CDC_ENABLED=y
 
 # 8MB flash, two-slot OTA, rollback gated on a successful self-test.
 CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y

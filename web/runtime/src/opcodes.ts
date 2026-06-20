@@ -12,6 +12,33 @@ export const EMW_OPCODES = {
   EMW_RESP_STATUS_BUSY: 0x82,
 
   EMW_OP_VERSION: 0x01,
+  EMW_OP_RESET: 0x02,
+  EMW_OP_HARDWARE_UID_GET: 0x08,
+  EMW_OP_BOARD_GET: 0x09,
+
+  // Transport session: control commands (non-discovery) require a claimed
+  // session for the requesting source before the device will accept them.
+  EMW_OP_TRANSPORT_SESSION: 0x0b,
+  EMW_TRANSPORT_SESSION_STATUS: 0x00,
+  EMW_TRANSPORT_SESSION_CONNECT: 0x01,
+  EMW_TRANSPORT_SESSION_DISCONNECT: 0x02,
+  EMW_TRANSPORT_SESSION_HEARTBEAT: 0x03,
+
+  // Command sources (mirror command_registry.h); the browser-over-USB-CDC path
+  // is source 5 and must send that byte when claiming a session.
+  EMW_COMMAND_SOURCE_USB_CDC: 0x05,
+
+  // Wi-Fi / relay provisioning (EMW_OP_WIFI_CONFIG), used over USB-CDC.
+  EMW_OP_WIFI_CONFIG: 0x0a,
+  EMW_WIFI_CFG_BEGIN: 0x00,
+  EMW_WIFI_CFG_FIELD: 0x01,
+  EMW_WIFI_CFG_APPLY: 0x02,
+  EMW_WIFI_CFG_CLEAR: 0x03,
+  EMW_WIFI_CFG_STATUS: 0x04,
+  EMW_WIFI_FIELD_SSID: 0x00,
+  EMW_WIFI_FIELD_PASSWORD: 0x01,
+  EMW_WIFI_FIELD_RELAY_URI: 0x02,
+
   EMW_OP_GPIO: 0x10,
   EMW_GPIO_IN: 0x00,
   EMW_GPIO_OUT: 0x01,

@@ -19,12 +19,16 @@
 #include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_websocket_client.h"
+#include "nvs.h"
 #include "usb.h" // EMW_USB_FRAME_SIZE, EMW_USB_CMD_LANE_SIZE
 
 #define EMW_SYSEX_BYTES 48u
 #define EMW_ENCODED_BYTES 42u
 #define EMW_LANE_SIZE EMW_USB_CMD_LANE_SIZE // 18
 #define AIR_RELAY_URI CONFIG_EMWAVER_AIR_RELAY_URI
+#define AIR_NVS_NAMESPACE "emwair"
+#define AIR_NVS_KEY_RELAY "relay"
+#define AIR_RELAY_URI_MAX 128u
 #define AIR_WS_SEND_TIMEOUT_MS 1000
 #define AIR_WS_RECONNECT_MS 5000
 #define AIR_WS_NETWORK_TIMEOUT_MS 10000
@@ -35,9 +39,10 @@ static QueueHandle_t s_cmd_queue;
 static esp_websocket_client_handle_t s_client;
 static bool s_connected;
 static char s_device_id[24];
-static char s_uri[160];
+static char s_uri[AIR_RELAY_URI_MAX + 48];
 
 static void build_device_id(char *out, size_t out_len);
+static void load_relay_base(char *out, size_t out_len);
 static bool decode_payload_7bit_fixed(const uint8_t *in, uint8_t *out);
 static void encode_payload_7bit_fixed(const uint8_t *in, uint8_t *out);
 static bool enqueue_sysex(const uint8_t *sysex);
@@ -50,12 +55,55 @@ void air_transport_init(QueueHandle_t cmd_queue)
 {
     s_cmd_queue = cmd_queue;
     build_device_id(s_device_id, sizeof(s_device_id));
-    snprintf(s_uri, sizeof(s_uri), "%s/device?id=%s", AIR_RELAY_URI, s_device_id);
+
+    // Relay base URI: NVS override (set by USB-CDC provisioning) wins over the
+    // compile-time default, so the bench IP can change without a rebuild.
+    char relay_base[AIR_RELAY_URI_MAX] = {0};
+    load_relay_base(relay_base, sizeof(relay_base));
+    snprintf(s_uri, sizeof(s_uri), "%s/device?id=%s", relay_base, s_device_id);
 
     // The Wi-Fi station is brought up by wifi_transport; dial the relay once we
     // actually have an IP, and let the client library handle reconnects.
     (void)esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, ip_event_handler, NULL, NULL);
-    ESP_LOGI(TAG, "EMWaver Air transport armed; relay=%s id=%s", AIR_RELAY_URI, s_device_id);
+    ESP_LOGI(TAG, "EMWaver Air transport armed; relay=%s id=%s", relay_base, s_device_id);
+}
+
+static void load_relay_base(char *out, size_t out_len)
+{
+    if (!out || out_len == 0) {
+        return;
+    }
+    nvs_handle_t nvs = 0;
+    if (nvs_open(AIR_NVS_NAMESPACE, NVS_READONLY, &nvs) == ESP_OK) {
+        size_t len = out_len;
+        esp_err_t err = nvs_get_str(nvs, AIR_NVS_KEY_RELAY, out, &len);
+        nvs_close(nvs);
+        if (err == ESP_OK && out[0] != '\0') {
+            return;
+        }
+    }
+    strlcpy(out, AIR_RELAY_URI, out_len);
+}
+
+esp_err_t air_transport_set_relay_uri(const char *uri)
+{
+    if (!uri || uri[0] == '\0' || strlen(uri) >= AIR_RELAY_URI_MAX) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    nvs_handle_t nvs = 0;
+    esp_err_t err = nvs_open(AIR_NVS_NAMESPACE, NVS_READWRITE, &nvs);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = nvs_set_str(nvs, AIR_NVS_KEY_RELAY, uri);
+    if (err == ESP_OK) {
+        err = nvs_commit(nvs);
+    }
+    nvs_close(nvs);
+    if (err == ESP_OK) {
+        ESP_LOGI(TAG, "relay base URI provisioned: %s (takes effect on reboot)", uri);
+    }
+    return err;
 }
 
 bool air_transport_is_connected(void)

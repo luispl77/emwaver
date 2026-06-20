@@ -47,6 +47,9 @@
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
 #include "air_transport.h"
 #endif
+#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
+#include "cdc_transport.h"
+#endif
 #include "transport_debug.h"
 #include "transport_session.h"
 #include "firmware_version.h"
@@ -148,8 +151,15 @@ void emwaver_init(void)
     cmd_queue = xQueueCreate(CMD_QUEUE_LEN, sizeof(command_t));
     configASSERT(cmd_queue != NULL);
 
+    // TinyUSB exposes a single device class at a time: USB-CDC (WebSerial
+    // flashing/provisioning) replaces USB-MIDI when CONFIG_EMWAVER_USB_CDC is set.
+#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
+    cdc_transport_init(cmd_queue);
+    ESP_LOGI(TAG, "USB-CDC transport init complete");
+#else
     usb_init(cmd_queue);
     ESP_LOGI(TAG, "USB transport init complete");
+#endif
     if (EMW_TARGET_HAS_BLE) {
         ble_server_init(cmd_queue);
         ESP_LOGI(TAG, "BLE transport init complete");
@@ -326,9 +336,11 @@ static void handle_wifi_config_opcode(const command_t *cmd)
     enum {
         WIFI_STAGE_SSID_MAX = 32,
         WIFI_STAGE_PASS_MAX = 64,
+        WIFI_STAGE_RELAY_MAX = 127,
     };
     static char staged_ssid[WIFI_STAGE_SSID_MAX + 1];
     static char staged_password[WIFI_STAGE_PASS_MAX + 1];
+    static char staged_relay[WIFI_STAGE_RELAY_MAX + 1];
     static bool staged_active;
 
     const uint8_t sub = cmd->data[1];
@@ -336,6 +348,7 @@ static void handle_wifi_config_opcode(const command_t *cmd)
         case EMW_WIFI_CFG_BEGIN:
             memset(staged_ssid, 0, sizeof(staged_ssid));
             memset(staged_password, 0, sizeof(staged_password));
+            memset(staged_relay, 0, sizeof(staged_relay));
             staged_active = true;
             send_binary_ok(NULL, 0);
             return;
@@ -354,6 +367,10 @@ static void handle_wifi_config_opcode(const command_t *cmd)
                 case EMW_WIFI_FIELD_PASSWORD:
                     target = staged_password;
                     target_len = sizeof(staged_password);
+                    break;
+                case EMW_WIFI_FIELD_RELAY_URI:
+                    target = staged_relay;
+                    target_len = sizeof(staged_relay);
                     break;
                 default:
                     send_binary_err();
@@ -381,8 +398,16 @@ static void handle_wifi_config_opcode(const command_t *cmd)
                 send_binary_err();
                 return;
             }
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+            // Optional: a relay base URI burns to NVS and takes effect on reboot.
+            if (staged_relay[0] != '\0' && air_transport_set_relay_uri(staged_relay) != ESP_OK) {
+                send_binary_err();
+                return;
+            }
+#endif
             memset(staged_ssid, 0, sizeof(staged_ssid));
             memset(staged_password, 0, sizeof(staged_password));
+            memset(staged_relay, 0, sizeof(staged_relay));
             staged_active = false;
             send_binary_ok(NULL, 0);
             return;
@@ -393,6 +418,7 @@ static void handle_wifi_config_opcode(const command_t *cmd)
             }
             memset(staged_ssid, 0, sizeof(staged_ssid));
             memset(staged_password, 0, sizeof(staged_password));
+            memset(staged_relay, 0, sizeof(staged_relay));
             staged_active = false;
             send_binary_ok(NULL, 0);
             return;
@@ -500,6 +526,15 @@ static void send_binary_ok(const uint8_t *payload, size_t len)
     }
 #endif
 
+#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
+    if (active_command_source == EMW_COMMAND_SOURCE_USB_CDC) {
+        if (cdc_transport_send_cmd_response(EMW_RESP_STATUS_OK, payload, len) != ESP_OK) {
+            ESP_LOGW(TAG, "Failed to send CDC OK response");
+        }
+        return;
+    }
+#endif
+
     if (usb_send_cmd_response(EMW_RESP_STATUS_OK, payload, len) != ESP_OK) {
         ESP_LOGW(TAG, "Failed to send USB OK response");
     }
@@ -534,6 +569,15 @@ static void send_binary_err(void)
     }
 #endif
 
+#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
+    if (active_command_source == EMW_COMMAND_SOURCE_USB_CDC) {
+        if (cdc_transport_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != ESP_OK) {
+            ESP_LOGW(TAG, "Failed to send CDC ERR response");
+        }
+        return;
+    }
+#endif
+
     if (usb_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != ESP_OK) {
         ESP_LOGW(TAG, "Failed to send USB ERR response");
     }
@@ -563,6 +607,15 @@ static void send_binary_busy(void)
     if (active_command_source == EMW_COMMAND_SOURCE_AIR) {
         if (air_transport_send_cmd_response(EMW_RESP_STATUS_BUSY, NULL, 0) != ESP_OK) {
             ESP_LOGW(TAG, "Failed to send Air BUSY response");
+        }
+        return;
+    }
+#endif
+
+#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
+    if (active_command_source == EMW_COMMAND_SOURCE_USB_CDC) {
+        if (cdc_transport_send_cmd_response(EMW_RESP_STATUS_BUSY, NULL, 0) != ESP_OK) {
+            ESP_LOGW(TAG, "Failed to send CDC BUSY response");
         }
         return;
     }

@@ -49,6 +49,13 @@ if(CONFIG_EMWAVER_AIR_TRANSPORT)
     list(APPEND EMWAVER_ESP_PRIV_REQUIRES esp_websocket_client)
 endif()
 
+# USB-CDC serial control transport (opt-in; WebSerial flashing/provisioning).
+# Replaces USB-MIDI on the same USB port; only meaningful on native-USB targets.
+if(CONFIG_EMWAVER_USB_CDC)
+    list(APPEND EMWAVER_ESP_SRCS "libraries/cdc_transport.c")
+    list(APPEND EMWAVER_ESP_PRIV_REQUIRES tinyusb)
+endif()
+
 # BLE (NimBLE): available on ESP32 and ESP32-S3 when enabled in sdkconfig
 if((IDF_TARGET STREQUAL "esp32" OR IDF_TARGET STREQUAL "esp32s3") AND CONFIG_BT_NIMBLE_ENABLED)
     list(APPEND EMWAVER_ESP_SRCS

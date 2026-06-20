@@ -78,7 +78,9 @@ export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle
 
     pair[role] = ws;
     send(ws, { type: "hello", role, id });
+    console.log(`[relay] ${role} connected: id=${id}`);
     maybePaired(pair);
+    if (pair.device && pair.app) console.log(`[relay] paired id=${id} (device + app)`);
 
     ws.on("message", (data: Buffer, isBinary: boolean) => {
       const peer = role === "device" ? pair!.app : pair!.device;
@@ -117,9 +119,12 @@ export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle
 }
 
 // Allow `node src/relay.ts` to run a standalone relay for manual testing.
+// Binds 0.0.0.0 by default so a LAN device (EMWaver Air) can dial in; override
+// with HOST=127.0.0.1 for loopback-only.
 if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number(process.env.PORT ?? 3922);
-  startRelay(port, "127.0.0.1").then((h) => {
-    console.log(`[relay] listening on ws://127.0.0.1:${h.port} (/device, /app)`);
+  const host = process.env.HOST ?? "0.0.0.0";
+  startRelay(port, host).then((h) => {
+    console.log(`[relay] listening on ws://${host}:${h.port} (/device, /app)`);
   });
 }

@@ -1,0 +1,25 @@
+{
+  "name": "EMWaver Air",
+  "chipFamily": "ESP32-S3",
+  "flashMode": "dio",
+  "flashFreq": "80m",
+  "flashSize": "8MB",
+  "parts": [
+    {
+      "path": "bootloader.bin",
+      "offset": 0
+    },
+    {
+      "path": "partition-table.bin",
+      "offset": 32768
+    },
+    {
+      "path": "ota_data_initial.bin",
+      "offset": 65536
+    },
+    {
+      "path": "emwaveresp.bin",
+      "offset": 131072
+    }
+  ]
+}

@@ -39,6 +39,10 @@ esp_err_t air_transport_send_cmd_response(uint8_t status, const uint8_t *payload
 /** True while the outbound WebSocket to the relay is connected. */
 bool air_transport_is_connected(void);
 
+/** Persist a relay base URI to NVS (overrides CONFIG_EMWAVER_AIR_RELAY_URI on
+ *  the next boot). Set by USB-CDC/WebSerial provisioning. */
+esp_err_t air_transport_set_relay_uri(const char *uri);
+
 #ifdef __cplusplus
 }
 #endif

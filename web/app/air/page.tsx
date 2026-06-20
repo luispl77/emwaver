@@ -20,6 +20,13 @@ export default function AirConsolePage() {
           and drives an EMWaver Air over the pairing relay. The browser is the runtime; the device
           dials out. This is the same script the native apps run, unchanged.
         </p>
+        <p className="mt-3 text-[13px] leading-6 text-[color:var(--ink-dim)]">
+          New device?{" "}
+          <a href="/air/setup" className="font-semibold underline">
+            Flash &amp; provision an Air over USB
+          </a>{" "}
+          first.
+        </p>
 
         <div className="mt-8">
           <AirScriptRunner script="blink" />

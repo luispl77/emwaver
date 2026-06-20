@@ -26,4 +26,15 @@ config EMWAVER_AIR_RELAY_URI
         "/device?id=<deviceId>". Use ws:// to a LAN host for bench testing and
         wss://relay.emwaver.ai for production.
 
+config EMWAVER_USB_CDC
+    bool "Enable EMWaver USB-CDC serial control transport"
+    default n
+    help
+        Replaces the USB-MIDI control transport with a USB-CDC ACM serial port
+        that carries the same 48-byte SysEx superframe. Lets a WebSerial browser
+        client flash and provision the device (Wi-Fi credentials, relay URI)
+        over one USB cable. TinyUSB exposes a single device class at a time, so
+        enabling this disables the USB-MIDI transport. Requires
+        CONFIG_TINYUSB_CDC_ENABLED. Native-USB targets only (ESP32-S2/S3).
+
 endmenu

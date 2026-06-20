@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@types/hls.js": "^1.0.0",
+    "esptool-js": "^0.6.0",
     "firebase": "^12.11.0",
     "firebase-admin": "^13.7.0",
     "hls.js": "^1.6.5",
@@ -43,6 +44,7 @@
     "@types/pg": "^8.20.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/w3c-web-serial": "^1.0.8",
     "eslint": "^9",
     "eslint-config-next": "^16.1.6",
     "tailwindcss": "^4",
