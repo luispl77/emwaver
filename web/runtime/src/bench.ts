@@ -14,9 +14,14 @@
 import { startRelay } from "./relay.ts";
 import { MockDevice } from "./mock-device.ts";
 import { AppClient } from "./app-client.ts";
+import { EMW_OPCODES as OP } from "./opcodes.ts";
 
 const PIN = 2;
 const CYCLES = 3;
+
+const gpioOut = (pin: number) => Uint8Array.of(OP.EMW_OP_GPIO, OP.EMW_GPIO_OUT, pin);
+const gpioHigh = (pin: number) => Uint8Array.of(OP.EMW_OP_GPIO, OP.EMW_GPIO_HIGH, pin);
+const gpioLow = (pin: number) => Uint8Array.of(OP.EMW_OP_GPIO, OP.EMW_GPIO_LOW, pin);
 
 function assert(cond: boolean, msg: string): void {
   if (!cond) throw new Error(`ASSERT FAILED: ${msg}`);
@@ -36,16 +41,16 @@ async function main(): Promise<void> {
   await app.waitForPaired();
   console.log("[bench] paired");
 
-  let outResp = await app.command(`gpio out ${PIN}`);
+  const outResp = await app.sendPacket(gpioOut(PIN));
   assert(outResp.ok, "gpio out should be OK");
 
   for (let i = 0; i < CYCLES; i++) {
-    const hi = await app.command(`gpio high ${PIN}`);
+    const hi = await app.sendPacket(gpioHigh(PIN));
     assert(hi.ok, "gpio high should be OK");
     assert(hi.payload[0] === 1, "gpio high should report level 1");
     assert(device.gpioLevel(PIN) === 1, "device pin should be HIGH");
 
-    const lo = await app.command(`gpio low ${PIN}`);
+    const lo = await app.sendPacket(gpioLow(PIN));
     assert(lo.ok, "gpio low should be OK");
     assert(lo.payload[0] === 0, "gpio low should report level 0");
     assert(device.gpioLevel(PIN) === 0, "device pin should be LOW");
@@ -53,9 +58,9 @@ async function main(): Promise<void> {
     console.log(`[bench] blink cycle ${i + 1}/${CYCLES} ok`);
   }
 
-  // Negative path: an unknown verb must come back as an error status.
-  const bad = await app.command("nope 1");
-  assert(!bad.ok, "unknown command should report error");
+  // Negative path: an unknown opcode must come back as an error status.
+  const bad = await app.sendPacket(Uint8Array.of(0x99, 0x00, 0x00));
+  assert(!bad.ok, "unknown opcode should report error");
   console.log("[bench] error path ok");
 
   app.close();

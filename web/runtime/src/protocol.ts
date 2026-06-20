@@ -8,7 +8,9 @@
  *
  * Frame model (unchanged from the legacy transports):
  *   - A 36-byte "superframe" = two 18-byte lanes:
- *       bytes  0..17  command lane  (ASCII CLI text, NUL-padded, e.g. "gpio high 2")
+ *       bytes  0..17  command lane  (binary opcode packet [op, sub, args...], the
+ *                                    exact bytes the emw-protocol bootstrap module
+ *                                    builds, e.g. [0x10, 0x03, pin] for gpio high)
  *       bytes 18..35  stream lane   (bulk sample/retransmit data; unused for control)
  *   - The superframe is 7-bit encoded into 42 bytes and wrapped in a 48-byte
  *     MIDI-SysEx envelope: F0 7D 'E' 'M' 'W' <42 encoded> F7.
@@ -102,23 +104,27 @@ export function decodeSuperframe(sysex: Uint8Array): Uint8Array | null {
   return decodePayload7bit(sysex.subarray(5, 5 + ENCODED_BYTES));
 }
 
-/** Build an app->device command frame from CLI text (e.g. "gpio high 2"). */
-export function encodeCommand(text: string): Uint8Array {
-  const bytes = new TextEncoder().encode(text);
-  if (bytes.length > LANE_SIZE) {
-    throw new Error(`command "${text}" exceeds ${LANE_SIZE}-byte lane`);
+/** Wrap a binary command packet ([op, sub, args...]) in a command superframe. */
+export function encodePacket(packet: Uint8Array): Uint8Array {
+  if (packet.length > LANE_SIZE) {
+    throw new Error(`packet of ${packet.length} bytes exceeds ${LANE_SIZE}-byte lane`);
   }
   const frame = new Uint8Array(FRAME_SIZE);
-  frame.set(bytes, 0); // command lane, NUL-padded; stream lane left zero
+  frame.set(packet, 0); // command lane, NUL-padded; stream lane left zero
   return encodeSuperframe(frame);
 }
 
-/** Read the ASCII command lane out of a decoded superframe. */
-export function readCommandLane(frame: Uint8Array): string {
-  const lane = frame.subarray(0, LANE_SIZE);
-  let end = lane.length;
-  while (end > 0 && lane[end - 1] === 0) end--;
-  return new TextDecoder().decode(lane.subarray(0, end));
+/** Read the binary command-lane packet out of a decoded superframe. */
+export function readCommandLane(frame: Uint8Array): Uint8Array {
+  return frame.subarray(0, LANE_SIZE);
+}
+
+/** True if the command lane carries any non-zero opcode bytes. */
+export function hasCommand(frame: Uint8Array): boolean {
+  for (let i = 0; i < LANE_SIZE; i++) {
+    if (frame[i] !== 0) return true;
+  }
+  return false;
 }
 
 export interface DeviceResponse {

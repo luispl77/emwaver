@@ -14,10 +14,12 @@
 import {
   decodeSuperframe,
   readCommandLane,
+  hasCommand,
   encodeResponse,
   STATUS_OK,
   STATUS_ERR,
 } from "./protocol.ts";
+import { EMW_OPCODES as OP } from "./opcodes.ts";
 
 export interface MockDeviceOptions {
   url: string; // e.g. ws://127.0.0.1:3922
@@ -34,6 +36,8 @@ interface GpioState {
 export class MockDevice {
   private ws?: WebSocket;
   private readonly gpios = new Map<number, GpioState>();
+  /** Count of HIGH/LOW writes the device has applied (lets tests see blinking). */
+  gpioWrites = 0;
   private readonly log: (line: string) => void;
   private readonly opts: MockDeviceOptions;
   readonly boardType: string;
@@ -78,25 +82,22 @@ export class MockDevice {
       this.log("dropped malformed superframe");
       return;
     }
-    const text = readCommandLane(frame);
-    if (text.length === 0) return; // stream-only frame, nothing for blink
-    this.dispatch(text);
+    if (!hasCommand(frame)) return; // stream-only frame, nothing for blink
+    this.dispatch(readCommandLane(frame));
   }
 
   private reply(status: number, payload?: Uint8Array): void {
     this.ws?.send(encodeResponse(status, payload));
   }
 
-  private dispatch(text: string): void {
-    const tokens = text.trim().split(/\s+/);
-    const verb = tokens[0];
-    const sub = tokens[1];
-
-    if (verb === "gpio") {
-      this.handleGpio(sub, tokens.slice(2));
+  private dispatch(packet: Uint8Array): void {
+    const op = packet[0];
+    const sub = packet[1];
+    if (op === OP.EMW_OP_GPIO) {
+      this.handleGpio(sub, packet[2]);
       return;
     }
-    this.log(`unknown command "${text}"`);
+    this.log(`unknown opcode 0x${op.toString(16)}`);
     this.reply(STATUS_ERR);
   }
 
@@ -109,35 +110,36 @@ export class MockDevice {
     return s;
   }
 
-  private handleGpio(sub: string, args: string[]): void {
-    const pin = Number(args[0]);
+  private handleGpio(sub: number, pin: number): void {
     if (!Number.isInteger(pin) || pin < 0 || pin > 48) {
       this.reply(STATUS_ERR);
       return;
     }
     const g = this.gpio(pin);
     switch (sub) {
-      case "in":
+      case OP.EMW_GPIO_IN:
         g.direction = "input";
         this.reply(STATUS_OK);
         return;
-      case "out":
+      case OP.EMW_GPIO_OUT:
         g.direction = "output";
         this.reply(STATUS_OK);
         return;
-      case "high":
+      case OP.EMW_GPIO_HIGH:
         g.direction = "output";
         g.level = 1;
+        this.gpioWrites++;
         this.log(`GPIO${pin} = HIGH`);
         this.reply(STATUS_OK, Uint8Array.of(1));
         return;
-      case "low":
+      case OP.EMW_GPIO_LOW:
         g.direction = "output";
         g.level = 0;
+        this.gpioWrites++;
         this.log(`GPIO${pin} = LOW`);
         this.reply(STATUS_OK, Uint8Array.of(0));
         return;
-      case "read":
+      case OP.EMW_GPIO_READ:
         this.reply(STATUS_OK, Uint8Array.of(g.level));
         return;
       default:

@@ -10,7 +10,7 @@
  * which matches how .emw scripts drive the device (gpio.write, etc.).
  */
 
-import { encodeCommand, decodeSuperframe, decodeResponse, type DeviceResponse } from "./protocol.ts";
+import { encodePacket, decodeSuperframe, decodeResponse, type DeviceResponse } from "./protocol.ts";
 
 export interface AppClientOptions {
   url: string; // e.g. ws://127.0.0.1:3922
@@ -62,19 +62,20 @@ export class AppClient {
     });
   }
 
-  /** Send a CLI command (e.g. "gpio high 2") and await the device's reply. */
-  command(text: string, timeoutMs = 5000): Promise<DeviceResponse> {
+  /** Send a binary command packet ([op, sub, args...]) and await the reply.
+   * This is the primitive the .emw bootstrap library calls via __emwSendPacket. */
+  sendPacket(packet: Uint8Array, timeoutMs = 5000): Promise<DeviceResponse> {
     const ws = this.ws;
     if (!ws || ws.readyState !== ws.OPEN) {
       return Promise.reject(new Error("app not connected"));
     }
     return new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error(`command "${text}" timed out`)), timeoutMs);
+      const t = setTimeout(() => reject(new Error("command timed out")), timeoutMs);
       this.pending.push((r) => {
         clearTimeout(t);
         resolve(r);
       });
-      ws.send(encodeCommand(text));
+      ws.send(encodePacket(packet));
     });
   }
 
