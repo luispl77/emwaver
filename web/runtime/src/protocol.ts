@@ -17,10 +17,12 @@
  *
  * Responses reuse the same envelope; the decoded superframe carries a status
  * byte in frame[0] (0x80 = OK, 0x81 = ERR — EMW_RESP_STATUS_* from emw_proto.h,
- * the exact bytes init.c's send_binary_ok/err emit), an explicit payload length
- * in frame[1], then that many payload bytes. The length is explicit so a payload
- * byte of value 0 (e.g. "gpio low" reporting level 0) is never confused with the
- * NUL padding that fills the rest of the lane.
+ * the exact bytes init.c's send_binary_ok/err emit), then the payload bytes
+ * starting at frame[1]. The rest of the 18-byte lane is NUL-padded; callers
+ * read the specific bytes they expect for each command (e.g. gpio read →
+ * payload[0]). There is no explicit length byte — this matches the real
+ * firmware's send_binary_ok/err which does frame[0]=status; memcpy(&frame[1],
+ * payload, len).
  */
 
 export const LANE_SIZE = 18;
@@ -134,26 +136,24 @@ export interface DeviceResponse {
   payload: Uint8Array;
 }
 
-/** Max response payload bytes: lane minus the status and length bytes. */
-export const MAX_RESPONSE_PAYLOAD = LANE_SIZE - 2;
+/** Max response payload bytes: lane minus the status byte. */
+export const MAX_RESPONSE_PAYLOAD = LANE_SIZE - 1;
 
-/** Build a device->app response frame (status, explicit length, payload). */
+/** Build a device->app response frame (status, payload). */
 export function encodeResponse(status: number, payload: Uint8Array = new Uint8Array()): Uint8Array {
   const frame = new Uint8Array(FRAME_SIZE);
   const len = Math.min(payload.length, MAX_RESPONSE_PAYLOAD);
   frame[0] = status;
-  frame[1] = len;
-  frame.set(payload.subarray(0, len), 2);
+  frame.set(payload.subarray(0, len), 1);
   return encodeSuperframe(frame);
 }
 
 /** Parse a device->app response frame. */
 export function decodeResponse(frame: Uint8Array): DeviceResponse {
   const status = frame[0];
-  const len = Math.min(frame[1], MAX_RESPONSE_PAYLOAD);
   return {
     status,
     ok: status === STATUS_OK,
-    payload: frame.subarray(2, 2 + len),
+    payload: frame.subarray(1, LANE_SIZE),
   };
 }

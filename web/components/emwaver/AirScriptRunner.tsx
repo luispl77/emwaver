@@ -100,6 +100,9 @@ export function AirScriptRunner({
         onLog: (line) => console.log(`[engine] ${line}`),
       });
       engineRef.current = engine;
+
+      app.onStreamLane = (lane: Uint8Array) => engine.feedStreamLane(lane);
+
       engine.run(EMW_MODULE_SOURCES[script]);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

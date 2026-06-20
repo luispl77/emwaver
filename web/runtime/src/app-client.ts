@@ -10,12 +10,14 @@
  * which matches how .emw scripts drive the device (gpio.write, etc.).
  */
 
-import { encodePacket, decodeSuperframe, decodeResponse, type DeviceResponse } from "./protocol.ts";
+import { encodePacket, decodeSuperframe, decodeResponse, hasCommand, LANE_SIZE, type DeviceResponse } from "./protocol.ts";
 
 export interface AppClientOptions {
   url: string; // e.g. ws://127.0.0.1:3922
   id: string;
   onLog?: (line: string) => void;
+  /** Called with each 18-byte stream lane received from the device (sampler capture). */
+  onStreamLane?: (lane: Uint8Array) => void;
 }
 
 export class AppClient {
@@ -25,10 +27,13 @@ export class AppClient {
   private pending: Array<(r: DeviceResponse) => void> = [];
   private readonly log: (line: string) => void;
   private readonly opts: AppClientOptions;
+  /** Stream-lane callback; can be reassigned after construction. */
+  onStreamLane?: (lane: Uint8Array) => void;
 
   constructor(opts: AppClientOptions) {
     this.opts = opts;
     this.log = opts.onLog ?? (() => {});
+    this.onStreamLane = opts.onStreamLane;
   }
 
   connect(): Promise<void> {
@@ -104,7 +109,21 @@ export class AppClient {
       this.log("dropped malformed response superframe");
       return;
     }
-    const waiter = this.pending.shift();
-    if (waiter) waiter(decodeResponse(frame));
+
+    // Lane 0 (bytes 0..17): command response — resolve a pending waiter if any.
+    if (hasCommand(frame)) {
+      const waiter = this.pending.shift();
+      if (waiter) waiter(decodeResponse(frame));
+    }
+
+    // Lane 1 (bytes 18..35): stream data — forward to the stream callback.
+    const streamLane = frame.subarray(LANE_SIZE, LANE_SIZE * 2);
+    let hasStream = false;
+    for (let i = 0; i < LANE_SIZE; i++) {
+      if (streamLane[i] !== 0) { hasStream = true; break; }
+    }
+    if (hasStream) {
+      this.onStreamLane?.(streamLane);
+    }
   }
 }

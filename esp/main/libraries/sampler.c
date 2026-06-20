@@ -32,6 +32,9 @@
 #include "hal/ledc_ll.h"
 #include "usb.h"
 #include "wifi_transport.h"
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+#include "air_transport.h"
+#endif
 
 #define SAMPLER_RING_LANES 16u
 #define SAMPLER_RING_MASK (SAMPLER_RING_LANES - 1u)
@@ -299,7 +302,13 @@ static void sampler_task(void *pv_parameters)
                 esp_err_t err = ESP_FAIL;
                 if (stream_source == EMW_COMMAND_SOURCE_WIFI) {
                     err = wifi_transport_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
-                } else {
+                }
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+                else if (stream_source == EMW_COMMAND_SOURCE_AIR) {
+                    err = air_transport_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
+                }
+#endif
+                else {
                     err = usb_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
                 }
 

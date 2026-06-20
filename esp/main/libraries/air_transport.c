@@ -127,6 +127,20 @@ esp_err_t air_transport_send_cmd_response(uint8_t status, const uint8_t *payload
     return send_superframe(frame);
 }
 
+esp_err_t air_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblocking)
+{
+    (void)nonblocking;
+    if (!s_client || !s_connected) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (!stream_lane) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    uint8_t frame[EMW_USB_FRAME_SIZE] = {0};
+    memcpy(&frame[EMW_LANE_SIZE], stream_lane, EMW_LANE_SIZE);
+    return send_superframe(frame);
+}
+
 static void build_device_id(char *out, size_t out_len)
 {
     uint8_t mac[6] = {0};

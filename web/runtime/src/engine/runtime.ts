@@ -33,7 +33,6 @@ export interface EngineOptions {
   onLog?: (line: string) => void;
   boardType?: string;
 }
-
 interface ModuleRecord {
   exports: Record<string, unknown>;
   loaded: boolean;
@@ -62,6 +61,9 @@ export class Engine {
   private readonly log: (line: string) => void;
   private latestRoot: UiNode | null = null;
   private stopped = false;
+  private samplerBuf: number[] = [];
+  private samplerMaxBytes = 0;
+  private samplerActive = false;
 
   constructor(opts: EngineOptions) {
     this.opts = opts;
@@ -82,6 +84,15 @@ export class Engine {
     this.stopped = true;
     for (const t of this.timers) clearInterval(t);
     this.timers.clear();
+  }
+
+  /** Feed a raw 18-byte stream lane from the device into the Sampler buffer. */
+  feedStreamLane(lane: Uint8Array): void {
+    if (!this.samplerActive) return;
+    const cap = this.samplerMaxBytes > 0 ? this.samplerMaxBytes : Infinity;
+    for (let i = 0; i < lane.length && this.samplerBuf.length < cap; i++) {
+      this.samplerBuf.push(lane[i]);
+    }
   }
 
   private require = (name: string): Record<string, unknown> => {
@@ -125,8 +136,129 @@ export class Engine {
     record.exports = moduleObj.exports as Record<string, unknown>;
   }
 
-  private makeBridge(): Record<string, unknown> {
-    const ui: Record<string, (props?: Record<string, unknown>) => UiNode> = {};
+  private makeSamplerBinding(): Record<string, unknown> {
+    const sendPacket = this.opts.sendPacket;
+
+    const start = async (opts: {
+      pin: number;
+      clearBefore?: boolean;
+      periodUs?: number;
+      maxBytes?: number;
+    }): Promise<{ id: string }> => {
+      const pin = opts.pin & 0xff;
+      const tickUs = (opts.periodUs ?? 10) & 0xff;
+      const maxBytes = opts.maxBytes ?? 0;
+
+      if (opts.clearBefore) {
+        this.samplerBuf = [];
+      }
+      this.samplerMaxBytes = maxBytes;
+      this.samplerActive = true;
+
+      const pkt = new Uint8Array([EMW_OPCODES.EMW_OP_SAMPLE, EMW_OPCODES.EMW_SAMPLE_START, pin, tickUs]);
+      const resp = await sendPacket(pkt);
+      if (resp.status !== STATUS_OK) {
+        this.samplerActive = false;
+        throw new Error("Sampler.start: device returned error");
+      }
+      return { id: "1" };
+    };
+
+    const stop = async (recordId: unknown): Promise<void> => {
+      void recordId;
+      this.samplerActive = false;
+      const pkt = new Uint8Array([EMW_OPCODES.EMW_OP_SAMPLE, EMW_OPCODES.EMW_SAMPLE_STOP]);
+      await sendPacket(pkt);
+    };
+
+    const getBytes = (): Uint8Array => {
+      return new Uint8Array(this.samplerBuf);
+    };
+
+    const setBytes = (bytes: Uint8Array | number[]): void => {
+      const arr = bytes instanceof Uint8Array ? Array.from(bytes) : bytes;
+      this.samplerBuf = arr.slice();
+    };
+
+    const lenBytes = (): number => {
+      return this.samplerBuf.length;
+    };
+
+    const clear = (): void => {
+      this.samplerBuf = [];
+    };
+
+    const sliceBytes = (start: number, end: number): Uint8Array => {
+      return new Uint8Array(this.samplerBuf.slice(start, end));
+    };
+
+    const transmitBufferStart = (_bytes: Uint8Array, _opts2: {
+      pin: number;
+      dutyPercent?: number;
+      freqHz?: number;
+      tickUs?: number;
+      onDone?: () => void;
+    }): void => {
+      throw new Error("Sampler.transmitBufferStart: retransmit not yet supported on web runtime");
+    };
+
+    const saveBytesFile = (_path: string): void => {
+      throw new Error("Sampler.saveBytesFile: FS not available on web runtime");
+    };
+
+    const buildSignedRawTimings = (opts2: { samplePeriodUs?: number }): string => {
+      const periodUs = opts2?.samplePeriodUs ?? 10;
+      const bits: number[] = [];
+      for (const byte of engine.samplerBuf) {
+        for (let b = 0; b < 8; b++) {
+          bits.push((byte >> b) & 1);
+        }
+      }
+      const pulses: number[] = [];
+      if (bits.length === 0) return "";
+      let current = bits[0];
+      let run = 1;
+      for (let i = 1; i < bits.length; i++) {
+        if (bits[i] === current) {
+          run++;
+        } else {
+          pulses.push(current ? run * periodUs : -(run * periodUs));
+          current = bits[i];
+          run = 1;
+        }
+      }
+      pulses.push(current ? run * periodUs : -(run * periodUs));
+      return pulses.join(" ");
+    };
+
+    return {
+      start,
+      stop,
+      getBytes,
+      setBytes,
+      lenBytes,
+      clear,
+      sliceBytes,
+      transmitBufferStart,
+      saveBytesFile,
+      buildSignedRawTimings,
+    };
+  }
+
+  private makeFsBinding(): Record<string, unknown> {
+    return {
+      appDataDir: () => "",
+      ensureDir: () => {},
+      readDir: () => [],
+      join: (a: string, b: string) => (a ? a + "/" + b : b),
+      readBytes: () => new Uint8Array(),
+      readText: () => "",
+      writeText: () => {},
+      remove: () => {},
+    };
+  }
+
+  private makeBridge(): Record<string, unknown> {    const ui: Record<string, (props?: Record<string, unknown>) => UiNode> = {};
     for (const fname of UI_FACTORY_NAMES) ui[fname] = (props) => uiNode(fname, props);
 
     const jsx = {
@@ -175,6 +307,9 @@ export class Engine {
       name: () => "EMWaver Air",
     };
 
+    const sampler = this.makeSamplerBinding();
+    const fs = this.makeFsBinding();
+
     return {
       __emwJSX: jsx,
       __emwRender: render,
@@ -200,6 +335,9 @@ export class Engine {
       every,
       device,
       console,
+      Sampler: sampler,
+      SamplerSignals: {},
+      FS: fs,
     };
   }
 }

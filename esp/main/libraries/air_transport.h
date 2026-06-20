@@ -36,6 +36,9 @@ void air_transport_init(QueueHandle_t cmd_queue);
 /** Send a binary command response over the relay (status byte + payload). */
 esp_err_t air_transport_send_cmd_response(uint8_t status, const uint8_t *payload, size_t payload_len);
 
+/** Send a stream lane (18 bytes of sample data) over the relay. */
+esp_err_t air_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblocking);
+
 /** True while the outbound WebSocket to the relay is connected. */
 bool air_transport_is_connected(void);
 
