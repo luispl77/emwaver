@@ -45,13 +45,36 @@ export interface AirScriptRunnerProps {
   defaultDeviceId?: string;
 }
 
+const STORAGE_KEY = "emwaver-air-conn";
+
+function loadStoredConn(): { relayUrl?: string; deviceId?: string } {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as { relayUrl?: string; deviceId?: string };
+  } catch {
+    return {};
+  }
+}
+
+function saveStoredConn(relayUrl: string, deviceId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ relayUrl, deviceId }));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function AirScriptRunner({
   script = "blink",
   defaultRelayUrl = "ws://127.0.0.1:3922",
   defaultDeviceId = "bench-air",
 }: AirScriptRunnerProps) {
-  const [relayUrl, setRelayUrl] = React.useState(defaultRelayUrl);
-  const [deviceId, setDeviceId] = React.useState(defaultDeviceId);
+  const stored = loadStoredConn();
+  const [relayUrl, setRelayUrl] = React.useState(stored.relayUrl ?? defaultRelayUrl);
+  const [deviceId, setDeviceId] = React.useState(stored.deviceId ?? defaultDeviceId);
   const [state, setState] = React.useState<ConnState>("idle");
   const [paired, setPaired] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -59,6 +82,8 @@ export function AirScriptRunner({
 
   const appRef = React.useRef<AppClient | null>(null);
   const engineRef = React.useRef<Engine | null>(null);
+
+  React.useEffect(() => { saveStoredConn(relayUrl, deviceId); }, [relayUrl, deviceId]);
 
   const teardown = React.useCallback(() => {
     engineRef.current?.stop();

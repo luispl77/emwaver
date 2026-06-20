@@ -209,7 +209,7 @@ export class Engine {
     const buildSignedRawTimings = (opts2: { samplePeriodUs?: number }): string => {
       const periodUs = opts2?.samplePeriodUs ?? 10;
       const bits: number[] = [];
-      for (const byte of engine.samplerBuf) {
+      for (const byte of this.samplerBuf) {
         for (let b = 0; b < 8; b++) {
           bits.push((byte >> b) & 1);
         }

@@ -29,7 +29,7 @@ export default function AirSamplerPage() {
         </p>
 
         <div className="mt-8">
-          <AirScriptRunner script="sampler" />
+          <AirScriptRunner script="sampler" defaultDeviceId="air-bd0598" />
         </div>
       </main>
     </div>

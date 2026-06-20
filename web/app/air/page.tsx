@@ -29,7 +29,7 @@ export default function AirConsolePage() {
         </p>
 
         <div className="mt-8">
-          <AirScriptRunner script="blink" />
+          <AirScriptRunner script="blink" defaultDeviceId="air-bd0598" />
         </div>
 
         <section className="mt-10 rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">
