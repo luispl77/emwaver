@@ -110,20 +110,17 @@ export class AppClient {
       return;
     }
 
-    // Lane 0 (bytes 0..17): command response — resolve a pending waiter if any.
+    // The firmware sends command responses and stream data in separate frames:
+    // a response fills the command lane (status byte) and zeroes the stream lane;
+    // a sampler frame zeroes the command lane and carries 18 sample bytes. So we
+    // route by the command lane and forward EVERY non-command frame as stream
+    // data — sample bytes are legitimately all-zero (idle-low pin) and must not
+    // be dropped.
     if (hasCommand(frame)) {
       const waiter = this.pending.shift();
       if (waiter) waiter(decodeResponse(frame));
-    }
-
-    // Lane 1 (bytes 18..35): stream data — forward to the stream callback.
-    const streamLane = frame.subarray(LANE_SIZE, LANE_SIZE * 2);
-    let hasStream = false;
-    for (let i = 0; i < LANE_SIZE; i++) {
-      if (streamLane[i] !== 0) { hasStream = true; break; }
-    }
-    if (hasStream) {
-      this.onStreamLane?.(streamLane);
+    } else {
+      this.onStreamLane?.(frame.subarray(LANE_SIZE, LANE_SIZE * 2));
     }
   }
 }

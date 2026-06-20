@@ -3,43 +3,49 @@
 import React from "react";
 
 import { AppClient } from "@/runtime/src/app-client.ts";
-import { Engine, type UiNode } from "@/runtime/src/engine/runtime.ts";
-import { EMW_MODULE_SOURCES } from "@/lib/emwaver/emwModuleSources";
+import { STATUS_ERR } from "@/runtime/src/protocol.ts";
+import {
+  createTransportSAB,
+  controlView,
+  dataView,
+  fulfillResponse,
+} from "@/runtime/src/engine/sync-transport.ts";
 import { EmwUiRenderer, type UiNodeLike } from "@/components/emwaver/EmwUiRenderer";
 
 type ConnState = "idle" | "connecting" | "connected" | "error";
 
-// Map the renderer's event names to the .emw component prop handlers.
-function handlerFor(n: UiNode, ev: string): ((arg?: unknown) => void) | undefined {
-  const p = (n.props ?? {}) as Record<string, unknown>;
-  const fn =
-    ev === "tap" ? p.onTap :
-    ev === "change" ? p.onChange :
-    ev === "select" ? p.onSelect :
-    ev === "submit" ? p.onSubmit :
-    ev === "viewport" ? p.onViewport :
-    undefined;
-  return typeof fn === "function" ? (fn as (arg?: unknown) => void) : undefined;
+// A UI node as serialized by the engine worker: functions stripped, with a
+// stable id and the list of events it handles so we can dispatch back.
+interface SNode {
+  type: string;
+  props: Record<string, unknown>;
+  children?: SNode[];
+  __id: number;
+  __events: string[];
 }
 
-const adapter = {
-  getKey: (n: UiNode, i: number) =>
-    n.props && n.props.id != null ? String(n.props.id) : `${n.type}-${i}`,
-  getType: (n: UiNode) => n.type,
-  getProps: (n: UiNode) => (n.props ?? {}) as Record<string, unknown>,
-  getChildren: (n: UiNode) => (n.children ?? []) as UiNode[],
-  isEnabled: (n: UiNode, ev: string) => handlerFor(n, ev) !== undefined,
-  onEvent: (n: UiNode, ev: string, payload: { value?: unknown } | undefined) => {
-    const fn = handlerFor(n, ev);
-    if (!fn) return;
-    if (ev === "tap") fn();
-    else if (ev === "viewport") fn(payload);
-    else fn(payload?.value);
-  },
-};
+export interface ScriptOption {
+  /** Module name from EMW_MODULE_SOURCES. */
+  name: string;
+  /** Human label shown in the picker. */
+  label: string;
+}
+
+/** The runnable UI scripts (entry scripts, not the emw-* module libraries). */
+export const ENTRY_SCRIPTS: ScriptOption[] = [
+  { name: "blink", label: "Blink" },
+  { name: "gpio", label: "GPIO" },
+  { name: "sampler", label: "Sampler" },
+  { name: "cc1101", label: "CC1101" },
+  { name: "rfm69", label: "RFM69" },
+  { name: "rfid", label: "RFID" },
+  { name: "hello", label: "Hello" },
+];
 
 export interface AirScriptRunnerProps {
-  /** Module name from EMW_MODULE_SOURCES to run as the entry script. */
+  /** Selectable scripts. When more than one, a picker is shown. */
+  scripts?: ScriptOption[];
+  /** Module name to select initially. Defaults to the first script. */
   script?: string;
   defaultRelayUrl?: string;
   defaultDeviceId?: string;
@@ -67,29 +73,40 @@ function saveStoredConn(relayUrl: string, deviceId: string): void {
   }
 }
 
+interface Channel {
+  sab: SharedArrayBuffer;
+  ctl: Int32Array;
+  data: Uint8Array;
+}
+
 export function AirScriptRunner({
-  script = "blink",
+  scripts = ENTRY_SCRIPTS,
+  script,
   defaultRelayUrl = "ws://127.0.0.1:3922",
   defaultDeviceId = "bench-air",
 }: AirScriptRunnerProps) {
   const stored = loadStoredConn();
   const [relayUrl, setRelayUrl] = React.useState(stored.relayUrl ?? defaultRelayUrl);
   const [deviceId, setDeviceId] = React.useState(stored.deviceId ?? defaultDeviceId);
+  const [selected, setSelected] = React.useState(script ?? scripts[0]?.name ?? "blink");
   const [state, setState] = React.useState<ConnState>("idle");
   const [paired, setPaired] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [root, setRoot] = React.useState<UiNode | null>(null);
+  const [root, setRoot] = React.useState<SNode | null>(null);
 
   const appRef = React.useRef<AppClient | null>(null);
-  const engineRef = React.useRef<Engine | null>(null);
+  const workerRef = React.useRef<Worker | null>(null);
+  const channelRef = React.useRef<Channel | null>(null);
 
   React.useEffect(() => { saveStoredConn(relayUrl, deviceId); }, [relayUrl, deviceId]);
 
   const teardown = React.useCallback(() => {
-    engineRef.current?.stop();
-    engineRef.current = null;
+    workerRef.current?.postMessage({ type: "stop" });
+    workerRef.current?.terminate();
+    workerRef.current = null;
     appRef.current?.close();
     appRef.current = null;
+    channelRef.current = null;
   }, []);
 
   React.useEffect(() => () => teardown(), [teardown]);
@@ -99,42 +116,93 @@ export function AirScriptRunner({
     setError(null);
     setPaired(false);
     setRoot(null);
-    setState("connecting");
 
+    // SharedArrayBuffer (and the worker's Atomics.wait) require the document to
+    // be cross-origin isolated (COOP + COEP headers).
+    if (typeof SharedArrayBuffer === "undefined" || !window.crossOriginIsolated) {
+      setError(
+        "This page must be cross-origin isolated (COOP/COEP headers) to run the device engine. " +
+          "Restart the dev server to pick up the headers, then hard-reload.",
+      );
+      setState("error");
+      return;
+    }
+
+    setState("connecting");
     const app = new AppClient({ url: relayUrl, id: deviceId });
     appRef.current = app;
 
     try {
       await app.connect();
       setState("connected");
-      // Don't block the UI on a device being present; reflect pairing async.
       app.waitForPaired(10000).then(
         () => setPaired(true),
         () => setPaired(false),
       );
 
-      const engine = new Engine({
-        loadModule: (name) => {
-          const src = EMW_MODULE_SOURCES[name];
-          if (src == null) throw new Error(`unknown .emw module: ${name}`);
-          return src;
-        },
-        sendPacket: (packet) => app.sendPacket(packet),
-        boardType: "esp32s3",
-        onRender: (next) => setRoot(next),
-        onLog: (line) => console.log(`[engine] ${line}`),
-      });
-      engineRef.current = engine;
+      const sab = createTransportSAB();
+      const channel: Channel = { sab, ctl: controlView(sab), data: dataView(sab) };
+      channelRef.current = channel;
 
-      app.onStreamLane = (lane: Uint8Array) => engine.feedStreamLane(lane);
+      // Pre-bundled by scripts/build-worker.mjs and served from /public, so we
+      // don't depend on Next/webpack emitting `new Worker(new URL(...))`.
+      const worker = new Worker("/engine-worker.js");
+      workerRef.current = worker;
 
-      engine.run(EMW_MODULE_SOURCES[script]);
+      worker.onerror = (ev: ErrorEvent) => {
+        const where = ev.filename ? ` (${ev.filename}:${ev.lineno})` : "";
+        const detail = ev.message || "worker crashed";
+        console.error("[engine-worker] error", ev);
+        setError(`Engine worker failed: ${detail}${where}`);
+      };
+      worker.onmessageerror = () => setError("Engine worker message could not be decoded.");
+
+      worker.onmessage = (ev: MessageEvent) => {
+        const msg = ev.data as Record<string, unknown>;
+        switch (msg.type) {
+          case "tx": {
+            // The worker is blocked waiting for this reply; fulfill it always,
+            // even on transport error, so it never deadlocks.
+            const packet = msg.packet as Uint8Array;
+            const ch = channelRef.current;
+            const client = appRef.current;
+            if (!ch || !client) return;
+            client.sendPacket(packet).then(
+              (resp) => fulfillResponse(ch.ctl, ch.data, resp.status, resp.payload),
+              () => fulfillResponse(ch.ctl, ch.data, STATUS_ERR, new Uint8Array()),
+            );
+            break;
+          }
+          case "render":
+            setRoot(msg.root as SNode);
+            break;
+          case "error":
+            setError(String(msg.message));
+            break;
+          case "log":
+            console.log(`[engine] ${String(msg.line)}`);
+            break;
+        }
+      };
+
+      worker.postMessage({ type: "init", sab, boardType: "esp32s3" });
+      app.onStreamLane = (lane: Uint8Array) =>
+        worker.postMessage({ type: "stream", lane: new Uint8Array(lane) });
+      worker.postMessage({ type: "run", script: selected });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setState("error");
       teardown();
     }
-  }, [relayUrl, deviceId, script, teardown]);
+  }, [relayUrl, deviceId, selected, teardown]);
+
+  const selectScript = React.useCallback((name: string) => {
+    setSelected(name);
+    if (workerRef.current) {
+      setRoot(null);
+      workerRef.current.postMessage({ type: "run", script: name });
+    }
+  }, []);
 
   const disconnect = React.useCallback(() => {
     teardown();
@@ -143,7 +211,26 @@ export function AirScriptRunner({
     setRoot(null);
   }, [teardown]);
 
+  const adapter = React.useMemo(
+    () => ({
+      getKey: (n: SNode, i: number) =>
+        n.props && n.props.id != null ? String(n.props.id) : `${n.type}-${n.__id}-${i}`,
+      getType: (n: SNode) => n.type,
+      getProps: (n: SNode) => n.props ?? {},
+      getChildren: (n: SNode) => n.children ?? [],
+      isEnabled: (n: SNode, ev: string) => (n.__events ?? []).includes(ev),
+      onEvent: (n: SNode, ev: string, payload: { value?: unknown } | undefined) => {
+        const worker = workerRef.current;
+        if (!worker || !(n.__events ?? []).includes(ev)) return;
+        const value = ev === "tap" ? undefined : ev === "viewport" ? payload : payload?.value;
+        worker.postMessage({ type: "event", id: n.__id, event: ev, value });
+      },
+    }),
+    [],
+  );
+
   const connected = state === "connected";
+  const showPicker = scripts.length > 1;
 
   return (
     <div className="space-y-4">
@@ -188,11 +275,7 @@ export function AirScriptRunner({
         <div className="ml-auto flex items-center gap-2 text-xs font-semibold">
           <span
             className={
-              connected
-                ? paired
-                  ? "text-[color:var(--aqua)]"
-                  : "text-[color:var(--ink-dim)]"
-                : "text-[color:var(--ink-dim)]"
+              connected && paired ? "text-[color:var(--aqua)]" : "text-[color:var(--ink-dim)]"
             }
           >
             {state === "idle" && "Not connected"}
@@ -203,6 +286,29 @@ export function AirScriptRunner({
         </div>
       </div>
 
+      {showPicker ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {scripts.map((s) => {
+            const active = s.name === selected;
+            return (
+              <button
+                key={s.name}
+                type="button"
+                onClick={() => selectScript(s.name)}
+                className={
+                  "rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors " +
+                  (active
+                    ? "border-transparent bg-[color:var(--ink)] text-[color:var(--paper)]"
+                    : "border-[color:var(--line)] text-[color:var(--ink-dim)] hover:text-[color:var(--ink)]")
+                }
+              >
+                {s.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       {error ? (
         <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-3 text-xs text-[color:var(--ink)]">
           <span className="font-semibold">Connection error:</span> {error}
@@ -211,10 +317,10 @@ export function AirScriptRunner({
 
       <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface)] p-4">
         {root ? (
-          <EmwUiRenderer<UiNodeLike> root={root as UiNodeLike} adapter={adapter as never} />
+          <EmwUiRenderer<UiNodeLike> root={root as unknown as UiNodeLike} adapter={adapter as never} />
         ) : (
           <div className="text-sm text-[color:var(--ink-dim)]">
-            Connect to a relay to run <span className="font-mono">{script}.emw</span>.
+            Connect to a relay to run <span className="font-mono">{selected}.emw</span>.
           </div>
         )}
       </div>

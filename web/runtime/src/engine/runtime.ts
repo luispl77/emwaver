@@ -23,11 +23,24 @@ export interface UiNode {
   children?: UiNode[];
 }
 
+export interface DeviceResponse {
+  status: number;
+  payload: Uint8Array;
+}
+
 export interface EngineOptions {
   /** Resolve an .emw module name (e.g. "emw-gpio") to its source. */
   loadModule: (name: string) => string;
   /** Send a binary command packet to the device; resolves to [status, ...payload]. */
-  sendPacket: (packet: Uint8Array) => Promise<{ status: number; payload: Uint8Array }>;
+  sendPacket: (packet: Uint8Array) => Promise<DeviceResponse>;
+  /**
+   * Synchronous transport. When provided, __emwSendPacket blocks and returns the
+   * response inline — this is what lets the canonical sync scripts (cc1101, rfid,
+   * rfm69, gpio.read) run unchanged. In the browser it is backed by a Worker +
+   * SharedArrayBuffer + Atomics.wait; `sendPacket` is the async fallback used by
+   * environments that only run fire-and-forget scripts (e.g. the node bench).
+   */
+  sendPacketSync?: (packet: Uint8Array) => DeviceResponse;
   /** Called whenever the script renders a new UI tree. */
   onRender?: (root: UiNode) => void;
   onLog?: (line: string) => void;
@@ -95,6 +108,51 @@ export class Engine {
     }
   }
 
+  /**
+   * Bin the captured sampler buffer (1 bit per sample, LSB-first) into a
+   * 0/255 square-wave plot over [xMin, xMax]. This is the web-side equivalent
+   * of the native "samplerBits" Plot data source. When the range spans more
+   * samples than bins, each bin reports high if ANY sample in it is high, so
+   * narrow pulses survive downsampling.
+   */
+  buildSamplerPlot(xMin: number, xMax: number, bins: number): {
+    xMin: number;
+    xMax: number;
+    dataX: number[];
+    dataY: number[];
+  } {
+    const totalBits = this.samplerBuf.length * 8;
+    let lo = Math.max(0, Math.floor(isFinite(xMin) ? xMin : 0));
+    let hi = Math.min(totalBits, Math.ceil(isFinite(xMax) ? xMax : totalBits));
+    if (!(hi > lo)) { lo = 0; hi = totalBits; }
+
+    const dataX: number[] = [];
+    const dataY: number[] = [];
+    const span = hi - lo;
+    if (span <= 0) return { xMin: lo, xMax: hi, dataX, dataY };
+
+    const n = Math.max(1, Math.min(Math.floor(bins) || 400, 6000));
+    const bitAt = (k: number): number => (this.samplerBuf[k >> 3] >> (k & 7)) & 1;
+    const step = span / n;
+
+    if (step <= 1) {
+      for (let k = lo; k < hi; k++) {
+        dataX.push(k);
+        dataY.push(bitAt(k) ? 255 : 0);
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        const a = lo + Math.floor(i * step);
+        const b = Math.min(hi, lo + Math.floor((i + 1) * step));
+        let high = 0;
+        for (let k = a; k < b; k++) { if (bitAt(k)) { high = 1; break; } }
+        dataX.push(a);
+        dataY.push(high ? 255 : 0);
+      }
+    }
+    return { xMin: lo, xMax: hi, dataX, dataY };
+  }
+
   private require = (name: string): Record<string, unknown> => {
     const cached = this.modules.get(name);
     if (cached?.loaded) return cached.exports;
@@ -137,7 +195,9 @@ export class Engine {
   }
 
   private makeSamplerBinding(): Record<string, unknown> {
-    const sendPacket = this.opts.sendPacket;
+    // Prefer the synchronous transport; `await` on a sync value is a no-op, so
+    // this works whether sendPacketSync (worker) or sendPacket (async) is set.
+    const sendPacket = this.opts.sendPacketSync ?? this.opts.sendPacket;
 
     const start = async (opts: {
       pin: number;
@@ -275,14 +335,25 @@ export class Engine {
       this.opts.onRender?.(node);
     };
 
-    const sendPacket = async (packet: Uint8Array, timeoutMs?: number): Promise<Uint8Array> => {
-      void timeoutMs;
-      const resp = await this.opts.sendPacket(packet);
+    const toBytes = (resp: DeviceResponse): Uint8Array => {
       const out = new Uint8Array(1 + resp.payload.length);
       out[0] = resp.status;
       out.set(resp.payload, 1);
       return out;
     };
+    // __emwSendPacket: the single device-touching primitive. With a synchronous
+    // transport it blocks and returns bytes inline (sync scripts work unchanged);
+    // otherwise it returns a Promise (fire-and-forget scripts only).
+    const sendPacketSync = this.opts.sendPacketSync;
+    const sendPacket = sendPacketSync
+      ? (packet: Uint8Array, timeoutMs?: number): Uint8Array => {
+          void timeoutMs;
+          return toBytes(sendPacketSync(packet));
+        }
+      : async (packet: Uint8Array, timeoutMs?: number): Promise<Uint8Array> => {
+          void timeoutMs;
+          return toBytes(await this.opts.sendPacket(packet));
+        };
 
     const every = (ms: number, fn: () => void): { stop: () => void } => {
       if (this.stopped) return { stop: () => {} };

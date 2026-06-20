@@ -141,3 +141,6 @@ output/playwright/
 # Added by ggshield
 .cache_ggshield
 web/tsconfig.tsbuildinfo
+
+# Claude Code local agent state (memory, settings)
+.claude/

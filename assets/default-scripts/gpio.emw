@@ -1,0 +1,199 @@
+'use strict';
+
+// GPIO control panel: pick a pin, set its direction, drive it high/low, or
+// read its level. Mode/write are fire-and-forget; read awaits the device reply
+// (sync array on native, Promise over the Air relay) so it works everywhere.
+
+import { JSX, render as renderTree } from "emw-jsx";
+import { Column, Row, Text, Button, Picker, Divider } from "emw-ui";
+import { pin, gpio } from "emw-gpio";
+
+var protocol = require('emw-protocol');
+
+var SCRIPT_NAME = "gpio.emw";
+
+function normalizeBoardType(value) {
+  var board = String(value || '').trim().toLowerCase();
+  if (board === 'esp32s2') return 'esp32s2';
+  if (board === 'esp32s3') return 'esp32s3';
+  return 'stm32f042';
+}
+
+function detectBoardType() {
+  try {
+    if (typeof device !== 'undefined' && device && typeof device.boardType === 'function') {
+      return normalizeBoardType(device.boardType());
+    }
+  } catch (e) {}
+  return 'stm32f042';
+}
+
+function buildEspPins() {
+  var out = [];
+  for (var n = 0; n <= 48; n += 1) {
+    out.push({ label: 'GPIO' + String(n), value: String(n) });
+  }
+  return out;
+}
+
+var PINS_BY_BOARD = {
+  stm32f042: [
+    { label: 'A0', value: '0' },
+    { label: 'A1', value: '1' },
+    { label: 'A2', value: '2' },
+    { label: 'A3', value: '3' },
+    { label: 'A4', value: '4' },
+    { label: 'A5', value: '5' },
+    { label: 'A6', value: '6' },
+    { label: 'A7', value: '7' },
+    { label: 'B6', value: String(16 + 6) },
+    { label: 'B7', value: String(16 + 7) },
+  ],
+  esp32s2: buildEspPins(),
+  esp32s3: buildEspPins(),
+};
+
+var boardType = detectBoardType();
+var isEsp = boardType === 'esp32s2' || boardType === 'esp32s3';
+var selectedPin = isEsp ? '4' : '0';
+var mode = '';           // 'input' | 'output' | '' (unset)
+var level = 0;           // last level written in output mode
+var lastRead = null;     // last value read (0/1) or null
+var status = 'Pick a pin, set its direction, then drive or read it.';
+
+function boardPins() {
+  return PINS_BY_BOARD[boardType] || PINS_BY_BOARD.stm32f042;
+}
+
+function pinTarget(value) {
+  var n = Number(value);
+  if (isEsp) return pin({ gpio: n });
+  return n >= 16 ? pin({ port: 'B', number: n - 16 }) : pin({ port: 'A', number: n });
+}
+
+function errText(e) {
+  return String(e && e.message ? e.message : e);
+}
+
+function setMode(next) {
+  try {
+    gpio.mode(pinTarget(selectedPin), next);
+    mode = next;
+    lastRead = null;
+    status = 'Pin set to ' + next.toUpperCase();
+  } catch (e) {
+    status = errText(e);
+  }
+  render();
+}
+
+function writeLevel(next) {
+  if (mode !== 'output') {
+    try { gpio.mode(pinTarget(selectedPin), 'output'); mode = 'output'; } catch (e0) {}
+  }
+  level = next ? 1 : 0;
+  try {
+    gpio.write(pinTarget(selectedPin), level);
+    status = 'Wrote ' + (level ? 'HIGH' : 'LOW');
+  } catch (e) {
+    status = errText(e);
+  }
+  render();
+}
+
+function toggle() {
+  writeLevel(level ? 0 : 1);
+}
+
+function applyRead(resp) {
+  lastRead = resp && resp.length > 1 && resp[1] ? 1 : 0;
+  status = 'Read ' + (lastRead ? 'HIGH' : 'LOW');
+  render();
+}
+
+function readPin() {
+  if (mode !== 'input') {
+    try { gpio.mode(pinTarget(selectedPin), 'input'); mode = 'input'; } catch (e0) {}
+  }
+  status = 'Reading...';
+  render();
+  try {
+    var packet = new Uint8Array([protocol.op.gpio, protocol.gpio.read, gpio.value(pinTarget(selectedPin)) & 0xff]);
+    var resp = protocol.sendCommand(packet, 1500);
+    if (resp && typeof resp.then === 'function') {
+      resp.then(applyRead, function (e) { status = errText(e); render(); });
+    } else {
+      applyRead(resp);
+    }
+  } catch (e) {
+    status = errText(e);
+    render();
+  }
+}
+
+function boardLabel() {
+  if (boardType === 'esp32s2') return 'Detected MCU: ESP32-S2';
+  if (boardType === 'esp32s3') return 'Detected MCU: ESP32-S3';
+  return 'Detected MCU: STM32F042';
+}
+
+function modeLabel() {
+  if (mode === 'input') return 'Direction: INPUT';
+  if (mode === 'output') return 'Direction: OUTPUT (level ' + (level ? 'HIGH' : 'LOW') + ')';
+  return 'Direction: unset';
+}
+
+function readLabel() {
+  if (lastRead == null) return 'Value: —';
+  return 'Value: ' + (lastRead ? 'HIGH' : 'LOW');
+}
+
+function render() {
+  renderTree(<App />);
+}
+
+function App() {
+  return (
+    <Column padding={16} spacing={14}>
+      <Column spacing={4}>
+        <Text font="title2" fontWeight="semibold">GPIO</Text>
+        {status ? Text({ text: status, font: 'caption' }) : null}
+      </Column>
+
+      <Divider />
+
+      <Text font="caption">{boardLabel()}</Text>
+      <Picker
+        id="gpio.pin"
+        style="menu"
+        label="Pin"
+        selected={String(selectedPin)}
+        options={boardPins()}
+        onChange={(value) => { selectedPin = String(value); mode = ''; lastRead = null; render(); }}
+      />
+
+      <Text font="caption" fontWeight="medium">{modeLabel()}</Text>
+      <Row spacing={10}>
+        <Button id="gpio.input" onTap={() => setMode('input')}>Set input</Button>
+        <Button id="gpio.output" onTap={() => setMode('output')}>Set output</Button>
+      </Row>
+
+      <Divider />
+
+      <Text fontWeight="semibold">Output</Text>
+      <Row spacing={10}>
+        <Button id="gpio.high" onTap={() => writeLevel(1)}>Write HIGH</Button>
+        <Button id="gpio.low" onTap={() => writeLevel(0)}>Write LOW</Button>
+        <Button id="gpio.toggle" onTap={toggle}>Toggle</Button>
+      </Row>
+
+      <Text fontWeight="semibold">Input</Text>
+      <Row spacing={10}>
+        <Button id="gpio.read" onTap={readPin}>Read</Button>
+        <Text font="caption" fontWeight="medium">{readLabel()}</Text>
+      </Row>
+    </Column>
+  );
+}
+
+render();
