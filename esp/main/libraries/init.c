@@ -220,10 +220,15 @@ static void command_task(void *pv_parameters)
             }
 
             active_command_source = cmd.source;
-            // Session gating is for network/binary transports. UART (physical
-            // USB serial) is inherently trusted — skip the session claim.
-            if (cmd.source != EMW_COMMAND_SOURCE_UART &&
-                !transport_session_allows_command(&cmd)) {
+            // UART (physical USB serial) is inherently trusted — skip session.
+            // Air relay auto-claims on first command so GPIO/etc. work without
+            // an explicit TRANSPORT_SESSION_CONNECT from the browser.
+            if (cmd.source == EMW_COMMAND_SOURCE_UART) {
+                // no session gate
+            } else if (cmd.source == EMW_COMMAND_SOURCE_AIR &&
+                       transport_session_active_source() == EMW_TRANSPORT_SOURCE_NONE) {
+                transport_session_connect(EMW_COMMAND_SOURCE_AIR);
+            } else if (!transport_session_allows_command(&cmd)) {
                 send_binary_busy();
                 active_command_source = EMW_COMMAND_SOURCE_UNKNOWN;
                 continue;
