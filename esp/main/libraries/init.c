@@ -50,6 +50,9 @@
 #if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
 #include "cdc_transport.h"
 #endif
+#if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
+#include "uart_transport.h"
+#endif
 #include "transport_debug.h"
 #include "transport_session.h"
 #include "firmware_version.h"
@@ -86,6 +89,9 @@ static void send_binary_ok(const uint8_t *payload, size_t len);
 static void send_binary_err(void);
 static void send_binary_busy(void);
 static void restart_task(void *arg);
+static void id_command(void);
+static void relay_set_command(const char *uri);
+static void reset_command(void);
 static void handle_name_get(void);
 static void handle_name_set(const command_t *cmd);
 static void get_default_device_name(char *out, size_t out_len);
@@ -151,9 +157,14 @@ void emwaver_init(void)
     cmd_queue = xQueueCreate(CMD_QUEUE_LEN, sizeof(command_t));
     configASSERT(cmd_queue != NULL);
 
-    // TinyUSB exposes a single device class at a time: USB-CDC (WebSerial
-    // flashing/provisioning) replaces USB-MIDI when CONFIG_EMWAVER_USB_CDC is set.
-#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
+    // The control transport over USB: TinyUSB exposes a single device class at
+    // a time. USB-CDC (WebSerial flashing/provisioning) replaces USB-MIDI when
+    // CONFIG_EMWAVER_USB_CDC is set. UART transport (CH340K bridge on UART0)
+    // skips TinyUSB entirely and shares the console UART.
+#if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
+    uart_transport_init(cmd_queue);
+    ESP_LOGI(TAG, "UART serial transport init complete");
+#elif defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
     cdc_transport_init(cmd_queue);
     ESP_LOGI(TAG, "USB-CDC transport init complete");
 #else
@@ -248,7 +259,9 @@ static void command_task(void *pv_parameters)
                 command_send_err("binary unsupported");
                 continue;
             }
+            command_set_active_source(cmd.source);
             command_registry_handle(&trimmed);
+            command_set_active_source(EMW_COMMAND_SOURCE_UNKNOWN);
         }
     }
 }
@@ -1132,6 +1145,27 @@ static void register_core_commands(void)
         (const cmd_arg_spec_t[]){
             {NULL, CMD_ARG_DONE, false},
         });
+    ok &= register_command(
+        "id",
+        (void *)id_command,
+        (const cmd_arg_spec_t[]){
+            {NULL, CMD_ARG_DONE, false},
+        });
+    ok &= register_command(
+        "reset",
+        (void *)reset_command,
+        (const cmd_arg_spec_t[]){
+            {NULL, CMD_ARG_DONE, false},
+        });
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    ok &= register_command(
+        "relay set",
+        (void *)relay_set_command,
+        (const cmd_arg_spec_t[]){
+            {"uri", CMD_ARG_STRING, true},
+            {NULL, CMD_ARG_DONE, false},
+        });
+#endif
 
     if (!ok) {
         ESP_LOGE(TAG, "Failed to register core commands");
@@ -1155,3 +1189,36 @@ static void stop_command(void)
     sampler_stop_all();
     command_send_ok(NULL, 0);
 }
+
+static void id_command(void)
+{
+    uint8_t mac[6] = {0};
+    if (esp_efuse_mac_get_default(mac) != ESP_OK) {
+        command_send_err("mac read");
+        return;
+    }
+    char id[24];
+    snprintf(id, sizeof(id), "air-%02x%02x%02x", mac[3], mac[4], mac[5]);
+    command_send_ok((const uint8_t *)id, strlen(id));
+}
+
+static void reset_command(void)
+{
+    command_send_ok((const uint8_t *)"resetting", strlen("resetting"));
+    (void)xTaskCreate(restart_task, "emw_restart", 2048, NULL, 5, NULL);
+}
+
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+static void relay_set_command(const char *uri)
+{
+    if (!uri || uri[0] == '\0') {
+        command_send_err("relay uri empty");
+        return;
+    }
+    if (air_transport_set_relay_uri(uri) != ESP_OK) {
+        command_send_err("relay uri");
+        return;
+    }
+    command_send_ok((const uint8_t *)"relay set", strlen("relay set"));
+}
+#endif

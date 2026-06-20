@@ -31,10 +31,15 @@ set(EMWAVER_ESP_REQUIRES
     esp_timer
     nvs_flash)
 
-# USB OTG (TinyUSB): only on targets with native USB hardware
+# USB OTG (TinyUSB): only on targets with native USB hardware, and only when a
+# native-USB transport is selected. UART transport skips TinyUSB entirely.
 if(IDF_TARGET STREQUAL "esp32s2" OR IDF_TARGET STREQUAL "esp32s3")
-    list(APPEND EMWAVER_ESP_SRCS "libraries/usb.c")
-    list(APPEND EMWAVER_ESP_PRIV_REQUIRES usb tinyusb)
+    if(CONFIG_EMWAVER_UART_TRANSPORT)
+        list(APPEND EMWAVER_ESP_SRCS "libraries/usb_stub.c")
+    else()
+        list(APPEND EMWAVER_ESP_SRCS "libraries/usb.c")
+        list(APPEND EMWAVER_ESP_PRIV_REQUIRES usb tinyusb)
+    endif()
 else()
     list(APPEND EMWAVER_ESP_SRCS "libraries/usb_stub.c")
 endif()
@@ -54,6 +59,13 @@ endif()
 if(CONFIG_EMWAVER_USB_CDC)
     list(APPEND EMWAVER_ESP_SRCS "libraries/cdc_transport.c")
     list(APPEND EMWAVER_ESP_PRIV_REQUIRES tinyusb)
+endif()
+
+# UART serial control transport (opt-in; CH340K bridge on UART0). Shares the
+# console UART; no TinyUSB dependency.
+if(CONFIG_EMWAVER_UART_TRANSPORT)
+    list(APPEND EMWAVER_ESP_SRCS "libraries/uart_transport.c")
+    list(APPEND EMWAVER_ESP_PRIV_REQUIRES driver)
 endif()
 
 # BLE (NimBLE): available on ESP32 and ESP32-S3 when enabled in sdkconfig

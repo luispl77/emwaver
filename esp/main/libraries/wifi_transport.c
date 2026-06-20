@@ -29,6 +29,9 @@
 #include "transport_session.h"
 #include "firmware_version.h"
 #include "usb.h"
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+#include "air_transport.h"
+#endif
 
 #ifndef EMWAVER_ENABLE_WIFI_TRANSPORT
 #ifdef CONFIG_EMWAVER_ENABLE_WIFI_TRANSPORT
@@ -304,18 +307,29 @@ static void wifi_register_commands(void)
         (const cmd_arg_spec_t[]){
             {"ssid", CMD_ARG_STRING, true},
             {"password", CMD_ARG_STRING, true},
+            {"relay", CMD_ARG_STRING, false},
             {NULL, CMD_ARG_DONE, false},
         });
     (void)register_command("wifi clear", (void *)wifi_clear_command, (const cmd_arg_spec_t[]){{NULL, CMD_ARG_DONE, false}});
     (void)register_command("wifi status", (void *)wifi_status_command, (const cmd_arg_spec_t[]){{NULL, CMD_ARG_DONE, false}});
 }
 
-static void wifi_provision_command(const char *ssid, const char *password)
+static void wifi_provision_command(const char *ssid, const char *password, const char *relay)
 {
     if (wifi_transport_provision(ssid, password) != ESP_OK) {
         command_send_err("wifi nvs");
         return;
     }
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    if (relay && relay[0] != '\0') {
+        if (air_transport_set_relay_uri(relay) != ESP_OK) {
+            command_send_err("relay uri");
+            return;
+        }
+    }
+#else
+    (void)relay;
+#endif
     command_send_ok((const uint8_t *)"wifi provisioned", strlen("wifi provisioned"));
 }
 

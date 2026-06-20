@@ -37,4 +37,16 @@ config EMWAVER_USB_CDC
         enabling this disables the USB-MIDI transport. Requires
         CONFIG_TINYUSB_CDC_ENABLED. Native-USB targets only (ESP32-S2/S3).
 
+config EMWAVER_UART_TRANSPORT
+    bool "Enable EMWaver UART serial control transport"
+    default n
+    help
+        Carries the same 48-byte SysEx superframe over UART0 — the board's
+        USB-to-UART bridge (CH340K on the EMWaver Air). Shares the wire with
+        the ESP-IDF log console: log text and binary frames coexist, and the
+        host resyncs on the SysEx start byte (0xF0). This is the clean Air
+        path: one USB cable handles flashing (ROM bootloader via DTR/RTS),
+        logs, and control, with no native-USB (TinyUSB) device class needed.
+        Mutually exclusive with EMWAVER_USB_CDC (UART0 vs the native USB port).
+
 endmenu

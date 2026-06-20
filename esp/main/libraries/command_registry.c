@@ -24,6 +24,10 @@
 
 #include "ble_server.h"
 #include "esp_log.h"
+#include "sdkconfig.h"
+#if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
+#include "uart_transport.h"
+#endif
 
 // NOTE: Keep this comfortably above the total number of registered commands
 // across modules (spi/rfm69/sampler/usb/core/etc.). We currently exceed 16.
@@ -64,6 +68,7 @@ typedef struct {
 static const char *TAG = "CMD_REG";
 static command_entry_t registry[COMMAND_REGISTRY_MAX];
 static char last_cmd_text[CLI_COMMAND_BUFFER];
+static uint8_t s_active_source = EMW_COMMAND_SOURCE_UNKNOWN;
 
 static bool parse_cli_command(const command_t *cmd, cli_command_t *out);
 static const char *cli_get_arg(const cli_command_t *cmd, const char *key);
@@ -77,6 +82,11 @@ static void invoke_handler(const command_entry_t *entry,
 void command_registry_init(void)
 {
     memset(registry, 0, sizeof(registry));
+}
+
+void command_set_active_source(uint8_t source)
+{
+    s_active_source = source;
 }
 
 bool register_command(const char *verb,
@@ -329,6 +339,20 @@ void command_send_ok(const uint8_t *data, size_t len)
     // BLE notification framing note: the BLE layer pads payloads <= 64 bytes to a
     // fixed 64B notification for deterministic parsing. Larger payloads are sent
     // unpadded and may be split across multiple notifications (MTU-sized chunks).
+#if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
+    if (s_active_source == EMW_COMMAND_SOURCE_UART) {
+        if (data && len > 0) {
+            char line[CLI_RESPONSE_MAX];
+            int w = snprintf(line, sizeof(line), "OK %.*s", (int)len, (const char *)data);
+            if (w > 0) {
+                uart_transport_send_text(line);
+            }
+        } else {
+            uart_transport_send_text("OK");
+        }
+        return;
+    }
+#endif
     if (data && len > 0) {
         ble_server_notify(data, (uint16_t)len);
         return;
@@ -340,6 +364,14 @@ void command_send_ok(const uint8_t *data, size_t len)
 void command_send_err(const char *msg)
 {
     ESP_LOGW(TAG, "ERR: %s (cmd='%s')", msg ? msg : "(null)", last_cmd_text);
+#if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
+    if (s_active_source == EMW_COMMAND_SOURCE_UART) {
+        char line[CLI_RESPONSE_MAX];
+        snprintf(line, sizeof(line), "ERR %s", msg ? msg : "error");
+        uart_transport_send_text(line);
+        return;
+    }
+#endif
     // Keep a distinct error marker byte (0xFF).
     const uint8_t err = 0xFF;
     ble_server_notify(&err, 1);
@@ -520,6 +552,12 @@ static void invoke_handler(const command_entry_t *entry,
         if (types_match(entry, (cmd_arg_type_t[]){CMD_ARG_STRING, CMD_ARG_INT, CMD_ARG_INT}, 3)) {
             CALL_HANDLER(entry, void (*)(const char *, int, int),
                          values[0].str_val, values[1].int_val, values[2].int_val);
+            return;
+        }
+
+        if (types_match(entry, (cmd_arg_type_t[]){CMD_ARG_STRING, CMD_ARG_STRING, CMD_ARG_STRING}, 3)) {
+            CALL_HANDLER(entry, void (*)(const char *, const char *, const char *),
+                         values[0].str_val, values[1].str_val, values[2].str_val);
             return;
         }
 

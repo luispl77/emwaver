@@ -2,8 +2,7 @@
 
 import React from "react";
 
-import { SerialClient } from "@/runtime/src/serial-client.ts";
-import { provisionWifi, readDeviceId, rebootDevice } from "@/runtime/src/provision.ts";
+import { SerialTerminal, type SerialTerminalHandle } from "@/components/emwaver/SerialTerminal";
 
 type FlashState = "idle" | "flashing" | "done" | "error";
 type ProvState = "idle" | "working" | "done" | "error";
@@ -19,11 +18,11 @@ interface AirManifest {
 const FIRMWARE_BASE = "/firmware/air";
 
 export function AirSetup() {
-  // Web Serial support can only be read in the browser; defer until mounted so
-  // the static prerender and first client render agree (no hydration mismatch).
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
-  const supported = mounted && SerialClient.isSupported();
+  const supported = mounted && typeof navigator !== "undefined" && "serial" in navigator;
+
+  const terminalRef = React.useRef<SerialTerminalHandle>(null);
 
   // ---- Flash stage ----
   const [flashState, setFlashState] = React.useState<FlashState>("idle");
@@ -72,7 +71,6 @@ export function AirSetup() {
         eraseAll: false,
         compress: true,
         reportProgress: (fileIndex, written, fileTotal) => {
-          // Approximate overall progress by the current file's fraction.
           const base = fileArray.slice(0, fileIndex).reduce((a, f) => a + f.data.length, 0);
           setFlashPct(Math.round(((base + written) / Math.max(total, 1)) * 100));
           void fileTotal;
@@ -96,10 +94,9 @@ export function AirSetup() {
   const [deviceId, setDeviceId] = React.useState<string | null>(null);
   const [provState, setProvState] = React.useState<ProvState>("idle");
   const [provError, setProvError] = React.useState<string | null>(null);
+  const idCaptureRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
-    // Prefill the relay host with the page host when it isn't localhost — the
-    // device needs the dev machine's LAN IP, which is often where this is served.
     if (typeof window === "undefined") return;
     const host = window.location.hostname;
     if (host && host !== "localhost" && host !== "127.0.0.1") {
@@ -107,23 +104,47 @@ export function AirSetup() {
     }
   }, []);
 
+  const onTerminalLine = React.useCallback((line: string) => {
+    const m = line.match(/^OK\s+air-[0-9a-f]{6}$/i);
+    if (m) {
+      idCaptureRef.current = m[0].slice(3);
+      setDeviceId(m[0].slice(3));
+    }
+  }, []);
+
   const provision = React.useCallback(async () => {
+    const handle = terminalRef.current;
+    if (!handle || !handle.isConnected()) {
+      setProvError("Connect the serial terminal first.");
+      setProvState("error");
+      return;
+    }
     setProvState("working");
     setProvError(null);
     setDeviceId(null);
-    const client = new SerialClient();
+    idCaptureRef.current = null;
     try {
-      await client.open();
-      const id = await readDeviceId(client);
-      setDeviceId(id);
-      await provisionWifi(client, { ssid, password, relayUrl: relayUrl.trim() || undefined });
-      await rebootDevice(client);
-      await client.close();
+      await handle.send("id");
+      await new Promise((r) => setTimeout(r, 300));
+      const id = idCaptureRef.current;
+      if (!id) {
+        setProvError("Could not read device id — check the serial output.");
+        setProvState("error");
+        return;
+      }
+
+      const relay = relayUrl.trim();
+      const cmd = relay
+        ? `wifi provision --ssid=${ssid} --password=${password} --relay=${relay}`
+        : `wifi provision --ssid=${ssid} --password=${password}`;
+      await handle.send(cmd);
+      await new Promise((r) => setTimeout(r, 500));
+
+      await handle.send("reset");
       setProvState("done");
     } catch (e) {
       setProvError(e instanceof Error ? e.message : String(e));
       setProvState("error");
-      await client.close();
     }
   }, [ssid, password, relayUrl]);
 
@@ -157,8 +178,9 @@ export function AirSetup() {
           <h2 className="text-sm font-semibold text-[color:var(--ink)]">Flash firmware over USB</h2>
         </div>
         <p className="mt-2 text-[13px] leading-6 text-[color:var(--ink-dim)]">
-          Connect the Air over USB and put it in download mode if needed (hold BOOT, tap RESET).
-          Click Flash, pick the serial port, and the EMWaver Air image is written over Web Serial.
+          Connect the Air over the CH340K USB port. The auto-reset circuit handles download mode
+          automatically — no BOOT/RESET button dance. Click Flash, pick the serial port, and the
+          EMWaver Air image is written over Web Serial.
         </p>
         <div className="mt-3 flex items-center gap-3">
           <button
@@ -185,7 +207,7 @@ export function AirSetup() {
         )}
       </section>
 
-      {/* Stage 2: Provision */}
+      {/* Stage 2: Provision + serial terminal */}
       <section className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[color:var(--ink)] text-xs font-bold text-[color:var(--paper)]">
@@ -194,9 +216,10 @@ export function AirSetup() {
           <h2 className="text-sm font-semibold text-[color:var(--ink)]">Provision Wi-Fi &amp; relay</h2>
         </div>
         <p className="mt-2 text-[13px] leading-6 text-[color:var(--ink-dim)]">
-          After flashing, the device runs the firmware and exposes a USB-CDC serial port. Enter the
-          Wi-Fi credentials and the relay URL; they&apos;re burned into NVS and the device reboots to
-          dial the relay.
+          After flashing, the device boots into the firmware and the CH340K serial port carries
+          ESP_LOG output and text commands. Connect the serial terminal below, enter your Wi-Fi
+          credentials and relay URL, then click Provision. The commands run as text over the same
+          USB cable — you can see the full exchange in the terminal.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -238,7 +261,7 @@ export function AirSetup() {
             disabled={provState === "working" || !ssid}
             className="rounded-xl bg-[color:var(--ink)] px-4 py-2 text-sm font-semibold text-[color:var(--paper)] disabled:opacity-40"
           >
-            {provState === "working" ? "Provisioning…" : "Connect over USB & provision"}
+            {provState === "working" ? "Provisioning…" : "Provision over serial"}
           </button>
           {deviceId && (
             <span className="text-xs font-semibold text-[color:var(--ink)]">
@@ -261,6 +284,13 @@ export function AirSetup() {
             <span className="font-semibold">Provision error:</span> {provError}
           </div>
         )}
+
+        <div className="mt-5">
+          <h3 className="mb-2 text-xs font-semibold text-[color:var(--ink-dim)]">
+            Serial terminal — device logs &amp; commands
+          </h3>
+          <SerialTerminal ref={terminalRef} onLine={onTerminalLine} />
+        </div>
       </section>
     </div>
   );

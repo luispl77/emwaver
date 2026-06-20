@@ -42,6 +42,7 @@ typedef struct {
 #define EMW_COMMAND_SOURCE_WIFI 3u
 #define EMW_COMMAND_SOURCE_AIR 4u // EMWaver Air outbound-wss relay transport
 #define EMW_COMMAND_SOURCE_USB_CDC 5u // USB-CDC serial control transport (WebSerial)
+#define EMW_COMMAND_SOURCE_UART 6u // UART0 serial control transport (CH340K bridge)
 
 typedef struct {
     const uint8_t *data;
@@ -63,6 +64,7 @@ typedef struct {
 } cmd_arg_spec_t;
 
 void command_registry_init(void);
+void command_set_active_source(uint8_t source);
 bool register_command(const char *verb,
                       void *handler,
                       const cmd_arg_spec_t *args);

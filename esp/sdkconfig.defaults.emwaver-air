@@ -5,17 +5,18 @@
 #          set-target esp32s3
 #   idf.py build
 #
-# The Air's runtime control is the outbound relay only; the USB-CDC serial port
-# exists purely for bench setup (WebSerial flashing + Wi-Fi/relay provisioning).
+# Runtime control is the outbound Wi-Fi relay (air_transport.c). The UART0
+# serial port (CH340K USB-to-UART bridge) is for bench setup only: flashing
+# (ROM bootloader via DTR/RTS), reading ESP_LOG output, and running text
+# provisioning/debug commands. No native-USB (TinyUSB) device class.
 
 # Outbound relay transport (set your relay for bench testing).
 CONFIG_EMWAVER_AIR_TRANSPORT=y
 CONFIG_EMWAVER_AIR_RELAY_URI="ws://127.0.0.1:3922"
 
-# USB-CDC serial control transport for browser (WebSerial) flashing + provisioning.
-# Replaces USB-MIDI on the single USB port.
-CONFIG_EMWAVER_USB_CDC=y
-CONFIG_TINYUSB_CDC_ENABLED=y
+# UART text transport on UART0 (CH340K bridge) — debug logs + provisioning
+# commands over the serial USB port. Shares the console UART; no TinyUSB.
+CONFIG_EMWAVER_UART_TRANSPORT=y
 
 # 8MB flash, two-slot OTA, rollback gated on a successful self-test.
 CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
