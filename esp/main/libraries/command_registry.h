@@ -40,6 +40,7 @@ typedef struct {
 #define EMW_COMMAND_SOURCE_USB 1u
 #define EMW_COMMAND_SOURCE_BLE 2u
 #define EMW_COMMAND_SOURCE_WIFI 3u
+#define EMW_COMMAND_SOURCE_AIR 4u // EMWaver Air outbound-wss relay transport
 
 typedef struct {
     const uint8_t *data;

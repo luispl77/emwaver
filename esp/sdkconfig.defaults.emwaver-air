@@ -1,0 +1,22 @@
+# EMWaver Air build profile (ESP32-S3-MINI-1-N8).
+#
+# Apply on top of the esp32s3 target, e.g.:
+#   idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.emwaver-air" \
+#          set-target esp32s3
+#   idf.py build
+#
+# The Air has no BLE/USB control transport: control is the outbound relay only.
+
+# Outbound relay transport (set your relay for bench testing).
+CONFIG_EMWAVER_AIR_TRANSPORT=y
+CONFIG_EMWAVER_AIR_RELAY_URI="ws://127.0.0.1:3922"
+
+# 8MB flash, two-slot OTA, rollback gated on a successful self-test.
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_ota_8mb.csv"
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# No BLE control transport on the Air.
+CONFIG_BT_ENABLED=n
+CONFIG_BT_NIMBLE_ENABLED=n

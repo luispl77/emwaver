@@ -16,10 +16,11 @@
  *     MIDI-SysEx envelope: F0 7D 'E' 'M' 'W' <42 encoded> F7.
  *
  * Responses reuse the same envelope; the decoded superframe carries a status
- * byte in frame[0] (0x00 = OK, 0xFF = ERR), an explicit payload length in
- * frame[1], then that many payload bytes. The length is explicit so a payload
- * byte of value 0 (e.g. "gpio low" reporting level 0) is never confused with
- * the NUL padding that fills the rest of the lane.
+ * byte in frame[0] (0x80 = OK, 0x81 = ERR — EMW_RESP_STATUS_* from emw_proto.h,
+ * the exact bytes init.c's send_binary_ok/err emit), an explicit payload length
+ * in frame[1], then that many payload bytes. The length is explicit so a payload
+ * byte of value 0 (e.g. "gpio low" reporting level 0) is never confused with the
+ * NUL padding that fills the rest of the lane.
  */
 
 export const LANE_SIZE = 18;
@@ -33,8 +34,8 @@ export const SYSEX_END = 0xf7;
 // 'E' 'M' 'W'
 export const SYSEX_TAG = [0x45, 0x4d, 0x57] as const;
 
-export const STATUS_OK = 0x00;
-export const STATUS_ERR = 0xff;
+export const STATUS_OK = 0x80; // EMW_RESP_STATUS_OK
+export const STATUS_ERR = 0x81; // EMW_RESP_STATUS_ERR
 
 /** Encode a 36-byte superframe into 42 bytes using the firmware's 7-bit scheme. */
 export function encodePayload7bit(frame: Uint8Array): Uint8Array {

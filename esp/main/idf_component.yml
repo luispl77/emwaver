@@ -11,6 +11,10 @@ dependencies:
     rules:
       - if: "target in [esp32s2, esp32s3]"
   espressif/mdns: "^1.8"
+  # EMWaver Air outbound relay transport. Only compiled/linked when
+  # CONFIG_EMWAVER_AIR_TRANSPORT is set (see main/CMakeLists.txt); harmless to
+  # fetch otherwise.
+  espressif/esp_websocket_client: "^1.2"
   # # Put list of dependencies here
   # # For components maintained by Espressif:
   # component: "~1.0.0"

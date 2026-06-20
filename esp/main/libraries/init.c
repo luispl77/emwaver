@@ -44,6 +44,9 @@
 #include "usb.h"
 #include "ble_server.h"
 #include "wifi_transport.h"
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+#include "air_transport.h"
+#endif
 #include "transport_debug.h"
 #include "transport_session.h"
 #include "firmware_version.h"
@@ -153,6 +156,10 @@ void emwaver_init(void)
     }
     wifi_transport_init(cmd_queue);
     ESP_LOGI(TAG, "Wi-Fi transport init complete");
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    air_transport_init(cmd_queue);
+    ESP_LOGI(TAG, "EMWaver Air transport init complete");
+#endif
 
     BaseType_t created = xTaskCreatePinnedToCore(command_task,
                                                 "cmd_task",
@@ -484,6 +491,15 @@ static void send_binary_ok(const uint8_t *payload, size_t len)
         return;
     }
 
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    if (active_command_source == EMW_COMMAND_SOURCE_AIR) {
+        if (air_transport_send_cmd_response(EMW_RESP_STATUS_OK, payload, len) != ESP_OK) {
+            ESP_LOGW(TAG, "Failed to send Air OK response");
+        }
+        return;
+    }
+#endif
+
     if (usb_send_cmd_response(EMW_RESP_STATUS_OK, payload, len) != ESP_OK) {
         ESP_LOGW(TAG, "Failed to send USB OK response");
     }
@@ -509,6 +525,15 @@ static void send_binary_err(void)
         return;
     }
 
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    if (active_command_source == EMW_COMMAND_SOURCE_AIR) {
+        if (air_transport_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != ESP_OK) {
+            ESP_LOGW(TAG, "Failed to send Air ERR response");
+        }
+        return;
+    }
+#endif
+
     if (usb_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != ESP_OK) {
         ESP_LOGW(TAG, "Failed to send USB ERR response");
     }
@@ -533,6 +558,15 @@ static void send_binary_busy(void)
         }
         return;
     }
+
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    if (active_command_source == EMW_COMMAND_SOURCE_AIR) {
+        if (air_transport_send_cmd_response(EMW_RESP_STATUS_BUSY, NULL, 0) != ESP_OK) {
+            ESP_LOGW(TAG, "Failed to send Air BUSY response");
+        }
+        return;
+    }
+#endif
 
     if (usb_send_cmd_response(EMW_RESP_STATUS_BUSY, NULL, 0) != ESP_OK) {
         ESP_LOGW(TAG, "Failed to send USB BUSY response");

@@ -43,6 +43,12 @@ if(IDF_TARGET STREQUAL "esp32" OR IDF_TARGET STREQUAL "esp32s3")
     list(APPEND EMWAVER_ESP_REQUIRES bt)
 endif()
 
+# EMWaver Air outbound relay transport (opt-in; default build is unaffected)
+if(CONFIG_EMWAVER_AIR_TRANSPORT)
+    list(APPEND EMWAVER_ESP_SRCS "libraries/air_transport.c")
+    list(APPEND EMWAVER_ESP_PRIV_REQUIRES esp_websocket_client)
+endif()
+
 # BLE (NimBLE): available on ESP32 and ESP32-S3 when enabled in sdkconfig
 if((IDF_TARGET STREQUAL "esp32" OR IDF_TARGET STREQUAL "esp32s3") AND CONFIG_BT_NIMBLE_ENABLED)
     list(APPEND EMWAVER_ESP_SRCS

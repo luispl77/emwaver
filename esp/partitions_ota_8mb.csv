@@ -1,0 +1,10 @@
+# Name,   Type, SubType, Offset,   Size,     Flags
+#
+# EMWaver Air (ESP32-S3-MINI-1-N8, 8MB flash) two-slot OTA layout.
+# App partitions must be aligned to 0x10000. Each OTA slot is 3MB to leave
+# generous headroom for the relay client + future on-device protocol routines.
+nvs,      data, nvs,     0x9000,   0x6000
+phy_init, data, phy,     0xF000,   0x1000
+otadata,  data, ota,     0x10000,  0x2000
+ota_0,    app,  ota_0,   0x20000,  0x300000
+ota_1,    app,  ota_1,   0x320000, 0x300000
