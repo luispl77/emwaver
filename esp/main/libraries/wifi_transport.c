@@ -81,7 +81,7 @@ static char s_station_ip[16];
 static uint8_t s_station_ipv4[4];
 
 static void wifi_register_commands(void);
-static void wifi_provision_command(const char *ssid, const char *password);
+static void wifi_provision_command(const char *ssid, const char *password, const char *relay);
 static void wifi_clear_command(void);
 static void wifi_status_command(void);
 static bool load_config(wifi_transport_config_t *out);

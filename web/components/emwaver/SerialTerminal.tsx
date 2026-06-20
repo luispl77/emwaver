@@ -30,16 +30,25 @@ export const SerialTerminal = React.forwardRef<SerialTerminalHandle, SerialTermi
   const lineBufferRef = React.useRef<string>("");
   const onLineRef = React.useRef(onLine);
   onLineRef.current = onLine;
+  const preRef = React.useRef<HTMLPreElement | null>(null);
 
   const append = React.useCallback((text: string) => {
     setOutput((prev) => [...prev.slice(-500), text]);
   }, []);
+
+  React.useEffect(() => {
+    if (preRef.current) {
+      preRef.current.scrollTop = preRef.current.scrollHeight;
+    }
+  }, [output]);
 
   const connect = React.useCallback(async () => {
     if (portRef.current) return;
     setState("connecting");
     setError(null);
     closedRef.current = false;
+    setOutput([]);
+    lineBufferRef.current = "";
     try {
       const port = await navigator.serial.requestPort();
       await port.open({ baudRate });
@@ -48,6 +57,18 @@ export const SerialTerminal = React.forwardRef<SerialTerminalHandle, SerialTermi
       if (!port.readable || !port.writable) {
         throw new Error("serial port has no readable/writable stream");
       }
+
+      // Reset the device via DTR/RTS auto-reset circuit (same sequence
+      // esptool/idf.py monitor use) so we catch the full boot log.
+      try {
+        await port.setSignals({ dataTerminalReady: false, requestToSend: true });
+        await new Promise((r) => setTimeout(r, 100));
+        await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+        await new Promise((r) => setTimeout(r, 50));
+      } catch {
+        /* some ports don't support setSignals — continue anyway */
+      }
+
       readerRef.current = port.readable.getReader();
       writerRef.current = port.writable.getWriter();
 
@@ -205,7 +226,7 @@ export const SerialTerminal = React.forwardRef<SerialTerminalHandle, SerialTermi
         </div>
       )}
 
-      <pre className="h-64 overflow-auto rounded-xl border border-[color:var(--line)] bg-[color:var(--image-well)] p-3 font-mono text-[11px] leading-5 text-[color:var(--ink)]">
+      <pre ref={preRef} className="h-64 overflow-auto rounded-xl border border-[color:var(--line)] bg-[color:var(--image-well)] p-3 font-mono text-[11px] leading-5 text-[color:var(--ink)]">
         {output.join("") || "Connect to see device logs and command output…"}
       </pre>
 
