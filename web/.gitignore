@@ -2,6 +2,9 @@
 node_modules/
 .next/
 
+# next auto-generated (flips between dev/build paths — don't track)
+next-env.d.ts
+
 # build output
 out/
 out-emwaver/
