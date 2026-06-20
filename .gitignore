@@ -140,3 +140,4 @@ output/playwright/
 
 # Added by ggshield
 .cache_ggshield
+web/tsconfig.tsbuildinfo
