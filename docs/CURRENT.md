@@ -83,6 +83,7 @@ Key contributor docs:
 | `docs/SCHEDULE.md` | Short-term execution tracker |
 | `docs/RELEASES.md` | Release workflows and public preview assets |
 | `docs/MCP_CONTRACT.md` | Desktop MCP tool contract |
+| `docs/WEB_RUNTIME_BRIDGE_MIGRATION_PLAN.html` | Planned migration to one web script runtime/renderer plus thin native bridge apps |
 | `docs/LINUX_MACOS_PARITY_AUDIT.md` | Current macOS-vs-Linux native parity checklist |
 | `docs/SIMULATOR.md` | Shared simulator direction |
 | `docs/parity/` | Cross-platform parity contracts |
