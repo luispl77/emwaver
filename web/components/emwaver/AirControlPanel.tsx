@@ -2,44 +2,458 @@
 
 import React from "react";
 
-import { AirScriptRunner } from "@/components/emwaver/AirScriptRunner";
-import { AirSetup } from "@/components/emwaver/AirSetup";
+import { AppClient } from "@/runtime/src/app-client.ts";
+import { STATUS_ERR, parseTextResponse } from "@/runtime/src/protocol.ts";
+import {
+  createTransportSAB,
+  controlView,
+  dataView,
+  fulfillResponse,
+} from "@/runtime/src/engine/sync-transport.ts";
+import { EmwUiRenderer, type UiNodeLike } from "@/components/emwaver/EmwUiRenderer";
+import { DeviceConsole, type ConsoleLine } from "@/components/emwaver/DeviceConsole";
+import { SerialTerminal, type SerialTerminalHandle } from "@/components/emwaver/SerialTerminal";
+import { FlashModal } from "@/components/emwaver/air/FlashModal";
+import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
+
+type ConnState = "idle" | "connecting" | "connected" | "error";
+type SerialState = "idle" | "connecting" | "connected" | "error";
+
+// A UI node as serialized by the engine worker: functions stripped, with a
+// stable id and the list of events it handles so we can dispatch back.
+interface SNode {
+  type: string;
+  props: Record<string, unknown>;
+  children?: SNode[];
+  __id: number;
+  __events: string[];
+}
+
+export interface ScriptOption {
+  name: string;
+  label: string;
+}
+
+/** The runnable UI scripts (entry scripts, not the emw-* module libraries). */
+export const ENTRY_SCRIPTS: ScriptOption[] = [
+  { name: "blink", label: "Blink" },
+  { name: "gpio", label: "GPIO" },
+  { name: "sampler", label: "Sampler" },
+  { name: "cc1101", label: "CC1101" },
+  { name: "rfm69", label: "RFM69" },
+  { name: "rfid", label: "RFID" },
+  { name: "hello", label: "Hello" },
+];
+
+const STORAGE_KEY = "emwaver-air-conn";
+
+function loadStoredConn(): { relayUrl?: string; deviceId?: string } {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as { relayUrl?: string; deviceId?: string };
+  } catch {
+    return {};
+  }
+}
+
+function saveStoredConn(relayUrl: string, deviceId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ relayUrl, deviceId }));
+  } catch {
+    /* ignore */
+  }
+}
+
+interface Channel {
+  sab: SharedArrayBuffer;
+  ctl: Int32Array;
+  data: Uint8Array;
+}
 
 /**
- * The full-page EMWaver Air control panel: device setup (USB flash / provision /
- * serial terminal) alongside the relay-driven script runner with every default
- * .emw script. One connection, one page.
+ * The full /air control panel: a fixed, non-scrolling instrument surface. The
+ * three live panels — script runtime, serial terminal, relay console — render
+ * together; one-shot flows (flash, provision) open as modals. All relay state
+ * lives here so the console panel and the script hero share one connection.
  */
-export function AirControlPanel() {
-  return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      {/* Run — relay connection + script picker + live UI (the hero). */}
-      <section className="min-w-0 lg:col-span-7 xl:col-span-8">
-        <header className="mb-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--ink-dim)]">
-            Run
-          </h2>
-          <p className="mt-1 text-[13px] leading-6 text-[color:var(--ink-dim)]">
-            Connect to the relay, then switch between scripts. Each runs in the browser engine and
-            drives the device over the pairing relay — the same scripts the native apps run.
-          </p>
-        </header>
-        <AirScriptRunner defaultDeviceId="air-bd0598" />
-      </section>
+export function AirControlPanel({
+  scripts = ENTRY_SCRIPTS,
+  defaultRelayUrl = "ws://127.0.0.1:3922",
+  defaultDeviceId = "air-bd0598",
+}: {
+  scripts?: ScriptOption[];
+  defaultRelayUrl?: string;
+  defaultDeviceId?: string;
+}) {
+  const stored = loadStoredConn();
+  const [relayUrl, setRelayUrl] = React.useState(stored.relayUrl ?? defaultRelayUrl);
+  const [deviceId, setDeviceId] = React.useState(stored.deviceId ?? defaultDeviceId);
+  const [selected, setSelected] = React.useState(scripts[0]?.name ?? "blink");
+  const [state, setState] = React.useState<ConnState>("idle");
+  const [paired, setPaired] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [root, setRoot] = React.useState<SNode | null>(null);
+  const [lines, setLines] = React.useState<ConsoleLine[]>([]);
 
-      {/* Device — one-time USB flash / provision + the live serial terminal. */}
-      <aside className="min-w-0 lg:col-span-5 xl:col-span-4">
-        <header className="mb-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--ink-dim)]">
-            Device
-          </h2>
-          <p className="mt-1 text-[13px] leading-6 text-[color:var(--ink-dim)]">
-            Flash &amp; provision a new Air over USB, then use the serial terminal for direct text
-            commands and live device logs.
-          </p>
+  // Serial terminal + provisioning plumbing.
+  const terminalRef = React.useRef<SerialTerminalHandle>(null);
+  const idCaptureRef = React.useRef<string | null>(null);
+  const [serialState, setSerialState] = React.useState<SerialState>("idle");
+  const [lanRelayUrl, setLanRelayUrl] = React.useState(defaultRelayUrl);
+
+  // Modals.
+  const [flashOpen, setFlashOpen] = React.useState(false);
+  const [provisionOpen, setProvisionOpen] = React.useState(false);
+
+  const appRef = React.useRef<AppClient | null>(null);
+  const workerRef = React.useRef<Worker | null>(null);
+  const channelRef = React.useRef<Channel | null>(null);
+  const lineId = React.useRef(0);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const host = window.location.hostname;
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      setLanRelayUrl(`ws://${host}:3922`);
+    }
+  }, []);
+
+  const appendLine = React.useCallback(
+    (transport: ConsoleLine["transport"], kind: ConsoleLine["kind"], text: string) => {
+      setLines((prev) => {
+        const next = [...prev, { id: lineId.current++, transport, kind, text }];
+        return next.length > 500 ? next.slice(-500) : next;
+      });
+    },
+    [],
+  );
+
+  const sendManual = React.useCallback(
+    (text: string) => {
+      const client = appRef.current;
+      if (!client) return;
+      appendLine("relay", "sent", text);
+      client.sendText(text).then(
+        (line) => appendLine("relay", "response", line),
+        () => appendLine("relay", "error", "send failed"),
+      );
+    },
+    [appendLine],
+  );
+
+  // Capture the device id printed by the serial `id` command (used by provision).
+  const onTerminalLine = React.useCallback((line: string) => {
+    const m = line.match(/^OK\s+air-[0-9a-f]{6}$/i);
+    if (m) idCaptureRef.current = m[0].slice(3);
+  }, []);
+
+  React.useEffect(() => { saveStoredConn(relayUrl, deviceId); }, [relayUrl, deviceId]);
+
+  const teardown = React.useCallback(() => {
+    workerRef.current?.postMessage({ type: "stop" });
+    workerRef.current?.terminate();
+    workerRef.current = null;
+    appRef.current?.close();
+    appRef.current = null;
+    channelRef.current = null;
+  }, []);
+
+  React.useEffect(() => () => teardown(), [teardown]);
+
+  const connect = React.useCallback(async () => {
+    teardown();
+    setError(null);
+    setPaired(false);
+    setRoot(null);
+
+    if (typeof SharedArrayBuffer === "undefined" || !window.crossOriginIsolated) {
+      setError(
+        "This page must be cross-origin isolated (COOP/COEP headers) to run the device engine. " +
+          "Restart the dev server to pick up the headers, then hard-reload.",
+      );
+      setState("error");
+      return;
+    }
+
+    setState("connecting");
+    const app = new AppClient({ url: relayUrl, id: deviceId });
+    appRef.current = app;
+
+    try {
+      await app.connect();
+      setState("connected");
+      app.waitForPaired(10000).then(
+        () => setPaired(true),
+        () => setPaired(false),
+      );
+
+      const sab = createTransportSAB();
+      const channel: Channel = { sab, ctl: controlView(sab), data: dataView(sab) };
+      channelRef.current = channel;
+
+      const worker = new Worker("/engine-worker.js");
+      workerRef.current = worker;
+
+      worker.onerror = (ev: ErrorEvent) => {
+        const where = ev.filename ? ` (${ev.filename}:${ev.lineno})` : "";
+        const detail = ev.message || "worker crashed";
+        console.error("[engine-worker] error", ev);
+        setError(`Engine worker failed: ${detail}${where}`);
+      };
+      worker.onmessageerror = () => setError("Engine worker message could not be decoded.");
+
+      worker.onmessage = (ev: MessageEvent) => {
+        const msg = ev.data as Record<string, unknown>;
+        switch (msg.type) {
+          case "tx-text": {
+            const text = msg.text as string;
+            const ch = channelRef.current;
+            const client = appRef.current;
+            if (!ch || !client) return;
+            appendLine("relay", "sent", text);
+            client.sendText(text).then(
+              (line) => {
+                const r = parseTextResponse(line);
+                fulfillResponse(ch.ctl, ch.data, r.status, r.payload);
+                appendLine("relay", "response", line);
+              },
+              () => {
+                fulfillResponse(ch.ctl, ch.data, STATUS_ERR, new Uint8Array());
+                appendLine("relay", "error", "timed out");
+              },
+            );
+            break;
+          }
+          case "render":
+            setRoot(msg.root as SNode);
+            break;
+          case "error":
+            setError(String(msg.message));
+            break;
+          case "log":
+            appendLine("relay", "log", String(msg.line));
+            break;
+        }
+      };
+
+      worker.postMessage({ type: "init", sab, boardType: "esp32s3" });
+      app.onStreamLane = (lane: Uint8Array) =>
+        worker.postMessage({ type: "stream", lane: new Uint8Array(lane) });
+      worker.postMessage({ type: "run", script: selected });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setState("error");
+      teardown();
+    }
+  }, [relayUrl, deviceId, selected, teardown, appendLine]);
+
+  const selectScript = React.useCallback((name: string) => {
+    setSelected(name);
+    if (workerRef.current) {
+      setRoot(null);
+      workerRef.current.postMessage({ type: "run", script: name });
+    }
+  }, []);
+
+  const disconnect = React.useCallback(() => {
+    teardown();
+    setState("idle");
+    setPaired(false);
+    setRoot(null);
+  }, [teardown]);
+
+  const adapter = React.useMemo(
+    () => ({
+      getKey: (n: SNode, i: number) =>
+        n.props && n.props.id != null ? String(n.props.id) : `${n.type}-${n.__id}-${i}`,
+      getType: (n: SNode) => n.type,
+      getProps: (n: SNode) => n.props ?? {},
+      getChildren: (n: SNode) => n.children ?? [],
+      isEnabled: (n: SNode, ev: string) => (n.__events ?? []).includes(ev),
+      onEvent: (n: SNode, ev: string, payload: { value?: unknown } | undefined) => {
+        const worker = workerRef.current;
+        if (!worker || !(n.__events ?? []).includes(ev)) return;
+        const value = ev === "tap" ? undefined : ev === "viewport" ? payload : payload?.value;
+        worker.postMessage({ type: "event", id: n.__id, event: ev, value });
+      },
+    }),
+    [],
+  );
+
+  const connected = state === "connected";
+  const relayLed =
+    state === "error" ? "air-led--err" : connected ? (paired ? "air-led--on" : "air-led--wait") : "";
+  const relayLabel =
+    state === "idle"
+      ? "Standby"
+      : state === "connecting"
+        ? "Linking relay…"
+        : state === "error"
+          ? "Fault"
+          : paired
+            ? "Paired"
+            : "Waiting for device";
+  const serialLed =
+    serialState === "error"
+      ? "air-led--err"
+      : serialState === "connected"
+        ? "air-led--cyan"
+        : serialState === "connecting"
+          ? "air-led--wait"
+          : "";
+
+  return (
+    <div className="air-app air-scope">
+      <div className="air-shell flex flex-col">
+        {/* ── Instrument top bar ── */}
+        <header className="air-topbar flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 sm:px-6">
+          <div className="flex flex-col">
+            <span className="air-wordmark text-sm">
+              EMWAVER<span className="sep">{"//"}</span><b>AIR</b>
+            </span>
+            <span className="air-eyebrow">Relay control surface</span>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="air-field-label">
+              Relay URL
+              <input
+                value={relayUrl}
+                disabled={connected || state === "connecting"}
+                onChange={(e) => setRelayUrl(e.target.value)}
+                className="air-input w-56"
+              />
+            </label>
+            <label className="air-field-label">
+              Device ID
+              <input
+                value={deviceId}
+                disabled={connected || state === "connecting"}
+                onChange={(e) => setDeviceId(e.target.value)}
+                className="air-input w-36"
+              />
+            </label>
+            {connected ? (
+              <button type="button" onClick={disconnect} className="air-btn air-btn--danger">
+                Disconnect
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={connect}
+                disabled={state === "connecting"}
+                className="air-btn air-btn--primary"
+              >
+                {state === "connecting" ? "Connecting…" : "Connect"}
+              </button>
+            )}
+            <span className="flex items-center gap-2 self-center">
+              <span className={`air-led ${relayLed}`} />
+              <span className="air-status">{relayLabel}</span>
+            </span>
+          </div>
+
+          <div className="ml-auto flex items-center gap-2">
+            <button type="button" onClick={() => setFlashOpen(true)} className="air-btn">
+              Flash
+            </button>
+            <button type="button" onClick={() => setProvisionOpen(true)} className="air-btn">
+              Provision
+            </button>
+          </div>
         </header>
-        <AirSetup />
-      </aside>
+
+        {/* ── Live panels ── */}
+        <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:overflow-hidden">
+          <div className="grid gap-3 lg:h-full lg:grid-cols-12">
+            {/* Script runtime — the hero. */}
+            <section className="air-panel min-h-[340px] lg:col-span-6 lg:min-h-0">
+              <span className="air-panel__ticks" />
+              <div className="air-panel__head flex-wrap">
+                <span className="air-led air-led--cyan" />
+                <span className="air-panel__title">Script · runtime</span>
+                <span className="air-panel__sub">{selected}.emw</span>
+                <div className="ml-auto flex flex-wrap gap-1.5">
+                  {scripts.map((s) => (
+                    <button
+                      key={s.name}
+                      type="button"
+                      data-active={s.name === selected}
+                      onClick={() => selectScript(s.name)}
+                      className="air-chip"
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="air-panel__body air-scroll">
+                {error ? (
+                  <div className="air-callout air-callout--err mb-3">
+                    <span className="font-semibold text-[color:var(--air-red)]">Error:</span> {error}
+                  </div>
+                ) : null}
+                {root ? (
+                  <EmwUiRenderer<UiNodeLike>
+                    root={root as unknown as UiNodeLike}
+                    adapter={adapter as never}
+                  />
+                ) : (
+                  <div className="grid h-full place-items-center text-center">
+                    <div>
+                      <div className="air-led air-led--wait mx-auto mb-3" />
+                      <p className="text-sm text-[color:var(--air-dim)]">
+                        Connect to the relay to run{" "}
+                        <span className="font-mono text-[color:var(--air-cyan)]">{selected}.emw</span>.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Right rail: serial terminal + relay console. */}
+            <aside className="flex min-h-0 flex-col gap-3 lg:col-span-6">
+              <section className="air-panel min-h-[260px] flex-1 lg:min-h-0">
+                <span className="air-panel__ticks" />
+                <div className="air-panel__head">
+                  <span className={`air-led ${serialLed}`} />
+                  <span className="air-panel__title">Serial · USB</span>
+                  <span className="air-panel__sub ml-auto">CH340K · 115200</span>
+                </div>
+                <div className="air-panel__body">
+                  <SerialTerminal ref={terminalRef} onLine={onTerminalLine} onState={setSerialState} />
+                </div>
+              </section>
+
+              <section className="air-panel min-h-[260px] flex-1 lg:min-h-0">
+                <span className="air-panel__ticks" />
+                <div className="air-panel__head">
+                  <span className={`air-led ${connected ? "air-led--on" : ""}`} />
+                  <span className="air-panel__title">Relay · console</span>
+                  <span className="air-panel__sub ml-auto">text protocol</span>
+                </div>
+                <div className="air-panel__body">
+                  <DeviceConsole lines={lines} canSend={connected} onSend={sendManual} />
+                </div>
+              </section>
+            </aside>
+          </div>
+        </main>
+      </div>
+
+      <FlashModal open={flashOpen} onClose={() => setFlashOpen(false)} />
+      <ProvisionModal
+        open={provisionOpen}
+        onClose={() => setProvisionOpen(false)}
+        getTerminal={() => terminalRef.current}
+        idCaptureRef={idCaptureRef}
+        defaultRelayUrl={lanRelayUrl}
+        onProvisioned={(id) => setDeviceId(id)}
+      />
     </div>
   );
 }

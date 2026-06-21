@@ -1,0 +1,437 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   EMWaver Air — scoped "lab instrument / PCB" theme
+   ───────────────────────────────────────────────────────────────────────
+   Everything lives under .air-app so the rest of the site is untouched.
+   We *redefine the shared design tokens* (--ink, --aqua, --surface, …)
+   inside this scope, so existing children (EmwUiRenderer device UI, serial
+   terminal, console) inherit the electronics palette for free — plus a set
+   of --air-* extras for the bespoke chrome.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Token scope: applied to the page shell AND to modal portals (which render
+   into document.body, outside .air-app). Carries palette only — no layout. */
+.air-scope {
+  /* ── Redefined shared tokens (inherited by legacy children) ── */
+  --paper:       #03070a;
+  --paper-2:     #061015;
+  --ink:         #e6fbf4;
+  --ink-dim:     rgba(176, 226, 222, 0.66);
+  --line:        rgba(90, 224, 214, 0.14);
+
+  --aqua:        #2ff5b0;   /* phosphor green — "live" */
+  --sky:         #38d6f5;   /* cyan — signal */
+  --copper:      #ffb24d;   /* amber/gold — solder */
+  --danger:      #ff5d73;
+
+  --surface:     rgba(10, 22, 28, 0.55);
+  --surface-2:   rgba(14, 28, 35, 0.78);
+  --surface-3:   rgba(8, 18, 23, 0.5);
+  --glass:       rgba(4, 11, 15, 0.74);
+  --image-well:  rgba(2, 8, 11, 0.66);
+
+  /* ── Bespoke electronics extras ── */
+  --air-bg:        #03070a;
+  --air-panel:     linear-gradient(180deg, rgba(11, 24, 30, 0.72), rgba(6, 15, 20, 0.72));
+  --air-panel-2:   linear-gradient(180deg, rgba(9, 20, 26, 0.62), rgba(5, 12, 16, 0.62));
+  --air-edge:      rgba(95, 232, 222, 0.16);
+  --air-edge-soft: rgba(95, 232, 222, 0.08);
+  --air-ink:       #e6fbf4;
+  --air-dim:       rgba(176, 226, 222, 0.62);
+  --air-faint:     rgba(176, 226, 222, 0.36);
+  --air-green:     #2ff5b0;
+  --air-cyan:      #38d6f5;
+  --air-amber:     #ffb24d;
+  --air-red:       #ff5d73;
+  --air-violet:    #9d8cff;
+  --air-glow-green: rgba(47, 245, 176, 0.55);
+  --air-glow-cyan:  rgba(56, 214, 245, 0.5);
+  --air-glow-amber: rgba(255, 178, 77, 0.5);
+
+  color-scheme: dark;
+  color: var(--air-ink);
+}
+
+/* Page shell: fixed, full-viewport, non-scrolling instrument surface. */
+.air-app {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  font-family: var(--font-display);
+  background: var(--air-bg);
+  z-index: 0;
+}
+
+/* Kill the site's global background + footer + page scroll while on /air. */
+body:has(.air-app) { overflow: hidden; }
+body:has(.air-app) .global-bg { display: none; }
+body:has(.air-app) > .relative > footer { display: none; }
+
+/* ── Layered PCB background: glows + fine grid + coarse grid + via dots ── */
+.air-app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(1100px 620px at 12% -8%, rgba(47, 245, 176, 0.12), transparent 60%),
+    radial-gradient(1000px 680px at 92% 4%, rgba(56, 214, 245, 0.10), transparent 62%),
+    radial-gradient(900px 700px at 50% 120%, rgba(157, 140, 255, 0.07), transparent 60%),
+    linear-gradient(180deg, #050c10 0%, #03080b 55%, #02060898 100%);
+}
+
+.air-app::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(95, 232, 222, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 232, 222, 0.05) 1px, transparent 1px),
+    linear-gradient(rgba(95, 232, 222, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 232, 222, 0.022) 1px, transparent 1px),
+    radial-gradient(rgba(56, 214, 245, 0.16) 1px, transparent 1.6px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px,
+    96px 96px;
+  background-position: 0 0, 0 0, 0 0, 0 0, 48px 48px;
+  -webkit-mask-image: radial-gradient(120% 120% at 50% 0%, #000 55%, transparent 100%);
+          mask-image: radial-gradient(120% 120% at 50% 0%, #000 55%, transparent 100%);
+}
+
+/* Content sits above the decorative layers. */
+.air-shell { position: relative; z-index: 1; height: 100%; }
+
+/* ── Instrument top bar ─────────────────────────────────────────────── */
+.air-topbar {
+  border-bottom: 1px solid var(--air-edge);
+  background:
+    linear-gradient(180deg, rgba(8, 18, 23, 0.86), rgba(5, 12, 16, 0.7));
+  backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 rgba(95, 232, 222, 0.06), 0 10px 30px -20px rgba(0, 0, 0, 0.9);
+}
+
+.air-wordmark {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--air-ink);
+}
+.air-wordmark b { color: var(--air-green); font-weight: 700; }
+.air-wordmark .sep { color: var(--air-faint); margin: 0 0.5ch; font-weight: 400; }
+
+.air-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+}
+
+/* ── Panels (the "instrument modules") ──────────────────────────────── */
+.air-panel {
+  position: relative;
+  border: 1px solid var(--air-edge);
+  border-radius: 14px;
+  background: var(--air-panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    inset 0 0 28px -18px rgba(56, 214, 245, 0.5),
+    0 24px 60px -42px rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.air-panel--quiet { background: var(--air-panel-2); }
+
+/* L-shaped corner ticks, drawn on a thin inner frame. */
+.air-panel__ticks { position: absolute; inset: 7px; pointer-events: none; z-index: 2; }
+.air-panel__ticks::before,
+.air-panel__ticks::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(95, 232, 222, 0.42);
+}
+.air-panel__ticks::before { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+.air-panel__ticks::after  { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+
+.air-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--air-edge-soft);
+  background: linear-gradient(180deg, rgba(95, 232, 222, 0.05), transparent);
+}
+.air-panel__title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--air-dim);
+}
+.air-panel__sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--air-faint);
+}
+.air-panel__body { flex: 1; min-height: 0; padding: 14px; overflow: auto; }
+.air-panel__body--tight { padding: 0; }
+
+/* ── Status LED ──────────────────────────────────────────────────────── */
+.air-led {
+  --led: var(--air-faint);
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--led);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4) inset, 0 0 8px var(--led);
+  flex: none;
+}
+.air-led--on    { --led: var(--air-green); animation: air-pulse 1.8s ease-in-out infinite; }
+.air-led--wait  { --led: var(--air-amber); animation: air-pulse 1s ease-in-out infinite; }
+.air-led--err   { --led: var(--air-red); }
+.air-led--cyan  { --led: var(--air-cyan); }
+@keyframes air-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(0,0,0,0.4) inset, 0 0 6px var(--led); }
+  50%      { box-shadow: 0 0 0 1px rgba(0,0,0,0.4) inset, 0 0 14px var(--led), 0 0 22px var(--led); }
+}
+
+.air-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--air-dim);
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+.air-btn {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--air-edge);
+  color: var(--air-ink);
+  background: rgba(10, 22, 28, 0.6);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+}
+.air-btn:hover:not(:disabled) {
+  border-color: rgba(95, 232, 222, 0.5);
+  box-shadow: 0 0 0 1px rgba(95, 232, 222, 0.18), 0 0 18px -6px var(--air-glow-cyan);
+}
+.air-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.air-btn--primary {
+  color: #02110c;
+  background: linear-gradient(180deg, var(--air-green), #16c98a);
+  border-color: transparent;
+  box-shadow: 0 0 0 1px rgba(47, 245, 176, 0.4), 0 8px 26px -10px var(--air-glow-green);
+}
+.air-btn--primary:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px rgba(47, 245, 176, 0.7), 0 10px 30px -8px var(--air-glow-green);
+}
+.air-btn--danger {
+  color: var(--air-red);
+  border-color: rgba(255, 93, 115, 0.4);
+}
+.air-btn--danger:hover:not(:disabled) {
+  border-color: rgba(255, 93, 115, 0.7);
+  box-shadow: 0 0 18px -6px rgba(255, 93, 115, 0.6);
+}
+.air-btn--sm { padding: 5px 11px; font-size: 11px; letter-spacing: 0.06em; }
+
+/* ── Fields ──────────────────────────────────────────────────────────── */
+.air-field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+}
+.air-input {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--air-ink);
+  background: rgba(2, 8, 11, 0.7);
+  border: 1px solid var(--air-edge);
+  border-radius: 9px;
+  padding: 8px 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  outline: none;
+}
+.air-input:focus {
+  border-color: rgba(56, 214, 245, 0.6);
+  box-shadow: 0 0 0 1px rgba(56, 214, 245, 0.25), inset 0 0 14px -8px var(--air-glow-cyan);
+}
+.air-input:disabled { opacity: 0.5; }
+
+/* ── Script picker chips ─────────────────────────────────────────────── */
+.air-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--air-edge);
+  color: var(--air-dim);
+  background: rgba(8, 18, 23, 0.5);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.air-chip:hover { color: var(--air-ink); border-color: rgba(95, 232, 222, 0.45); }
+.air-chip[data-active="true"] {
+  color: #02110c;
+  background: linear-gradient(180deg, var(--air-cyan), #1aa9d6);
+  border-color: transparent;
+  box-shadow: 0 0 18px -6px var(--air-glow-cyan);
+}
+
+/* ── Console / terminal scrollers ────────────────────────────────────── */
+.air-scroll {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(95, 232, 222, 0.3) transparent;
+}
+.air-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.air-scroll::-webkit-scrollbar-thumb {
+  background: rgba(95, 232, 222, 0.22);
+  border-radius: 8px;
+}
+.air-scroll::-webkit-scrollbar-thumb:hover { background: rgba(95, 232, 222, 0.4); }
+
+.air-callout {
+  border: 1px solid var(--air-edge);
+  border-left: 2px solid var(--air-amber);
+  background: rgba(255, 178, 77, 0.06);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--air-dim);
+}
+.air-callout--ok    { border-left-color: var(--air-green); background: rgba(47, 245, 176, 0.06); }
+.air-callout--err   { border-left-color: var(--air-red);   background: rgba(255, 93, 115, 0.07); }
+
+/* ── Progress meter ──────────────────────────────────────────────────── */
+.air-meter {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(2, 8, 11, 0.8);
+  border: 1px solid var(--air-edge-soft);
+  overflow: hidden;
+}
+.air-meter__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--air-cyan), var(--air-green));
+  box-shadow: 0 0 12px -2px var(--air-glow-green);
+  transition: width 0.25s ease;
+}
+
+/* ── Modal ───────────────────────────────────────────────────────────── */
+.air-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: radial-gradient(120% 120% at 50% 0%, rgba(3, 10, 14, 0.6), rgba(2, 5, 8, 0.86));
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: air-fade 0.18s ease;
+}
+.air-modal {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 48px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(95, 232, 222, 0.28);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(10, 22, 28, 0.96), rgba(5, 13, 17, 0.97));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(95, 232, 222, 0.08),
+    0 40px 120px -30px rgba(0, 0, 0, 0.9),
+    0 0 80px -30px var(--air-glow-cyan);
+  animation: air-rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.air-modal__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--air-edge-soft);
+}
+.air-modal__title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--air-ink);
+}
+.air-modal__step {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #02110c;
+  background: var(--air-green);
+  border-radius: 7px;
+  padding: 2px 8px;
+  letter-spacing: 0.1em;
+}
+.air-modal__close {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--air-edge);
+  color: var(--air-dim);
+  background: transparent;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  transition: all 0.15s ease;
+}
+.air-modal__close:hover { color: var(--air-ink); border-color: rgba(95, 232, 222, 0.5); }
+.air-modal__body { padding: 18px; overflow: auto; }
+
+@keyframes air-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes air-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .air-led--on, .air-led--wait { animation: none; }
+  .air-modal, .air-modal-backdrop { animation: none; }
+}

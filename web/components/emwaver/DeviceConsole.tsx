@@ -61,18 +61,14 @@ export function DeviceConsole({
   };
 
   return (
-    <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] p-3">
-      <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[color:var(--ink-dim)]">
-        Device console
-        <span className="ml-auto inline-flex items-center gap-3 font-normal">
-          <span style={{ color: TRANSPORT_COLOR.relay }}>● relay</span>
-          <span style={{ color: TRANSPORT_COLOR.usb }}>● usb</span>
-        </span>
-      </div>
-
-      <div ref={scrollRef} onScroll={onScroll} className="h-56 overflow-auto font-mono text-xs leading-5">
+    <div className="flex h-full min-h-0 flex-col gap-2">
+      <div
+        ref={scrollRef}
+        onScroll={onScroll}
+        className="air-scroll min-h-0 flex-1 rounded-[10px] border border-[color:var(--air-edge-soft)] bg-[color:var(--image-well)] p-3"
+      >
         {lines.length === 0 ? (
-          <div className="text-[color:var(--ink-dim)]">No traffic yet.</div>
+          <div className="text-[color:var(--air-faint)]">No relay traffic yet.</div>
         ) : (
           lines.map((l) => (
             <div
@@ -80,13 +76,13 @@ export function DeviceConsole({
               style={{ color: TRANSPORT_COLOR[l.transport] }}
               className={l.kind === "log" ? "italic opacity-60" : ""}
             >
-              <span className="opacity-60">[{l.transport}]</span> {glyph(l.kind)} {l.text}
+              <span className="opacity-50">[{l.transport}]</span> {glyph(l.kind)} {l.text}
             </div>
           ))
         )}
       </div>
 
-      <div className="mt-2 flex gap-2">
+      <div className="flex gap-2">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -95,14 +91,9 @@ export function DeviceConsole({
           }}
           disabled={!canSend}
           placeholder={canSend ? "type a command, e.g. gpio high 4" : "connect to send"}
-          className="min-w-0 flex-1 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface-2)] p-2 font-mono text-xs text-[color:var(--ink)] disabled:opacity-50"
+          className="air-input min-w-0 flex-1"
         />
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!canSend}
-          className="rounded-lg border border-[color:var(--line)] px-3 py-2 text-xs font-semibold text-[color:var(--ink)] disabled:opacity-40"
-        >
+        <button type="button" onClick={submit} disabled={!canSend} className="air-btn air-btn--sm">
           Send
         </button>
       </div>
