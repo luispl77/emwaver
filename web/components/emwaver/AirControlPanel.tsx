@@ -146,6 +146,12 @@ export function AirControlPanel({
   const [state, setState] = React.useState<ConnState>("idle");
   const [paired, setPaired] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  // Link telemetry surfaced in the top bar (browser-side only — no wire change).
+  // rttMs: most recent browser↔relay↔device round-trip. throughput: live bytes/s
+  // while a retransmit (or capture) is flowing, else null.
+  const [rttMs, setRttMs] = React.useState<number | null>(null);
+  const [throughput, setThroughput] = React.useState<number | null>(null);
   const [root, setRoot] = React.useState<SNode | null>(null);
   const [lines, setLines] = React.useState<ConsoleLine[]>([]);
 
@@ -187,6 +193,13 @@ export function AirControlPanel({
     consumed: number;
     ringsize: number;
   } | null>(null);
+
+  // Throughput meter: bytes seen flowing in either direction since the last
+  // sample tick. pumpTx adds tx-data bytes; onStreamLane/onTxCredit add rx
+  // bytes. A 1 s interval converts the delta into a bytes/s readout and clears
+  // it after a quiet window so the chip reads idle when nothing is moving.
+  const flowBytesRef = React.useRef(0);
+  const flowIdleTicksRef = React.useRef(0);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -237,6 +250,7 @@ export function AirControlPanel({
       const len = Math.min(CHUNK, tx.bytes.length - tx.sent, windowSpace);
       client.sendTxData(tx.bytes.subarray(tx.sent, tx.sent + len));
       tx.sent += len;
+      flowBytesRef.current += len;
     }
   }, []);
 
@@ -306,6 +320,56 @@ export function AirControlPanel({
     }, 1500);
     return () => clearInterval(id);
   }, [relayUrl, appendLine]);
+
+  // Periodic RTT probe: once paired, ping the device on a slow cadence so a live
+  // latency readout stays fresh even when the user is idle. Reuses the text
+  // round-trip (no new wire protocol); real commands also refresh rttMs via
+  // onRtt, so this only fills the quiet gaps.
+  React.useEffect(() => {
+    if (!paired) {
+      setRttMs(null);
+      return;
+    }
+    let cancelled = false;
+    const probe = () => {
+      const client = appRef.current;
+      if (!client) return;
+      client.pingDevice(4000).catch(() => {
+        if (!cancelled) setRttMs(null);
+      });
+    };
+    probe();
+    const id = setInterval(probe, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [paired]);
+
+  // Throughput sampler: convert bytes seen since the last tick into bytes/s.
+  // After a couple of quiet ticks, clear the readout so the chip reads idle.
+  React.useEffect(() => {
+    if (state !== "connected") {
+      setThroughput(null);
+      flowBytesRef.current = 0;
+      flowIdleTicksRef.current = 0;
+      return;
+    }
+    const PERIOD_MS = 1000;
+    const id = setInterval(() => {
+      const bytes = flowBytesRef.current;
+      flowBytesRef.current = 0;
+      if (bytes > 0) {
+        flowIdleTicksRef.current = 0;
+        setThroughput(Math.round((bytes * 1000) / PERIOD_MS));
+      } else if (flowIdleTicksRef.current < 2) {
+        flowIdleTicksRef.current += 1;
+      } else {
+        setThroughput((prev) => (prev === null ? prev : null));
+      }
+    }, PERIOD_MS);
+    return () => clearInterval(id);
+  }, [state]);
 
   const teardown = React.useCallback(() => {
     workerRef.current?.postMessage({ type: "stop" });
@@ -457,9 +521,12 @@ export function AirControlPanel({
       };
 
       worker.postMessage({ type: "init", sab, boardType: "esp32s3" });
-      app.onStreamLane = (lane: Uint8Array) =>
+      app.onStreamLane = (lane: Uint8Array) => {
+        flowBytesRef.current += lane.length;
         worker.postMessage({ type: "stream", lane: new Uint8Array(lane) });
+      };
       app.onTxCredit = onTxCredit;
+      app.onRtt = (ms: number) => setRttMs(ms);
       worker.postMessage({ type: "run", script: selected });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -518,18 +585,49 @@ export function AirControlPanel({
   );
 
   const connected = state === "connected";
-  const relayLed =
-    state === "error" ? "air-led--err" : connected ? (paired ? "air-led--on" : "air-led--wait") : "";
-  const relayLabel =
-    state === "idle"
-      ? "Standby"
+  // Link state: a single source of truth for the top-bar status cluster.
+  //   standby            — not connected
+  //   linking            — dialing the relay
+  //   waiting-for-device — relay reached, device not yet present
+  //   paired             — device present, link live
+  //   fault              — connection error
+  const linkState: "standby" | "linking" | "waiting-for-device" | "paired" | "fault" =
+    state === "error"
+      ? "fault"
       : state === "connecting"
+        ? "linking"
+        : connected
+          ? paired
+            ? "paired"
+            : "waiting-for-device"
+          : "standby";
+  const relayLed =
+    linkState === "fault"
+      ? "air-led--err"
+      : linkState === "paired"
+        ? "air-led--on"
+        : linkState === "waiting-for-device" || linkState === "linking"
+          ? "air-led--wait"
+          : "";
+  const relayLabel =
+    linkState === "standby"
+      ? "Standby"
+      : linkState === "linking"
         ? "Linking relay…"
-        : state === "error"
+        : linkState === "fault"
           ? "Fault"
-          : paired
+          : linkState === "paired"
             ? "Paired"
             : "Waiting for device";
+  const rttText = rttMs == null ? "—" : `${Math.round(rttMs)} ms`;
+  const throughputText =
+    throughput == null
+      ? null
+      : throughput >= 1_000_000
+        ? `${(throughput / 1_000_000).toFixed(1)} MB/s`
+        : throughput >= 1000
+          ? `${(throughput / 1000).toFixed(1)} kB/s`
+          : `${throughput} B/s`;
   const serialLed =
     serialState === "error"
       ? "air-led--err"
@@ -580,9 +678,24 @@ export function AirControlPanel({
                 {state === "connecting" ? "Connecting…" : "Connect"}
               </button>
             )}
-            <span className="flex items-center gap-2 self-center">
+            <span className="air-linkstat self-center" data-state={linkState}>
               <span className={`air-led ${relayLed}`} />
               <span className="air-status">{relayLabel}</span>
+              {linkState === "paired" ? (
+                <>
+                  <span className="air-linkstat__sep" />
+                  <span className="air-linkstat__metric" title="Round-trip latency (browser ↔ relay ↔ device)">
+                    <span className="air-linkstat__cap">RTT</span>
+                    <span className="air-linkstat__val">{rttText}</span>
+                  </span>
+                  {throughputText ? (
+                    <span className="air-linkstat__metric" title="Live link throughput">
+                      <span className="air-linkstat__cap">FLOW</span>
+                      <span className="air-linkstat__val">{throughputText}</span>
+                    </span>
+                  ) : null}
+                </>
+              ) : null}
             </span>
           </div>
 

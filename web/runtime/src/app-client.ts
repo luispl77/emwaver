@@ -30,6 +30,8 @@ export interface AppClientOptions {
   onStreamLane?: (lane: Uint8Array) => void;
   /** Called with cumulative bytes consumed from each tx-credit frame (retransmission). */
   onTxCredit?: (consumed: number, ringCount: number) => void;
+  /** Called with the round-trip time (ms) of each completed text/ping round-trip. */
+  onRtt?: (ms: number) => void;
 }
 
 export class AppClient {
@@ -44,12 +46,34 @@ export class AppClient {
   onStreamLane?: (lane: Uint8Array) => void;
   /** Transmit-credit callback; can be reassigned after construction. */
   onTxCredit?: (consumed: number, ringCount: number) => void;
+  /** Round-trip-time callback; can be reassigned after construction. */
+  onRtt?: (ms: number) => void;
+  /** Most recent text/ping round-trip time in ms (undefined until first reply). */
+  private lastRttMs?: number;
 
   constructor(opts: AppClientOptions) {
     this.opts = opts;
     this.log = opts.onLog ?? (() => {});
     this.onStreamLane = opts.onStreamLane;
     this.onTxCredit = opts.onTxCredit;
+    this.onRtt = opts.onRtt;
+  }
+
+  /** Last observed browser↔relay↔device round-trip in ms, or undefined. */
+  getLastRttMs(): number | undefined {
+    return this.lastRttMs;
+  }
+
+  /** Whether the relay currently reports us paired with a device. */
+  isPaired(): boolean {
+    return this.paired;
+  }
+
+  /** Record a completed round-trip and notify any listener. */
+  private noteRtt(startMs: number): void {
+    const ms = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startMs;
+    this.lastRttMs = ms;
+    this.onRtt?.(ms);
   }
 
   connect(): Promise<void> {
@@ -110,9 +134,11 @@ export class AppClient {
     if (!ws || ws.readyState !== ws.OPEN) {
       return Promise.reject(new Error("app not connected"));
     }
+    const startMs = typeof performance !== "undefined" ? performance.now() : Date.now();
     return new Promise((resolve, reject) => {
       const waiter = (payload: Uint8Array) => {
         clearTimeout(t);
+        this.noteRtt(startMs);
         resolve(new TextDecoder().decode(payload));
       };
       const t = setTimeout(() => {
@@ -122,6 +148,17 @@ export class AppClient {
       this.pending.push(waiter);
       ws.send(encodeTextFrame(command));
     });
+  }
+
+  /** Measure browser↔relay↔device round-trip latency with a lightweight text
+   * command the device always answers. Returns the RTT in ms; updates
+   * getLastRttMs()/onRtt as a side effect. Reuses the text round-trip so no new
+   * wire protocol is introduced. */
+  async pingDevice(timeoutMs = 5000): Promise<number> {
+    const before = typeof performance !== "undefined" ? performance.now() : Date.now();
+    await this.sendText("version", timeoutMs);
+    // sendText already recorded the RTT via noteRtt; mirror that value.
+    return this.lastRttMs ?? (typeof performance !== "undefined" ? performance.now() : Date.now()) - before;
   }
 
   /** Send bulk transmit data (a tx-data 0x04 frame). Fire-and-forget: it carries

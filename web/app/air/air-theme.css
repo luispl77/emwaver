@@ -250,6 +250,47 @@ body:has(.air-app) > .relative > footer { display: none; }
   color: var(--air-dim);
 }
 
+/* ── Link diagnostics cluster (top bar) ──────────────────────────────────
+   The LED + label + live RTT / throughput readouts, framed as one chip so
+   the metrics read as part of the link state, not loose text. */
+.air-linkstat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--air-edge-soft);
+  background: rgba(12, 22, 42, 0.5);
+}
+.air-linkstat[data-state="paired"] { border-color: rgba(54, 230, 162, 0.32); }
+.air-linkstat[data-state="fault"] { border-color: rgba(255, 93, 115, 0.4); }
+.air-linkstat[data-state="waiting-for-device"],
+.air-linkstat[data-state="linking"] { border-color: rgba(255, 178, 77, 0.32); }
+.air-linkstat__sep {
+  width: 1px;
+  height: 14px;
+  background: var(--air-edge);
+}
+.air-linkstat__metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.air-linkstat__cap {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+}
+.air-linkstat__val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--air-cyan);
+}
+
 /* ── Buttons ─────────────────────────────────────────────────────────── */
 .air-btn {
   font-family: var(--font-mono);
