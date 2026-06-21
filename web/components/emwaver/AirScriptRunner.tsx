@@ -11,6 +11,7 @@ import {
   fulfillResponse,
 } from "@/runtime/src/engine/sync-transport.ts";
 import { EmwUiRenderer, type UiNodeLike } from "@/components/emwaver/EmwUiRenderer";
+import { DeviceConsole, type ConsoleLine } from "@/components/emwaver/DeviceConsole";
 
 type ConnState = "idle" | "connecting" | "connected" | "error";
 
@@ -93,10 +94,36 @@ export function AirScriptRunner({
   const [paired, setPaired] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [root, setRoot] = React.useState<SNode | null>(null);
+  const [lines, setLines] = React.useState<ConsoleLine[]>([]);
 
   const appRef = React.useRef<AppClient | null>(null);
   const workerRef = React.useRef<Worker | null>(null);
   const channelRef = React.useRef<Channel | null>(null);
+  const lineId = React.useRef(0);
+
+  const appendLine = React.useCallback(
+    (transport: ConsoleLine["transport"], kind: ConsoleLine["kind"], text: string) => {
+      setLines((prev) => {
+        const next = [...prev, { id: lineId.current++, transport, kind, text }];
+        return next.length > 500 ? next.slice(-500) : next;
+      });
+    },
+    [],
+  );
+
+  // Manual command from the console send box, over the relay.
+  const sendManual = React.useCallback(
+    (text: string) => {
+      const client = appRef.current;
+      if (!client) return;
+      appendLine("relay", "sent", text);
+      client.sendText(text).then(
+        (line) => appendLine("relay", "response", line),
+        () => appendLine("relay", "error", "send failed"),
+      );
+    },
+    [appendLine],
+  );
 
   React.useEffect(() => { saveStoredConn(relayUrl, deviceId); }, [relayUrl, deviceId]);
 
@@ -180,12 +207,17 @@ export function AirScriptRunner({
             const ch = channelRef.current;
             const client = appRef.current;
             if (!ch || !client) return;
+            appendLine("relay", "sent", text);
             client.sendText(text).then(
               (line) => {
                 const r = parseTextResponse(line);
                 fulfillResponse(ch.ctl, ch.data, r.status, r.payload);
+                appendLine("relay", "response", line);
               },
-              () => fulfillResponse(ch.ctl, ch.data, STATUS_ERR, new Uint8Array()),
+              () => {
+                fulfillResponse(ch.ctl, ch.data, STATUS_ERR, new Uint8Array());
+                appendLine("relay", "error", "timed out");
+              },
             );
             break;
           }
@@ -196,7 +228,7 @@ export function AirScriptRunner({
             setError(String(msg.message));
             break;
           case "log":
-            console.log(`[engine] ${String(msg.line)}`);
+            appendLine("relay", "log", String(msg.line));
             break;
         }
       };
@@ -210,7 +242,7 @@ export function AirScriptRunner({
       setState("error");
       teardown();
     }
-  }, [relayUrl, deviceId, selected, teardown]);
+  }, [relayUrl, deviceId, selected, teardown, appendLine]);
 
   const selectScript = React.useCallback((name: string) => {
     setSelected(name);
@@ -340,6 +372,8 @@ export function AirScriptRunner({
           </div>
         )}
       </div>
+
+      <DeviceConsole lines={lines} canSend={connected} onSend={sendManual} />
     </div>
   );
 }
