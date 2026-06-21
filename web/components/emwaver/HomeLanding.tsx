@@ -511,19 +511,6 @@ const PILLARS: Pillar[] = [
     accent: "var(--sky)",
     glow: "var(--card-glow-sky)",
   },
-  {
-    id: "plus",
-    index: "04",
-    eyebrow: "Continual Plus",
-    title: "An agent that reads signals.",
-    headline: "Script generation and trace interpretation.",
-    body: "Continual Plus brings the Continual model into the lab: decode an unknown capture, turn a working flow into a reusable .emw script, and pick up saved sessions and remote access from anywhere.",
-    href: "/docs",
-    cta: "Read the docs",
-    visual: "agent",
-    accent: "var(--copper)",
-    glow: "var(--copper-tint-2)",
-  },
 ];
 
 function PillarContent({ pillar }: { pillar: Pillar }) {
@@ -740,25 +727,19 @@ function Trailer() {
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Different by design
+   Comparison — EMWaver Air vs Flipper Zero vs Arduino
    ────────────────────────────────────────────────────────────── */
 
-const DIFFERENTIATORS: [string, string][] = [
-  [
-    "Web UI, not a tiny screen",
-    "Full-screen capture, live plots, and per-script UI in your browser — not a 128×64 handheld display.",
-  ],
-  [
-    "Cloud relay, not local-only",
-    "The device phones home over wss; reach it from any browser without touching your network or forwarding a port.",
-  ],
-  [
-    "AI-assisted, not manual",
-    "Continual Plus decodes traces and writes scripts, so you spend time exploring signals, not transcribing them.",
-  ],
+const comparisonRows: [string, string, string, string][] = [
+  ["Interface", "Full browser UI — live plots & script UI", "128×64 monochrome screen", "External serial monitor or display"],
+  ["Sub-GHz + IR", "CC1101 433 MHz + IR RX/TX built in", "Sub-GHz + IR built in", "Add modules and wiring yourself"],
+  ["Control", "Web app, cloud-paired from anywhere", "Handheld, on-device only", "USB-tethered to a host"],
+  ["Scripting", "Live .emw JavaScript — no flashing", "Apps you build and install", "Sketch compile/upload loop"],
+  ["AI assist", "Continual Plus — decode & script generation", "None", "None"],
+  ["Storage", "Unlimited (host + cloud)", "microSD card", "Limited board flash"],
 ];
 
-function Different() {
+function Comparison() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-20">
       <Reveal className="max-w-3xl">
@@ -766,23 +747,66 @@ function Different() {
           Different from handhelds and dev boards
         </div>
         <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-          Why EMWaver Air over a Flipper or a bare ESP32?
+          EMWaver Air vs Flipper Zero vs Arduino
         </h2>
         <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
           The Air is a Flipper-class explorer that trades the cramped handheld and
           the firmware-flash loop for a real browser UI and a cloud-paired link.
         </p>
       </Reveal>
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {DIFFERENTIATORS.map(([k, v], i) => (
-          <Reveal key={k} delay={i * 0.08}>
-            <div className="h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6">
-              <div className="text-lg font-semibold text-[color:var(--ink)]">{k}</div>
-              <p className="pt-2 text-sm leading-6 text-[color:var(--ink-dim)]">{v}</p>
-            </div>
-          </Reveal>
-        ))}
-      </div>
+
+      <Reveal delay={0.08} className="mt-8 rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-3 md:p-4">
+        {/* mobile: stacked cards */}
+        <div className="grid gap-3 md:hidden">
+          {comparisonRows.map(([feature, air, flipper, arduino]) => (
+            <article key={feature} className="rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-2)] p-4">
+              <h3 className="font-semibold text-[color:var(--ink)]">{feature}</h3>
+              <dl className="mt-3 grid gap-2 text-sm leading-6">
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--aqua)]">EMWaver Air</dt>
+                  <dd className="text-[color:var(--aqua)]">{air}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ink-dim)]">Flipper Zero</dt>
+                  <dd className="text-[color:var(--ink-dim)]">{flipper}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ink-dim)]">Arduino</dt>
+                  <dd className="text-[color:var(--ink-dim)]">{arduino}</dd>
+                </div>
+              </dl>
+            </article>
+          ))}
+        </div>
+
+        {/* desktop: table */}
+        <table className="hidden w-full table-fixed text-left text-sm md:table">
+          <colgroup>
+            <col className="w-[16%]" />
+            <col className="w-[30%]" />
+            <col className="w-[27%]" />
+            <col className="w-[27%]" />
+          </colgroup>
+          <thead className="bg-[color:var(--table-header-bg)]">
+            <tr>
+              <th className="rounded-tl-xl px-4 py-3 font-semibold text-[color:var(--ink)]" />
+              <th className="px-4 py-3 font-semibold text-[color:var(--aqua)]">EMWaver Air</th>
+              <th className="px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Flipper Zero</th>
+              <th className="rounded-tr-xl px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Arduino</th>
+            </tr>
+          </thead>
+          <tbody className="text-[color:var(--ink-dim)]">
+            {comparisonRows.map(([feature, air, flipper, arduino]) => (
+              <tr key={feature} className="border-t border-[color:var(--table-border)] align-top">
+                <td className="px-4 py-4 font-medium text-[color:var(--ink)]">{feature}</td>
+                <td className="bg-[color:var(--aqua-tint)] px-4 py-4 text-[color:var(--aqua)]">{air}</td>
+                <td className="px-4 py-4">{flipper}</td>
+                <td className="px-4 py-4">{arduino}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Reveal>
     </section>
   );
 }
@@ -899,7 +923,7 @@ export default function HomeLanding() {
         <Showcase />
         <Specs />
         <Trailer />
-        <Different />
+        <Comparison />
         <GetStarted />
         <ClosingCTA />
       </main>
