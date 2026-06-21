@@ -18,6 +18,7 @@ import { SerialTerminal, type SerialTerminalHandle } from "@/components/emwaver/
 import { FlashModal } from "@/components/emwaver/air/FlashModal";
 import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
 import { ScriptPicker } from "@/components/emwaver/air/ScriptPicker";
+import { AccountControls } from "@/components/emwaver/AccountControls";
 
 type ConnState = "idle" | "connecting" | "connected" | "error";
 type SerialState = "idle" | "connecting" | "connected" | "error";
@@ -535,6 +536,7 @@ export function AirControlPanel({
             <button type="button" onClick={() => setProvisionOpen(true)} className="air-btn">
               Provision
             </button>
+            <AccountControls />
           </div>
         </header>
 

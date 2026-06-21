@@ -27,6 +27,7 @@
   --surface-2:   rgba(22, 36, 62, 0.78);
   --surface-3:   rgba(12, 22, 42, 0.5);
   --glass:       rgba(6, 12, 26, 0.74);
+  --glass-heavy: rgba(6, 12, 26, 0.92);   /* account menu dropdown surface */
   --image-well:  rgba(4, 9, 22, 0.66);
 
   /* ── Bespoke electronics extras ── */
