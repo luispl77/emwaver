@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "command_registry.h"
+#include "esp_crt_bundle.h" // CA bundle for wss:// (relay over TLS)
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_mac.h"
@@ -244,6 +245,10 @@ static void start_client(void)
         .reconnect_timeout_ms = AIR_WS_RECONNECT_MS,
         .network_timeout_ms = AIR_WS_NETWORK_TIMEOUT_MS,
         .buffer_size = AIR_WS_RX_BUFFER_SIZE,
+        // Attach the Mozilla CA bundle so wss:// to the cloud relay
+        // (emwaver.ai / *.azurecontainerapps.io) verifies the server cert. Unused
+        // for ws:// (LAN bench relay), so it is safe to set unconditionally.
+        .crt_bundle_attach = esp_crt_bundle_attach,
     };
     s_client = esp_websocket_client_init(&config);
     if (!s_client) {

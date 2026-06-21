@@ -24,7 +24,10 @@
 
 #define CLI_VERB_MAX 16
 #define CLI_KEY_MAX 16
-#define CLI_VALUE_MAX 64
+// 128 fits a full relay URI (wss://<app>.azurecontainerapps.io is ~70 chars); the
+// old 64 truncated it mid-host, so the device dialed an unresolvable name. The
+// parsed cli_command_t lives on the 8 KiB command_task stack, which has room.
+#define CLI_VALUE_MAX 128
 #define CLI_MAX_ARGS 10
 #define CLI_MAX_POSITIONAL 16
 #define CLI_COMMAND_BUFFER 256
