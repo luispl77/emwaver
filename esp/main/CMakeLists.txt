@@ -1,3 +1,10 @@
+# EMWaver Air firmware component (ESP32-S3 only).
+#
+# The Air ships a single target/transport set: ESP32-S3 with the outbound relay
+# (Air) transport and the UART0 (CH340K) text console. Native USB (TinyUSB) and
+# BLE are not used on the Air, so their interfaces are satisfied by link stubs
+# (usb_stub.c / ble_server_stub.c). ota_core.c is the generic esp_ota write
+# engine, kept for the relay-OTA path.
 set(EMWAVER_ESP_SRCS
     "main.c"
     "libraries/init.c"
@@ -5,13 +12,13 @@ set(EMWAVER_ESP_SRCS
     "libraries/transport_debug.c"
     "libraries/wifi_transport.c"
     "libraries/ota_core.c"
-    "libraries/ota_status.c"
-    "libraries/ota_wifi.c"
     "libraries/command_registry.c"
     "libraries/spi.c"
     "libraries/sampler.c"
     "libraries/cc1101.c"
-    "libraries/gpio_commands.c")
+    "libraries/gpio_commands.c"
+    "libraries/usb_stub.c"
+    "libraries/ble_server_stub.c")
 
 set(EMWAVER_ESP_PRIV_REQUIRES
     spi_flash
@@ -29,51 +36,17 @@ set(EMWAVER_ESP_REQUIRES
     esp_timer
     nvs_flash)
 
-# USB OTG (TinyUSB): only on targets with native USB hardware, and only when a
-# native-USB transport is selected. UART transport skips TinyUSB entirely.
-if(IDF_TARGET STREQUAL "esp32s2" OR IDF_TARGET STREQUAL "esp32s3")
-    if(CONFIG_EMWAVER_UART_TRANSPORT)
-        list(APPEND EMWAVER_ESP_SRCS "libraries/usb_stub.c")
-    else()
-        list(APPEND EMWAVER_ESP_SRCS "libraries/usb.c")
-        list(APPEND EMWAVER_ESP_PRIV_REQUIRES usb tinyusb)
-    endif()
-else()
-    list(APPEND EMWAVER_ESP_SRCS "libraries/usb_stub.c")
-endif()
-
-if(IDF_TARGET STREQUAL "esp32" OR IDF_TARGET STREQUAL "esp32s3")
-    list(APPEND EMWAVER_ESP_REQUIRES bt)
-endif()
-
-# EMWaver Air outbound relay transport (opt-in; default build is unaffected)
+# EMWaver Air outbound relay transport (the Air's runtime control path).
 if(CONFIG_EMWAVER_AIR_TRANSPORT)
     list(APPEND EMWAVER_ESP_SRCS "libraries/air_transport.c")
     list(APPEND EMWAVER_ESP_PRIV_REQUIRES esp_websocket_client)
 endif()
 
-# USB-CDC serial control transport (opt-in; WebSerial flashing/provisioning).
-# Replaces USB-MIDI on the same USB port; only meaningful on native-USB targets.
-if(CONFIG_EMWAVER_USB_CDC)
-    list(APPEND EMWAVER_ESP_SRCS "libraries/cdc_transport.c")
-    list(APPEND EMWAVER_ESP_PRIV_REQUIRES tinyusb)
-endif()
-
-# UART serial control transport (opt-in; CH340K bridge on UART0). Shares the
-# console UART; no TinyUSB dependency.
+# UART serial control transport (CH340K bridge on UART0): flashing, logs, and
+# provisioning over one USB cable. Shares the console UART; no TinyUSB.
 if(CONFIG_EMWAVER_UART_TRANSPORT)
     list(APPEND EMWAVER_ESP_SRCS "libraries/uart_transport.c")
     list(APPEND EMWAVER_ESP_PRIV_REQUIRES driver)
-endif()
-
-# BLE (NimBLE): available on ESP32 and ESP32-S3 when enabled in sdkconfig
-if((IDF_TARGET STREQUAL "esp32" OR IDF_TARGET STREQUAL "esp32s3") AND CONFIG_BT_NIMBLE_ENABLED)
-    list(APPEND EMWAVER_ESP_SRCS
-        "libraries/ble_server.c"
-        "libraries/ota_ble.c"
-        "libraries/ota_ble_gatt.c")
-else()
-    list(APPEND EMWAVER_ESP_SRCS "libraries/ble_server_stub.c")
 endif()
 
 idf_component_register(SRCS ${EMWAVER_ESP_SRCS}

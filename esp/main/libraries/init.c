@@ -30,9 +30,6 @@
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
 #include "air_transport.h"
 #endif
-#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
-#include "cdc_transport.h"
-#endif
 #if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
 #include "uart_transport.h"
 #endif
@@ -139,24 +136,16 @@ void emwaver_init(void)
     cmd_queue = xQueueCreate(CMD_QUEUE_LEN, sizeof(command_t));
     configASSERT(cmd_queue != NULL);
 
-    // The control transport over USB: TinyUSB exposes a single device class at
-    // a time. USB-CDC (WebSerial flashing/provisioning) replaces USB-MIDI when
-    // CONFIG_EMWAVER_USB_CDC is set. UART transport (CH340K bridge on UART0)
-    // skips TinyUSB entirely and shares the console UART.
+    // Control transport on the Air: the CH340K bridge on UART0 (flashing, logs,
+    // provisioning) shares the console UART; no TinyUSB. The native-USB path is
+    // a link stub (usb_stub.c) only.
 #if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
     uart_transport_init(cmd_queue);
     ESP_LOGI(TAG, "UART serial transport init complete");
-#elif defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
-    cdc_transport_init(cmd_queue);
-    ESP_LOGI(TAG, "USB-CDC transport init complete");
 #else
     usb_init(cmd_queue);
     ESP_LOGI(TAG, "USB transport init complete");
 #endif
-    if (EMW_TARGET_HAS_BLE) {
-        ble_server_init(cmd_queue);
-        ESP_LOGI(TAG, "BLE transport init complete");
-    }
     wifi_transport_init(cmd_queue);
     ESP_LOGI(TAG, "Wi-Fi transport init complete");
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
@@ -514,13 +503,6 @@ static void send_binary_ok(const uint8_t *payload, size_t len)
     }
     transport_debug_log_lane(active_command_source, "tx", lane, sizeof(lane));
 
-    if (active_command_source == EMW_COMMAND_SOURCE_BLE) {
-        if (ble_server_send_cmd_response(EMW_RESP_STATUS_OK, payload, (uint16_t)len) != 0) {
-            ESP_LOGW(TAG, "Failed to send BLE OK response");
-        }
-        return;
-    }
-
     if (active_command_source == EMW_COMMAND_SOURCE_WIFI) {
         if (wifi_transport_send_cmd_response(EMW_RESP_STATUS_OK, payload, len) != ESP_OK) {
             ESP_LOGW(TAG, "Failed to send Wi-Fi OK response");
@@ -537,15 +519,6 @@ static void send_binary_ok(const uint8_t *payload, size_t len)
     }
 #endif
 
-#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
-    if (active_command_source == EMW_COMMAND_SOURCE_USB_CDC) {
-        if (cdc_transport_send_cmd_response(EMW_RESP_STATUS_OK, payload, len) != ESP_OK) {
-            ESP_LOGW(TAG, "Failed to send CDC OK response");
-        }
-        return;
-    }
-#endif
-
     if (usb_send_cmd_response(EMW_RESP_STATUS_OK, payload, len) != ESP_OK) {
         ESP_LOGW(TAG, "Failed to send USB OK response");
     }
@@ -556,13 +529,6 @@ static void send_binary_err(void)
     uint8_t lane[EMW_USB_CMD_LANE_SIZE] = {0};
     lane[0] = EMW_RESP_STATUS_ERR;
     transport_debug_log_lane(active_command_source, "tx", lane, sizeof(lane));
-
-    if (active_command_source == EMW_COMMAND_SOURCE_BLE) {
-        if (ble_server_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != 0) {
-            ESP_LOGW(TAG, "Failed to send BLE ERR response");
-        }
-        return;
-    }
 
     if (active_command_source == EMW_COMMAND_SOURCE_WIFI) {
         if (wifi_transport_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != ESP_OK) {
@@ -580,15 +546,6 @@ static void send_binary_err(void)
     }
 #endif
 
-#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
-    if (active_command_source == EMW_COMMAND_SOURCE_USB_CDC) {
-        if (cdc_transport_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != ESP_OK) {
-            ESP_LOGW(TAG, "Failed to send CDC ERR response");
-        }
-        return;
-    }
-#endif
-
     if (usb_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != ESP_OK) {
         ESP_LOGW(TAG, "Failed to send USB ERR response");
     }
@@ -599,13 +556,6 @@ static void send_binary_busy(void)
     uint8_t lane[EMW_USB_CMD_LANE_SIZE] = {0};
     lane[0] = EMW_RESP_STATUS_BUSY;
     transport_debug_log_lane(active_command_source, "tx", lane, sizeof(lane));
-
-    if (active_command_source == EMW_COMMAND_SOURCE_BLE) {
-        if (ble_server_send_cmd_response(EMW_RESP_STATUS_BUSY, NULL, 0) != 0) {
-            ESP_LOGW(TAG, "Failed to send BLE BUSY response");
-        }
-        return;
-    }
 
     if (active_command_source == EMW_COMMAND_SOURCE_WIFI) {
         if (wifi_transport_send_cmd_response(EMW_RESP_STATUS_BUSY, NULL, 0) != ESP_OK) {
@@ -618,15 +568,6 @@ static void send_binary_busy(void)
     if (active_command_source == EMW_COMMAND_SOURCE_AIR) {
         if (air_transport_send_cmd_response(EMW_RESP_STATUS_BUSY, NULL, 0) != ESP_OK) {
             ESP_LOGW(TAG, "Failed to send Air BUSY response");
-        }
-        return;
-    }
-#endif
-
-#if defined(CONFIG_EMWAVER_USB_CDC) && CONFIG_EMWAVER_USB_CDC
-    if (active_command_source == EMW_COMMAND_SOURCE_USB_CDC) {
-        if (cdc_transport_send_cmd_response(EMW_RESP_STATUS_BUSY, NULL, 0) != ESP_OK) {
-            ESP_LOGW(TAG, "Failed to send CDC BUSY response");
         }
         return;
     }
