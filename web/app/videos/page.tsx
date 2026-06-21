@@ -2,18 +2,18 @@ import { SiteHeader } from "@/components/emwaver/SiteHeader";
 
 const VIDEOS = [
   {
-    title: "EMWaver Trailer",
-    eyebrow: "Launch intro",
-    summary: "The fastest introduction to EMWaver Air as a cloud-connected signal lab.",
-    href: "https://www.youtube.com/watch?v=6acoNgBqpe0",
-    embedUrl: "https://www.youtube-nocookie.com/embed/6acoNgBqpe0?rel=0",
-  },
-  {
     title: "EMWaver Platform Capabilities",
     eyebrow: "Platform walkthrough",
     summary: "A walkthrough of the software platform and real hardware control flows.",
     href: "https://youtu.be/Tyr9nzmqRUs",
     embedUrl: "https://www.youtube-nocookie.com/embed/Tyr9nzmqRUs?rel=0",
+  },
+  {
+    title: "EMWaver Trailer",
+    eyebrow: "Launch intro",
+    summary: "The fastest introduction to EMWaver Air as a cloud-connected signal lab.",
+    href: "https://www.youtube.com/watch?v=6acoNgBqpe0",
+    embedUrl: "https://www.youtube-nocookie.com/embed/6acoNgBqpe0?rel=0",
   },
 ] as const;
 
