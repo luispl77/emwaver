@@ -2,11 +2,18 @@ import { CatalogImage } from "@/components/emwaver/CatalogImage";
 
 const BOARD_IMAGE = "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg";
 
+const GALLERY: { src: string; alt: string }[] = [
+  { src: "/emw-board.png", alt: "EMWaver Air board render" },
+  { src: "/hardware-catalog/hardware/emwaver-v2/IMG_0069.jpg", alt: "EMWaver Air in its case" },
+  { src: "/hardware-catalog/hardware/emwaver-v2/IMG_0070.jpg", alt: "EMWaver Air case, angled" },
+  { src: "/hardware-catalog/hardware/emwaver-v2/IMG_0079.jpg", alt: "EMWaver Air held in hand" },
+];
+
 const SPECS: [string, string][] = [
   ["MCU", "ESP32-S3-MINI-1-N8 · dual-core 240 MHz · 8 MB flash · native USB"],
   ["Sub-GHz radio", "EBYTE E07-400M10S (CC1101) · 433 MHz chip antenna"],
   ["Infrared", "IR receiver + dual IR LEDs (38 kHz carrier)"],
-  ["Expansion", "RC522 RFID header · 2×4 NRF24L01 header"],
+  ["Expansion", "8-pin MFRC522 (RC522) RFID header · 2×4 NRF24L01 header"],
   ["Link", "Wi-Fi → outbound wss relay to emwaver.ai"],
   ["Power / USB", "USB-C · 5 V → AMS1117-3.3"],
 ];
@@ -102,6 +109,20 @@ export default function HardwareDocPage() {
         </tbody>
       </table>
 
+      <h2>Gallery</h2>
+      <div className="not-prose my-4 grid grid-cols-2 gap-3">
+        {GALLERY.map((g) => (
+          <div
+            key={g.src}
+            className="overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--image-well)]"
+          >
+            <div className="relative aspect-[4/3] w-full">
+              <CatalogImage src={g.src} alt={g.alt} className="h-full w-full object-cover" />
+            </div>
+          </div>
+        ))}
+      </div>
+
       <h2>Core pinout</h2>
       <p>The fixed-function GPIOs used by the firmware.</p>
       <PinTable left="GPIO" rows={CORE_PINS} />
@@ -115,10 +136,11 @@ export default function HardwareDocPage() {
 
       <h2>Expansion headers</h2>
       <p>
-        Two module headers break out the SPI bus and spare GPIOs. The RFID header fits an
-        RC522 reader; the 2×4 header fits an NRF24L01 radio.
+        Two module headers break out the SPI bus and spare GPIOs. The 8-pin header fits an
+        MFRC522 (RC522) RFID reader and the 2×4 header fits an NRF24L01 radio — or wire up
+        any custom SPI/I²C/UART hardware of your own.
       </p>
-      <h3>RFID header (RC522)</h3>
+      <h3>RFID header (MFRC522 / RC522)</h3>
       <PinTable left="Pin" rows={RFID_HEADER} />
       <h3>NRF24L01 header (2×4)</h3>
       <PinTable left="Pin" rows={NRF_HEADER} />
@@ -130,7 +152,7 @@ export default function HardwareDocPage() {
           flashing, and recovery.
         </li>
         <li>
-          <strong>USB-serial</strong> — a CH340 path for the UART0 console.
+          <strong>USB-serial</strong> — a CH340 path to the UART0 console for USB debugging.
         </li>
         <li>
           <strong>Power</strong> — 5 V in, regulated to 3.3 V by an AMS1117-3.3.

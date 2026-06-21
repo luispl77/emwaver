@@ -18,7 +18,7 @@
   ],
   "casingImage": "github:catalog/images/EMWAVER_CASING.png",
   "designDate": "2025-04-23",
-  "description": "EMWaver Air is the all-in-one ESP32-S3 board at the center of the EMWaver platform. It pairs a CC1101 sub-GHz radio (433 MHz chip antenna) with an IR receiver and dual IR LEDs, and breaks out SPI/I²C/UART on an 8-pin GPIO header plus a 2×4 header that fits NRF24L01 modules. Over Wi-Fi it dials an outbound secure WebSocket to emwaver.ai, where the web app runs the script engine and renders each script's UI — no native app required. USB-C handles power, flashing, and recovery.",
+  "description": "EMWaver Air is the all-in-one ESP32-S3 board at the center of the EMWaver platform. It pairs a CC1101 sub-GHz radio (433 MHz chip antenna) with an IR receiver and dual IR LEDs, and breaks out SPI/I²C/UART/GPIO on an 8-pin header that fits an MFRC522 (RC522) RFID module and a 2×4 header that fits NRF24L01 modules — or any custom hardware you wire up. Over Wi-Fi it dials an outbound secure WebSocket to emwaver.ai, where the web app runs the script engine and renders each script's UI — no native app required. USB-C handles power, flashing, recovery, and USB debugging over the serial console.",
   "tags": ["ESP32-S3", "CC1101 433 MHz", "IR RX/TX", "GPIO"],
   "appSupport": ["web"],
   "easyEdaUrl": "https://easyeda.com/editor#project_id=036ce7a2421a409f8c70045b2cd9ee92",
