@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
+import Link from "next/link";
 
 import { AppClient } from "@/runtime/src/app-client.ts";
 import { STATUS_ERR, parseTextResponse } from "@/runtime/src/protocol.ts";
@@ -15,6 +17,7 @@ import { DeviceConsole, type ConsoleLine } from "@/components/emwaver/DeviceCons
 import { SerialTerminal, type SerialTerminalHandle } from "@/components/emwaver/SerialTerminal";
 import { FlashModal } from "@/components/emwaver/air/FlashModal";
 import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
+import { ScriptPicker } from "@/components/emwaver/air/ScriptPicker";
 
 type ConnState = "idle" | "connecting" | "connected" | "error";
 type SerialState = "idle" | "connecting" | "connected" | "error";
@@ -310,11 +313,19 @@ export function AirControlPanel({
       <div className="air-shell flex flex-col">
         {/* ── Instrument top bar ── */}
         <header className="air-topbar flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 sm:px-6">
-          <div className="flex flex-col">
-            <span className="air-wordmark text-sm">
-              EMWAVER<span className="sep">{"//"}</span><b>AIR</b>
-            </span>
-            <span className="air-eyebrow">Relay control surface</span>
+          <div className="flex items-center gap-3">
+            <a href="https://continualmi.com" className="air-logo" aria-label="Continual MI">
+              <Image src="/continuous-logo.png" alt="Continual MI" width={34} height={34} className="object-contain p-1" />
+            </a>
+            <Link href="/" className="air-logo" aria-label="EMWaver home">
+              <Image src="/logo.png" alt="EMWaver" width={34} height={34} className="object-cover" />
+            </Link>
+            <div className="flex flex-col">
+              <span className="air-wordmark text-sm">
+                EMWAVER<span className="sep">{"//"}</span><b>AIR</b>
+              </span>
+              <span className="air-eyebrow">Relay control surface</span>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-end gap-3">
@@ -372,22 +383,11 @@ export function AirControlPanel({
             {/* Script runtime — the hero. */}
             <section className="air-panel min-h-[340px] lg:col-span-6 lg:min-h-0">
               <span className="air-panel__ticks" />
-              <div className="air-panel__head flex-wrap">
+              <div className="air-panel__head">
                 <span className="air-led air-led--cyan" />
                 <span className="air-panel__title">Script · runtime</span>
-                <span className="air-panel__sub">{selected}.emw</span>
-                <div className="ml-auto flex flex-wrap gap-1.5">
-                  {scripts.map((s) => (
-                    <button
-                      key={s.name}
-                      type="button"
-                      data-active={s.name === selected}
-                      onClick={() => selectScript(s.name)}
-                      className="air-chip"
-                    >
-                      {s.label}
-                    </button>
-                  ))}
+                <div className="ml-auto">
+                  <ScriptPicker scripts={scripts} selected={selected} onSelect={selectScript} />
                 </div>
               </div>
               <div className="air-panel__body air-scroll">
