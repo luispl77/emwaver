@@ -31,6 +31,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { writeFile, readFile, stat } from "node:fs";
 import { join, normalize, extname } from "node:path";
+import { handleAuthHttp } from "./auth/http.ts";
 
 interface Pair {
   device?: WebSocket;
@@ -220,6 +221,11 @@ export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string):
       res.writeHead(200, { "content-type": "text/plain" });
       res.end("ok");
       return;
+    }
+    // Auth/account API shares the relay origin so the /air page's cookies work
+    // without CORS. Returns true once it has taken over the response.
+    if (path.startsWith("/api/")) {
+      if (handleAuthHttp(req, res)) return;
     }
     if (staticDir) {
       serveStatic(req, res, staticDir);
