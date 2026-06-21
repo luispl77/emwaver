@@ -296,6 +296,27 @@ export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string):
     ws.on("error", drop);
   });
 
+  // Heartbeat: ping every connected socket so neither leg (device<->ingress,
+  // app<->ingress) idles out. Azure Container Apps' ingress closes a WebSocket
+  // with no frames for a couple of minutes; a periodic server ping keeps the
+  // device's long-lived relay socket alive (peers auto-pong). Without this the
+  // Air silently drops and reconnects mid-session, so commands intermittently
+  // time out. 25 s is comfortably under the ingress idle window.
+  const HEARTBEAT_MS = 25_000;
+  const heartbeat = setInterval(() => {
+    for (const pair of pairs.values()) {
+      for (const ws of [pair.device, pair.app]) {
+        if (ws && ws.readyState === ws.OPEN) {
+          try {
+            ws.ping();
+          } catch {
+            /* socket going away; its close handler will clean up */
+          }
+        }
+      }
+    }
+  }, HEARTBEAT_MS);
+
   return new Promise((resolve) => {
     httpServer.listen(port, host, () => {
       const addr = httpServer.address();
@@ -304,6 +325,7 @@ export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string):
         port: boundPort,
         close: () =>
           new Promise<void>((res) => {
+            clearInterval(heartbeat);
             for (const pair of pairs.values()) {
               pair.device?.close();
               pair.app?.close();
