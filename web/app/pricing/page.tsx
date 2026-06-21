@@ -5,7 +5,7 @@ import { societySiteUrl } from "@/lib/emwaver/societySite";
 export const metadata = {
   title: "Pricing — EMWaver",
   description:
-    "Continual Plus and Max unlock the Continual agent on your EMWaver Air — script generation, trace interpretation, remote access, and saved sessions. One subscription across the whole platform, with on-demand credits any time.",
+    "Continual Plus and Max unlock the AI agent on your EMWaver Air — script generation and trace interpretation — plus saved signal and script files. One subscription across the whole platform, with on-demand credits any time.",
 };
 
 // Billing is centralized on Continual — one subscription across EMWaver, MGPT,
@@ -38,8 +38,7 @@ const PLANS: Plan[] = [
       "The Continual agent, inside the EMWaver web app",
       "Script generation from plain English",
       "Trace interpretation — decode unknown captures",
-      "Remote access to your Air from anywhere",
-      "Saved sessions and captures",
+      "Saved signal & script files on emwaver.ai",
       "On-demand credits available",
     ],
     cta: "Get Plus",
@@ -64,7 +63,7 @@ const PLANS: Plan[] = [
 ];
 
 const UNLOCKS: [string, string][] = [
-  ["EMWaver Air", "Agent script generation, trace decoding, remote access, saved sessions"],
+  ["EMWaver Air", "Agent script generation, trace decoding, saved signal & script files"],
   ["MGPT Platform", "Access the Continual models"],
   ["MDL Platform", "Create persistent, generative worlds"],
   ["Games", "Play Monte Lua & more"],
@@ -152,8 +151,8 @@ export default function PricingPage() {
           </h1>
           <p className="mt-5 text-[16px] leading-8 text-[color:var(--ink-dim)]">
             Your EMWaver Air&apos;s intelligence runs on Continual. The same plan that powers
-            MGPT and MDL unlocks the agent on your Air — script generation, trace
-            interpretation, remote access, and saved sessions. Credits are shared across
+            MGPT and MDL unlocks the AI agent on your Air — script generation and trace
+            interpretation — plus saved signal and script files. Credits are shared across
             everything Continual MI builds.
           </p>
         </section>
@@ -161,9 +160,9 @@ export default function PricingPage() {
         {/* hardware note */}
         <div className="mt-8 rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5 text-sm leading-7 text-[color:var(--ink-dim)]">
           <span className="font-semibold text-[color:var(--ink)]">The EMWaver Air is a one-time purchase.</span>{" "}
-          Basic capture, replay, and local control of a device you own are never metered.
-          Continual Plus and Max are optional — they add the AI agent and remote/cloud
-          convenience on top.
+          Capturing, replaying, and driving your Air through emwaver.ai isn&apos;t metered —
+          credits are spent only on Continual AI calls (decoding captures, generating
+          scripts). Continual Plus and Max are optional, for that AI layer.
         </div>
 
         {/* plans */}
