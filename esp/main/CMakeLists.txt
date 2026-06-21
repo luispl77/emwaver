@@ -10,10 +10,8 @@ set(EMWAVER_ESP_SRCS
     "libraries/command_registry.c"
     "libraries/spi.c"
     "libraries/sampler.c"
-    "libraries/rfm69.c"
     "libraries/cc1101.c"
-    "libraries/gpio_commands.c"
-    "libraries/mfrc522.c")
+    "libraries/gpio_commands.c")
 
 set(EMWAVER_ESP_PRIV_REQUIRES
     spi_flash

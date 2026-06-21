@@ -39,7 +39,6 @@
 #include "transport_debug.h"
 #include "transport_session.h"
 #include "firmware_version.h"
-#include "rfm69.h"
 #include "cc1101.h"
 #include "gpio_commands.h"
 
@@ -93,7 +92,6 @@ static void handle_transport_session_opcode(const command_t *cmd);
 static bool pwm_apply_output(gpio_num_t gpio, uint16_t duty_u12, uint32_t hz);
 static void register_core_commands(void);
 static void version_command(void);
-static void ble_status_command(void);
 static void stop_command(void);
 static void init_ir_tx_pins(void);
 
@@ -132,7 +130,6 @@ void emwaver_init(void)
     ESP_LOGI(TAG, "Local runtime modules ready");
 
     spi_register_commands();
-    rfm69_register_commands();
     cc1101_register_commands();
     gpio_register_commands();
     sampler_register_commands();
@@ -1186,12 +1183,6 @@ static void register_core_commands(void)
             {NULL, CMD_ARG_DONE, false},
         });
     ok &= register_command(
-        "ble?",
-        (void *)ble_status_command,
-        (const cmd_arg_spec_t[]){
-            {NULL, CMD_ARG_DONE, false},
-        });
-    ok &= register_command(
         "stop",
         (void *)stop_command,
         (const cmd_arg_spec_t[]){
@@ -1245,12 +1236,6 @@ static void version_command(void)
 {
     static const char msg[] = EMWAVER_FIRMWARE_WELCOME " " EMWAVER_FIRMWARE_VERSION_STRING;
     command_send_ok_str(msg);
-}
-
-static void ble_status_command(void)
-{
-    static const char status[] = "off";
-    command_send_ok_str(status);
 }
 
 static void stop_command(void)
