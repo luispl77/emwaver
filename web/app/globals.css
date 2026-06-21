@@ -1,32 +1,39 @@
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════════════════════
-   EMWaver Design Tokens — Dark only
+   EMWaver Design Tokens — "Instrument" (bench-scope, dark only)
+   Brand azure→cyan (matches the EMWaver logo gradient) as CH1,
+   amber as CH2 (classic scope contrast), cyan as CH3. Charcoal
+   canvas with a faint measurement grid. Token NAMES are kept so
+   the whole site re-skins from this one block:
+     --aqua  = CH1 azure (primary / logo blue)
+     --sky   = CH3 cyan  (logo gradient tip / links / plots)
+     --copper= CH2 amber (warm readout accent)
    ═══════════════════════════════════════════════════════════ */
 
 :root {
   color-scheme: dark;
 
 /* ── Base palette ── */
-    --paper:       #070a12;
-    --paper-2:     #0b1020;
-    --ink:         #e9eefc;
-    --ink-dim:     rgba(233, 238, 252, 0.72);
-    --line:        rgba(233, 238, 252, 0.12);
+    --paper:       #0a0e16;
+    --paper-2:     #0e1422;
+    --ink:         #e8eef6;
+    --ink-dim:     rgba(232, 238, 246, 0.70);
+    --line:        rgba(232, 238, 246, 0.12);
 
-    /* ── Accents ── */
-    --aqua:        #4ee7c7;
-    --sky:         #5bc0ff;
-    --copper:      #f0a66a;
-    --danger:      #ff4d6d;
+    /* ── Accents (scope channels) ── */
+    --aqua:        #1fa8ff;   /* CH1 azure — matches logo blue */
+    --sky:         #2ee6f0;   /* CH3 cyan — logo gradient tip */
+    --copper:      #ffb020;   /* CH2 amber */
+    --danger:      #ff5c6e;
 
     /* ── Surfaces ── */
-    --surface:     rgba(255, 255, 255, 0.06);
-    --surface-2:   rgba(255, 255, 255, 0.09);
+    --surface:     rgba(255, 255, 255, 0.05);
+    --surface-2:   rgba(255, 255, 255, 0.08);
     --surface-3:   rgba(255, 255, 255, 0.03);
-    --glass:       rgba(6, 8, 16, 0.7);
-    --glass-heavy: rgba(2, 3, 8, 0.4);
-    --image-well:  rgba(3, 7, 18, 0.55);
+    --glass:       rgba(10, 14, 22, 0.7);
+    --glass-heavy: rgba(6, 9, 16, 0.45);
+    --image-well:  rgba(8, 12, 22, 0.6);
 
     /* ── Shadows / overlays ── */
     --shadow:          rgba(0, 0, 0, 0.35);
@@ -35,81 +42,81 @@
     --scrim:           rgba(0, 0, 0, 0.55);
 
     /* ── Accent tints ── */
-    --aqua-tint:       rgba(78, 231, 199, 0.08);
-    --aqua-tint-2:     rgba(78, 231, 199, 0.12);
-    --sky-tint:        rgba(91, 192, 255, 0.08);
-    --sky-tint-2:      rgba(91, 192, 255, 0.12);
-    --copper-tint:     rgba(240, 166, 106, 0.10);
-    --copper-tint-2:   rgba(240, 166, 106, 0.12);
-    --danger-tint:     rgba(244, 63, 94, 0.12);
-    --amber-tint:      rgba(245, 158, 11, 0.10);
-    --red-tint:        rgba(239, 68, 68, 0.10);
+    --aqua-tint:       rgba(31, 168, 255, 0.08);
+    --aqua-tint-2:     rgba(31, 168, 255, 0.14);
+    --sky-tint:        rgba(46, 230, 240, 0.08);
+    --sky-tint-2:      rgba(46, 230, 240, 0.14);
+    --copper-tint:     rgba(255, 176, 32, 0.10);
+    --copper-tint-2:   rgba(255, 176, 32, 0.14);
+    --danger-tint:     rgba(255, 92, 110, 0.12);
+    --amber-tint:      rgba(255, 176, 32, 0.10);
+    --red-tint:        rgba(255, 92, 110, 0.10);
 
     /* ── Typography helpers ── */
     --code-bg:         rgba(255, 255, 255, 0.05);
-    --code-border:     rgba(233, 238, 252, 0.14);
-    --code-text:       rgba(233, 238, 252, 0.92);
+    --code-border:     rgba(232, 238, 246, 0.14);
+    --code-text:       rgba(232, 238, 246, 0.92);
 
     /* ── Prose / docs ── */
-    --link-underline:      rgba(91, 192, 255, 0.35);
-    --link-underline-hover: rgba(91, 192, 255, 0.8);
-    --blockquote-border:   rgba(78, 231, 199, 0.65);
-    --blockquote-bg:       rgba(78, 231, 199, 0.07);
-    --blockquote-text:     rgba(233, 238, 252, 0.78);
-    --table-header-bg:     rgba(255, 255, 255, 0.06);
-    --table-header-text:   rgba(233, 238, 252, 0.88);
-    --table-border:        rgba(233, 238, 252, 0.12);
-    --table-cell-border:   rgba(233, 238, 252, 0.08);
+    --link-underline:      rgba(31, 168, 255, 0.35);
+    --link-underline-hover: rgba(31, 168, 255, 0.85);
+    --blockquote-border:   rgba(31, 168, 255, 0.60);
+    --blockquote-bg:       rgba(31, 168, 255, 0.07);
+    --blockquote-text:     rgba(232, 238, 246, 0.78);
+    --table-header-bg:     rgba(255, 255, 255, 0.05);
+    --table-header-text:   rgba(232, 238, 246, 0.88);
+    --table-border:        rgba(232, 238, 246, 0.12);
+    --table-cell-border:   rgba(232, 238, 246, 0.08);
 
-    /* ── Grid pattern ── */
-    --grid-line:      rgba(233, 238, 252, 0.04);
-    --grid-line-2:    rgba(233, 238, 252, 0.03);
-    --grid-opacity:   0.04;
+    /* ── Grid pattern (measurement graticule) ── */
+    --grid-line:      rgba(31, 168, 255, 0.05);
+    --grid-line-2:    rgba(31, 168, 255, 0.035);
+    --grid-opacity:   0.06;
 
     /* ── Docs nav ── */
-    --nav-heading:        rgba(233, 238, 252, 0.38);
-    --nav-item:           rgba(233, 238, 252, 0.56);
+    --nav-heading:        rgba(232, 238, 246, 0.38);
+    --nav-item:           rgba(232, 238, 246, 0.56);
     --nav-item-hover-bg:  rgba(255, 255, 255, 0.06);
-    --nav-hover-border:   rgba(233, 238, 252, 0.24);
+    --nav-hover-border:   rgba(232, 238, 246, 0.24);
 
     /* ── Backgrounds ── */
-    --body-gradient: linear-gradient(180deg, #070a12 0%, #050712 60%, #04050c 100%);
-    --body-glow-1:   rgba(91, 192, 255, 0.22);
-    --body-glow-2:   rgba(78, 231, 199, 0.18);
-    --body-glow-3:   rgba(240, 166, 106, 0.14);
-    --docs-overlay-1: rgba(78, 231, 199, 0.08);
-    --docs-overlay-2: rgba(91, 192, 255, 0.06);
-    --docs-overlay-bg: linear-gradient(180deg, rgba(7,10,18,0.46) 0%, rgba(4,5,12,0.58) 100%);
-    --dash-overlay-1: rgba(78, 231, 199, 0.12);
-    --dash-overlay-2: rgba(91, 192, 255, 0.08);
-    --dash-overlay-bg: linear-gradient(to bottom, rgba(2,3,8,0.78), rgba(2,3,8,0.84));
+    --body-gradient: linear-gradient(180deg, #0a0e16 0%, #080b12 60%, #06080e 100%);
+    --body-glow-1:   rgba(31, 168, 255, 0.20);
+    --body-glow-2:   rgba(46, 230, 240, 0.14);
+    --body-glow-3:   rgba(255, 176, 32, 0.08);
+    --docs-overlay-1: rgba(31, 168, 255, 0.08);
+    --docs-overlay-2: rgba(46, 230, 240, 0.06);
+    --docs-overlay-bg: linear-gradient(180deg, rgba(10,14,22,0.46) 0%, rgba(6,8,14,0.58) 100%);
+    --dash-overlay-1: rgba(31, 168, 255, 0.12);
+    --dash-overlay-2: rgba(46, 230, 240, 0.08);
+    --dash-overlay-bg: linear-gradient(to bottom, rgba(4,6,12,0.78), rgba(4,6,12,0.84));
 
     /* ── Global bg image ── */
     --bg-image-opacity:      0.30;
     --bg-docs-image-opacity:  0.26;
     --bg-dash-image-opacity:  0.20;
-    --bg-overlay-gradient: radial-gradient(1000px 600px at 20% 0%, rgba(78,231,199,0.08), transparent 62%),
-      radial-gradient(900px 600px at 85% 20%, rgba(91,192,255,0.06), transparent 64%),
-      linear-gradient(to bottom, rgba(2,3,8,0.40), rgba(2,3,8,0.48));
-    --bg-docs-overlay-gradient: radial-gradient(1000px 600px at 20% 0%, rgba(78,231,199,0.09), transparent 62%),
-      radial-gradient(900px 600px at 85% 20%, rgba(91,192,255,0.06), transparent 62%),
-      linear-gradient(to bottom, rgba(2,3,8,0.52), rgba(2,3,8,0.60));
-    --bg-dash-overlay-gradient: radial-gradient(1000px 600px at 20% 0%, rgba(78,231,199,0.12), transparent 60%),
-      radial-gradient(900px 600px at 85% 20%, rgba(91,192,255,0.08), transparent 62%),
-      linear-gradient(to bottom, rgba(2,3,8,0.78), rgba(2,3,8,0.84));
+    --bg-overlay-gradient: radial-gradient(1000px 600px at 20% 0%, rgba(31,168,255,0.08), transparent 62%),
+      radial-gradient(900px 600px at 85% 20%, rgba(46,230,240,0.06), transparent 64%),
+      linear-gradient(to bottom, rgba(4,6,12,0.40), rgba(4,6,12,0.48));
+    --bg-docs-overlay-gradient: radial-gradient(1000px 600px at 20% 0%, rgba(31,168,255,0.09), transparent 62%),
+      radial-gradient(900px 600px at 85% 20%, rgba(46,230,240,0.06), transparent 62%),
+      linear-gradient(to bottom, rgba(4,6,12,0.52), rgba(4,6,12,0.60));
+    --bg-dash-overlay-gradient: radial-gradient(1000px 600px at 20% 0%, rgba(31,168,255,0.12), transparent 60%),
+      radial-gradient(900px 600px at 85% 20%, rgba(46,230,240,0.08), transparent 62%),
+      linear-gradient(to bottom, rgba(4,6,12,0.78), rgba(4,6,12,0.84));
 
     /* ── Hero card glow ── */
     --hero-glow-white: rgba(255, 255, 255, 0.10);
-    --hero-glow-aqua:  rgba(78, 231, 199, 0.10);
-    --card-glow-aqua:  rgba(78, 231, 199, 0.18);
-    --card-glow-sky:   rgba(91, 192, 255, 0.14);
+    --hero-glow-aqua:  rgba(31, 168, 255, 0.12);
+    --card-glow-aqua:  rgba(31, 168, 255, 0.18);
+    --card-glow-sky:   rgba(46, 230, 240, 0.14);
 
-    /* ── SVG / plot ── */
-    --plot-stroke:     rgba(255, 255, 255, 0.9);
-    --plot-text:       rgba(255, 255, 255, 0.6);
+    /* ── SVG / plot (CH1 trace) ── */
+    --plot-stroke:     rgba(31, 168, 255, 0.9);
+    --plot-text:       rgba(232, 238, 246, 0.6);
 
     /* ── Misc ── */
-    --destructive-text: rgb(251, 113, 133);
+    --destructive-text: rgb(255, 92, 110);
     --mobile-drawer-shadow: rgba(0, 0, 0, 0.5);
 }
 
