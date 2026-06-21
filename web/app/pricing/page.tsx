@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
-import { SiteFooter } from "@/components/emwaver/SiteFooter";
 import { societySiteUrl } from "@/lib/emwaver/societySite";
 
 export const metadata = {
@@ -255,8 +254,6 @@ export default function PricingPage() {
           </div>
         </section>
       </main>
-
-      <SiteFooter />
     </div>
   );
 }
