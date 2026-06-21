@@ -13,8 +13,10 @@
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
+#include "esp_ota_ops.h" // esp_ota_mark_app_valid_cancel_rollback (self-test)
 #include "esp_websocket_client.h"
 #include "nvs.h"
+#include "ota_core.h" // relay OTA: stream image bytes to ota_core_write
 #include "sampler.h" // sampler_tx_ring_write
 #include "usb.h" // EMW_USB_CMD_LANE_SIZE
 
@@ -25,11 +27,20 @@
 //   [0x03] control-text   : UTF-8 CLI command / response
 //   [0x04] tx-data        : raw waveform bytes (app -> device) -> transmit ring
 //   [0x05] tx-credit      : u32 LE cumulative bytes consumed (device -> app)
+//   [0x06] ota-data       : raw firmware image bytes (app -> device) -> ota_core
+//   [0x07] ota-progress   : u32 LE received + u8 phase (device -> app)
 #define AIR_FRAME_TYPE_CONTROL 0x01u
 #define AIR_FRAME_TYPE_STREAM 0x02u
 #define AIR_FRAME_TYPE_CONTROL_TEXT 0x03u
 #define AIR_FRAME_TYPE_TX_DATA 0x04u
 #define AIR_FRAME_TYPE_TX_CREDIT 0x05u
+#define AIR_FRAME_TYPE_OTA_DATA 0x06u
+#define AIR_FRAME_TYPE_OTA_PROGRESS 0x07u
+
+// ota-progress phase byte
+#define AIR_OTA_PHASE_WRITING 0x00u
+#define AIR_OTA_PHASE_DONE 0x01u
+#define AIR_OTA_PHASE_ERROR 0x02u
 
 #define EMW_LANE_SIZE EMW_USB_CMD_LANE_SIZE // 18
 #define AIR_RELAY_URI CONFIG_EMWAVER_AIR_RELAY_URI
@@ -67,6 +78,7 @@ static esp_err_t send_frame(uint8_t type, const uint8_t *payload, size_t len);
 static void websocket_event_handler(void *arg, esp_event_base_t base, int32_t event_id, void *event_data);
 static void start_client(void);
 static void ip_event_handler(void *arg, esp_event_base_t base, int32_t event_id, void *event_data);
+static esp_err_t air_transport_send_ota_progress(uint32_t received, uint8_t phase);
 
 void air_transport_init(QueueHandle_t cmd_queue)
 {
@@ -210,6 +222,39 @@ esp_err_t air_transport_send_tx_credit(uint32_t consumed, uint32_t ring_count)
     return send_frame(AIR_FRAME_TYPE_TX_CREDIT, payload, sizeof(payload));
 }
 
+// ota-progress (0x07): u32 LE received bytes + phase byte. Doubles as the app's
+// flow-control credit (it paces the next ota-data chunk on this ack).
+static esp_err_t air_transport_send_ota_progress(uint32_t received, uint8_t phase)
+{
+    if (!s_client || !s_connected) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    uint8_t payload[5] = {
+        (uint8_t)(received & 0xffu),
+        (uint8_t)((received >> 8) & 0xffu),
+        (uint8_t)((received >> 16) & 0xffu),
+        (uint8_t)((received >> 24) & 0xffu),
+        phase,
+    };
+    return send_frame(AIR_FRAME_TYPE_OTA_PROGRESS, payload, sizeof(payload));
+}
+
+void air_transport_mark_self_test_ok(void)
+{
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    esp_ota_img_states_t state;
+    if (running == NULL || esp_ota_get_state_partition(running, &state) != ESP_OK) {
+        return;
+    }
+    if (state == ESP_OTA_IMG_PENDING_VERIFY) {
+        if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
+            ESP_LOGI(TAG, "OTA self-test passed: image marked valid (rollback cancelled)");
+        } else {
+            ESP_LOGW(TAG, "OTA self-test: failed to mark image valid");
+        }
+    }
+}
+
 static void build_device_id(char *out, size_t out_len)
 {
     uint8_t mac[6] = {0};
@@ -276,8 +321,24 @@ static void dispatch_frame(const uint8_t *frame, size_t len)
         // Bulk transmit data: append straight to the sampler's TX ring (bypasses
         // the command queue). Runs in the WS-client task, not an ISR, so safe.
         sampler_tx_ring_write(body, body_len);
+    } else if (frame[0] == AIR_FRAME_TYPE_OTA_DATA) {
+        // Bulk firmware image bytes: write straight to the OTA engine (bypasses
+        // the command queue, like tx-data). Runs in the WS-client task, not an
+        // ISR. Reply with an ota-progress frame so the app can pace + show %.
+        if (!ota_core_is_active()) {
+            air_transport_send_ota_progress(0, AIR_OTA_PHASE_ERROR);
+            return;
+        }
+        esp_err_t err = ota_core_write(body, body_len);
+        if (err != ESP_OK) {
+            ota_core_abort();
+            ESP_LOGE(TAG, "ota_core_write failed: %s", esp_err_to_name(err));
+            air_transport_send_ota_progress(ota_core_received_size(), AIR_OTA_PHASE_ERROR);
+            return;
+        }
+        air_transport_send_ota_progress(ota_core_received_size(), AIR_OTA_PHASE_WRITING);
     }
-    // stream / tx-credit frames are device -> app only; ignore inbound
+    // stream / tx-credit / ota-progress frames are device -> app only; ignore inbound
 }
 
 static void websocket_event_handler(void *arg, esp_event_base_t base, int32_t event_id, void *event_data)
@@ -289,6 +350,11 @@ static void websocket_event_handler(void *arg, esp_event_base_t base, int32_t ev
         case WEBSOCKET_EVENT_CONNECTED:
             s_connected = true;
             ESP_LOGI(TAG, "relay connected");
+            // OTA self-test: reaching the relay is the post-OTA health check. If
+            // the running image is pending verification, confirm it now so the
+            // A/B bootloader keeps it; a bad image that never gets here rolls
+            // back to the previous slot on the next boot.
+            air_transport_mark_self_test_ok();
             break;
         case WEBSOCKET_EVENT_DISCONNECTED:
             s_connected = false;

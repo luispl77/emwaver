@@ -36,6 +36,7 @@
 #include "transport_debug.h"
 #include "transport_session.h"
 #include "firmware_version.h"
+#include "ota_core.h"
 #include "cc1101.h"
 #include "gpio_commands.h"
 
@@ -89,8 +90,14 @@ static void handle_transport_session_opcode(const command_t *cmd);
 static bool pwm_apply_output(gpio_num_t gpio, uint16_t duty_u12, uint32_t hz);
 static void register_core_commands(void);
 static void version_command(void);
+static void fwver_command(void);
+static void ota_begin_command(int size, const char *sha256);
+static void ota_end_command(void);
+static void ota_abort_command(void);
+static void ota_status_command(void);
 static void stop_command(void);
 static void init_ir_tx_pins(void);
+static bool hex_to_bytes(const char *hex, uint8_t *out, size_t out_len);
 
 void emwaver_init(void)
 {
@@ -123,6 +130,7 @@ void emwaver_init(void)
     ESP_LOGI(TAG, "Command registry ready");
     spi_init();
     sampler_module_init();
+    ota_core_init();
     spi_boot_init_defaults();
     ESP_LOGI(TAG, "Local runtime modules ready");
 
@@ -1137,6 +1145,43 @@ static void register_core_commands(void)
             {"freq", CMD_ARG_INT, false},
             {NULL, CMD_ARG_DONE, false},
         });
+    // Structured firmware version (3 bytes major/minor/patch) for clean
+    // comparison against the bundled "latest" in the web app.
+    ok &= register_command(
+        "fwver",
+        (void *)fwver_command,
+        (const cmd_arg_spec_t[]){
+            {NULL, CMD_ARG_DONE, false},
+        });
+    // OTA control surface (relay/UART text). Bulk image bytes ride the
+    // ota-data frame (0x06) straight to ota_core_write; these commands open,
+    // close, and report the session. esp_ota + A/B rollback do the rest.
+    ok &= register_command(
+        "ota begin",
+        (void *)ota_begin_command,
+        (const cmd_arg_spec_t[]){
+            {"size", CMD_ARG_INT, true},
+            {"sha256", CMD_ARG_STRING, true},
+            {NULL, CMD_ARG_DONE, false},
+        });
+    ok &= register_command(
+        "ota end",
+        (void *)ota_end_command,
+        (const cmd_arg_spec_t[]){
+            {NULL, CMD_ARG_DONE, false},
+        });
+    ok &= register_command(
+        "ota abort",
+        (void *)ota_abort_command,
+        (const cmd_arg_spec_t[]){
+            {NULL, CMD_ARG_DONE, false},
+        });
+    ok &= register_command(
+        "ota status",
+        (void *)ota_status_command,
+        (const cmd_arg_spec_t[]){
+            {NULL, CMD_ARG_DONE, false},
+        });
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
     ok &= register_command(
         "relay set",
@@ -1156,6 +1201,124 @@ static void version_command(void)
 {
     static const char msg[] = EMWAVER_FIRMWARE_WELCOME " " EMWAVER_FIRMWARE_VERSION_STRING;
     command_send_ok_str(msg);
+}
+
+// Structured version: three bytes (major, minor, patch). Over a text transport
+// command_send_ok renders them as space-separated hex ("OK 01 00 02"), which the
+// web app decodes for a clean numeric compare against the bundled "latest".
+static void fwver_command(void)
+{
+    const uint8_t out[] = {
+        EMWAVER_FIRMWARE_VERSION_MAJOR,
+        EMWAVER_FIRMWARE_VERSION_MINOR,
+        EMWAVER_FIRMWARE_VERSION_PATCH,
+    };
+    command_send_ok(out, sizeof(out));
+}
+
+// Parse `out_len` bytes from a 2*out_len hex string. Returns false on a wrong
+// length or a non-hex digit.
+static bool hex_to_bytes(const char *hex, uint8_t *out, size_t out_len)
+{
+    if (!hex || !out) {
+        return false;
+    }
+    if (strlen(hex) != out_len * 2u) {
+        return false;
+    }
+    for (size_t i = 0; i < out_len; ++i) {
+        uint8_t byte = 0;
+        for (int n = 0; n < 2; ++n) {
+            char c = hex[i * 2u + (size_t)n];
+            uint8_t v;
+            if (c >= '0' && c <= '9') {
+                v = (uint8_t)(c - '0');
+            } else if (c >= 'a' && c <= 'f') {
+                v = (uint8_t)(c - 'a' + 10);
+            } else if (c >= 'A' && c <= 'F') {
+                v = (uint8_t)(c - 'A' + 10);
+            } else {
+                return false;
+            }
+            byte = (uint8_t)((byte << 4) | v);
+        }
+        out[i] = byte;
+    }
+    return true;
+}
+
+// `ota begin --size=N --sha256=<64 hex>`: open an OTA session against the
+// inactive slot. The image bytes then stream in over ota-data (0x06) frames
+// (relay) — they are NOT carried as command payloads. esp_ota validates the SHA
+// at `ota end` before flipping the boot partition.
+static void ota_begin_command(int size, const char *sha256)
+{
+    if (size <= 0) {
+        command_send_err("ota: size");
+        return;
+    }
+    uint8_t expected[32];
+    if (!hex_to_bytes(sha256, expected, sizeof(expected))) {
+        command_send_err("ota: sha256");
+        return;
+    }
+    // Don't let an OTA start while a capture/transmit is live — the heavy flash
+    // writes would starve the real-time sampler path.
+    if (sampler_is_sampling() || sampler_is_transmitting()) {
+        command_send_err("ota: busy");
+        return;
+    }
+    esp_err_t err = ota_core_start((uint32_t)size, expected);
+    if (err != ESP_OK) {
+        command_send_err(esp_err_to_name(err));
+        return;
+    }
+    command_send_ok(NULL, 0);
+}
+
+// `ota end`: verify the streamed image (size + SHA) and flip the boot slot, then
+// reboot into it. The bootloader runs the new image once; if its self-test
+// (reaching the relay, see air_transport) never confirms, rollback restores the
+// previous slot on the next boot.
+static void ota_end_command(void)
+{
+    esp_err_t err = ota_core_finish();
+    if (err != ESP_OK) {
+        ota_core_abort();
+        command_send_err(esp_err_to_name(err));
+        return;
+    }
+    command_send_ok_str("rebooting");
+    (void)xTaskCreate(restart_task, "emw_restart", 2048, NULL, 5, NULL);
+}
+
+static void ota_abort_command(void)
+{
+    ota_core_abort();
+    command_send_ok(NULL, 0);
+}
+
+// `ota status`: active flag + received/total (u32 LE each) + running version
+// (3 bytes). Lets the web app resume/monitor progress out of band.
+static void ota_status_command(void)
+{
+    uint32_t received = ota_core_received_size();
+    uint32_t total = ota_core_total_size();
+    uint8_t out[] = {
+        ota_core_is_active() ? 1u : 0u,
+        (uint8_t)(received & 0xffu),
+        (uint8_t)((received >> 8) & 0xffu),
+        (uint8_t)((received >> 16) & 0xffu),
+        (uint8_t)((received >> 24) & 0xffu),
+        (uint8_t)(total & 0xffu),
+        (uint8_t)((total >> 8) & 0xffu),
+        (uint8_t)((total >> 16) & 0xffu),
+        (uint8_t)((total >> 24) & 0xffu),
+        EMWAVER_FIRMWARE_VERSION_MAJOR,
+        EMWAVER_FIRMWARE_VERSION_MINOR,
+        EMWAVER_FIRMWARE_VERSION_PATCH,
+    };
+    command_send_ok(out, sizeof(out));
 }
 
 static void stop_command(void)

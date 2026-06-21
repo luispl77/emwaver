@@ -44,6 +44,12 @@ bool air_transport_is_connected(void);
  *  the next boot). Set by USB-CDC/WebSerial provisioning. */
 esp_err_t air_transport_set_relay_uri(const char *uri);
 
+/** OTA self-test confirmation: if the running image is pending verification (a
+ *  freshly-OTA'd slot), mark it valid so the A/B bootloader keeps it. Called
+ *  when the relay connection comes up — reaching the relay is the health check.
+ *  A no-op once the image is already confirmed. */
+void air_transport_mark_self_test_ok(void);
+
 #ifdef __cplusplus
 }
 #endif
