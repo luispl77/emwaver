@@ -184,9 +184,14 @@ void emwaver_init(void)
     ESP_LOGI(TAG, "EMWaver Air transport init complete");
 #endif
 
+    // 16 KiB: command responses are sent from this task, and over the Air relay
+    // that send goes through the TLS stack (mbedtls_ssl_write). With software AES
+    // (hardware AES shares one crypto-GDMA channel and races the TLS read — see
+    // CONFIG_MBEDTLS_HARDWARE_AES=n) the encrypt path is stack-heavy, and the
+    // parsed cli_command_t (CLI_VALUE_MAX=128) also lives here; 8 KiB overflowed.
     BaseType_t created = xTaskCreatePinnedToCore(command_task,
                                                 "cmd_task",
-                                                8192,
+                                                16384,
                                                 NULL,
                                                 5,
                                                 &command_task_handle,
