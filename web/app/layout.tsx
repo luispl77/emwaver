@@ -21,10 +21,13 @@ export const metadata: Metadata = {
     template: "%s · EMWaver",
   },
   description:
-    "EMWaver is a local-first, open-source electronics platform for app-managed hardware control and AI-assisted scripting.",
+    "EMWaver Air is a cloud-connected electronics platform — capture, decode, and replay real RF, infrared, and GPIO signals from your browser.",
   icons: {
-    icon: "/favicon.ico",
-    apple: "/app-icon.png",
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/continual-icon.png", type: "image/png" },
+    ],
+    apple: "/continual-icon.png",
   },
 };
 
