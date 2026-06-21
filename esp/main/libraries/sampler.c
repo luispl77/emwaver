@@ -137,7 +137,7 @@ static bool sampler_stop_impl(const char **err_msg);
 static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent, uint8_t tick_us, uint8_t source, const char **err_msg);
 static bool transmit_stop_impl(const char **err_msg);
 static bool transmit_pwm_configure(gpio_num_t gpio, uint32_t freq_hz, uint8_t duty_percent, const char **err_msg);
-static void transmit_pwm_set_enabled_isr(bool enabled);
+static void IRAM_ATTR transmit_pwm_set_enabled_isr(bool enabled);
 static void transmit_pwm_stop(void);
 static void configure_timer(timer_group_t group, timer_idx_t timer, uint32_t interval_us, bool auto_reload);
 static uint32_t normalize_tick_us(uint8_t requested_us);
@@ -1049,18 +1049,26 @@ static bool transmit_pwm_configure(gpio_num_t gpio, uint32_t freq_hz, uint8_t du
     return true;
 }
 
-static void transmit_pwm_set_enabled_isr(bool enabled)
+// Gate the 38 kHz carrier per bit. On the ESP32-S3 (low-speed mode only) every
+// conf0/conf1 change — sig_out_en and duty_start — is staged in shadow registers
+// and only reaches the output when conf0.low_speed_update latches it. The latch
+// MUST come after the writes: latching first (as the old code did) applied the
+// stale sig_out_en=0 and then wrote a 1 that never took effect, so the carrier
+// never turned on. ledc_stop() in configure also clears duty_start, so enabling
+// has to restore it. All LL calls are static-inline register writes, keeping
+// this IRAM-safe for the bit-bang ISR.
+static void IRAM_ATTR transmit_pwm_set_enabled_isr(bool enabled)
 {
     if (!transmit_pwm_configured || enabled == transmit_pwm_enabled_state) {
         return;
     }
 
+    ledc_dev_t *hw = LEDC_LL_GET_HW();
+    ledc_ll_set_sig_out_en(hw, transmit_ledc_speed_mode, transmit_ledc_channel, enabled);
     if (enabled) {
-        ledc_ll_ls_channel_update(LEDC_LL_GET_HW(), transmit_ledc_speed_mode, transmit_ledc_channel);
-        ledc_ll_set_sig_out_en(LEDC_LL_GET_HW(), transmit_ledc_speed_mode, transmit_ledc_channel, true);
-    } else {
-        ledc_ll_set_sig_out_en(LEDC_LL_GET_HW(), transmit_ledc_speed_mode, transmit_ledc_channel, false);
+        ledc_ll_set_duty_start(hw, transmit_ledc_speed_mode, transmit_ledc_channel, true);
     }
+    ledc_ll_ls_channel_update(hw, transmit_ledc_speed_mode, transmit_ledc_channel);
     transmit_pwm_enabled_state = enabled;
     tx_out_enabled = enabled ? 1u : 0u;
 }

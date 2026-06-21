@@ -15,6 +15,8 @@ const id = process.env.DEVICE_ID ?? "bench-air";
 const PIN = Number(process.env.PIN ?? 5);
 const CHUNK = Number(process.env.CHUNK ?? 1024);
 const PWM = (process.env.PWM ?? "1") !== "0"; // PWM=0 -> raw GPIO (visible square wave)
+const FREQ = Number(process.env.FREQ ?? 38000);
+const DUTY = Number(process.env.DUTY ?? 50);
 const PATTERN = process.env.PATTERN ?? "counter"; // "counter" | "square"
 // Square wave: at the 10us tick, 1 bit = 10us, so 1 s high = 12500 bytes of 0xFF.
 const SECONDS = Number(process.env.SECONDS ?? 1); // half-period, seconds
@@ -38,10 +40,17 @@ function txDataFrame(bytes: Uint8Array): Uint8Array {
   return f;
 }
 
-// Build the waveform: either a counter ramp (loopback-comparable) or a slow
-// square wave (alternating 0xFF/0x00 half-periods) you can watch on an LED.
+// Build the waveform: a file payload (e.g. a captured IR buffer), a counter
+// ramp (loopback-comparable), or a slow square wave you can watch on an LED.
 let payload: Uint8Array;
-if (PATTERN === "square") {
+const FILE = process.env.FILE;
+const REPEAT = Number(process.env.REPEAT ?? 1);
+if (FILE) {
+  const { readFileSync } = await import("node:fs");
+  const one = new Uint8Array(readFileSync(FILE));
+  payload = new Uint8Array(one.length * REPEAT);
+  for (let r = 0; r < REPEAT; r++) payload.set(one, r * one.length);
+} else if (PATTERN === "square") {
   payload = new Uint8Array(HALF * 2 * CYCLES);
   for (let c = 0; c < CYCLES; c++) {
     payload.fill(0xff, (2 * c) * HALF, (2 * c + 1) * HALF); // high half
@@ -84,7 +93,7 @@ function pump(): void {
 }
 
 async function run(): Promise<void> {
-  const startCmd = `transmit start --pin=${PIN}` + (PWM ? " --pwm --freq=38000 --duty=33" : "");
+  const startCmd = `transmit start --pin=${PIN}` + (PWM ? ` --pwm --freq=${FREQ} --duty=${DUTY}` : "");
   console.log(`[probe-tx] ${startCmd} (${PATTERN}, ${TOTAL} bytes)`);
   const line = await sendText(startCmd);
   if (!(line === "OK" || line.startsWith("OK "))) {
