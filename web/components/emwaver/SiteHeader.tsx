@@ -84,6 +84,12 @@ export function SiteHeader() {
               );
             })}
             </nav>
+            <Link
+              href="/air"
+              className="inline-flex items-center justify-center rounded-lg bg-[color:var(--aqua)] px-4 py-2 text-[13px] font-semibold text-[color:var(--paper)] transition hover:opacity-90"
+            >
+              Launch app
+            </Link>
             <AccountControls />
           </div>
 
@@ -135,6 +141,13 @@ export function SiteHeader() {
                   </Link>
                 );
               })}
+              <Link
+                href="/air"
+                onClick={closeMobileMenu}
+                className="rounded-xl bg-[color:var(--aqua)] px-3 py-3 text-center font-semibold text-[color:var(--paper)]"
+              >
+                Launch app
+              </Link>
             </div>
           </nav>
         ) : null}

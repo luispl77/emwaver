@@ -304,6 +304,12 @@ function Hero() {
             >
               Get the Air
             </Link>
+            <Link
+              href="/air"
+              className="inline-flex items-center justify-center rounded-xl border border-[color:var(--aqua)] bg-[color:var(--aqua-tint)] px-6 py-3 text-sm font-semibold text-[color:var(--aqua)] transition hover:bg-[color:var(--aqua-tint-2)]"
+            >
+              Launch app
+            </Link>
             <a
               href="#trailer"
               className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
@@ -898,10 +904,10 @@ function ClosingCTA() {
             Get the Air
           </Link>
           <Link
-            href="/scripts"
-            className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-7 py-3.5 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
+            href="/air"
+            className="inline-flex items-center justify-center rounded-xl border border-[color:var(--aqua)] bg-[color:var(--aqua-tint)] px-7 py-3.5 text-sm font-semibold text-[color:var(--aqua)] transition hover:bg-[color:var(--aqua-tint-2)]"
           >
-            Browse scripts
+            Launch app
           </Link>
         </div>
       </Reveal>

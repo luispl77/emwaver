@@ -537,6 +537,9 @@ export function AirControlPanel({
           </div>
 
           <div className="ml-auto flex items-center gap-2">
+            <Link href="/" className="air-btn" aria-label="Back to emwaver.ai">
+              ← Home
+            </Link>
             <button type="button" onClick={() => setFlashOpen(true)} className="air-btn">
               Flash
             </button>
