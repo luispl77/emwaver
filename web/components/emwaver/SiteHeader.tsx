@@ -41,15 +41,6 @@ export function SiteHeader() {
               />
             </a>
             <Link href="/" className="flex items-center gap-3">
-              <div className="h-9 w-9 overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)]">
-                <Image
-                  src="/logo.png"
-                  alt="EMWaver"
-                  width={36}
-                  height={36}
-                  className="h-full w-full object-cover"
-                />
-              </div>
               <div className="leading-tight">
                 <div className="text-[15px] font-semibold tracking-tight text-[color:var(--ink)]">
                   EMWaver
