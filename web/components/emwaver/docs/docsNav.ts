@@ -50,13 +50,8 @@ export const DOCS_NAV: DocsNavGroup[] = [
     items: [
       {
         href: "/docs/hardware",
-        label: "Boards & repos",
-        iconPath: "M13 10V3L4 14h7v7l9-11h-7z",
-      },
-      {
-        href: "/docs/hardware/pinout",
-        label: "Pinout",
-        iconPath: "M12 18v-3m0-3v.01M12 8V3m-4.5 3.5L9 5m6 1.5L13.5 5M7 21h10a2 2 0 002-2v-5a7 7 0 00-14 0v5a2 2 0 002 2z",
+        label: "EMWaver Air",
+        iconPath: "M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zm4-10h.01M12 13h.01",
       },
     ],
   },

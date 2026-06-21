@@ -1,161 +1,147 @@
-import Link from "next/link";
 import { CatalogImage } from "@/components/emwaver/CatalogImage";
-import { getCurrentBoards, type HardwareDevice } from "@/lib/emwaver/hardwareCatalog";
 
-function getMcuLabel(device: HardwareDevice): string {
-  const tags = device.tags.map((tag) => tag.toLowerCase());
-  const requires = device.requires.map((item) => item.toLowerCase());
-  const description = device.description.toLowerCase();
+const BOARD_IMAGE = "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg";
 
-  if (device.group === "esp32") {
-    if (tags.includes("esp32-s3") || description.includes("esp32-s3")) return "ESP32-S3";
-    if (tags.includes("esp32-s2") || description.includes("esp32-s2")) return "ESP32-S2";
-    if (tags.includes("esp8266")) return "ESP8266";
-    return "ESP32";
-  }
+const SPECS: [string, string][] = [
+  ["MCU", "ESP32-S3-MINI-1-N8 · dual-core 240 MHz · 8 MB flash · native USB"],
+  ["Sub-GHz radio", "EBYTE E07-400M10S (CC1101) · 433 MHz chip antenna"],
+  ["Infrared", "IR receiver + dual IR LEDs (38 kHz carrier)"],
+  ["Expansion", "RC522 RFID header · 2×4 NRF24L01 header"],
+  ["Link", "Wi-Fi → outbound wss relay to emwaver.ai"],
+  ["Power / USB", "USB-C · 5 V → AMS1117-3.3"],
+];
 
-  if (
-    tags.includes("esp32-s3") ||
-    requires.some((item) => item.includes("esp32-s3")) ||
-    description.includes("esp32-s3")
-  ) {
-    return "ESP32-S3";
-  }
+const CORE_PINS: [string, string][] = [
+  ["GPIO1", "CC1101 GDO0 (async radio data) · onboard white status LED"],
+  ["GPIO2", "CC1101 GDO2 (radio status)"],
+  ["GPIO4", "IR transmit — drives the dual IR LEDs"],
+  ["GPIO5", "IR receive — demodulator input · red status LED"],
+  ["GPIO10", "SPI NSS / CS — CC1101 and module headers"],
+  ["GPIO11", "SPI MOSI"],
+  ["GPIO12", "SPI SCK"],
+  ["GPIO13", "SPI MISO"],
+  ["GPIO19 / GPIO20", "Native USB D− / D+ (USB-C)"],
+];
 
-  if (
-    device.group === "stm32" ||
-    tags.includes("stm32f042") ||
-    description.includes("stm32f042") ||
-    device.parent === "GPIO_WAVER"
-  ) {
-    return "STM32F042";
-  }
+const CC1101_PINS: [string, string][] = [
+  ["CSN", "GPIO10 (shared SPI chip-select)"],
+  ["SCK", "GPIO12"],
+  ["MOSI", "GPIO11"],
+  ["MISO / GDO1", "GPIO13"],
+  ["GDO0", "GPIO1"],
+  ["GDO2", "GPIO2"],
+  ["ANT", "433 MHz chip antenna"],
+];
 
-  return "Managed target";
-}
+const RFID_HEADER: [string, string][] = [
+  ["3V3 / GND", "Power"],
+  ["SCK / MOSI / MISO", "GPIO12 / GPIO11 / GPIO13"],
+  ["NSS", "GPIO10"],
+  ["GPIO6 / GPIO7 / GPIO9", "Spare lines — RST / IRQ / aux"],
+];
 
-function GithubIcon() {
+const NRF_HEADER: [string, string][] = [
+  ["3V3 / GND", "Power"],
+  ["SCK / MOSI / MISO", "GPIO12 / GPIO11 / GPIO13"],
+  ["GPIO14 / GPIO15 / GPIO16", "CE / CSN / IRQ (module-dependent)"],
+];
+
+function PinTable({ left, rows }: { left: string; rows: [string, string][] }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
-    </svg>
+    <table>
+      <thead>
+        <tr>
+          <th style={{ width: "38%" }}>{left}</th>
+          <th>Function</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([a, b]) => (
+          <tr key={a}>
+            <td>
+              <code>{a}</code>
+            </td>
+            <td>{b}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
 export default function HardwareDocPage() {
-  const devices = getCurrentBoards();
-
   return (
     <>
-      <h1>Boards &amp; repos</h1>
+      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--sky)]">
+        Hardware
+      </div>
+      <h1>EMWaver Air</h1>
       <p>
-        EMWaver supports a lineup of managed boards and modules. Each supported
-        device can expose build files, schematics, BOMs, Gerbers, and repo docs
-        through its GitHub repository and the Build catalog.
-      </p>
-      <p>
-        Users bring their own supported board or module. The app handles
-        firmware setup and updates for each supported target, so you do not need a
-        manual firmware toolchain workflow.
-      </p>
-      <p>
-        You also do not need to build a custom EMWaver device to get started:
-        an off-the-shelf ESP32-family dev board (ESP32, ESP32-S2, or ESP32-S3)
-        or ESP8266 board is supported directly by the platform. The EMWaver lineup is there when you want purpose-built
-        hardware, add-on modules, or downloadable build files.
+        EMWaver Air is the single supported board — an all-in-one ESP32-S3 with a CC1101
+        sub-GHz radio, infrared RX/TX, and SPI/I²C/UART expansion. The pinout below is the
+        REV 1.0 design.
       </p>
 
-      <h2>Direct support</h2>
-      <h3>Any ESP32-family board <span className="font-normal text-[color:var(--ink-dim)]">— ESP32, ESP32-S2, ESP32-S3</span></h3>
-      <p>
-        Any supported board built around an ESP32, ESP32-S2, or ESP32-S3 can
-        work directly with EMWaver. ESP32-S3 is the best fit when you want
-        USB, BLE, and Wi-Fi on the same device. ESP32-S2 supports USB and
-        Wi-Fi. Classic ESP32 supports Wi-Fi and BLE. This is the fastest way
-        to get started because you do not need to build anything from the
-        EMWaver lineup first.
-      </p>
-      <h3>Any ESP8266 board <span className="font-normal text-[color:var(--ink-dim)]">— Wi-Fi plus USB-serial setup</span></h3>
-      <p>
-        Supported ESP8266 boards work with EMWaver over Wi-Fi after local setup.
-        The USB-serial bridge on common ESP8266 dev boards is used for provisioning
-        and recovery, while the board&apos;s Wi-Fi transport handles runtime control.
-      </p>
-      <h3>Any STM32F042 board</h3>
-      <p>
-        Any supported board built around an STM32F042 can also work
-        directly with EMWaver, especially for the classic USB-first,
-        host-backed path used by the original board family.
-      </p>
-
-      <h2>EMWaver lineup</h2>
-      <div className="mt-4 grid gap-4">
-        {devices.map((device) => {
-          const mcu = getMcuLabel(device);
-
-          return (
-            <div
-              key={device.slug}
-              className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface)] p-5"
-            >
-              <div className="flex flex-wrap items-start gap-4">
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)]">
-                  <CatalogImage
-                    src={device.image}
-                    alt={device.title}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-lg font-semibold text-[color:var(--ink)]">
-                    {device.title}
-                  </div>
-                  <div className="mt-1 text-xs text-[color:var(--ink-dim)]">
-                    MCU: {mcu}
-                  </div>
-                </div>
-              </div>
-              <p className="mt-3 text-sm leading-6 text-[color:var(--ink-dim)]">
-                {device.description}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {device.githubUrl ? (
-                  <a
-                    href={device.githubUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface-3)] px-4 py-2 text-sm font-medium text-[color:var(--ink)] no-underline hover:bg-[color:var(--surface-2)]"
-                  >
-                    <GithubIcon />
-                    View on GitHub
-                  </a>
-                ) : (
-                  <div className="inline-flex items-center rounded-lg border border-[color:var(--line)] bg-[color:var(--surface-3)] px-4 py-2 text-sm text-[color:var(--ink-dim)]">
-                    Repo coming soon
-                  </div>
-                )}
-                <Link
-                  href={`/device/${device.slug}`}
-                  className="inline-flex items-center rounded-lg border border-[color:var(--line)] bg-[color:var(--surface-3)] px-4 py-2 text-sm font-medium text-[color:var(--ink)] no-underline hover:bg-[color:var(--surface-2)]"
-                >
-                  Open Build page
-                </Link>
-              </div>
-            </div>
-          );
-        })}
+      <div className="not-prose my-6 overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)]">
+        <div className="relative aspect-[4/3] w-full">
+          <CatalogImage src={BOARD_IMAGE} alt="EMWaver Air board" className="h-full w-full object-cover" />
+        </div>
       </div>
 
-      <h2>Build files</h2>
+      <h2>Specifications</h2>
+      <table>
+        <tbody>
+          {SPECS.map(([k, v]) => (
+            <tr key={k}>
+              <td style={{ width: "30%" }}>
+                <strong>{k}</strong>
+              </td>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Core pinout</h2>
+      <p>The fixed-function GPIOs used by the firmware.</p>
+      <PinTable left="GPIO" rows={CORE_PINS} />
+
+      <h2>CC1101 sub-GHz radio</h2>
+      <p>
+        The EBYTE E07-400M10S (CC1101) shares the SPI bus; GDO0 carries the async OOK data
+        the sampler reads. The on-board white LED follows GDO0, so radio activity is visible.
+      </p>
+      <PinTable left="CC1101" rows={CC1101_PINS} />
+
+      <h2>Expansion headers</h2>
+      <p>
+        Two module headers break out the SPI bus and spare GPIOs. The RFID header fits an
+        RC522 reader; the 2×4 header fits an NRF24L01 radio.
+      </p>
+      <h3>RFID header (RC522)</h3>
+      <PinTable left="Pin" rows={RFID_HEADER} />
+      <h3>NRF24L01 header (2×4)</h3>
+      <PinTable left="Pin" rows={NRF_HEADER} />
+
+      <h2>USB &amp; power</h2>
       <ul>
-        <li>Each device page in the Build catalog can expose BOM, CPL / CLP, Gerbers, schematics, PCB docs, and related files.</li>
-        <li>The GitHub repo remains the source of truth for device-specific documentation and hardware source files.</li>
+        <li>
+          <strong>USB-C (native)</strong> — D−/D+ on GPIO19/20 for USB device emulation,
+          flashing, and recovery.
+        </li>
+        <li>
+          <strong>USB-serial</strong> — a CH340 path for the UART0 console.
+        </li>
+        <li>
+          <strong>Power</strong> — 5 V in, regulated to 3.3 V by an AMS1117-3.3.
+        </li>
       </ul>
 
-      <h2>Pinout reference</h2>
+      <h2>Updates &amp; recovery</h2>
       <p>
-        For GPIO numbering, headers, and pin assignments on the EMWaver Shield, see the{" "}
-        <Link href="/docs/hardware/pinout">pinout reference</Link>.
+        The Air updates over the air (A/B partitions with rollback). USB-C is only needed
+        for first-time provisioning, factory flashing, or recovery — there is no manual
+        build/flash loop.
       </p>
     </>
   );

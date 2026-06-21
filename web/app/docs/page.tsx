@@ -6,96 +6,79 @@ export default function DocsIndex() {
       <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--sky)]">
         Documentation
       </div>
-      <h1>Start with the product, not the toolchain.</h1>
+      <h1>Start with the device, not the toolchain.</h1>
       <p>
-        EMWaver turns your phone or computer into the working surface for hardware control.
-        Plug in a supported board, open the app, and start interacting with peripherals,
-        signals, and scripts without firmware builds or IDE setup.
+        EMWaver Air is a cloud-connected signal lab. Power it on, open{" "}
+        <strong>emwaver.ai</strong> in your browser, and start capturing, decoding, and
+        replaying real RF and infrared — no app to install, no firmware to build, no
+        drivers to hunt.
       </p>
 
       <h2>Quick start</h2>
       <ol>
         <li>
-          <strong>Get a supported board</strong> — start with an ESP32-family dev board (ESP32,
-          ESP32-S2, or ESP32-S3), an ESP8266 board, or open the EMWaver hardware lineup and build files.
+          <strong>Get an EMWaver Air</strong> — the single supported board (ESP32-S3 ·
+          CC1101 433 MHz · IR RX/TX · GPIO). It ships pre-flashed.{" "}
+          <Link href="/device">See the device</Link>.
         </li>
         <li>
-          <strong>Install the app</strong> — use the native app where it fits: iOS, Android, macOS, Windows, or Linux preview.
+          <strong>Power on &amp; join Wi-Fi</strong> — on first boot the Air opens a SoftAP
+          captive portal. Connect from any phone or laptop and pick your network — no app,
+          no cable.
         </li>
         <li>
-          <strong>Flash fixed firmware</strong> — use the bundled EMWaver firmware image for your
-          board class (ESP32, ESP32-S2, ESP32-S3, ESP8266, or STM32F042). No user build loop.
+          <strong>Open emwaver.ai &amp; pair</strong> — the Air dials a secure WebSocket to
+          emwaver.ai and a relay pairs it to your browser. When it shows{" "}
+          <em>connected</em>, you&apos;re live.
         </li>
         <li>
-          <strong>Run a script</strong> — use built-in examples, write your own
-          JSX-based <code>.emw</code> script, or enable desktop MCP so an MCP client can assemble the flow.
+          <strong>Run a script</strong> — open a built-in <code>.emw</code> script like{" "}
+          <code>sampler.emw</code> or <code>cc1101.emw</code>, or write your own. The web app
+          renders its UI and plots the signal live.
         </li>
       </ol>
 
       <h2>What you can do</h2>
       <ul>
         <li>
-          <strong>Infrared and signal work</strong> — capture and replay remote signals, inspect
-          waveforms, zoom through samples, and retransmit from supported IR-capable boards.
+          <strong>Sub-GHz</strong> — capture, inspect, and retransmit 433 MHz OOK signals
+          through the on-board CC1101 radio.
         </li>
         <li>
-          <strong>Buses and peripherals</strong> — drive SPI, I2C, UART, ADC, PWM, and GPIO from
-          scripts to talk to sensors, displays, motor drivers, RFID modules, and board-level interfaces.
+          <strong>Infrared</strong> — record remote codes on the IR receiver and replay
+          them through the dual IR LEDs.
         </li>
         <li>
-          <strong>Sub-GHz and RFID</strong> — work with CC1101-based radio setups and MFRC522-style
-          RFID modules without leaving the same scripting model or app surface.
+          <strong>Buses &amp; GPIO</strong> — drive SPI, I²C, UART, ADC, PWM, and GPIO from
+          scripts to talk to sensors, RFID modules (RC522), NRF24L01 radios, and more on
+          the expansion headers.
         </li>
         <li>
-          <strong>Desktop MCP flows</strong> — when you enable the desktop MCP bridge, an external
-          MCP client can list scripts, run them on real hardware, inspect device state, and call SPI/GPIO/analog tools.
+          <strong>Continual agent</strong> — with Continual Plus, decode an unknown capture
+          and turn a working flow into a reusable script.{" "}
+          <Link href="/pricing">See pricing</Link>.
         </li>
       </ul>
 
       <h2>How it works</h2>
       <p>
-        Everything runs through <strong>scripts</strong> using local JavaScript files that define
-        both hardware logic and JSX UI in one place. When you run a script, the app renders controls, plots,
-        and inputs directly on your device. Edit the file and run again for immediate feedback.
+        The Air owns the microsecond-tight hardware loop — RMT/DMA-clocked capture and
+        replay — so timing never sits on the network. Everything else lives in the browser:
+        the canonical <code>.emw</code> JavaScript + JSX engine runs the script, renders its
+        UI, and stores your captures.
       </p>
       <p>
-        The board handles the physical I/O. Your phone or computer handles rendering, storage, script
-        execution, and local device transport.
+        The link is a device-initiated outbound <code>wss</code> connection to emwaver.ai. A
+        relay pairs your Air to your browser, so there are no inbound ports, no port
+        forwarding, and you can reach the device from across the room or across the world.
       </p>
-      <h2>Quick start details</h2>
-      <ol>
-        <li>
-          <strong>Choose hardware</strong> from the <Link href="/device">build catalog</Link> or start with a supported
-          ESP32-family dev board (ESP32, ESP32-S2, or ESP32-S3), or an ESP8266 board. Purpose-built hardware is also available in the{" "}
-          <a href="https://github.com/continualmi/emwaver-shield" target="_blank" rel="noreferrer">
-            EMWaver Shield repository
-          </a>
-          .
-        </li>
-        <li>
-          <strong>Install the app</strong> through the{" "}
-          <Link href="/docs/install">App Store, Google Play internal test, Android APK, macOS DMG, Windows download, or Linux DEB</Link>.
-        </li>
-        <li>
-          <strong>Flash the fixed EMWaver firmware</strong> if your board is not already pre-flashed. Use the bundled target image for your board class (ESP32, ESP32-S2, ESP32-S3, ESP8266, or STM32F042) rather than building firmware manually.
-        </li>
-        <li>
-          <strong>Plug in locally</strong>. EMWaver runs supported scripts directly through the native app and connected board.
-        </li>
-        <li>
-          <strong>Open a script</strong> such as <code>sampler.emw</code>, <code>cc1101.emw</code>, or <code>rfid.emw</code>,
-          then adapt it or create a new one.
-        </li>
-      </ol>
 
-      <h2>Apps</h2>
-      <ul>
-        <li><strong>iOS</strong> on the App Store</li>
-        <li><strong>Android</strong> through the Google Play internal test or direct APK download</li>
-        <li><strong>macOS</strong> direct DMG download for development and advanced use</li>
-        <li><strong>Windows</strong> EXE installer and ZIP downloads</li>
-        <li><strong>Linux</strong> native preview app for Ubuntu-style systems</li>
-      </ul>
+      <h2>Updates</h2>
+      <p>
+        The Air updates over the air — A/B partitions with rollback — so there is no manual
+        firmware build or flash loop. USB-C is used only for first-time provisioning,
+        factory flashing, and recovery.
+      </p>
 
       <h2>What to read next</h2>
       <div className="mt-4 overflow-hidden rounded-2xl border border-[color:var(--line)]">
@@ -123,28 +106,28 @@ export default function DocsIndex() {
 
 const NEXT_LINKS = [
   {
-    href: "/docs/mcp",
-    title: "Connect desktop MCP",
-    desc: "Enable the local MCP server, copy the endpoint/token, and expose EMWaver tools to an MCP client.",
-  },
-  {
     href: "/docs/scripts",
     title: "Learn the scripting model",
-    desc: "JavaScript scripts, JSX-style UI syntax, imported device modules, and built-in examples.",
+    desc: "JavaScript .emw scripts, JSX-style UI, imported device modules, and built-in examples.",
   },
   {
     href: "/docs/hardware",
-    title: "Browse supported boards and repos",
-    desc: "Board families, pinout details, open hardware files, and current build resources.",
+    title: "EMWaver Air hardware",
+    desc: "Board specs, radios, expansion headers, and open design files.",
+  },
+  {
+    href: "/docs/hardware/pinout",
+    title: "Pinout reference",
+    desc: "GPIO, SPI/I²C/UART, the CC1101 radio, and the IR pins on the Air.",
   },
   {
     href: "/docs/tutorials",
-    title: "Follow step-by-step hardware walkthroughs",
-    desc: "Windows ESP32-family firmware flashing, CC1101 433 MHz setup, and practical script-driven hardware tests.",
+    title: "Step-by-step walkthroughs",
+    desc: "CC1101 433 MHz capture and replay, IR record/retransmit, and script-driven hardware tests.",
   },
   {
     href: "/docs/community",
     title: "Get support and discuss builds",
-    desc: "Join Continual Society on Discord for troubleshooting, ideas, and EMWaver discussion.",
+    desc: "Join the Continual community on Discord for troubleshooting, ideas, and EMWaver discussion.",
   },
 ];
