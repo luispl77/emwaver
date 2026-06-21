@@ -1,9 +1,0 @@
-[package]
-name = "emwaver-dfu-helper"
-version = "1.0.0"
-edition = "2021"
-license = "Apache-2.0"
-
-[dependencies]
-emwaver-dfu = { path = "../emwaver-dfu" }
-base64 = "0.22"
