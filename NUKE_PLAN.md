@@ -195,7 +195,30 @@ leave in an off-limits file, so Claude can clean them up as part of the rebuild:
   / `apple …ScriptJSXTranspiler.swift` as the origin (cosmetic; Claude updates).
 - `tmux.sh`, `requirements.txt`, `.dockerignore` — reference removed `android/` pane / desktop
   tooling / stale paths.
-- _(Codex adds any others it finds here.)_
+- `docs/CURRENT.md`, `docs/PLANNING.md`, `docs/RELEASES.md`, `docs/SIMULATOR.md` — still
+  describe removed native workspaces, removed simulator fixtures, removed release workflows,
+  and deleted docs such as `docs/MCP_CONTRACT.md`, `docs/parity/`, `docs/archive/`, and
+  `docs/WEB_RUNTIME_BRIDGE_MIGRATION_PLAN.html`.
+- `docs/IOS_TRANSPORT_SESSION_LOCK_PLAN.html`, `docs/TRANSPORT_SESSION_LOCK_PLAN.html`, and
+  `docs/TRANSPORT_SESSION_PROTOCOL.html` — intentionally kept transport-session design docs
+  still cite deleted native app implementation files under `ios/`, `macos/`, and `android/`.
+- `esp/README.md` — still links to deleted `docs/ESP32_S2_SUPPORT_PLAN.md`.
+- `.dockerignore` — still ignores deleted native app folders (`android`, `apple`, `ios`,
+  `macos`, `windows`).
+- `tmux.sh` — still creates an Android pane rooted at deleted `android/`.
+- `CONTRIBUTING.md` and `SECURITY.md` — still describe deleted native app, shared Apple,
+  Linux, simulator, and `crates/` paths.
+- `web/app/install/page.tsx`, `web/app/docs/install/page.tsx`,
+  `web/app/docs/tutorials/windows-*`, `web/app/docs/page.tsx`,
+  `web/app/docs/hardware*`, `web/components/emwaver/PlatformLogo.tsx`,
+  `web/components/emwaver/docs/docsNav.ts`, `web/public/updates/*`,
+  `web/public/styles/hide-toc.css`, `web/public/hardware-catalog/**`, and
+  `web/lib/emwaver/emwModuleSources.ts` — still expose native app installs/updates,
+  Windows tutorials, legacy hardware catalog support, or non-Air board targets.
+- `hardware/**/catalog/device.json` and historical hardware READMEs/BOMs — still mention
+  Android/iOS/desktop app support and STM32-era boards; hardware was kept as an archive.
+- `assets/default-scripts/*.emw` — still include STM32F042, ESP8266, and ESP32-S2 board modes;
+  the plan required canonical scripts to remain unchanged.
 
 ---
 
