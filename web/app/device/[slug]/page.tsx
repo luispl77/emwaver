@@ -235,28 +235,29 @@ export default async function BuildDevicePage({
               </dl>
             )}
 
-            <div>
-              <div className="text-sm font-semibold text-[color:var(--ink)]">
-                Build files
-              </div>
-              <p className="pt-2 text-sm leading-6 text-[color:var(--ink-dim)]">
-                Open the build resources for this device on GitHub. Exact file
-                links can download directly from the hardware repo; otherwise the
-                buttons open the repo or the relevant build folder there.
-              </p>
-
-              <div className="mt-4 flex flex-wrap gap-3">
-                {device.buildAssets.map((asset) => (
-                  <BuildAssetButton key={asset.key} asset={asset} />
-                ))}
-              </div>
-
-              {!hasAnyBuildAsset && (
-                <p className="pt-4 text-xs text-[color:var(--ink-dim)]">
-                  This device does not expose build resources yet.
+            {!isFeatured && (
+              <div>
+                <div className="text-sm font-semibold text-[color:var(--ink)]">
+                  Build files
+                </div>
+                <p className="pt-2 text-sm leading-6 text-[color:var(--ink-dim)]">
+                  This is an open older design. Download its fabrication files —
+                  schematic, PCB, BOM, and gerbers — to build a board yourself.
                 </p>
-              )}
-            </div>
+
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {device.buildAssets.map((asset) => (
+                    <BuildAssetButton key={asset.key} asset={asset} />
+                  ))}
+                </div>
+
+                {!hasAnyBuildAsset && (
+                  <p className="pt-4 text-xs text-[color:var(--ink-dim)]">
+                    This device does not expose build resources yet.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
