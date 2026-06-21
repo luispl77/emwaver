@@ -110,10 +110,6 @@ const HERO_SLIDES: { src: string; alt: string }[] = [
   { src: "/landing2-old.jpeg", alt: "EMWaver Air held in hand" },
   { src: "/landing1-old.jpeg", alt: "EMWaver Air driven from a phone" },
   { src: "/landing3-old.jpeg", alt: "EMWaver Air with a laptop" },
-  { src: "/landing2.png", alt: "EMWaver Air in hand" },
-  { src: "/landing1.jpeg", alt: "EMWaver Air and the app" },
-  { src: "/landing3.png", alt: "EMWaver Air with a laptop" },
-  { src: "/landing2-oldold.jpeg", alt: "EMWaver Air in hand" },
 ];
 
 function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
@@ -127,28 +123,29 @@ function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
   const go = (delta: number) => setI((v) => (v + delta + slides.length) % slides.length);
   return (
     <div
-      className="group relative aspect-[4/3] w-full"
+      className="group relative aspect-[4/3] w-full overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {slides.map((s, idx) => (
-        <div
-          key={s.src}
-          className={`absolute inset-0 transition-opacity duration-700 ${
-            idx === i ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          <Image
-            src={s.src}
-            alt={s.alt}
-            fill
-            unoptimized
-            priority={idx === 0}
-            sizes="(min-width: 1024px) 45vw, 100vw"
-            className="object-cover"
-          />
-        </div>
-      ))}
+      {/* sliding track — auto-scrolls through the slides */}
+      <div
+        className="flex h-full w-full transition-transform duration-700 ease-out"
+        style={{ transform: `translateX(-${i * 100}%)` }}
+      >
+        {slides.map((s, idx) => (
+          <div key={s.src} className="relative h-full w-full shrink-0">
+            <Image
+              src={s.src}
+              alt={s.alt}
+              fill
+              unoptimized
+              priority={idx === 0}
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              className="object-contain"
+            />
+          </div>
+        ))}
+      </div>
       <div
         className="pointer-events-none absolute inset-0"
         style={{
