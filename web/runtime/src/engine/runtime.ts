@@ -116,6 +116,18 @@ export class Engine {
     }
   }
 
+  /** Snapshot of the captured sampler buffer (debug buffer bridge). */
+  dumpSamplerBuffer(): Uint8Array {
+    return new Uint8Array(this.samplerBuf);
+  }
+
+  /** Replace the sampler buffer and refresh the live view (debug buffer bridge).
+   * Re-emits the last render so a plot bound to the buffer redraws immediately. */
+  loadSamplerBuffer(bytes: Uint8Array): void {
+    this.samplerBuf = Array.from(bytes);
+    if (this.latestRoot) this.opts.onRender?.(this.latestRoot);
+  }
+
   /**
    * Bin the captured sampler buffer (1 bit per sample, LSB-first) into a
    * 0/255 square-wave plot over [xMin, xMax]. This is the web-side equivalent

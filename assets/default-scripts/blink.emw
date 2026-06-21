@@ -81,7 +81,12 @@ const PINS_BY_BOARD = {
 };
 
 const boardType = detectBoardType();
-let selectedPin = firstEnabledPin(PINS_BY_BOARD[boardType]);
+// On the ESP boards (incl. the EMWaver Air) default to GPIO1 rather than the
+// first pin (GPIO0), which is a strapping/boot pin and a poor blink default.
+let selectedPin =
+  boardType === "esp32s2" || boardType === "esp32s3"
+    ? "1"
+    : firstEnabledPin(PINS_BY_BOARD[boardType]);
 let periodMs = 250;
 let isBlinking = false;
 let level = false;

@@ -161,6 +161,31 @@ esp_err_t air_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblo
     return send_frame(AIR_FRAME_TYPE_STREAM, stream_lane, EMW_LANE_SIZE);
 }
 
+// Coalesced stream send: many sampler lanes in one frame. send_frame caps at the
+// 256-byte command buffer, so this builds its own larger frame. Called only from
+// sampler_task, so a static buffer is safe.
+static uint8_t s_stream_buf[1u + 2048u];
+
+esp_err_t air_transport_send_stream(const uint8_t *data, size_t len, bool nonblocking)
+{
+    (void)nonblocking;
+    if (!s_client || !s_connected) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (!data || len == 0) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (len > sizeof(s_stream_buf) - 1u) {
+        len = sizeof(s_stream_buf) - 1u;
+    }
+    s_stream_buf[0] = AIR_FRAME_TYPE_STREAM;
+    memcpy(&s_stream_buf[1], data, len);
+    int total = (int)len + 1;
+    int sent = esp_websocket_client_send_bin(s_client, (const char *)s_stream_buf, total,
+                                             pdMS_TO_TICKS(AIR_WS_SEND_TIMEOUT_MS));
+    return sent == total ? ESP_OK : ESP_FAIL;
+}
+
 esp_err_t air_transport_send_text(const char *line)
 {
     if (!s_client || !s_connected) {

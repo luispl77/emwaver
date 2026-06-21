@@ -38,7 +38,9 @@
 #include "air_transport.h"
 #endif
 
-#define SAMPLER_RING_LANES 16u
+// 64 lanes (~92 ms of runway at the 10 us tick) so the 100 Hz drain task can
+// absorb send jitter without overflowing; lanes are coalesced into one frame.
+#define SAMPLER_RING_LANES 64u
 #define SAMPLER_RING_MASK (SAMPLER_RING_LANES - 1u)
 #define SAMPLER_TIMER_GROUP TIMER_GROUP_0
 #define SAMPLER_TIMER TIMER_0
@@ -60,10 +62,11 @@
 #define TX_CREDIT_LOW_WATER (TX_RING_SIZE / 2u)   // announce room below half full
 #define TX_CREDIT_MIN_DELTA (TX_RING_SIZE / 4u)   // hysteresis: bytes drained per credit
 #define TRANSMISSION_AIR_IDLE_EXIT_MS 1000u        // generous: end-of-stream RTT
-// Run the 100 kHz bit-bang ISR on APP_CPU so it doesn't starve the WiFi/lwIP/
-// WebSocket path (which lives on PRO_CPU); on the WiFi core a 10 us ISR drops
-// inbound tx-data / outbound credit frames under load.
-#define TRANSMIT_ISR_CORE 1
+// Run the 100 kHz bit-bang ISRs (sampling + transmit) on APP_CPU so they don't
+// starve the WiFi/lwIP/WebSocket path (which lives on PRO_CPU); on the WiFi core
+// a 10 us ISR drops stream/tx-data/credit frames under load — which corrupts
+// both capture fidelity and retransmission.
+#define BITBANG_ISR_CORE 1
 #define TRANSMIT_PWM_DEFAULT_FREQ_HZ 38000u
 #define TRANSMIT_PWM_DEFAULT_DUTY_PERCENT 50u
 #define TRANSMIT_PWM_MAX_FREQ_HZ 1000000u
@@ -141,6 +144,7 @@ static uint32_t normalize_tick_us(uint8_t requested_us);
 static void reset_sampler_state(void);
 static void reset_transmission_state(void);
 static void reset_tx_ring(void);
+static esp_err_t register_bitbang_isr(timer_idx_t timer, void (*isr)(void *), intr_handle_t *handle);
 
 void sampler_module_init(void)
 {
@@ -390,42 +394,67 @@ static void sampler_task(void *pv_parameters)
         }
 
         if (sampling_active) {
-            uint8_t lane_index = 0;
-            bool has_lane = false;
-
+            uint8_t stream_source = EMW_COMMAND_SOURCE_UNKNOWN;
             portENTER_CRITICAL(&s_sampler_lock);
-            if (sampler_ring_count > 0u) {
-                lane_index = sampler_ring_tail;
-                has_lane = true;
-            }
+            stream_source = sampler_stream_source;
             portEXIT_CRITICAL(&s_sampler_lock);
 
-            if (has_lane) {
-                uint8_t stream_source = EMW_COMMAND_SOURCE_UNKNOWN;
-                portENTER_CRITICAL(&s_sampler_lock);
-                stream_source = sampler_stream_source;
-                portEXIT_CRITICAL(&s_sampler_lock);
-
-                esp_err_t err = ESP_FAIL;
-                if (stream_source == EMW_COMMAND_SOURCE_WIFI) {
-                    err = wifi_transport_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
-                }
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
-                else if (stream_source == EMW_COMMAND_SOURCE_AIR) {
-                    err = air_transport_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
-                }
-#endif
-                else {
-                    err = usb_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
-                }
-
-                if (err == ESP_OK) {
+            if (stream_source == EMW_COMMAND_SOURCE_AIR) {
+                // Coalesce every queued lane into one frame. At 100 kHz the ring
+                // fills far faster than the 100 Hz task can ship 18-byte frames
+                // one-per-wakeup, so we drain it all and send once.
+                static uint8_t coalesced[SAMPLER_RING_LANES * EMW_USB_CMD_LANE_SIZE];
+                size_t total = 0;
+                for (;;) {
+                    uint8_t idx = 0;
+                    bool has = false;
                     portENTER_CRITICAL(&s_sampler_lock);
                     if (sampler_ring_count > 0u) {
-                        sampler_ring_tail = (uint8_t)((sampler_ring_tail + 1u) & SAMPLER_RING_MASK);
-                        sampler_ring_count--;
+                        idx = sampler_ring_tail;
+                        has = true;
                     }
                     portEXIT_CRITICAL(&s_sampler_lock);
+                    if (!has || total + EMW_USB_CMD_LANE_SIZE > sizeof(coalesced)) {
+                        break;
+                    }
+                    memcpy(coalesced + total, (const void *)sampler_ring[idx], EMW_USB_CMD_LANE_SIZE);
+                    total += EMW_USB_CMD_LANE_SIZE;
+                    portENTER_CRITICAL(&s_sampler_lock);
+                    sampler_ring_tail = (uint8_t)((sampler_ring_tail + 1u) & SAMPLER_RING_MASK);
+                    sampler_ring_count--;
+                    portEXIT_CRITICAL(&s_sampler_lock);
+                }
+                if (total > 0) {
+                    (void)air_transport_send_stream(coalesced, total, true);
+                }
+            } else
+#endif
+            {
+                // WIFI / USB: per-lane (legacy).
+                uint8_t lane_index = 0;
+                bool has_lane = false;
+                portENTER_CRITICAL(&s_sampler_lock);
+                if (sampler_ring_count > 0u) {
+                    lane_index = sampler_ring_tail;
+                    has_lane = true;
+                }
+                portEXIT_CRITICAL(&s_sampler_lock);
+                if (has_lane) {
+                    esp_err_t err;
+                    if (stream_source == EMW_COMMAND_SOURCE_WIFI) {
+                        err = wifi_transport_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
+                    } else {
+                        err = usb_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
+                    }
+                    if (err == ESP_OK) {
+                        portENTER_CRITICAL(&s_sampler_lock);
+                        if (sampler_ring_count > 0u) {
+                            sampler_ring_tail = (uint8_t)((sampler_ring_tail + 1u) & SAMPLER_RING_MASK);
+                            sampler_ring_count--;
+                        }
+                        portEXIT_CRITICAL(&s_sampler_lock);
+                    }
                 }
             }
         }
@@ -686,6 +715,31 @@ static void IRAM_ATTR transmission_isr(void *arg)
     timer_group_enable_alarm_in_isr(SAMPLER_TIMER_GROUP, TRANSMIT_TIMER);
 }
 
+// Register a bit-bang timer ISR on BITBANG_ISR_CORE (APP_CPU) instead of the
+// calling (WiFi) core, via esp_ipc_call_blocking. esp_intr_alloc binds the
+// interrupt to whichever core runs it, so this keeps the 100 kHz ISR off the
+// core that services WiFi/lwIP/WebSocket.
+typedef struct {
+    timer_idx_t timer;
+    void (*isr)(void *);
+    intr_handle_t *handle;
+    esp_err_t err;
+} bitbang_isr_reg_t;
+
+static void register_bitbang_isr_ipc(void *arg)
+{
+    bitbang_isr_reg_t *c = (bitbang_isr_reg_t *)arg;
+    c->err = timer_isr_register(SAMPLER_TIMER_GROUP, c->timer, c->isr, NULL,
+                                ESP_INTR_FLAG_IRAM, c->handle);
+}
+
+static esp_err_t register_bitbang_isr(timer_idx_t timer, void (*isr)(void *), intr_handle_t *handle)
+{
+    bitbang_isr_reg_t ctx = { .timer = timer, .isr = isr, .handle = handle, .err = ESP_FAIL };
+    esp_ipc_call_blocking(BITBANG_ISR_CORE, register_bitbang_isr_ipc, &ctx);
+    return ctx.err;
+}
+
 static bool sampler_start_impl(int pin, uint8_t tick_us, const char **err_msg)
 {
     if (err_msg) {
@@ -720,12 +774,7 @@ static bool sampler_start_impl(int pin, uint8_t tick_us, const char **err_msg)
     usb_set_buffer_type(EMW_BUFFER_DOUBLE);
     configure_timer(SAMPLER_TIMER_GROUP, SAMPLER_TIMER, sampling_tick_us, true);
 
-    esp_err_t err = timer_isr_register(SAMPLER_TIMER_GROUP,
-                                       SAMPLER_TIMER,
-                                       sampling_isr,
-                                       NULL,
-                                       ESP_INTR_FLAG_IRAM,
-                                       &sampling_timer_isr_handle);
+    esp_err_t err = register_bitbang_isr(SAMPLER_TIMER, sampling_isr, &sampling_timer_isr_handle);
     if (err != ESP_OK) {
         if (err_msg) {
             *err_msg = "sample start: isr";
@@ -782,20 +831,6 @@ static bool sampler_stop_impl(const char **err_msg)
 
     ESP_LOGI(TAG, "Sampling stopped");
     return true;
-}
-
-// Registers the transmit timer ISR; run via esp_ipc_call_blocking so the ISR is
-// allocated on TRANSMIT_ISR_CORE rather than the calling (WiFi) core.
-static esp_err_t s_tx_isr_reg_err;
-static void register_transmit_isr_ipc(void *arg)
-{
-    (void)arg;
-    s_tx_isr_reg_err = timer_isr_register(SAMPLER_TIMER_GROUP,
-                                          TRANSMIT_TIMER,
-                                          transmission_isr,
-                                          NULL,
-                                          ESP_INTR_FLAG_IRAM,
-                                          &transmission_timer_isr_handle);
 }
 
 static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent, uint8_t tick_us, uint8_t source, const char **err_msg)
@@ -867,9 +902,7 @@ static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent
     }
     configure_timer(SAMPLER_TIMER_GROUP, TRANSMIT_TIMER, transmit_tick_us, true);
 
-    s_tx_isr_reg_err = ESP_FAIL;
-    esp_ipc_call_blocking(TRANSMIT_ISR_CORE, register_transmit_isr_ipc, NULL);
-    esp_err_t err = s_tx_isr_reg_err;
+    esp_err_t err = register_bitbang_isr(TRANSMIT_TIMER, transmission_isr, &transmission_timer_isr_handle);
     if (err != ESP_OK) {
         usb_set_buffer_type(EMW_BUFFER_PACKET);
         if (transmit_pwm_configured) {

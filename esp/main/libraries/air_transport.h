@@ -46,6 +46,11 @@ esp_err_t air_transport_send_text(const char *line);
 /** Send a stream lane (18 bytes of sample data) over the relay. */
 esp_err_t air_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblocking);
 
+/** Send a coalesced stream payload (many sampler lanes) over the relay in one
+ *  frame — far fewer frames than one-per-lane, which the 100 Hz task can't keep
+ *  up with at the 10 us sample tick. */
+esp_err_t air_transport_send_stream(const uint8_t *data, size_t len, bool nonblocking);
+
 /** Send a transmit credit frame (0x05): u32 LE cumulative bytes the device has
  *  clocked out of the transmit ring. The app uses it to pace tx-data (0x04). */
 esp_err_t air_transport_send_tx_credit(uint32_t consumed);

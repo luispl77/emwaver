@@ -28,11 +28,88 @@
  */
 
 import { WebSocketServer, WebSocket } from "ws";
-import type { IncomingMessage } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { writeFile } from "node:fs";
 
 interface Pair {
   device?: WebSocket;
   app?: WebSocket;
+}
+
+// Dev-only "buffer bridge": a shared scratch slot for the captured sampler
+// waveform, ridden in over plain HTTP on the relay's port (the /air page can't
+// host an API route — it's a static export). The browser PUTs its capture and
+// GETs an injected buffer; tooling reads/writes the same. Mirrored to /tmp.
+let debugBuffer = new Uint8Array(0);
+const DEBUG_BUFFER_FILE = "/tmp/emw-capture.bin";
+
+// CORS + CORP so the cross-origin-isolated (COEP: require-corp) /air page can
+// fetch these from a different origin than the relay.
+function setCors(res: ServerResponse): void {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, PUT, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "content-type");
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+}
+
+function handleDebugHttp(req: IncomingMessage, res: ServerResponse): void {
+  setCors(res);
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (req.method === "GET") {
+    res.writeHead(200, { "content-type": "application/octet-stream", "cache-control": "no-store" });
+    res.end(Buffer.from(debugBuffer));
+    return;
+  }
+  if (req.method === "PUT") {
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => chunks.push(c));
+    req.on("end", () => {
+      debugBuffer = new Uint8Array(Buffer.concat(chunks));
+      writeFile(DEBUG_BUFFER_FILE, Buffer.from(debugBuffer), () => {});
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, bytes: debugBuffer.length }));
+    });
+    return;
+  }
+  res.writeHead(405);
+  res.end();
+}
+
+// Control slot: a one-shot command the browser polls and acts on (e.g.
+// "release-serial" so a CLI flash can grab /dev/...). Monotonic seq lets the
+// browser fire each command exactly once.
+let controlSeq = 0;
+let controlCmd = "";
+
+function handleDebugControl(req: IncomingMessage, res: ServerResponse): void {
+  setCors(res);
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (req.method === "GET") {
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify({ seq: controlSeq, cmd: controlCmd }));
+    return;
+  }
+  if (req.method === "PUT") {
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => chunks.push(c));
+    req.on("end", () => {
+      controlCmd = Buffer.concat(chunks).toString("utf8").trim();
+      controlSeq++;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, seq: controlSeq, cmd: controlCmd }));
+    });
+    return;
+  }
+  res.writeHead(405);
+  res.end();
 }
 
 export interface RelayHandle {
@@ -46,7 +123,22 @@ function send(ws: WebSocket | undefined, msg: unknown): void {
 
 export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle> {
   const pairs = new Map<string, Pair>();
-  const wss = new WebSocketServer({ port, host });
+  // One HTTP server carries both the WebSocket upgrade (relay data plane) and the
+  // /debug/buffer dev endpoint.
+  const httpServer = createServer((req, res) => {
+    const path = (req.url ?? "").split("?")[0];
+    if (path === "/debug/buffer" || path === "/debug/buffer/") {
+      handleDebugHttp(req, res);
+      return;
+    }
+    if (path === "/debug/control" || path === "/debug/control/") {
+      handleDebugControl(req, res);
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  const wss = new WebSocketServer({ server: httpServer });
 
   function maybePaired(pair: Pair): void {
     if (pair.device && pair.app) {
@@ -115,8 +207,8 @@ export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle
   });
 
   return new Promise((resolve) => {
-    wss.on("listening", () => {
-      const addr = wss.address();
+    httpServer.listen(port, host, () => {
+      const addr = httpServer.address();
       const boundPort = typeof addr === "object" && addr ? addr.port : port;
       resolve({
         port: boundPort,
@@ -126,7 +218,7 @@ export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle
               pair.device?.close();
               pair.app?.close();
             }
-            wss.close(() => res());
+            wss.close(() => httpServer.close(() => res()));
           }),
       });
     });

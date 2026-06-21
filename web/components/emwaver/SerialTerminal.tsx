@@ -5,6 +5,8 @@ import React from "react";
 export interface SerialTerminalHandle {
   send: (line: string) => Promise<void>;
   isConnected: () => boolean;
+  /** Release the Web Serial port (e.g. so a CLI flash can grab it). */
+  release: () => Promise<void>;
 }
 
 type ConnState = "idle" | "connecting" | "connected" | "error";
@@ -163,7 +165,8 @@ export const SerialTerminal = React.forwardRef<SerialTerminalHandle, SerialTermi
   React.useImperativeHandle(ref, () => ({
     send,
     isConnected: () => portRef.current !== null && !closedRef.current,
-  }), [send]);
+    release: disconnect,
+  }), [send, disconnect]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

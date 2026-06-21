@@ -4,8 +4,8 @@
  * can block (Atomics.wait) for a synchronous device reply. The main thread owns
  * the WebSocket relay and fulfills each request over the SharedArrayBuffer.
  *
- * Messages in:  init | run | event | stream | tx-done
- * Messages out: tx-text (round-trip) | tx-start (paced bulk send) | render | log
+ * Messages in:  init | run | event | stream | tx-done | dump-buffer | load-buffer
+ * Messages out: tx-text | tx-start | render | log | buffer (debug bridge)
  */
 
 import { Engine, type UiNode, type DeviceResponse } from "./runtime.ts";
@@ -170,6 +170,17 @@ self.onmessage = (ev: MessageEvent) => {
       }
       case "stream":
         engine?.feedStreamLane(msg.lane as Uint8Array);
+        break;
+      case "dump-buffer": {
+        // Debug buffer bridge: hand the captured sampler buffer to main, which
+        // mirrors it to the dev-only /api/debug/buffer route.
+        const bytes = engine?.dumpSamplerBuffer() ?? new Uint8Array();
+        post({ type: "buffer", bytes }, [bytes.buffer]);
+        break;
+      }
+      case "load-buffer":
+        // Debug buffer bridge: load a buffer pushed in via the route and refresh.
+        engine?.loadSamplerBuffer(msg.bytes as Uint8Array);
         break;
       case "tx-done": {
         const cb = txSessions.get(Number(msg.id));

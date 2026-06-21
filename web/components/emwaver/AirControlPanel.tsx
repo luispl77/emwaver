@@ -213,6 +213,33 @@ export function AirControlPanel({
 
   React.useEffect(() => { saveStoredConn(relayUrl, deviceId); }, [relayUrl, deviceId]);
 
+  // Poll the relay's control slot so tooling can ask the browser to release the
+  // Web Serial port (it can't be grabbed by a CLI flash while we hold it).
+  // PUT "release-serial" to <relay>/debug/control to trigger it.
+  React.useEffect(() => {
+    const ctrlUrl = relayUrl.replace(/^ws/, "http") + "/debug/control";
+    let lastSeq = -1;
+    const id = setInterval(() => {
+      void (async () => {
+        try {
+          const r = await fetch(ctrlUrl, { cache: "no-store" });
+          const { seq, cmd } = (await r.json()) as { seq: number; cmd: string };
+          if (lastSeq === -1) { lastSeq = seq; return; } // ignore commands from before mount
+          if (seq > lastSeq) {
+            lastSeq = seq;
+            if (cmd === "release-serial") {
+              appendLine("usb", "log", "releasing serial port (debugger request)");
+              await terminalRef.current?.release();
+            }
+          }
+        } catch {
+          /* relay down or endpoint absent — ignore */
+        }
+      })();
+    }, 1500);
+    return () => clearInterval(id);
+  }, [relayUrl, appendLine]);
+
   const teardown = React.useCallback(() => {
     workerRef.current?.postMessage({ type: "stop" });
     workerRef.current?.terminate();
@@ -280,11 +307,27 @@ export function AirControlPanel({
                 const r = parseTextResponse(line);
                 fulfillResponse(ch.ctl, ch.data, r.status, r.payload);
                 appendLine("relay", "response", line);
+                // Debug buffer bridge: after a capture ends, push the buffer to
+                // the dev route (small delay lets trailing stream lanes land).
+                if (text.startsWith("sample stop")) {
+                  setTimeout(() => workerRef.current?.postMessage({ type: "dump-buffer" }), 400);
+                }
               },
               () => {
                 fulfillResponse(ch.ctl, ch.data, STATUS_ERR, new Uint8Array());
                 appendLine("relay", "error", "timed out");
               },
+            );
+            break;
+          }
+          case "buffer": {
+            // Worker handed us the captured buffer; mirror it to the relay's
+            // dev-only /debug/buffer endpoint (the static /air page has no server).
+            const bytes = msg.bytes as Uint8Array;
+            const httpUrl = relayUrl.replace(/^ws/, "http") + "/debug/buffer";
+            fetch(httpUrl, { method: "PUT", body: bytes }).then(
+              () => appendLine("relay", "log", `buffer → debugger (${bytes.length} bytes)`),
+              () => {},
             );
             break;
           }
@@ -358,6 +401,22 @@ export function AirControlPanel({
       workerRef.current.postMessage({ type: "run", script: name });
     }
   }, []);
+
+  // Debug buffer bridge: pull a buffer pushed to the dev route and load it into
+  // the running script (refreshes the plot). Lets tooling inject a waveform.
+  const loadBufferFromDebugger = React.useCallback(async () => {
+    const worker = workerRef.current;
+    if (!worker) return;
+    try {
+      const httpUrl = relayUrl.replace(/^ws/, "http") + "/debug/buffer";
+      const res = await fetch(httpUrl, { cache: "no-store" });
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      worker.postMessage({ type: "load-buffer", bytes }, [bytes.buffer]);
+      appendLine("relay", "log", `buffer ← debugger (${bytes.length} bytes)`);
+    } catch {
+      appendLine("relay", "error", "load buffer failed");
+    }
+  }, [appendLine, relayUrl]);
 
   const disconnect = React.useCallback(() => {
     teardown();
@@ -532,7 +591,16 @@ export function AirControlPanel({
                 <div className="air-panel__head">
                   <span className={`air-led ${connected ? "air-led--on" : ""}`} />
                   <span className="air-panel__title">Relay · console</span>
-                  <span className="air-panel__sub ml-auto">text protocol</span>
+                  <button
+                    type="button"
+                    onClick={loadBufferFromDebugger}
+                    disabled={!connected}
+                    title="Load the buffer from /api/debug/buffer into the running script"
+                    className="air-btn ml-auto text-xs disabled:opacity-40"
+                  >
+                    Load buffer
+                  </button>
+                  <span className="air-panel__sub">text protocol</span>
                 </div>
                 <div className="air-panel__body">
                   <DeviceConsole lines={lines} canSend={connected} onSend={sendManual} />
