@@ -49,6 +49,10 @@
   --air-glow-green: rgba(54, 230, 162, 0.5);
   --air-glow-amber: rgba(255, 178, 77, 0.5);
 
+  /* Plot trace (consumed by EmwUiRenderer's SVG) */
+  --plot-stroke: var(--air-cyan);
+  --plot-text:   var(--air-faint);
+
   color-scheme: dark;
   color: var(--air-ink);
 }
@@ -442,6 +446,201 @@ body:has(.air-app) > .relative > footer { display: none; }
   background: linear-gradient(90deg, var(--air-blue), var(--air-cyan));
   box-shadow: 0 0 12px -2px var(--air-glow-blue);
   transition: width 0.25s ease;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Script device UI (EmwUiRenderer) — flat, typographic, instrument-clean.
+   One subtle level of framing (tiles); cards become titled sections, not
+   boxes, so nested script layouts don't stack borders.
+   ═══════════════════════════════════════════════════════════════════════ */
+.emw-root {
+  color: var(--air-ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Text — honours the script's font / fontWeight tokens. */
+.emw-text { color: var(--air-ink); }
+.emw-text[data-font="largeTitle"] { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.emw-text[data-font="title"]      { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.emw-text[data-font="title2"]     { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.emw-text[data-font="title3"]     { font-size: 16px; font-weight: 600; }
+.emw-text[data-font="headline"]   { font-size: 15px; font-weight: 600; }
+.emw-text[data-font="subheadline"]{ font-size: 13px; color: var(--air-dim); }
+.emw-text[data-font="caption"]    { font-size: 12px; color: var(--air-dim); }
+.emw-text[data-font="caption2"]   { font-size: 11px; color: var(--air-faint); }
+.emw-text[data-font="footnote"]   { font-size: 11px; color: var(--air-faint); }
+.emw-text[data-weight="medium"]   { font-weight: 500; }
+.emw-text[data-weight="semibold"] { font-weight: 600; }
+.emw-text[data-weight="bold"]     { font-weight: 700; }
+
+/* Card → titled section (no box). */
+.emw-card__head {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--air-edge-soft);
+}
+.emw-card__title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--air-dim);
+}
+.emw-card__subtitle { font-size: 12px; color: var(--air-faint); margin-top: 3px; }
+
+/* Tile → metric chip (the single framed element). */
+.emw-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 11px;
+  background: rgba(120, 165, 255, 0.04);
+  padding: 11px 12px;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+button.emw-tile:not(:disabled) { cursor: pointer; }
+button.emw-tile:not(:disabled):hover {
+  border-color: rgba(120, 165, 255, 0.42);
+  background: rgba(120, 165, 255, 0.09);
+  box-shadow: 0 0 18px -8px var(--air-glow-blue);
+}
+.emw-tile:disabled { opacity: 0.5; }
+.emw-tile__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+}
+.emw-tile__value { font-size: 14px; color: var(--air-ink); }
+.emw-tile__value--mono { font-family: var(--font-mono); }
+
+/* Buttons (device actions). */
+.emw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 15px;
+  border-radius: 10px;
+  border: 1px solid var(--air-edge);
+  color: var(--air-ink);
+  background: rgba(14, 26, 48, 0.6);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.emw-btn:hover:not(:disabled) {
+  border-color: rgba(120, 165, 255, 0.55);
+  box-shadow: 0 0 18px -6px var(--air-glow-blue);
+}
+.emw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Form controls (picker / text field / editor). */
+.emw-label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+}
+.emw-control {
+  width: 100%;
+  font-size: 13px;
+  color: var(--air-ink);
+  background: rgba(4, 9, 22, 0.7);
+  border: 1px solid var(--air-edge);
+  border-radius: 10px;
+  padding: 9px 11px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.emw-control:focus {
+  border-color: rgba(91, 157, 255, 0.65);
+  box-shadow: 0 0 0 1px rgba(91, 157, 255, 0.25), inset 0 0 14px -8px var(--air-glow-blue);
+}
+.emw-control:disabled { opacity: 0.5; }
+textarea.emw-control { font-family: var(--font-mono); font-size: 12px; resize: vertical; }
+
+/* Slider. */
+.emw-range { width: 100%; accent-color: var(--air-blue); }
+.emw-range:disabled { opacity: 0.5; }
+.emw-meta { font-family: var(--font-mono); font-size: 11px; color: var(--air-dim); }
+
+/* Console / log viewer. */
+.emw-console {
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--air-dim);
+  background: var(--image-well);
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 11px;
+  padding: 11px 12px;
+}
+
+/* Divider. */
+.emw-divider { height: 1px; width: 100%; background: var(--air-edge-soft); border: 0; }
+
+/* Progress. */
+.emw-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(4, 9, 22, 0.8);
+  border: 1px solid var(--air-edge-soft);
+  overflow: hidden;
+}
+.emw-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--air-blue), var(--air-cyan));
+  box-shadow: 0 0 12px -2px var(--air-glow-blue);
+}
+
+/* Plot. */
+.emw-plot {
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 12px;
+  padding: 12px;
+  background: rgba(120, 165, 255, 0.03);
+}
+.emw-plot__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--air-dim);
+}
+.emw-plot__canvas {
+  width: 100%;
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 9px;
+  background: var(--image-well);
+  overflow: hidden;
+}
+.emw-plot__hint { margin-top: 8px; font-family: var(--font-mono); font-size: 10px; color: var(--air-faint); }
+
+.emw-unsupported {
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 8px;
+  background: rgba(255, 93, 115, 0.06);
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--air-dim);
 }
 
 /* ── Modal ───────────────────────────────────────────────────────────── */

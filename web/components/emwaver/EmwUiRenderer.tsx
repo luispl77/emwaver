@@ -235,16 +235,16 @@ function PlotNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N> 
   const hasData = poly.length > 1;
 
   return (
-    <div style={{ ...styleFromProps(props) }} className="rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-3">
-      <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[color:var(--ink-dim)]">
-        <div>{String(props.title ?? props.id ?? "Plot")}</div>
-        <div className="font-mono">x [{Math.round(view.min)} .. {Math.round(view.max)}]</div>
+    <div style={{ ...styleFromProps(props) }} className="emw-plot">
+      <div className="emw-plot__head">
+        <span>{String(props.title ?? props.id ?? "Plot")}</span>
+        <span>x [{Math.round(view.min)} .. {Math.round(view.max)}]</span>
       </div>
 
       <div
         ref={ref}
         style={{ height, width: "100%", maxWidth: "100%", overscrollBehavior: "contain", touchAction: "none" as any, position: "relative" }}
-        className="w-full select-none overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--image-well)]"
+        className="emw-plot__canvas select-none"
         onWheel={onWheel}
         onWheelCapture={onWheel}
         onMouseDown={onMouseDown}
@@ -278,8 +278,8 @@ function PlotNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N> 
         </svg>
       </div>
 
-      <div className="mt-2 text-[11px] text-[color:var(--ink-dim)]">
-        Drag to pan • Wheel to zoom • Data stays on host (viewport is compressed to ~400 bins)
+      <div className="emw-plot__hint">
+        Drag to pan • Wheel to zoom • Data stays on host (viewport compressed to ~400 bins)
       </div>
     </div>
   );
@@ -308,10 +308,10 @@ function SliderNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N
   const displayValue = hasSubmit ? localValue : remoteValue;
 
   return (
-    <div style={styleFromProps(props)} className="space-y-2">
+    <div style={styleFromProps(props)} className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold text-[color:var(--ink-dim)]">{props.id ?? "Slider"}</div>
-        <div className="text-xs text-[color:var(--ink-dim)]">{String(displayValue)}</div>
+        <span className="emw-label" style={{ margin: 0 }}>{props.label ?? props.id ?? "Slider"}</span>
+        <span className="emw-meta">{String(displayValue)}</span>
       </div>
       <input
         type="range"
@@ -320,7 +320,7 @@ function SliderNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N
         max={max}
         step={step}
         value={displayValue}
-        className="w-full disabled:opacity-50"
+        className="emw-range"
         onMouseDown={() => setIsDragging(true)}
         onMouseUp={(e) => {
           setIsDragging(false);
@@ -344,7 +344,7 @@ function SliderNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N
   );
 }
 
-function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAdapter<N>, index: number): React.ReactNode {
+function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAdapter<N>): React.ReactNode {
   if (!n) return null;
   const type = a.getType(n);
   const props = a.getProps(n) || {};
@@ -355,7 +355,7 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
       return (
         <div style={{ display: "flex", flexDirection: "column", ...styleFromProps(props) }}>
           {children.map((c, i) => (
-            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a, i)}</React.Fragment>
+            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a)}</React.Fragment>
           ))}
         </div>
       );
@@ -366,14 +366,19 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
           style={{ display: "flex", flexDirection: "row", alignItems: "center", flexWrap: "wrap", ...styleFromProps(props) }}
         >
           {children.map((c, i) => (
-            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a, i)}</React.Fragment>
+            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a)}</React.Fragment>
           ))}
         </div>
       );
 
     case "text":
       return (
-        <div style={styleFromProps(props)} className="text-sm text-[color:var(--ink)]">
+        <div
+          style={styleFromProps(props)}
+          className="emw-text"
+          data-font={props.font ? String(props.font) : undefined}
+          data-weight={props.fontWeight ? String(props.fontWeight) : undefined}
+        >
           {String(props.text ?? "")}
         </div>
       );
@@ -386,7 +391,7 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
           disabled={!enabled}
           onClick={() => enabled && a.onEvent(n, "tap", {})}
           style={styleFromProps(props)}
-          className="inline-flex items-center justify-center rounded-xl bg-[color:var(--ink)] px-4 py-2 text-sm font-semibold text-[color:var(--paper)] disabled:opacity-40"
+          className="emw-btn"
         >
           {String(props.label ?? props.text ?? "Button")}
         </button>
@@ -397,12 +402,12 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
       const enabled = a.isEnabled(n, "select") || a.isEnabled(n, "change");
       const options = Array.isArray(props.options) ? props.options : [];
       return (
-        <div style={styleFromProps(props)} className="space-y-2">
-          <div className="text-xs font-semibold text-[color:var(--ink-dim)]">{props.id ?? "Picker"}</div>
+        <div style={styleFromProps(props)}>
+          {props.label ? <span className="emw-label">{String(props.label)}</span> : null}
           <select
             disabled={!enabled}
             value={String(props.selected ?? "")}
-            className="w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-2)] p-2 text-sm text-[color:var(--ink)] disabled:opacity-50"
+            className="emw-control"
             onChange={(e) => {
               const ev = a.isEnabled(n, "select") ? "select" : "change";
               a.onEvent(n, ev, { value: e.target.value });
@@ -424,14 +429,14 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
       const enabled = a.isEnabled(n, "change") || a.isEnabled(n, "submit");
       const val = String(props.value ?? props.text ?? "");
       return (
-        <div style={styleFromProps(props)} className="space-y-2">
-          {props.label ? <div className="text-xs font-semibold text-[color:var(--ink-dim)]">{String(props.label)}</div> : null}
+        <div style={styleFromProps(props)}>
+          {props.label ? <span className="emw-label">{String(props.label)}</span> : null}
           <input
             type="text"
             disabled={!enabled}
             value={val}
             placeholder={props.placeholder ? String(props.placeholder) : ""}
-            className="w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-2)] p-2 text-sm text-[color:var(--ink)] disabled:opacity-50"
+            className="emw-control"
             onChange={(e) => a.isEnabled(n, "change") && a.onEvent(n, "change", { value: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Enter" && a.isEnabled(n, "submit")) {
@@ -447,12 +452,12 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
       const enabled = a.isEnabled(n, "change") || a.isEnabled(n, "submit");
       const val = String(props.value ?? props.text ?? "");
       return (
-        <div style={styleFromProps(props)} className="space-y-2">
-          {props.label ? <div className="text-xs font-semibold text-[color:var(--ink-dim)]">{String(props.label)}</div> : null}
+        <div style={styleFromProps(props)}>
+          {props.label ? <span className="emw-label">{String(props.label)}</span> : null}
           <textarea
             disabled={!enabled}
             value={val}
-            className="h-40 w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--image-well)] p-2 font-mono text-xs text-[color:var(--ink)] disabled:opacity-50"
+            className="emw-control h-40"
             onChange={(e) => a.isEnabled(n, "change") && a.onEvent(n, "change", { value: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && a.isEnabled(n, "submit")) {
@@ -470,10 +475,10 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
       return (
         <div
           style={{ display: "flex", flexDirection: "column", gap, ...styleFromProps(props), ...(maxH ? { maxHeight: maxH, overflow: "auto" } : {}) }}
-          className="rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)]"
+          className={maxH ? "air-scroll" : undefined}
         >
           {children.map((c, i) => (
-            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a, i)}</React.Fragment>
+            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a)}</React.Fragment>
           ))}
         </div>
       );
@@ -484,56 +489,41 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
       const title = props.title ?? props.label;
       const value = props.value;
       const mono = !!props.monospaceValue;
-      const pad = props.padding === undefined ? 12 : undefined;
 
       return (
         <button
           type="button"
           disabled={!enabled}
           onClick={() => enabled && a.onEvent(n, "tap", {})}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "6px",
-            textAlign: "left",
-            width: "100%",
-            ...(pad !== undefined ? { padding: px(pad) } : {}),
-            ...styleFromProps(props),
-          }}
-          className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] disabled:opacity-40"
+          style={styleFromProps(props)}
+          className="emw-tile"
         >
-          {title !== undefined ? <div className="text-xs font-semibold text-[color:var(--ink-dim)]">{String(title)}</div> : null}
-          <div className={mono ? "font-mono text-sm text-[color:var(--ink)]" : "text-sm text-[color:var(--ink)]"}>{String(value ?? "")}</div>
+          {title !== undefined ? <span className="emw-tile__label">{String(title)}</span> : null}
+          <span className={mono ? "emw-tile__value emw-tile__value--mono" : "emw-tile__value"}>{String(value ?? "")}</span>
         </button>
       );
     }
 
     case "card": {
+      // Flat "titled section", not a boxed card — avoids stacking borders when
+      // scripts nest cards/grids/tiles. The only framing left is the tiles.
       const gap = px(props.spacing ?? 12) ?? "12px";
-      const pad = props.padding === undefined ? 16 : undefined;
       const title = props.title;
       const subtitle = props.subtitle;
 
       return (
         <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap,
-            ...(pad !== undefined ? { padding: px(pad) } : {}),
-            ...styleFromProps(props),
-          }}
-          className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] overflow-hidden"
+          style={{ display: "flex", flexDirection: "column", gap, ...styleFromProps(props) }}
         >
           {title || subtitle ? (
-            <div className="space-y-1">
-              {title ? <div className="text-sm font-semibold text-[color:var(--ink)]">{String(title)}</div> : null}
-              {subtitle ? <div className="text-xs text-[color:var(--ink-dim)]">{String(subtitle)}</div> : null}
+            <div className="emw-card__head">
+              {title ? <span className="emw-card__title">{String(title)}</span> : null}
+              {subtitle ? <span className="emw-card__subtitle">{String(subtitle)}</span> : null}
             </div>
           ) : null}
 
           {children.map((c, i) => (
-            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a, i)}</React.Fragment>
+            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a)}</React.Fragment>
           ))}
         </div>
       );
@@ -558,7 +548,7 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
           }}
         >
           {children.map((c, i) => (
-            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a, i)}</React.Fragment>
+            <React.Fragment key={a.getKey(c, i)}>{renderNode(c, a)}</React.Fragment>
           ))}
         </div>
       );
@@ -566,10 +556,11 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
 
     case "logViewer": {
       const text = String(props.text ?? props.value ?? "");
+      const maxH = px(props.maxHeight);
       return (
         <pre
-          style={styleFromProps(props)}
-          className="whitespace-pre-wrap rounded-xl border border-[color:var(--line)] bg-[color:var(--image-well)] p-3 font-mono text-xs text-[color:var(--ink)]"
+          style={{ ...styleFromProps(props), ...(maxH ? { maxHeight: maxH, overflow: "auto" } : {}) }}
+          className="emw-console air-scroll"
         >
           {text}
         </pre>
@@ -577,7 +568,7 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
     }
 
     case "divider":
-      return <div className="h-px w-full bg-[color:var(--line)]" />;
+      return <div className="emw-divider" />;
 
     case "spacer":
       return <div style={{ height: px(props.height ?? 12) }} />;
@@ -587,11 +578,11 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
       const max = Number(props.total ?? props.max ?? 100);
       const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
       return (
-        <div style={styleFromProps(props)} className="space-y-2">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[color:var(--surface-2)]">
-            <div className="h-full bg-[color:var(--aqua)]" style={{ width: `${pct * 100}%` }} />
+        <div style={styleFromProps(props)} className="flex flex-col gap-2">
+          <div className="emw-progress-track">
+            <div className="emw-progress-fill" style={{ width: `${pct * 100}%` }} />
           </div>
-          <div className="text-xs text-[color:var(--ink-dim)]">{Math.round(pct * 100)}%</div>
+          <div className="emw-meta">{Math.round(pct * 100)}%</div>
         </div>
       );
     }
@@ -601,13 +592,13 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
 
     default:
       return (
-        <div className="rounded-lg border border-[color:var(--line)] bg-[color:var(--surface-3)] p-2 text-xs text-[color:var(--ink-dim)]">
-          Unsupported node: <span className="font-mono text-[color:var(--ink)]">{type}</span>
+        <div className="emw-unsupported">
+          Unsupported node: <span className="text-[color:var(--air-ink)]">{type}</span>
         </div>
       );
   }
 }
 
 export function EmwUiRenderer<N extends UiNodeLike>({ root, adapter }: { root: N; adapter: RendererAdapter<N> }) {
-  return <div className="space-y-2">{renderNode(root, adapter, 0)}</div>;
+  return <div className="emw-root">{renderNode(root, adapter)}</div>;
 }
