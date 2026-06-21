@@ -6,6 +6,16 @@ function timeoutOf(opts, fallback) {
   return opts && typeof opts.timeout === 'number' ? opts.timeout | 0 : fallback;
 }
 
+function hexCsv(bytes, max) {
+  var n = Math.min(bytes.length, max);
+  var parts = [];
+  for (var i = 0; i < n; i += 1) {
+    var h = (bytes[i] & 0xff).toString(16);
+    parts.push(h.length < 2 ? '0' + h : h);
+  }
+  return parts.join(',');
+}
+
 var i2c = {
   open: function (opts) {
     opts = opts || {};
@@ -21,59 +31,28 @@ var i2c = {
     };
   },
   begin: function (hz, opts) {
-    var timeout = timeoutOf(opts, 1500);
-    var pkt = new Uint8Array(6);
-    pkt[0] = protocol.op.i2c;
-    pkt[1] = protocol.i2c.open;
-    protocol.writeU32LE(pkt, 2, typeof hz === 'number' ? hz | 0 : 100000);
-    return protocol.sendCommand(pkt, timeout);
+    return protocol.sendText('i2c open --hz=' + (typeof hz === 'number' ? hz | 0 : 100000), timeoutOf(opts, 1500));
   },
   end: function (opts) {
-    return protocol.sendCommand(new Uint8Array([protocol.op.i2c, protocol.i2c.close]), timeoutOf(opts, 1500));
+    return protocol.sendText('i2c close', timeoutOf(opts, 1500));
   },
   write: function (addr, data, opts) {
     var timeout = timeoutOf(opts, 250);
     var tx = data instanceof Uint8Array ? data : new Uint8Array(data || []);
-    var txLen = Math.min(tx.length, 52);
-    var pkt = new Uint8Array(11 + txLen);
-    pkt[0] = protocol.op.i2c;
-    pkt[1] = protocol.i2c.write;
-    protocol.writeU32LE(pkt, 2, opts && typeof opts.hz === 'number' ? opts.hz | 0 : 0);
-    protocol.writeU16LE(pkt, 6, timeout);
-    pkt[8] = (Number(addr) | 0) & 0x7f;
-    pkt[9] = txLen & 0xff;
-    pkt[10] = 0;
-    for (var i = 0; i < txLen; i += 1) pkt[11 + i] = tx[i] & 0xff;
-    return protocol.sendCommand(pkt, timeout);
+    return protocol.sendText('i2c write --addr=' + ((Number(addr) | 0) & 0x7f) + ' --data=' + hexCsv(tx, 52), timeout);
   },
   read: function (addr, length, opts) {
     var timeout = timeoutOf(opts, 250);
     var len = Math.max(0, Math.min(Number(length) | 0, 63));
-    var pkt = new Uint8Array(11);
-    pkt[0] = protocol.op.i2c;
-    pkt[1] = protocol.i2c.read;
-    protocol.writeU32LE(pkt, 2, opts && typeof opts.hz === 'number' ? opts.hz | 0 : 0);
-    protocol.writeU16LE(pkt, 6, timeout);
-    pkt[8] = (Number(addr) | 0) & 0x7f;
-    pkt[9] = len & 0xff;
-    pkt[10] = 0;
-    return protocol.sendCommand(pkt, timeout).slice(1, 1 + len);
+    return protocol.sendText('i2c read --addr=' + ((Number(addr) | 0) & 0x7f) + ' --len=' + len, timeout).slice(1, 1 + len);
   },
   xfer: function (addr, tx, rxLength, opts) {
     var timeout = timeoutOf(opts, 250);
     var len = Math.max(0, Math.min(Number(rxLength) | 0, 62));
     var txBytes = tx instanceof Uint8Array ? tx : new Uint8Array(tx || []);
-    var txLen = Math.min(txBytes.length, 51);
-    var pkt = new Uint8Array(11 + txLen);
-    pkt[0] = protocol.op.i2c;
-    pkt[1] = protocol.i2c.xfer;
-    protocol.writeU32LE(pkt, 2, opts && typeof opts.hz === 'number' ? opts.hz | 0 : 0);
-    protocol.writeU16LE(pkt, 6, timeout);
-    pkt[8] = (Number(addr) | 0) & 0x7f;
-    pkt[9] = txLen & 0xff;
-    pkt[10] = len & 0xff;
-    for (var i = 0; i < txLen; i += 1) pkt[11 + i] = txBytes[i] & 0xff;
-    return protocol.sendCommand(pkt, timeout).slice(1, 1 + len);
+    var cmd = 'i2c xfer --addr=' + ((Number(addr) | 0) & 0x7f) + ' --rx=' + len;
+    if (txBytes.length > 0) cmd += ' --tx=' + hexCsv(txBytes, 51);
+    return protocol.sendText(cmd, timeout).slice(1, 1 + len);
   }
 };
 

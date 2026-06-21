@@ -187,19 +187,6 @@ export function AirScriptRunner({
       worker.onmessage = (ev: MessageEvent) => {
         const msg = ev.data as Record<string, unknown>;
         switch (msg.type) {
-          case "tx": {
-            // The worker is blocked waiting for this reply; fulfill it always,
-            // even on transport error, so it never deadlocks.
-            const packet = msg.packet as Uint8Array;
-            const ch = channelRef.current;
-            const client = appRef.current;
-            if (!ch || !client) return;
-            client.sendPacket(packet).then(
-              (resp) => fulfillResponse(ch.ctl, ch.data, resp.status, resp.payload),
-              () => fulfillResponse(ch.ctl, ch.data, STATUS_ERR, new Uint8Array()),
-            );
-            break;
-          }
           case "tx-text": {
             // Text-CLI round-trip: send the command string, decode "OK <hex>"/
             // "ERR" into [status, payload] and fulfill the blocked worker.

@@ -54,7 +54,6 @@ async function main(): Promise<void> {
 
   const engine = new Engine({
     loadModule,
-    sendPacket: (packet) => app.sendPacket(packet),
     sendText: async (cmd) => parseTextResponse(await app.sendText(cmd)),
     boardType: "esp32s3",
     onRender: () => {},

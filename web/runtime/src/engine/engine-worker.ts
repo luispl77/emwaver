@@ -54,17 +54,9 @@ self.addEventListener("unhandledrejection", (e) => {
   post({ type: "error", message: `worker rejection: ${reason?.message ?? reason}` });
 });
 
-// Synchronous transport: post a request, then block until the main thread writes
-// the reply into the shared buffer.
-function sendPacketSync(packet: Uint8Array): DeviceResponse {
-  if (!ctl || !data) throw new Error("transport not initialized");
-  armRequest(ctl);
-  post({ type: "tx", packet });
-  return awaitResponse(ctl, data);
-}
-
-// Text-CLI variant: post the command string; the main thread sends it as a
-// control-text frame and writes the decoded [status, payload] reply back.
+// Synchronous transport: post the command string; the main thread sends it as a
+// control-text frame and writes the decoded [status, payload] reply back, then
+// Atomics.wait unblocks here so sync scripts get the reply inline.
 function sendTextSync(cmd: string): DeviceResponse {
   if (!ctl || !data) throw new Error("transport not initialized");
   armRequest(ctl);
@@ -123,8 +115,6 @@ function runScript(name: string): void {
       if (moduleSrc == null) throw new Error(`unknown .emw module: ${modName}`);
       return moduleSrc;
     },
-    sendPacket: async () => ({ status: 0, payload: new Uint8Array() }), // unused
-    sendPacketSync,
     sendTextSync,
     boardType,
     onRender: (root) => {

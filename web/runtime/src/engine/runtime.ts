@@ -14,7 +14,6 @@
  */
 
 import { transpile } from "./transpiler.ts";
-import { EMW_OPCODES } from "../opcodes.ts";
 import { STATUS_OK } from "../protocol.ts";
 
 export interface UiNode {
@@ -31,21 +30,12 @@ export interface DeviceResponse {
 export interface EngineOptions {
   /** Resolve an .emw module name (e.g. "emw-gpio") to its source. */
   loadModule: (name: string) => string;
-  /** Send a binary command packet to the device; resolves to [status, ...payload]. */
-  sendPacket: (packet: Uint8Array) => Promise<DeviceResponse>;
   /**
-   * Synchronous transport. When provided, __emwSendPacket blocks and returns the
-   * response inline — this is what lets the canonical sync scripts (cc1101, rfid,
-   * rfm69, gpio.read) run unchanged. In the browser it is backed by a Worker +
-   * SharedArrayBuffer + Atomics.wait; `sendPacket` is the async fallback used by
-   * environments that only run fire-and-forget scripts (e.g. the node bench).
-   */
-  sendPacketSync?: (packet: Uint8Array) => DeviceResponse;
-  /**
-   * Text-CLI transport (the migration target). Send a CLI command string
-   * ("gpio high 4") and resolve to the decoded response. As with the binary
-   * pair above, sendTextSync (worker) is preferred for sync scripts and
-   * sendText is the async fallback (node bench).
+   * Text-CLI transport — the single device-touching primitive. Send a CLI
+   * command string ("gpio high 4") and resolve to the decoded response.
+   * sendTextSync (worker, backed by SharedArrayBuffer + Atomics.wait) is
+   * preferred so the canonical sync scripts (cc1101, rfid, rfm69, gpio.read)
+   * run unchanged; sendText is the async fallback (e.g. the node bench).
    */
   sendText?: (cmd: string) => Promise<DeviceResponse>;
   sendTextSync?: (cmd: string) => DeviceResponse;
@@ -182,14 +172,12 @@ export class Engine {
       "exports",
       "require",
       ...Object.keys(bridge),
-      ...Object.keys(EMW_OPCODES),
     ];
     const paramValues = [
       moduleObj,
       moduleObj.exports,
       this.require,
       ...Object.values(bridge),
-      ...Object.values(EMW_OPCODES),
     ];
 
     try {
@@ -348,23 +336,9 @@ export class Engine {
       out.set(resp.payload, 1);
       return out;
     };
-    // __emwSendPacket: the single device-touching primitive. With a synchronous
-    // transport it blocks and returns bytes inline (sync scripts work unchanged);
-    // otherwise it returns a Promise (fire-and-forget scripts only).
-    const sendPacketSync = this.opts.sendPacketSync;
-    const sendPacket = sendPacketSync
-      ? (packet: Uint8Array, timeoutMs?: number): Uint8Array => {
-          void timeoutMs;
-          return toBytes(sendPacketSync(packet));
-        }
-      : async (packet: Uint8Array, timeoutMs?: number): Promise<Uint8Array> => {
-          void timeoutMs;
-          return toBytes(await this.opts.sendPacket(packet));
-        };
-
-    // __emwSendText: the text-CLI sibling of __emwSendPacket. Returns the same
-    // [status, ...payload] byte shape, so the .emw response helpers (payload /
-    // assertOk) work identically whether a module sends binary or text.
+    // __emwSendText: the single device-touching primitive. With a synchronous
+    // transport (worker) it blocks and returns [status, ...payload] bytes inline
+    // so sync scripts work unchanged; otherwise it returns a Promise (node bench).
     const sendTextSync = this.opts.sendTextSync;
     const sendTextAsync = this.opts.sendText;
     const sendText = sendTextSync
@@ -408,7 +382,6 @@ export class Engine {
       __emwJSX: jsx,
       __emwRender: render,
       __emwUI: ui,
-      __emwSendPacket: sendPacket,
       __emwSendText: sendText,
       __emwPayload: (resp: Uint8Array) => resp.subarray(1),
       __emwAssertOk: (resp: Uint8Array) => {

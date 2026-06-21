@@ -13,6 +13,16 @@ function asciiBytes(text) {
   return out;
 }
 
+function hexCsv(bytes, max) {
+  var n = Math.min(bytes.length, max);
+  var parts = [];
+  for (var i = 0; i < n; i += 1) {
+    var h = (bytes[i] & 0xff).toString(16);
+    parts.push(h.length < 2 ? '0' + h : h);
+  }
+  return parts.join(',');
+}
+
 var uart = {
   open: function (opts) {
     opts = opts || {};
@@ -27,38 +37,20 @@ var uart = {
     };
   },
   begin: function (baud, opts) {
-    var pkt = new Uint8Array(6);
-    pkt[0] = protocol.op.uart;
-    pkt[1] = protocol.uart.open;
-    protocol.writeU32LE(pkt, 2, typeof baud === 'number' ? baud | 0 : 115200);
-    return protocol.sendCommand(pkt, timeoutOf(opts, 1500));
+    return protocol.sendText('uart open --baud=' + (typeof baud === 'number' ? baud | 0 : 115200), timeoutOf(opts, 1500));
   },
   end: function (opts) {
-    return protocol.sendCommand(new Uint8Array([protocol.op.uart, protocol.uart.close]), timeoutOf(opts, 1500));
+    return protocol.sendText('uart close', timeoutOf(opts, 1500));
   },
   write: function (data, opts) {
     var timeout = timeoutOf(opts, 1500);
     var tx = typeof data === 'string' ? asciiBytes(data) : (data instanceof Uint8Array ? data : new Uint8Array(data || []));
-    var txLen = Math.min(tx.length, 54);
-    var pkt = new Uint8Array(9 + txLen);
-    pkt[0] = protocol.op.uart;
-    pkt[1] = protocol.uart.write;
-    protocol.writeU32LE(pkt, 2, opts && typeof opts.baud === 'number' ? opts.baud | 0 : 0);
-    protocol.writeU16LE(pkt, 6, timeout);
-    pkt[8] = txLen & 0xff;
-    for (var i = 0; i < txLen; i += 1) pkt[9 + i] = tx[i] & 0xff;
-    return protocol.sendCommand(pkt, timeout).slice(1, 2);
+    return protocol.sendText('uart write --data=' + hexCsv(tx, 54), timeout).slice(1, 2);
   },
   read: function (length, opts) {
     var timeout = timeoutOf(opts, 250);
     var len = Math.max(0, Math.min(Number(length) | 0, 63));
-    var pkt = new Uint8Array(9);
-    pkt[0] = protocol.op.uart;
-    pkt[1] = protocol.uart.read;
-    protocol.writeU32LE(pkt, 2, opts && typeof opts.baud === 'number' ? opts.baud | 0 : 0);
-    protocol.writeU16LE(pkt, 6, timeout);
-    pkt[8] = len & 0xff;
-    var resp = protocol.sendCommand(pkt, timeout);
+    var resp = protocol.sendText('uart read --len=' + len, timeout);
     var got = resp && resp.length > 1 ? (resp[1] & 0xff) : 0;
     return resp.slice(2, 2 + got);
   }
