@@ -8,6 +8,7 @@ import { societyRouteUrl } from "@/lib/emwaver/societySite";
 
 const nav = [
   { href: "/device", label: "Device" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/docs", label: "Documentation" },
   { href: "/videos", label: "Videos" },
   { href: societyRouteUrl("/society"), label: "Community" },
