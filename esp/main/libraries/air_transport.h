@@ -6,9 +6,12 @@
  * EMWaver Air transport: a device-initiated (outbound) WebSocket client that
  * dials the emwaver.ai pairing relay instead of hosting an inbound LAN server.
  * This is the only control transport on the EMWaver Air; it reuses the existing
- * command registry and binary-packet protocol (the same superframe the LAN
- * Wi-Fi transport speaks) and swaps only the envelope: the device connects out,
- * the relay pairs it with the browser. See AGENTS.md and web/runtime/.
+ * command registry and carries it in typed WS frames ([type][payload]): binary
+ * opcode packets (dual-path during the text migration), UTF-8 CLI text, and a
+ * binary stream lane. The WS frame is self-length-delimiting and 8-bit clean, so
+ * unlike the MIDI transports there is no 7-bit SysEx envelope. The device
+ * connects out, the relay pairs it with the browser. See AGENTS.md and
+ * web/runtime/.
  *
  * Gated behind CONFIG_EMWAVER_AIR_TRANSPORT so the default ESP build is
  * unchanged. The Wi-Fi station (provisioning + association) is still brought up
@@ -35,6 +38,10 @@ void air_transport_init(QueueHandle_t cmd_queue);
 
 /** Send a binary command response over the relay (status byte + payload). */
 esp_err_t air_transport_send_cmd_response(uint8_t status, const uint8_t *payload, size_t payload_len);
+
+/** Send a text CLI response line (e.g. "OK 1") over the relay as a control-text
+ *  frame. Routed here by command_send_ok/err for source = AIR. */
+esp_err_t air_transport_send_text(const char *line);
 
 /** Send a stream lane (18 bytes of sample data) over the relay. */
 esp_err_t air_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblocking);

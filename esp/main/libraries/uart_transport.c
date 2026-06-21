@@ -123,6 +123,7 @@ static void uart_enqueue_line(const char *text, size_t text_len)
     cmd.data[copy] = '\0';
     cmd.length = (uint16_t)copy;
     cmd.source = EMW_COMMAND_SOURCE_UART;
+    cmd.is_text = true; // UART0 is a newline-delimited text console, never binary
     if (xQueueSendToBack(s_cmd_queue, &cmd, 0) != pdTRUE) {
         ESP_LOGW(TAG, "rx queue full; dropping: %s", text);
     }

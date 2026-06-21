@@ -10,13 +10,20 @@
  * which matches how .emw scripts drive the device (gpio.write, etc.).
  */
 
-import { encodePacket, decodeSuperframe, decodeResponse, hasCommand, LANE_SIZE, type DeviceResponse } from "./protocol.ts";
+import {
+  encodeCommandFrame,
+  encodeTextFrame,
+  parseFrame,
+  parseResponsePayload,
+  FRAME_TYPE_STREAM,
+  type DeviceResponse,
+} from "./protocol.ts";
 
 export interface AppClientOptions {
   url: string; // e.g. ws://127.0.0.1:3922
   id: string;
   onLog?: (line: string) => void;
-  /** Called with each 18-byte stream lane received from the device (sampler capture). */
+  /** Called with each stream-frame payload received from the device (sampler capture). */
   onStreamLane?: (lane: Uint8Array) => void;
 }
 
@@ -24,7 +31,8 @@ export class AppClient {
   private ws?: WebSocket;
   private paired = false;
   private pairedWaiters: Array<() => void> = [];
-  private pending: Array<(r: DeviceResponse) => void> = [];
+  /** One waiter per in-flight request; receives the raw control-frame payload. */
+  private pending: Array<(payload: Uint8Array) => void> = [];
   private readonly log: (line: string) => void;
   private readonly opts: AppClientOptions;
   /** Stream-lane callback; can be reassigned after construction. */
@@ -76,11 +84,27 @@ export class AppClient {
     }
     return new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error("command timed out")), timeoutMs);
-      this.pending.push((r) => {
+      this.pending.push((payload) => {
         clearTimeout(t);
-        resolve(r);
+        resolve(parseResponsePayload(payload));
       });
-      ws.send(encodePacket(packet));
+      ws.send(encodeCommandFrame(packet));
+    });
+  }
+
+  /** Send a text CLI command (e.g. "gpio high --pin=4") and await the text reply. */
+  sendText(command: string, timeoutMs = 5000): Promise<string> {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== ws.OPEN) {
+      return Promise.reject(new Error("app not connected"));
+    }
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("command timed out")), timeoutMs);
+      this.pending.push((payload) => {
+        clearTimeout(t);
+        resolve(new TextDecoder().decode(payload));
+      });
+      ws.send(encodeTextFrame(command));
     });
   }
 
@@ -104,23 +128,21 @@ export class AppClient {
       }
       return;
     }
-    const frame = decodeSuperframe(new Uint8Array(data as ArrayBuffer));
-    if (!frame) {
-      this.log("dropped malformed response superframe");
+    const parsed = parseFrame(new Uint8Array(data as ArrayBuffer));
+    if (!parsed) {
+      this.log("dropped empty frame");
       return;
     }
 
-    // The firmware sends command responses and stream data in separate frames:
-    // a response fills the command lane (status byte) and zeroes the stream lane;
-    // a sampler frame zeroes the command lane and carries 18 sample bytes. So we
-    // route by the command lane and forward EVERY non-command frame as stream
-    // data — sample bytes are legitimately all-zero (idle-low pin) and must not
-    // be dropped.
-    if (hasCommand(frame)) {
-      const waiter = this.pending.shift();
-      if (waiter) waiter(decodeResponse(frame));
-    } else {
-      this.onStreamLane?.(frame.subarray(LANE_SIZE, LANE_SIZE * 2));
+    // Stream frames carry bulk sample data device->app; everything else is a
+    // control frame (binary or text response) that satisfies the next in-flight
+    // request. The frame type is authoritative, so all-zero sample bytes (an
+    // idle-low pin) are no longer ambiguous with an empty response.
+    if (parsed.type === FRAME_TYPE_STREAM) {
+      this.onStreamLane?.(parsed.payload);
+      return;
     }
+    const waiter = this.pending.shift();
+    if (waiter) waiter(parsed.payload);
   }
 }

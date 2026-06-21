@@ -2,20 +2,21 @@
  * Mock EMWaver Air — a software stand-in for the real firmware.
  *
  * It speaks the exact outbound-wss contract the firmware will speak: dials the
- * relay's /device endpoint, receives SysEx command superframes, parses the
- * ASCII command lane the same way command_registry.c does (verb + args), runs a
- * tiny GPIO model, and replies with a status superframe. This lets the web app
- * and relay be developed and tested end-to-end with no hardware on the bench.
+ * relay's /device endpoint, receives typed WS control frames (binary opcode
+ * packets during migration, or UTF-8 CLI text), runs a tiny GPIO model, and
+ * replies with a typed control frame. This lets the web app and relay be
+ * developed and tested end-to-end with no hardware on the bench.
  *
  * Only the GPIO verbs needed for blink.emw are implemented here; the real
  * firmware reuses its full command registry.
  */
 
 import {
-  decodeSuperframe,
-  readCommandLane,
-  hasCommand,
-  encodeResponse,
+  parseFrame,
+  encodeFrame,
+  encodeTextFrame,
+  FRAME_TYPE_CONTROL,
+  FRAME_TYPE_CONTROL_TEXT,
   STATUS_OK,
   STATUS_ERR,
 } from "./protocol.ts";
@@ -76,18 +77,30 @@ export class MockDevice {
 
   private onMessage(data: unknown): void {
     if (typeof data === "string") return; // relay control frames
-    const sysex = new Uint8Array(data as ArrayBuffer);
-    const frame = decodeSuperframe(sysex);
-    if (!frame) {
-      this.log("dropped malformed superframe");
+    const parsed = parseFrame(new Uint8Array(data as ArrayBuffer));
+    if (!parsed) {
+      this.log("dropped empty frame");
       return;
     }
-    if (!hasCommand(frame)) return; // stream-only frame, nothing for blink
-    this.dispatch(readCommandLane(frame));
+    if (parsed.type === FRAME_TYPE_CONTROL) {
+      this.dispatch(parsed.payload); // legacy binary opcode packet (dual-path)
+    } else if (parsed.type === FRAME_TYPE_CONTROL_TEXT) {
+      this.dispatchText(new TextDecoder().decode(parsed.payload).trim());
+    }
+    // stream frames are device->app only; ignore anything else
   }
 
+  /** Reply to a binary command: control frame of [status, payload...]. */
   private reply(status: number, payload?: Uint8Array): void {
-    this.ws?.send(encodeResponse(status, payload));
+    const body = new Uint8Array(1 + (payload?.length ?? 0));
+    body[0] = status;
+    if (payload) body.set(payload, 1);
+    this.ws?.send(encodeFrame(FRAME_TYPE_CONTROL, body));
+  }
+
+  /** Reply to a text command: control-text frame carrying "OK ..."/"ERR ...". */
+  private replyText(line: string): void {
+    this.ws?.send(encodeTextFrame(line));
   }
 
   private dispatch(packet: Uint8Array): void {
@@ -99,6 +112,72 @@ export class MockDevice {
     }
     this.log(`unknown opcode 0x${op.toString(16)}`);
     this.reply(STATUS_ERR);
+  }
+
+  // Minimal text-CLI subset mirroring command_registry.c, enough to validate the
+  // text round-trip on the bench. The real firmware reuses its full registry.
+  private dispatchText(line: string): void {
+    const tokens = line.split(/\s+/).filter(Boolean);
+    const verb = tokens[0];
+    if (verb === "version") {
+      this.replyText("OK mock");
+      return;
+    }
+    if (verb === "gpio") {
+      const action = tokens[1];
+      const pin = this.parsePin(tokens.slice(2));
+      if (pin === undefined || !this.validPin(pin)) {
+        this.replyText("ERR bad pin");
+        return;
+      }
+      const g = this.gpio(pin);
+      switch (action) {
+        case "high":
+          g.direction = "output";
+          g.level = 1;
+          this.gpioWrites++;
+          this.log(`GPIO${pin} = HIGH`);
+          this.replyText("OK 1");
+          return;
+        case "low":
+          g.direction = "output";
+          g.level = 0;
+          this.gpioWrites++;
+          this.log(`GPIO${pin} = LOW`);
+          this.replyText("OK 0");
+          return;
+        case "read":
+          this.replyText(`OK ${g.level}`);
+          return;
+        case "in":
+          g.direction = "input";
+          this.replyText("OK");
+          return;
+        case "out":
+          g.direction = "output";
+          this.replyText("OK");
+          return;
+        default:
+          this.replyText("ERR unknown gpio action");
+          return;
+      }
+    }
+    this.log(`unknown text command: ${line}`);
+    this.replyText("ERR unknown command");
+  }
+
+  /** Pin from a trailing positional ("4") or a --pin=4 flag. */
+  private parsePin(args: string[]): number | undefined {
+    for (const a of args) {
+      const flag = a.match(/^--pin=(\d+)$/);
+      if (flag) return Number(flag[1]);
+      if (/^\d+$/.test(a)) return Number(a);
+    }
+    return undefined;
+  }
+
+  private validPin(pin: number): boolean {
+    return Number.isInteger(pin) && pin >= 0 && pin <= 48;
   }
 
   private gpio(pin: number): GpioState {

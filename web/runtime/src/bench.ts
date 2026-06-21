@@ -63,6 +63,22 @@ async function main(): Promise<void> {
   assert(!bad.ok, "unknown opcode should report error");
   console.log("[bench] error path ok");
 
+  // Text control path (the migration target): the same blink over the CLI.
+  const ver = await app.sendText("version");
+  assert(ver.startsWith("OK"), "version should reply OK");
+
+  const tOut = await app.sendText(`gpio out ${PIN}`);
+  assert(tOut.startsWith("OK"), "text gpio out should be OK");
+  const tHigh = await app.sendText(`gpio high ${PIN}`);
+  assert(tHigh.trim() === "OK 1", "text gpio high should reply 'OK 1'");
+  assert(device.gpioLevel(PIN) === 1, "device pin should be HIGH (text)");
+  const tLow = await app.sendText(`gpio low --pin=${PIN}`);
+  assert(tLow.trim() === "OK 0", "text gpio low should reply 'OK 0'");
+  assert(device.gpioLevel(PIN) === 0, "device pin should be LOW (text)");
+  const tErr = await app.sendText("bogus command");
+  assert(tErr.startsWith("ERR"), "unknown text command should reply ERR");
+  console.log("[bench] text control path ok");
+
   app.close();
   device.close();
   await relay.close();

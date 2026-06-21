@@ -46,8 +46,24 @@ then `reset` reboots to join Wi-Fi and dial the relay.
 ## Wi-Fi relay transport (runtime)
 
 `main/libraries/air_transport.c` (gated by `CONFIG_EMWAVER_AIR_TRANSPORT`)
-dials the relay on `GOT_IP`. Reuses the command registry and binary-packet
-protocol unchanged; only the envelope is the outbound WebSocket.
+dials the relay on `GOT_IP` and reuses the command registry. The WebSocket is
+8-bit clean and self-length-delimiting, so it carries **typed frames**
+(`[type][payload]`) with no MIDI-SysEx envelope:
+
+```
+[0x01] control-binary : 18-byte opcode lane ([op, sub, args...]) — legacy
+                        path, kept during the text migration (dual-path)
+[0x02] stream         : raw sample bytes (device -> app)
+[0x03] control-text   : a UTF-8 CLI command (app -> device) / response
+                        (device -> app) — the migration target
+```
+
+The first byte is authoritative: binary opcodes overlap printable ASCII
+(`0x20` ADC, `0x30` UART, `0x50` SPI...), so the device cannot content-sniff
+text vs binary. Inbound control frames are enqueued as `command_t` with
+`is_text` set from the frame type, so `init.c` routes text straight to the CLI
+and never tries it as a binary opcode. See `web/runtime/src/protocol.ts` for the
+matching encoder.
 
 ## Build
 

@@ -34,6 +34,11 @@ typedef struct {
     uint8_t data[256];
     uint16_t length;
     uint8_t source;
+    // True when the transport knows this is a UTF-8 CLI command (text control
+    // frame / UART line) and it must NOT be tried as a binary opcode packet.
+    // Binary opcodes overlap printable ASCII (0x20 ADC, 0x30 UART, 0x50 SPI...)
+    // so the payload can't be content-sniffed; the transport sets this flag.
+    bool is_text;
 } command_t;
 
 #define EMW_COMMAND_SOURCE_UNKNOWN 0u

@@ -233,7 +233,10 @@ static void command_task(void *pv_parameters)
                 active_command_source = EMW_COMMAND_SOURCE_UNKNOWN;
                 continue;
             }
-            if (handle_binary_packet(&cmd)) {
+            // Text control frames (and UART lines) are flagged by the transport
+            // and must skip the binary path — binary opcodes overlap printable
+            // ASCII so the payload can't be content-sniffed.
+            if (!cmd.is_text && handle_binary_packet(&cmd)) {
                 active_command_source = EMW_COMMAND_SOURCE_UNKNOWN;
                 continue;
             }

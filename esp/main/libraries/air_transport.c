@@ -20,10 +20,17 @@
 #include "esp_netif.h"
 #include "esp_websocket_client.h"
 #include "nvs.h"
-#include "usb.h" // EMW_USB_FRAME_SIZE, EMW_USB_CMD_LANE_SIZE
+#include "usb.h" // EMW_USB_CMD_LANE_SIZE
 
-#define EMW_SYSEX_BYTES 48u
-#define EMW_ENCODED_BYTES 42u
+// Typed WebSocket frames (see web/runtime/src/protocol.ts). The WS frame is
+// self-length-delimiting and 8-bit clean, so no MIDI-SysEx envelope is needed.
+//   [0x01] control-binary : 18-byte opcode lane (legacy, dual-path)
+//   [0x02] stream         : raw sample bytes (device -> app)
+//   [0x03] control-text   : UTF-8 CLI command / response
+#define AIR_FRAME_TYPE_CONTROL 0x01u
+#define AIR_FRAME_TYPE_STREAM 0x02u
+#define AIR_FRAME_TYPE_CONTROL_TEXT 0x03u
+
 #define EMW_LANE_SIZE EMW_USB_CMD_LANE_SIZE // 18
 #define AIR_RELAY_URI CONFIG_EMWAVER_AIR_RELAY_URI
 #define AIR_NVS_NAMESPACE "emwair"
@@ -43,10 +50,8 @@ static char s_uri[AIR_RELAY_URI_MAX + 48];
 
 static void build_device_id(char *out, size_t out_len);
 static void load_relay_base(char *out, size_t out_len);
-static bool decode_payload_7bit_fixed(const uint8_t *in, uint8_t *out);
-static void encode_payload_7bit_fixed(const uint8_t *in, uint8_t *out);
-static bool enqueue_sysex(const uint8_t *sysex);
-static esp_err_t send_superframe(const uint8_t *frame);
+static bool enqueue_command(const uint8_t *data, size_t len, bool is_text);
+static esp_err_t send_frame(uint8_t type, const uint8_t *payload, size_t len);
 static void websocket_event_handler(void *arg, esp_event_base_t base, int32_t event_id, void *event_data);
 static void start_client(void);
 static void ip_event_handler(void *arg, esp_event_base_t base, int32_t event_id, void *event_data);
@@ -119,12 +124,12 @@ esp_err_t air_transport_send_cmd_response(uint8_t status, const uint8_t *payload
     if (payload_len > (EMW_LANE_SIZE - 1u)) {
         payload_len = EMW_LANE_SIZE - 1u;
     }
-    uint8_t frame[EMW_USB_FRAME_SIZE] = {0};
-    frame[0] = status;
+    uint8_t body[EMW_LANE_SIZE] = {0};
+    body[0] = status;
     if (payload && payload_len > 0) {
-        memcpy(&frame[1], payload, payload_len);
+        memcpy(&body[1], payload, payload_len);
     }
-    return send_superframe(frame);
+    return send_frame(AIR_FRAME_TYPE_CONTROL, body, 1u + payload_len);
 }
 
 esp_err_t air_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblocking)
@@ -136,9 +141,18 @@ esp_err_t air_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblo
     if (!stream_lane) {
         return ESP_ERR_INVALID_ARG;
     }
-    uint8_t frame[EMW_USB_FRAME_SIZE] = {0};
-    memcpy(&frame[EMW_LANE_SIZE], stream_lane, EMW_LANE_SIZE);
-    return send_superframe(frame);
+    return send_frame(AIR_FRAME_TYPE_STREAM, stream_lane, EMW_LANE_SIZE);
+}
+
+esp_err_t air_transport_send_text(const char *line)
+{
+    if (!s_client || !s_connected) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (!line) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    return send_frame(AIR_FRAME_TYPE_CONTROL_TEXT, (const uint8_t *)line, strlen(line));
 }
 
 static void build_device_id(char *out, size_t out_len)
@@ -201,10 +215,18 @@ static void websocket_event_handler(void *arg, esp_event_base_t base, int32_t ev
             ESP_LOGW(TAG, "relay disconnected");
             break;
         case WEBSOCKET_EVENT_DATA:
-            // Binary opcode 0x02; only whole 48-byte superframes are commands.
-            if (data && data->op_code == 0x02 && data->data_len == (int)EMW_SYSEX_BYTES &&
-                data->payload_offset == 0) {
-                (void)enqueue_sysex((const uint8_t *)data->data_ptr);
+            // WS binary opcode 0x02 only; require a whole, unfragmented frame.
+            if (data && data->op_code == 0x02 && data->payload_offset == 0 &&
+                data->data_len == data->payload_len && data->data_len >= 1) {
+                const uint8_t *buf = (const uint8_t *)data->data_ptr;
+                const uint8_t *body = buf + 1;
+                size_t body_len = (size_t)data->data_len - 1u;
+                if (buf[0] == AIR_FRAME_TYPE_CONTROL) {
+                    (void)enqueue_command(body, body_len, false);
+                } else if (buf[0] == AIR_FRAME_TYPE_CONTROL_TEXT) {
+                    (void)enqueue_command(body, body_len, true);
+                }
+                // stream frames are device -> app only; ignore inbound
             }
             break;
         case WEBSOCKET_EVENT_ERROR:
@@ -215,99 +237,37 @@ static void websocket_event_handler(void *arg, esp_event_base_t base, int32_t ev
     }
 }
 
-static bool enqueue_sysex(const uint8_t *sysex)
+static bool enqueue_command(const uint8_t *data, size_t len, bool is_text)
 {
-    if (!sysex || !s_cmd_queue) {
+    if (!data || !s_cmd_queue || len == 0) {
         return false;
     }
-    if (sysex[0] != 0xF0 || sysex[1] != 0x7D ||
-        sysex[2] != 'E' || sysex[3] != 'M' || sysex[4] != 'W' ||
-        sysex[EMW_SYSEX_BYTES - 1u] != 0xF7) {
-        return false;
-    }
-
-    uint8_t decoded[EMW_USB_FRAME_SIZE] = {0};
-    if (!decode_payload_7bit_fixed(&sysex[5], decoded)) {
-        return false;
-    }
-
-    bool cmd_any = false;
-    for (size_t i = 0; i < EMW_LANE_SIZE; ++i) {
-        if (decoded[i] != 0) {
-            cmd_any = true;
-            break;
-        }
-    }
-    if (!cmd_any) {
-        // Stream-lane-only frames are not used for the initial (blink) bring-up.
-        return true;
-    }
-
     command_t cmd = {0};
-    cmd.length = EMW_LANE_SIZE;
+    if (len > sizeof(cmd.data)) {
+        len = sizeof(cmd.data);
+    }
+    memcpy(cmd.data, data, len);
+    cmd.length = (uint16_t)len;
     cmd.source = EMW_COMMAND_SOURCE_AIR;
-    memcpy(cmd.data, decoded, EMW_LANE_SIZE);
+    cmd.is_text = is_text;
     return xQueueSendToBack(s_cmd_queue, &cmd, 0) == pdTRUE;
 }
 
-static esp_err_t send_superframe(const uint8_t *frame)
+static esp_err_t send_frame(uint8_t type, const uint8_t *payload, size_t len)
 {
-    uint8_t sysex[EMW_SYSEX_BYTES] = {0};
-    sysex[0] = 0xF0;
-    sysex[1] = 0x7D;
-    sysex[2] = 'E';
-    sysex[3] = 'M';
-    sysex[4] = 'W';
-    encode_payload_7bit_fixed(frame, &sysex[5]);
-    sysex[EMW_SYSEX_BYTES - 1u] = 0xF7;
-
-    int sent = esp_websocket_client_send_bin(s_client, (const char *)sysex, sizeof(sysex),
+    // [type][payload...]; the WS frame supplies the length, so no envelope.
+    uint8_t buf[1u + sizeof(((command_t *)0)->data)];
+    if (len > sizeof(buf) - 1u) {
+        len = sizeof(buf) - 1u;
+    }
+    buf[0] = type;
+    if (payload && len > 0) {
+        memcpy(&buf[1], payload, len);
+    }
+    int total = (int)(len + 1u);
+    int sent = esp_websocket_client_send_bin(s_client, (const char *)buf, total,
                                              pdMS_TO_TICKS(AIR_WS_SEND_TIMEOUT_MS));
-    return sent == (int)sizeof(sysex) ? ESP_OK : ESP_FAIL;
-}
-
-// 7-bit MIDI-SysEx codec, identical to wifi_transport.c so the same frames flow.
-static bool decode_payload_7bit_fixed(const uint8_t *in, uint8_t *out)
-{
-    size_t in_pos = 0;
-    size_t out_pos = 0;
-    while (in_pos < EMW_ENCODED_BYTES && out_pos < EMW_USB_FRAME_SIZE) {
-        uint8_t prefix = in[in_pos++];
-        for (uint8_t j = 0; j < 7u && out_pos < EMW_USB_FRAME_SIZE; ++j) {
-            if (in_pos >= EMW_ENCODED_BYTES) {
-                return false;
-            }
-            uint8_t v = (uint8_t)(in[in_pos++] & 0x7Fu);
-            if ((prefix & (uint8_t)(1u << j)) != 0u) {
-                v |= 0x80u;
-            }
-            out[out_pos++] = v;
-        }
-    }
-    return out_pos == EMW_USB_FRAME_SIZE;
-}
-
-static void encode_payload_7bit_fixed(const uint8_t *in, uint8_t *out)
-{
-    size_t in_pos = 0;
-    size_t out_pos = 0;
-    while (in_pos < EMW_USB_FRAME_SIZE && out_pos < EMW_ENCODED_BYTES) {
-        uint8_t prefix = 0;
-        uint8_t chunk[7] = {0};
-        uint8_t chunk_len = 0;
-        for (uint8_t j = 0; j < 7u && in_pos < EMW_USB_FRAME_SIZE; ++j) {
-            uint8_t value = in[in_pos++];
-            if ((value & 0x80u) != 0u) {
-                prefix |= (uint8_t)(1u << j);
-            }
-            chunk[j] = (uint8_t)(value & 0x7Fu);
-            chunk_len++;
-        }
-        out[out_pos++] = prefix;
-        for (uint8_t j = 0; j < chunk_len; ++j) {
-            out[out_pos++] = chunk[j];
-        }
-    }
+    return sent == total ? ESP_OK : ESP_FAIL;
 }
 
 #endif // CONFIG_EMWAVER_AIR_TRANSPORT

@@ -102,6 +102,12 @@ static const char *source_name(uint8_t source)
             return "ble";
         case EMW_COMMAND_SOURCE_WIFI:
             return "wifi";
+        case EMW_COMMAND_SOURCE_AIR:
+            return "air";
+        case EMW_COMMAND_SOURCE_USB_CDC:
+            return "usb-cdc";
+        case EMW_COMMAND_SOURCE_UART:
+            return "uart";
         default:
             return "unknown";
     }

@@ -1,34 +1,107 @@
 /*
- * EMWaver Air wire protocol — TypeScript port of the firmware SysEx superframe.
+ * EMWaver wire protocol — the byte-for-byte contract with the firmware.
  *
- * This is the canonical, byte-for-byte definition of what travels over the
- * outbound-wss link between an EMWaver Air and the emwaver.ai web app, relayed
- * by the pairing relay. It mirrors esp/main/libraries/wifi_transport.c so the
- * existing firmware command modules are reused unchanged.
+ * TWO framings live here during the text-protocol migration:
  *
- * Frame model (unchanged from the legacy transports):
- *   - A 36-byte "superframe" = two 18-byte lanes:
- *       bytes  0..17  command lane  (binary opcode packet [op, sub, args...], the
- *                                    exact bytes the emw-protocol bootstrap module
- *                                    builds, e.g. [0x10, 0x03, pin] for gpio high)
- *       bytes 18..35  stream lane   (bulk sample/retransmit data; unused for control)
- *   - The superframe is 7-bit encoded into 42 bytes and wrapped in a 48-byte
- *     MIDI-SysEx envelope: F0 7D 'E' 'M' 'W' <42 encoded> F7.
+ * 1. Typed WS frames (the EMWaver Air relay path; see esp/.../air_transport.c).
+ *    The WebSocket is 8-bit clean and self-length-delimiting, so frames are raw
+ *    `[type][payload]` with no envelope:
+ *      [0x01] control-binary : 18-byte opcode lane ([op, sub, args...])
+ *      [0x02] stream         : raw sample bytes (device -> app)
+ *      [0x03] control-text   : UTF-8 CLI command / response
+ *    This is the canonical Air contract and the migration target (text).
  *
- * Responses reuse the same envelope; the decoded superframe carries a status
- * byte in frame[0] (0x80 = OK, 0x81 = ERR — EMW_RESP_STATUS_* from emw_proto.h,
- * the exact bytes init.c's send_binary_ok/err emit), then the payload bytes
- * starting at frame[1]. The rest of the 18-byte lane is NUL-padded; callers
- * read the specific bytes they expect for each command (e.g. gpio read →
- * payload[0]). There is no explicit length byte — this matches the real
- * firmware's send_binary_ok/err which does frame[0]=status; memcpy(&frame[1],
- * payload, len).
+ * 2. MIDI-SysEx superframe (the USB-CDC serial-client path; see below).
+ *    A raw serial byte stream has no length delimiter, so it still needs the
+ *    legacy 36-byte superframe (two 18-byte lanes) 7-bit-encoded into 42 bytes
+ *    and wrapped as F0 7D 'E' 'M' 'W' <42> F7. Retained only until USB-CDC is
+ *    retired (Phase C); not used on the relay.
+ *
+ * Binary responses carry a status byte first (0x80 = OK, 0x81 = ERR —
+ * EMW_RESP_STATUS_* from emw_proto.h), then payload bytes, with no explicit
+ * length byte. Text responses are "OK ..."/"ERR ..." lines.
  */
 
 export const LANE_SIZE = 18;
 export const FRAME_SIZE = 36; // EMW_USB_FRAME_SIZE: two 18-byte lanes
 export const ENCODED_BYTES = 42;
 export const SYSEX_BYTES = 48;
+
+/*
+ * Typed WebSocket frames (EMWaver Air relay path).
+ *
+ * The Air dials an outbound WebSocket, which is self-length-delimiting and
+ * 8-bit clean, so it needs none of the MIDI-SysEx machinery below (7-bit
+ * encoding + F0..F7 envelope) — those exist only because USB-MIDI/BLE-MIDI data
+ * bytes must be 7-bit. On the relay we send raw typed frames instead:
+ *
+ *   [0x01] control-binary : an 18-byte opcode lane (NUL-padded), the legacy
+ *                           [op, sub, args...] packet. Kept during migration so
+ *                           existing .emw scripts keep working (dual-path).
+ *   [0x02] stream         : raw binary sample bytes (device -> app).
+ *   [0x03] control-text   : a UTF-8 CLI command (app -> device) or response
+ *                           (device -> app). The migration target.
+ *
+ * The first byte is authoritative: binary opcodes overlap the printable-ASCII
+ * range (0x20 ADC, 0x30 UART, 0x50 SPI...), so the device cannot content-sniff
+ * text vs binary — the frame type tells it which.
+ */
+export const FRAME_TYPE_CONTROL = 0x01;
+export const FRAME_TYPE_STREAM = 0x02;
+export const FRAME_TYPE_CONTROL_TEXT = 0x03;
+
+export interface ParsedFrame {
+  type: number;
+  payload: Uint8Array;
+}
+
+/** Split a typed WS frame into its 1-byte type and payload. Null if empty. */
+export function parseFrame(frame: Uint8Array): ParsedFrame | null {
+  if (frame.length < 1) return null;
+  return { type: frame[0], payload: frame.subarray(1) };
+}
+
+/**
+ * Wrap a binary command packet ([op, sub, args...]) in a control-binary frame.
+ * The packet is padded to the 18-byte lane so the firmware's handle_binary_packet
+ * (which requires length == LANE_SIZE) accepts it.
+ */
+export function encodeCommandFrame(packet: Uint8Array): Uint8Array {
+  if (packet.length > LANE_SIZE) {
+    throw new Error(`packet of ${packet.length} bytes exceeds ${LANE_SIZE}-byte lane`);
+  }
+  const out = new Uint8Array(1 + LANE_SIZE);
+  out[0] = FRAME_TYPE_CONTROL;
+  out.set(packet, 1);
+  return out;
+}
+
+/** Wrap a UTF-8 CLI command string in a control-text frame. */
+export function encodeTextFrame(text: string): Uint8Array {
+  const body = new TextEncoder().encode(text);
+  const out = new Uint8Array(1 + body.length);
+  out[0] = FRAME_TYPE_CONTROL_TEXT;
+  out.set(body, 1);
+  return out;
+}
+
+/** Wrap raw bytes (status + payload, or sample data) in a frame of the given type. */
+export function encodeFrame(type: number, payload: Uint8Array): Uint8Array {
+  const out = new Uint8Array(1 + payload.length);
+  out[0] = type;
+  out.set(payload, 1);
+  return out;
+}
+
+/** Parse a control-binary response payload ([status, payload...]) into a DeviceResponse. */
+export function parseResponsePayload(payload: Uint8Array): DeviceResponse {
+  const status = payload[0];
+  return {
+    status,
+    ok: status === STATUS_OK,
+    payload: payload.subarray(1),
+  };
+}
 
 export const SYSEX_START = 0xf0;
 export const SYSEX_VENDOR = 0x7d;
