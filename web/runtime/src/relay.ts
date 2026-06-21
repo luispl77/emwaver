@@ -167,11 +167,19 @@ function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: strin
       const ext = extname(filePath).toLowerCase();
       const headers: Record<string, string> = {
         "content-type": MIME[ext] ?? "application/octet-stream",
+        // Every same-origin asset is embeddable under the document's COEP.
+        "Cross-Origin-Resource-Policy": "same-origin",
       };
       if (ext === ".html") {
         headers["Cross-Origin-Opener-Policy"] = "same-origin";
         headers["Cross-Origin-Embedder-Policy"] = "require-corp";
         headers["cache-control"] = "no-cache";
+      } else if (ext === ".js" || ext === ".mjs") {
+        // The engine worker (engine-worker.js) must carry COEP so its own context
+        // is cross-origin-isolated and can use SharedArrayBuffer; without it the
+        // worker throws on init and the page reports a bare "worker crashed".
+        headers["Cross-Origin-Embedder-Policy"] = "require-corp";
+        headers["cache-control"] = "public, max-age=3600";
       } else {
         headers["cache-control"] = "public, max-age=3600";
       }
