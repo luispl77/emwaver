@@ -153,6 +153,12 @@ function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: strin
     return;
   }
 
+  // Only the /air control panel needs cross-origin isolation (COOP same-origin +
+  // COEP require-corp) for the SharedArrayBuffer engine worker. The rest of the
+  // site hosts the account UI, whose Firebase sign-in opens a popup that a strict
+  // COOP same-origin would sever — so those pages get same-origin-allow-popups.
+  const isAirRoute = urlPath === "/air" || urlPath.startsWith("/air/");
+
   const sendFile = (filePath: string): void => {
     readFile(filePath, (err, data) => {
       if (err) {
@@ -172,8 +178,13 @@ function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: strin
         "Cross-Origin-Resource-Policy": "same-origin",
       };
       if (ext === ".html") {
-        headers["Cross-Origin-Opener-Policy"] = "same-origin";
-        headers["Cross-Origin-Embedder-Policy"] = "require-corp";
+        if (isAirRoute) {
+          headers["Cross-Origin-Opener-Policy"] = "same-origin";
+          headers["Cross-Origin-Embedder-Policy"] = "require-corp";
+        } else {
+          // Allow the Firebase sign-in popup to message its opener back.
+          headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups";
+        }
         headers["cache-control"] = "no-cache";
       } else if (ext === ".js" || ext === ".mjs") {
         // The engine worker (engine-worker.js) must carry COEP so its own context

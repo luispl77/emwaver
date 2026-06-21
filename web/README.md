@@ -35,10 +35,19 @@ The auth/account API is served by the Node relay server (`runtime/src/`) so the
 
 | Route | Method | Purpose |
 |-------|--------|---------|
+| `/api/runtime-config` | GET | Public Firebase config + `authEnabled`/`authRequired` for the client (the static bundle has no build-time env) |
 | `/api/auth/firebase` | POST | Verify a Firebase ID token, upsert `core.users`, set the `emwaver_session` cookie |
 | `/api/auth/signout` | POST | Clear the session cookie |
 | `/api/session` | GET | Current signed-in user (or `null`) |
 | `/api/wallet` | GET | Wallet summary + EMWaver entitlement (credits), requires session |
+
+The account UI lives in `SiteHeader` (sign-in button → Firebase Google popup →
+account menu with credits + sign out). Client modules: `lib/emwaver/clientAuth.ts`,
+`components/emwaver/useEmwaverSession.ts`, `components/emwaver/AccountControls.tsx`.
+It activates only where `/api/runtime-config` is reachable with a Firebase config,
+so it stays hidden on the plain static deploy. The relay serves the marketing
+pages with `COOP: same-origin-allow-popups` (so the sign-in popup works) but keeps
+`/air` on strict `same-origin` + `require-corp` for its SharedArrayBuffer worker.
 
 Server modules: `runtime/src/db/core.ts` (continual-core runtime),
 `runtime/src/auth/firebase.ts` (ID-token verify), `runtime/src/auth/session.ts`
@@ -51,7 +60,7 @@ Server modules: `runtime/src/db/core.ts` (continual-core runtime),
 | `DATABASE_URL` | Shared Continual Postgres (same instance as `mdl`) |
 | `PGSSLMODE` / `PGSSL_REJECT_UNAUTHORIZED` | Optional SSL overrides |
 | `FIREBASE_ADMIN_JSON_B64` *or* `FIREBASE_SERVICE_ACCOUNT_JSON` *or* (`FIREBASE_PROJECT_ID` + `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`) | Firebase admin creds (same project as Continual) |
-| `FIREBASE_API_KEY` | Fallback token verify when no admin creds |
+| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` | Public Firebase web config served via `/api/runtime-config`; all four are required for sign-in to activate |
 | `EMWAVER_SESSION_SECRET` | HMAC secret for the session cookie (EMWaver-specific) |
 | `EMWAVER_SESSION_MAX_AGE_SECONDS` | Optional, default 30 days |
 | `EMWAVER_AUTH_REQUIRED` | Optional, default `false` (bench flows work without a DB) |

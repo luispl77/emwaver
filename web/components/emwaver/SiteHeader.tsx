@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { societyRouteUrl } from "@/lib/emwaver/societySite";
+import { AccountControls } from "@/components/emwaver/AccountControls";
 
 const nav = [
   { href: "/device", label: "Device" },
@@ -52,7 +53,8 @@ export function SiteHeader() {
             </Link>
           </div>
 
-          <nav className="hidden items-center gap-2 text-[13px] text-[color:var(--ink-dim)] md:flex">
+          <div className="hidden items-center gap-3 md:flex">
+            <nav className="flex items-center gap-2 text-[13px] text-[color:var(--ink-dim)]">
             {nav.map((item) => {
               const external = item.href.startsWith("http");
               const active =
@@ -81,9 +83,12 @@ export function SiteHeader() {
                 </Link>
               );
             })}
-          </nav>
+            </nav>
+            <AccountControls />
+          </div>
 
           <div className="flex items-center gap-2 md:hidden">
+            <AccountControls />
             <button
               type="button"
               className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-3 py-2 text-sm font-semibold text-[color:var(--ink)]"

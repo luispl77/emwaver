@@ -71,6 +71,27 @@ export function getFirebaseProjectId(): string {
   return readRequiredEnv("FIREBASE_PROJECT_ID");
 }
 
+/**
+ * Public Firebase web config served to the browser via /api/runtime-config.
+ * These values are not secret (they ship in any Firebase web app). Returns null
+ * unless the full set is present, which is how the client decides auth is off.
+ */
+export type PublicFirebaseConfig = {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  appId: string;
+};
+
+export function getPublicFirebaseConfig(): PublicFirebaseConfig | null {
+  const apiKey = readEnv("FIREBASE_API_KEY");
+  const authDomain = readEnv("FIREBASE_AUTH_DOMAIN");
+  const projectId = readEnv("FIREBASE_PROJECT_ID");
+  const appId = readEnv("FIREBASE_APP_ID");
+  if (!apiKey || !authDomain || !projectId || !appId) return null;
+  return { apiKey, authDomain, projectId, appId };
+}
+
 export function hasFirebaseAdminCredentials(): boolean {
   return Boolean(
     readEnv("FIREBASE_ADMIN_JSON_B64")

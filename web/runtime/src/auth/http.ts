@@ -22,6 +22,7 @@ import {
   type SessionUser,
 } from "./session.ts";
 import { ensureCoreUser, getEmwaverEntitlement, getWalletSummary } from "../db/core.ts";
+import { getPublicFirebaseConfig, isAuthRequired } from "../server-env.ts";
 
 function sendJson(res: ServerResponse, status: number, body: unknown, extraHeaders: Record<string, string> = {}): void {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extraHeaders });
@@ -115,6 +116,18 @@ function handleSignOut(res: ServerResponse): void {
   sendJson(res, 200, { ok: true }, { "set-cookie": buildClearedSessionCookie() });
 }
 
+function handleRuntimeConfig(res: ServerResponse): void {
+  // The static /air bundle has no build-time env, so it learns the public
+  // Firebase config (and whether auth is on) from here at runtime. A null
+  // firebase config is how the client decides sign-in is unavailable.
+  const firebase = getPublicFirebaseConfig();
+  sendJson(res, 200, {
+    authEnabled: firebase !== null,
+    authRequired: isAuthRequired(),
+    firebase,
+  });
+}
+
 function handleSession(req: IncomingMessage, res: ServerResponse): void {
   const user = getSessionUserFromCookieHeader(req.headers.cookie);
   sendJson(res, 200, { user: user ? publicUser(user) : null });
@@ -160,6 +173,10 @@ export function handleAuthHttp(req: IncomingMessage, res: ServerResponse): boole
       return true;
     }
     handleSignOut(res);
+    return true;
+  }
+  if (path === "/api/runtime-config") {
+    handleRuntimeConfig(res);
     return true;
   }
   if (path === "/api/session") {
