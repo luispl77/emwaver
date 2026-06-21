@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -100,6 +100,77 @@ function ScopeTrace() {
         transition={{ duration: 4.5, repeat: Infinity, ease: "linear" }}
       />
     </svg>
+  );
+}
+
+/* Hero carousel — the dark EMWaver Air drawing leads, then the illustrated
+   device shots. These illustrations read better than the raw photos here. */
+const HERO_SLIDES: { src: string; alt: string }[] = [
+  { src: "/emw-board.png", alt: "EMWaver Air board render" },
+  { src: "/landing2-old.jpeg", alt: "EMWaver Air held in hand" },
+  { src: "/landing1-old.jpeg", alt: "EMWaver Air driven from a phone" },
+  { src: "/landing3-old.jpeg", alt: "EMWaver Air with a laptop" },
+  { src: "/landing2.png", alt: "EMWaver Air in hand" },
+  { src: "/landing1.jpeg", alt: "EMWaver Air and the app" },
+  { src: "/landing3.png", alt: "EMWaver Air with a laptop" },
+  { src: "/landing2-oldold.jpeg", alt: "EMWaver Air in hand" },
+];
+
+function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused) return;
+    const t = setInterval(() => setI((v) => (v + 1) % slides.length), 4500);
+    return () => clearInterval(t);
+  }, [slides.length, paused]);
+  return (
+    <div
+      className="relative aspect-[4/3] w-full"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {slides.map((s, idx) => (
+        <div
+          key={s.src}
+          className={`absolute inset-0 transition-opacity duration-700 ${
+            idx === i ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <Image
+            src={s.src}
+            alt={s.alt}
+            fill
+            unoptimized
+            priority={idx === 0}
+            sizes="(min-width: 1024px) 45vw, 100vw"
+            className="object-cover"
+          />
+        </div>
+      ))}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(120% 90% at 50% 120%, var(--card-glow-aqua), transparent 60%)",
+        }}
+      />
+      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
+        {slides.map((s, idx) => (
+          <button
+            key={s.src}
+            type="button"
+            aria-label={`Show ${s.alt}`}
+            onClick={() => setI(idx)}
+            className={`h-1.5 rounded-full transition-all ${
+              idx === i
+                ? "w-5 bg-[color:var(--aqua)]"
+                : "w-1.5 bg-[color:var(--ink-dim)] hover:bg-[color:var(--ink)]"
+            }`}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -237,24 +308,7 @@ function Hero() {
           className="relative"
         >
           <div className="relative overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)]">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src={AIR.phone}
-                alt="EMWaver Air connected to a phone"
-                fill
-                unoptimized
-                priority
-                sizes="(min-width: 1024px) 45vw, 100vw"
-                className="object-cover"
-              />
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    "radial-gradient(120% 90% at 50% 120%, var(--card-glow-aqua), transparent 60%)",
-                }}
-              />
-            </div>
+            <HeroCarousel slides={HERO_SLIDES} />
             {/* scope strip under the device */}
             <div className="relative h-20 border-t border-[color:var(--line)] bg-[color:var(--paper)]">
               <Graticule />
