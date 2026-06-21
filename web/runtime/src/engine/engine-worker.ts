@@ -118,11 +118,15 @@ function serialize(node: UiNode, counter: { n: number }): SerializedNode {
   return { type: node.type, props: outProps, children, __id: id, __events: events };
 }
 
-function runScript(name: string): void {
+// Run a script. When `body` is provided it is the live editor buffer (a user
+// file or an edited built-in) and runs verbatim; otherwise `name` resolves to a
+// bundled entry script. Either way, imports still resolve from the bundled
+// EMW_MODULE_SOURCES so the emw-* libraries are always available.
+function runScript(name: string, body?: string): void {
   engine?.stop();
   handlers = new Map();
   txSessions = new Map();
-  const src = EMW_MODULE_SOURCES[name];
+  const src = body != null ? body : EMW_MODULE_SOURCES[name];
   if (src == null) {
     post({ type: "error", message: `unknown .emw script: ${name}` });
     return;
@@ -161,7 +165,7 @@ self.onmessage = (ev: MessageEvent) => {
         break;
       }
       case "run":
-        runScript(String(msg.script));
+        runScript(String(msg.script), typeof msg.body === "string" ? msg.body : undefined);
         break;
       case "event": {
         const handler = handlers.get(Number(msg.id))?.[String(msg.event)];

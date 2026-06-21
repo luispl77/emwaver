@@ -2,21 +2,40 @@
 
 import React from "react";
 
-import type { ScriptOption } from "@/components/emwaver/AirControlPanel";
-
 /**
  * Compact script selector for the runtime panel header: a `name.emw ▾` button
  * that opens a scrollable popover list. Near-zero footprint until opened, so it
  * scales to any number of scripts without eating panel space.
+ *
+ * The list is grouped: read-only built-in entry scripts on top, then the signed
+ * in user's saved files (Slice 6), each of which can be deleted inline. Items
+ * carry an opaque `key` the parent maps back to a built-in name or a saved id.
  */
+export type ScriptPickerItem = {
+  /** Opaque selection key (built-in name, or `user:<id>`). */
+  key: string;
+  label: string;
+  /** User files can be deleted; built-ins cannot. */
+  deletable?: boolean;
+};
+
+export type ScriptPickerGroup = {
+  heading: string;
+  items: ScriptPickerItem[];
+};
+
 export function ScriptPicker({
-  scripts,
-  selected,
+  groups,
+  selectedKey,
+  selectedLabel,
   onSelect,
+  onDelete,
 }: {
-  scripts: ScriptOption[];
-  selected: string;
-  onSelect: (name: string) => void;
+  groups: ScriptPickerGroup[];
+  selectedKey: string;
+  selectedLabel: string;
+  onSelect: (key: string) => void;
+  onDelete?: (key: string) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
@@ -46,7 +65,7 @@ export function ScriptPicker({
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span className="air-select__name">{selected}.emw</span>
+        <span className="air-select__name">{selectedLabel}.emw</span>
         <span className="air-select__caret" data-open={open}>
           ▾
         </span>
@@ -54,26 +73,48 @@ export function ScriptPicker({
 
       {open && (
         <div className="air-menu air-scroll" role="listbox">
-          {scripts.map((s) => {
-            const active = s.name === selected;
-            return (
-              <button
-                key={s.name}
-                type="button"
-                role="option"
-                aria-selected={active}
-                data-active={active}
-                className="air-menu__item"
-                onClick={() => {
-                  onSelect(s.name);
-                  setOpen(false);
-                }}
-              >
-                <span>{s.label}</span>
-                {active && <span className="air-menu__check">✓</span>}
-              </button>
-            );
-          })}
+          {groups
+            .filter((g) => g.items.length > 0)
+            .map((group) => (
+              <div key={group.heading}>
+                <div className="air-menu__heading">{group.heading}</div>
+                {group.items.map((item) => {
+                  const active = item.key === selectedKey;
+                  return (
+                    <div key={item.key} className="air-menu__row" data-active={active}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        data-active={active}
+                        className="air-menu__item air-menu__item--grow"
+                        onClick={() => {
+                          onSelect(item.key);
+                          setOpen(false);
+                        }}
+                      >
+                        <span>{item.label}</span>
+                        {active && <span className="air-menu__check">✓</span>}
+                      </button>
+                      {item.deletable && onDelete && (
+                        <button
+                          type="button"
+                          className="air-menu__del"
+                          title={`Delete ${item.label}`}
+                          aria-label={`Delete ${item.label}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDelete(item.key);
+                          }}
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
         </div>
       )}
     </div>

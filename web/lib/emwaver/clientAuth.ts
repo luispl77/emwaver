@@ -108,6 +108,102 @@ export async function registerDevice(deviceId: string, name?: string): Promise<D
   }
 }
 
+export type ScriptInfo = {
+  id: string;
+  name: string;
+  body: string;
+  updatedAt: string;
+};
+
+/** Distinguishes a plan-gate refusal (402) from any other save failure. */
+export type SaveScriptResult =
+  | { ok: true; script: ScriptInfo }
+  | { ok: false; upsell: boolean; error: string };
+
+function parseScript(raw: unknown): ScriptInfo | null {
+  if (!raw || typeof raw !== "object") return null;
+  const s = raw as Partial<ScriptInfo>;
+  if (typeof s.id !== "string" || !s.id) return null;
+  return {
+    id: s.id,
+    name: typeof s.name === "string" ? s.name : "",
+    body: typeof s.body === "string" ? s.body : "",
+    updatedAt: typeof s.updatedAt === "string" ? s.updatedAt : "",
+  };
+}
+
+/**
+ * The signed-in user's saved .emw files. Returns null when storage is
+ * unavailable (signed out, no relay, or auth disabled) so the UI can show only
+ * the built-ins. An empty array means "signed in, no saved files yet".
+ */
+export async function fetchScripts(): Promise<ScriptInfo[] | null> {
+  try {
+    const response = await fetch("/api/scripts", { cache: "no-store" });
+    if (!response.ok) return null;
+    const json = (await response.json()) as { scripts?: unknown };
+    if (!Array.isArray(json.scripts)) return null;
+    return json.scripts.map(parseScript).filter((s): s is ScriptInfo => s !== null);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Create a new saved script. Saving is the Plus/Max "file storage" feature: a
+ * 402 comes back as { ok:false, upsell:true } so the caller renders an upsell
+ * rather than an error.
+ */
+export async function createScript(name: string, body: string): Promise<SaveScriptResult> {
+  return saveRequest("/api/scripts", "POST", { name, body });
+}
+
+/** Update an existing saved script (name and/or body). Same 402 upsell shape. */
+export async function updateScript(
+  id: string,
+  patch: { name?: string; body?: string },
+): Promise<SaveScriptResult> {
+  return saveRequest(`/api/scripts/${encodeURIComponent(id)}`, "PUT", patch);
+}
+
+async function saveRequest(
+  url: string,
+  method: "POST" | "PUT",
+  body: Record<string, unknown>,
+): Promise<SaveScriptResult> {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = (await response.json().catch(() => null)) as
+      | { script?: unknown; error?: string; upsell?: boolean }
+      | null;
+    if (response.status === 402) {
+      return { ok: false, upsell: true, error: json?.error || "Saving requires Plus or Max." };
+    }
+    if (!response.ok) {
+      return { ok: false, upsell: false, error: json?.error || "Could not save script." };
+    }
+    const script = parseScript(json?.script);
+    if (!script) return { ok: false, upsell: false, error: "Save response was missing the script." };
+    return { ok: true, script };
+  } catch {
+    return { ok: false, upsell: false, error: "Could not reach script storage." };
+  }
+}
+
+/** Delete a saved script. Returns true on success. */
+export async function deleteScript(id: string): Promise<boolean> {
+  try {
+    const response = await fetch(`/api/scripts/${encodeURIComponent(id)}`, { method: "DELETE" });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 const AUTH_STATE_EVENT = "emwaver-auth-state-change";
 
 const disabledRuntimeConfig: RuntimeConfig = { authEnabled: false, authRequired: false, firebase: null };

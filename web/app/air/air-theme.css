@@ -455,6 +455,73 @@ body:has(.air-app) > .relative > footer { display: none; }
 .air-menu__item:hover { background: rgba(120, 165, 255, 0.1); color: var(--air-ink); }
 .air-menu__item[data-active="true"] { color: var(--air-blue); background: rgba(91, 157, 255, 0.12); }
 .air-menu__check { margin-left: auto; color: var(--air-blue); }
+.air-menu__heading {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+  padding: 8px 10px 3px;
+}
+.air-menu__row { display: flex; align-items: stretch; gap: 2px; border-radius: 8px; }
+.air-menu__row[data-active="true"] { background: rgba(91, 157, 255, 0.12); }
+.air-menu__item--grow { flex: 1 1 auto; }
+.air-menu__del {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  font-size: 11px;
+  color: var(--air-faint);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+.air-menu__del:hover { color: var(--air-red); background: rgba(255, 93, 115, 0.12); }
+
+/* ── Script editor surface ───────────────────────────────────────────── */
+.air-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+.air-editor__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.air-editor__name {
+  flex: 1 1 160px;
+  min-width: 120px;
+}
+.air-editor__area {
+  flex: 1 1 auto;
+  min-height: 180px;
+  width: 100%;
+  resize: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--air-ink);
+  background: rgba(4, 9, 22, 0.72);
+  border: 1px solid var(--air-edge);
+  border-radius: 10px;
+  padding: 10px 12px;
+  outline: none;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.air-editor__area:focus {
+  border-color: rgba(91, 157, 255, 0.6);
+  box-shadow: 0 0 0 1px rgba(91, 157, 255, 0.26), inset 0 0 14px -8px var(--air-glow-blue);
+}
+.air-editor__hint { font-size: 10.5px; color: var(--air-faint); }
 
 /* ── Console / terminal scrollers ────────────────────────────────────── */
 .air-scroll {

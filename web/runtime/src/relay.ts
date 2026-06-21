@@ -33,6 +33,7 @@ import { writeFile, readFile, stat } from "node:fs";
 import { join, normalize, extname } from "node:path";
 import { handleAuthHttp } from "./auth/http.ts";
 import { handleDevicesHttp } from "./devices/http.ts";
+import { handleScriptsHttp } from "./scripts/http.ts";
 import { setPresenceProvider } from "./relay-presence.ts";
 
 interface Pair {
@@ -249,6 +250,7 @@ export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string):
     // without CORS. Returns true once it has taken over the response.
     if (path.startsWith("/api/")) {
       if (handleDevicesHttp(req, res)) return;
+      if (handleScriptsHttp(req, res)) return;
       if (handleAuthHttp(req, res)) return;
     }
     if (staticDir) {

@@ -17,11 +17,22 @@ import { DeviceConsole, type ConsoleLine } from "@/components/emwaver/DeviceCons
 import { SerialTerminal, type SerialTerminalHandle } from "@/components/emwaver/SerialTerminal";
 import { FlashModal } from "@/components/emwaver/air/FlashModal";
 import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
-import { ScriptPicker } from "@/components/emwaver/air/ScriptPicker";
+import { ScriptPicker, type ScriptPickerGroup } from "@/components/emwaver/air/ScriptPicker";
+import { ScriptEditor } from "@/components/emwaver/air/ScriptEditor";
 import { DevicePicker } from "@/components/emwaver/air/DevicePicker";
 import { AccountControls } from "@/components/emwaver/AccountControls";
 import { useEmwaverSession } from "@/components/emwaver/useEmwaverSession";
-import { fetchDevices, registerDevice, type DeviceInfo } from "@/lib/emwaver/clientAuth";
+import {
+  fetchDevices,
+  registerDevice,
+  fetchScripts,
+  createScript as apiCreateScript,
+  updateScript as apiUpdateScript,
+  deleteScript as apiDeleteScript,
+  type DeviceInfo,
+  type ScriptInfo,
+} from "@/lib/emwaver/clientAuth";
+import { EMW_MODULE_SOURCES } from "@/lib/emwaver/emwModuleSources";
 
 type ConnState = "idle" | "connecting" | "connected" | "error";
 type SerialState = "idle" | "connecting" | "connected" | "error";
@@ -162,6 +173,19 @@ export function AirControlPanel({
   const [relayUrl, setRelayUrl] = React.useState(defaultRelayUrl);
   const [deviceId, setDeviceId] = React.useState(defaultDeviceId);
   const [selected, setSelected] = React.useState(scripts[0]?.name ?? "blink");
+  // Slice 6 — user script storage + editor. `userScripts === null` means signed
+  // out / storage unavailable; the picker then shows built-ins only. When a saved
+  // file is open `activeScriptId` is its id; for a built-in it is null and
+  // `selected` names the bundled entry script. `buffer` is the live editor body
+  // that the worker actually runs; `editing` toggles the editor surface.
+  const [userScripts, setUserScripts] = React.useState<ScriptInfo[] | null>(null);
+  const [activeScriptId, setActiveScriptId] = React.useState<string | null>(null);
+  const [editing, setEditing] = React.useState(false);
+  const [buffer, setBuffer] = React.useState<string>(() => EMW_MODULE_SOURCES[scripts[0]?.name ?? "blink"] ?? "");
+  const [draftName, setDraftName] = React.useState<string>(scripts[0]?.name ?? "blink");
+  const [savedBody, setSavedBody] = React.useState<string>(() => EMW_MODULE_SOURCES[scripts[0]?.name ?? "blink"] ?? "");
+  const [saving, setSaving] = React.useState(false);
+  const [saveUpsell, setSaveUpsell] = React.useState<string | null>(null);
   const [state, setState] = React.useState<ConnState>("idle");
   const [paired, setPaired] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -208,6 +232,10 @@ export function AirControlPanel({
 
   const appRef = React.useRef<AppClient | null>(null);
   const workerRef = React.useRef<Worker | null>(null);
+  // The live editor buffer, mirrored into a ref so the connect callback can run
+  // it without re-subscribing (and reconnecting) on every keystroke.
+  const bufferRef = React.useRef<string>(buffer);
+  React.useEffect(() => { bufferRef.current = buffer; }, [buffer]);
   const channelRef = React.useRef<Channel | null>(null);
   const lineId = React.useRef(0);
   // Active retransmission: credit-paced sender state. The device reports
@@ -360,6 +388,30 @@ export function AirControlPanel({
       clearInterval(poll);
     };
   }, [authEnabled, user, refreshDevices]);
+
+  // Load the signed-in user's saved .emw files. Null when signed out / storage
+  // unavailable, which keeps the picker built-ins-only. Anonymous and free users
+  // never depend on this — running built-ins is free.
+  const refreshScripts = React.useCallback(async () => {
+    const list = await fetchScripts();
+    setUserScripts(list);
+    return list;
+  }, []);
+
+  React.useEffect(() => {
+    if (!authEnabled || !user) {
+      setUserScripts(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const list = await fetchScripts();
+      if (!cancelled) setUserScripts(list);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authEnabled, user]);
 
   // Poll the relay's control slot so tooling can ask the browser to release the
   // Web Serial port (it can't be grabbed by a CLI flash while we hold it).
@@ -602,7 +654,9 @@ export function AirControlPanel({
       };
       app.onTxCredit = onTxCredit;
       app.onRtt = (ms: number) => setRttMs(ms);
-      worker.postMessage({ type: "run", script: selected });
+      // Run the live editor buffer (a built-in's source, an edited built-in, or a
+      // saved user file). `script` is kept as a label/fallback for the worker.
+      worker.postMessage({ type: "run", script: selected, body: bufferRef.current });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setState("error");
@@ -610,13 +664,93 @@ export function AirControlPanel({
     }
   }, [relayUrl, deviceId, selected, teardown, appendLine, pumpTx, onTxCredit, authEnabled, user, refreshDevices]);
 
-  const selectScript = React.useCallback((name: string) => {
-    setSelected(name);
-    if (workerRef.current) {
-      setRoot(null);
-      workerRef.current.postMessage({ type: "run", script: name });
-    }
-  }, []);
+  // Load a script into the editor buffer (and run it if a worker is live). `key`
+  // is either a built-in entry name or `user:<id>` for a saved file. Built-ins
+  // load their bundled source as the buffer so the editor shows real code; the
+  // name field stays read-only until the user saves a copy.
+  const loadScript = React.useCallback(
+    (key: string) => {
+      setSaveUpsell(null);
+      const userMatch = key.startsWith("user:") ? key.slice(5) : null;
+      if (userMatch) {
+        const file = (userScripts ?? []).find((s) => s.id === userMatch);
+        if (!file) return;
+        setActiveScriptId(file.id);
+        setSelected(file.name);
+        setDraftName(file.name);
+        setBuffer(file.body);
+        setSavedBody(file.body);
+      } else {
+        const src = EMW_MODULE_SOURCES[key] ?? "";
+        setActiveScriptId(null);
+        setSelected(key);
+        setDraftName(key);
+        setBuffer(src);
+        setSavedBody(src);
+      }
+      if (workerRef.current) {
+        setRoot(null);
+        workerRef.current.postMessage({ type: "run", script: key, body: bufferRef.current });
+      }
+    },
+    [userScripts],
+  );
+
+  // Run the current editor buffer in the live worker (no reconnect). The buffer
+  // ref is kept in sync, so this picks up unsaved edits — running is always free.
+  const runBuffer = React.useCallback(() => {
+    if (!workerRef.current) return;
+    setRoot(null);
+    bufferRef.current = buffer;
+    workerRef.current.postMessage({ type: "run", script: selected, body: buffer });
+  }, [buffer, selected]);
+
+  // Persist the current buffer. Saving is the Plus/Max "file storage" gate: a 402
+  // shows an upsell, never an error. `forceNew` saves a copy (Save as / built-in).
+  const saveBuffer = React.useCallback(
+    async (forceNew: boolean) => {
+      const name = draftName.trim() || "untitled";
+      setSaving(true);
+      setSaveUpsell(null);
+      setError(null);
+      try {
+        const isNew = forceNew || activeScriptId === null;
+        const result = isNew
+          ? await apiCreateScript(name, buffer)
+          : await apiUpdateScript(activeScriptId, { name, body: buffer });
+        if (!result.ok) {
+          if (result.upsell) {
+            setSaveUpsell("Upgrade to keep your own .emw files in the cloud. You can still run this buffer for free.");
+          } else {
+            setError(result.error);
+          }
+          return;
+        }
+        setActiveScriptId(result.script.id);
+        setSelected(result.script.name);
+        setDraftName(result.script.name);
+        setSavedBody(result.script.body);
+        await refreshScripts();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [activeScriptId, buffer, draftName, refreshScripts],
+  );
+
+  // Delete a saved user file. If it was the open file, fall back to the first
+  // built-in so the editor never points at a removed script.
+  const removeScript = React.useCallback(
+    async (key: string) => {
+      const id = key.startsWith("user:") ? key.slice(5) : null;
+      if (!id) return;
+      const ok = await apiDeleteScript(id);
+      if (!ok) return;
+      await refreshScripts();
+      if (activeScriptId === id) loadScript(scripts[0]?.name ?? "blink");
+    },
+    [activeScriptId, refreshScripts, loadScript, scripts],
+  );
 
   // Debug buffer bridge: pull a buffer pushed to the dev route and load it into
   // the running script (refreshes the plot). Lets tooling inject a waveform.
@@ -658,6 +792,27 @@ export function AirControlPanel({
     }),
     [],
   );
+
+  // Picker model: built-ins (read-only) on top, the user's saved files below.
+  const selectedKey = activeScriptId ? `user:${activeScriptId}` : selected;
+  const pickerGroups: ScriptPickerGroup[] = React.useMemo(() => {
+    const groups: ScriptPickerGroup[] = [
+      { heading: "Built-in", items: scripts.map((s) => ({ key: s.name, label: s.label })) },
+    ];
+    if (userScripts && userScripts.length > 0) {
+      groups.push({
+        heading: "My scripts",
+        items: userScripts.map((s) => ({ key: `user:${s.id}`, label: s.name, deletable: true })),
+      });
+    }
+    return groups;
+  }, [scripts, userScripts]);
+  const selectedLabel = activeScriptId
+    ? userScripts?.find((s) => s.id === activeScriptId)?.name ?? selected
+    : selected;
+  const dirty = buffer !== savedBody;
+  // A built-in has no owned record yet, so its only save path is "Save a copy".
+  const isOwnedFile = activeScriptId !== null;
 
   const connected = state === "connected";
   // Link state: a single source of truth for the top-bar status cluster.
@@ -824,9 +979,24 @@ export function AirControlPanel({
               <span className="air-panel__ticks" />
               <div className="air-panel__head">
                 <span className="air-led air-led--cyan" />
-                <span className="air-panel__title">Script · runtime</span>
-                <div className="ml-auto">
-                  <ScriptPicker scripts={scripts} selected={selected} onSelect={selectScript} />
+                <span className="air-panel__title">Script · {editing ? "editor" : "runtime"}</span>
+                <div className="ml-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="air-btn air-btn--sm"
+                    data-active={editing}
+                    onClick={() => setEditing((e) => !e)}
+                    title={editing ? "Back to the rendered output" : "Edit and save this .emw"}
+                  >
+                    {editing ? "Output" : "Edit"}
+                  </button>
+                  <ScriptPicker
+                    groups={pickerGroups}
+                    selectedKey={selectedKey}
+                    selectedLabel={selectedLabel}
+                    onSelect={loadScript}
+                    onDelete={removeScript}
+                  />
                 </div>
               </div>
               <div className="air-panel__body air-scroll">
@@ -835,7 +1005,23 @@ export function AirControlPanel({
                     <span className="font-semibold text-[color:var(--air-red)]">Error:</span> {error}
                   </div>
                 ) : null}
-                {root ? (
+                {editing ? (
+                  <ScriptEditor
+                    name={draftName}
+                    body={buffer}
+                    dirty={dirty}
+                    canRename={isOwnedFile}
+                    saving={saving}
+                    saveLabel={isOwnedFile ? "Save" : "Save a copy"}
+                    upsell={saveUpsell}
+                    onNameChange={setDraftName}
+                    onBodyChange={setBuffer}
+                    onRun={runBuffer}
+                    onSave={() => void saveBuffer(false)}
+                    onSaveAs={() => void saveBuffer(true)}
+                    onRevert={() => setBuffer(savedBody)}
+                  />
+                ) : root ? (
                   <EmwUiRenderer<UiNodeLike>
                     root={root as unknown as UiNodeLike}
                     adapter={adapter as never}
