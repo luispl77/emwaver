@@ -358,7 +358,14 @@ export function AirControlPanel({
                   worker.postMessage({ type: "tx-done", id, error: "transmit start rejected" });
                   return;
                 }
-                const ringsize = r.payload.length >= 2 ? r.payload[0] | (r.payload[1] << 8) : 4096;
+                // Ring size is u32 LE (a 64 KiB ring overflows u16); fall back
+                // to u16 for older firmware, or 4096 if absent.
+                const ringsize =
+                  r.payload.length >= 4
+                    ? (r.payload[0] | (r.payload[1] << 8) | (r.payload[2] << 16) | (r.payload[3] << 24)) >>> 0
+                    : r.payload.length >= 2
+                      ? r.payload[0] | (r.payload[1] << 8)
+                      : 4096;
                 txRef.current = { id, bytes, sent: 0, consumed: 0, ringsize };
                 appendLine("relay", "log", `transmitting ${bytes.length} bytes (ring ${ringsize})`);
                 pumpTx();

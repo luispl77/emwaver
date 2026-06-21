@@ -55,9 +55,12 @@
 // AIR (relay) transmit: the app streams waveform bytes into a device-side ring
 // over WS frame 0x04, paced by credit frames (0x05, cumulative bytes consumed).
 // The ring is the runway that hides the internet round-trip so the bit-banger
-// never underruns: 16 KiB ~= 1.3 s at the 10 us / 100 kbit/s tick. We have ample
-// internal SRAM (no PSRAM; ~150 KiB free heap), so size it generously.
-#define TX_RING_SIZE 16384u
+// never underruns: 64 KiB ~= 5.2 s at the 10 us / 100 kbit/s tick. We have ample
+// internal SRAM (no PSRAM; ~173 KiB free DRAM with this ring), so size it
+// generously: any waveform that fits is sent in one window and fully buffered
+// before clocking, making it immune to network latency. Measured underrun cliff
+// is ~RTT 1 s for streams larger than the ring; cloud RTT is 20-300 ms.
+#define TX_RING_SIZE 65536u
 #define TX_RING_MASK (TX_RING_SIZE - 1u)
 #define TX_CREDIT_LOW_WATER (TX_RING_SIZE / 2u)   // announce room below half full
 #define TX_CREDIT_MIN_DELTA (TX_RING_SIZE / 4u)   // hysteresis: bytes drained per credit
@@ -364,8 +367,14 @@ static void transmit_start_command(int pin, bool pwm, int freq_hz, int duty_perc
     }
     if (source == EMW_COMMAND_SOURCE_AIR) {
         // Tell the app the ring (window) size so it can stream tx-data ahead by
-        // up to this many bytes before waiting on credit. u16 LE.
-        uint8_t ringsize[2] = { (uint8_t)(TX_RING_SIZE & 0xffu), (uint8_t)((TX_RING_SIZE >> 8) & 0xffu) };
+        // up to this many bytes before waiting on credit. u32 LE (a u16 would
+        // overflow at a 64 KiB ring).
+        uint8_t ringsize[4] = {
+            (uint8_t)(TX_RING_SIZE & 0xffu),
+            (uint8_t)((TX_RING_SIZE >> 8) & 0xffu),
+            (uint8_t)((TX_RING_SIZE >> 16) & 0xffu),
+            (uint8_t)((TX_RING_SIZE >> 24) & 0xffu),
+        };
         command_send_ok(ringsize, sizeof(ringsize));
     } else {
         command_send_ok(NULL, 0);

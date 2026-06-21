@@ -116,7 +116,8 @@ async function run(): Promise<void> {
     process.exit(1);
   }
   const hex = line.slice(2).trim().split(/\s+/).filter(Boolean);
-  ringsize = hex.length >= 2 ? parseInt(hex[0], 16) | (parseInt(hex[1], 16) << 8) : 0;
+  // Ring size is little-endian; fold all reported bytes (u32 for a 64 KiB ring).
+  ringsize = hex.reduce((acc, h, i) => acc + parseInt(h, 16) * 2 ** (8 * i), 0);
   console.log(`[probe-tx] transmit start -> ring ${ringsize} bytes; streaming ${TOTAL} bytes`);
   if (ringsize <= 0) {
     console.error("[probe-tx] device did not report a ring size");
