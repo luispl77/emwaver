@@ -18,6 +18,7 @@ This is the same kind of clean-slate cleanup we've done before, only this time i
 6. **Don't gate cleanup on the things this nuke is removing.** Native-app parity, cross-platform parity, legacy transport audits — all gone, not prerequisites.
 7. **Keep `emwaver10.elf` at the repo root.** Exceptional retention: it marks the start of the project (the v1.0 STM32 firmware). It is not referenced by anything, not built, not shipped — just kept as an artifact.
 8. **Sequencing matters.** Port I2C + UART command modules out of `esp/esp8266/` before deleting that workspace. Confirm the `firmware/emwaver-esp32s3-*` set matches the Air `partitions_ota_8mb` build before deleting it (or just regenerate). Delete native apps last (they're the reference set per AGENTS.md §6).
+9. **Device tests stay green as we go.** Any phase that changes firmware, relay protocol, runtime protocol, provisioning, OTA, or script-device command behavior must run the Air real-device regression suite before continuing. Build-only validation is not enough for firmware-facing changes.
 
 ---
 
@@ -72,9 +73,19 @@ Everything not listed above is deleted.
 ## 2. Phased execution
 
 ### Phase 0 — Pre-flight (gated on signal-integrity verification)
-- [ ] Sampling verified over relay: stream lanes arrive intact, full signal reconstructable in the web app.
+- [ ] Define the Air real-device regression suite and keep it runnable from `web/runtime/src/` or `web/scripts/` with explicit relay URL, device id, and serial-port parameters. It must cover the checks below and print compact pass/fail output.
+- [ ] Baseline serial monitor check: capture UART0 logs during boot, Wi-Fi join, relay connect, script execution, sampling, retransmission, and recovery/provisioning smoke tests. Logs must show expected lifecycle events and no panic, watchdog reset, brownout, heap exhaustion, assert, stack overflow, repeated reconnect loop, transport queue overflow, or unexpected error spam.
+- [ ] Baseline device identity + liveness: Air boots, joins Wi-Fi, connects outbound to the relay, browser/client pairs to the same device, `version`, `id`, and heartbeat/status commands round-trip.
+- [ ] Baseline blink/GPIO: run `blink.emw` end-to-end through the web runtime over the relay, then run direct GPIO text commands (`gpio high/low --pin=4` or the Air test pin) and confirm visible/logic-analyzer state changes.
+- [ ] Baseline CC1101 script: run `assets/default-scripts/cc1101.emw` end-to-end through the web runtime over the relay; initialize the radio, read every config/status register exposed by the script (`0x00`-`0x2E`, `0x30`-`0x3D`, plus PATABLE where applicable), and verify the reported frequency is the expected `799.99 MHz`.
+- [ ] Baseline command transport: text CLI frames (`0x03`) survive reconnects, command bursts, malformed command rejection, and back-to-back responses without dropped or interleaved output.
+- [ ] Baseline WebSocket relay behavior: device reconnect, browser reconnect, pair/unpair, heartbeat timeout, duplicate-client handling, and artificial latency/jitter are tested against the local relay before any cloud deploy dependency.
+- [ ] Sampling verified over relay: stream lanes arrive intact, full signal reconstructable in the web app, bounded device-side windows do not grow unbounded, and repeated captures do not leak or wedge the device.
 - [ ] Retransmission verified over relay: `probe-tx.ts` completes with `consumed == total`, no overflow, no underrun stall, across realistic RTT (add artificial latency to the relay).
 - [ ] Short-signal replay (ring-fitting, `BYTES=2048`) verified — the case the current `TRANSMISSION_START_FILL_BYTES=250` threshold is weakest for.
+- [ ] Long retransmission soak verified: a larger replay runs long enough to exercise tx-credit flow control, prebuffer refill, reconnect rejection during active TX, and clean stop/cancel behavior.
+- [ ] Sampling + retransmission back-to-back verified: capture, reconstruct in the web app, then retransmit the captured buffer without reflashing or rebooting the device.
+- [ ] Provisioning/recovery smoke test recorded: UART0/Web Serial path can read device info and enter recovery/factory flow; do not depend on deleted native apps for recovery.
 - [ ] Go/no-go decision recorded.
 
 ### Phase 1 — Port I2C + UART out of `esp/esp8266/`
@@ -84,6 +95,7 @@ Before the ESP8266 workspace is deleted, lift the I2C and UART command implement
 - [ ] Register them in `command_registry` / `init.c`
 - [ ] Add `assets/default-scripts/emw-i2c.emw` and `emw-uart.emw` round-trip probes over the relay
 - [ ] Verify against a real Air on expansion-header I2C/UART peripherals
+- [ ] Re-run the Air real-device regression suite after the new I2C/UART command modules are registered; blink/GPIO, CC1101 register/frequency checks, relay command round trips, sampling, and retransmission must still pass.
 
 ### Phase 2 — Uncontroversial out-of-scope deletion (no gating)
 Everything in this section is out-of-scope hardware/firmware with no remaining consumer. Safe to delete in one pass.
@@ -184,8 +196,14 @@ The firmware-side rewrite. After this, `esp/` builds exactly one target (Air) ov
 **Build verification:**
 - [ ] `idf.py -B build-air -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.emwaver-air" -DSDKCONFIG=build-air/sdkconfig set-target esp32s3`
 - [ ] `idf.py -B build-air build 2>&1 | tail -120` — clean build, no warnings about undefined transports
-- [ ] `web/runtime/src/probe-air.ts` round-trips: `version`, `id`, `gpio high --pin=4`, etc.
-- [ ] `web/runtime/src/probe-tx.ts` retransmit still works after the opcode removal
+- [ ] Flash the resulting Air firmware to a real device before advancing out of Phase 3.
+- [ ] Keep a serial monitor open while running Phase 3 device checks; verify boot, Wi-Fi, relay, command, CC1101, sampling, retransmit, and reconnect logs are clean and match the expected lifecycle.
+- [ ] `web/runtime/src/probe-air.ts` round-trips over the relay: `version`, `id`, heartbeat/status, `gpio high --pin=4`, `gpio low --pin=4`, invalid command rejection, and burst command ordering.
+- [ ] `blink.emw` runs through the web runtime over the relay and visibly/logically toggles the Air test pin.
+- [ ] `cc1101.emw` runs through the web runtime over the relay; full register read succeeds (`0x00`-`0x2E`, `0x30`-`0x3D`, PATABLE where applicable) and the frequency readback is `799.99 MHz`.
+- [ ] `web/runtime/src/probe-tx.ts` retransmit still works after the opcode removal, including the short `BYTES=2048` replay case and a longer tx-credit soak.
+- [ ] Sampling probe still works after the opcode removal: repeated captures stream to the web app intact and reconstruct without device reboot.
+- [ ] Device reconnect tests still pass: power-cycle Air, kill/restart local relay, reconnect browser/client, then re-run blink, CC1101 register/frequency, command round trip, sampling, and retransmit smoke checks.
 - [ ] No binary frame type `0x01` referenced anywhere in firmware or web
 
 ### Phase 4 — Web nuke (legacy pages, copy, deps, orphaned runtime)
@@ -325,13 +343,18 @@ Per AGENTS.md §0/§6, the native apps are the reference set until the web platf
 
 ### Phase 9 — Verification gates (run after each phase)
 
+General firmware-facing rule:
+- [ ] After every phase that touches `esp/`, `web/runtime/src/protocol.ts`, relay pairing, `.emw` script execution, provisioning/recovery, OTA, or Air hardware command behavior, flash/run against a real Air and re-run the Air real-device regression suite: serial monitor inspection, identity/liveness, blink/GPIO, `cc1101.emw` full register read + `799.99 MHz` frequency readback, WebSocket reconnect/pairing, sampling, retransmission, and recovery smoke checks.
+
 After Phase 2 (out-of-scope deletion):
 - [ ] `git ls-files | wc -l` drops substantially; no broken symlinks
 - [ ] `git ls-files | rg "^hardware/"` still lists all 9 board folders (emwaver-air + 8 historical) — the hardware archive is intact
 
 After Phase 3 (firmware nuke):
 - [ ] `idf.py -B build-air build 2>&1 | tail -120` — clean
+- [ ] Serial monitor logs stay clean through boot, Wi-Fi join, relay connect, command execution, CC1101 register read, sampling, retransmission, relay restart, and Air power-cycle reconnect
 - [ ] `node web/runtime/src/probe-air.ts` round-trips text commands
+- [ ] `assets/default-scripts/cc1101.emw` runs through the web runtime over the relay; all CC1101 registers are readable and frequency readback is `799.99 MHz`
 - [ ] `node web/runtime/src/probe-tx.ts` retransmit completes
 - [ ] `rg "EMW_OP_|handle_binary_packet|FRAME_TYPE_CONTROL" esp/ web/` — zero hits
 - [ ] `rg "ble_server|cdc_transport|usb_hid_legacy|ota_ble" esp/` — zero hits
@@ -341,6 +364,7 @@ After Phase 4 (web nuke):
 - [ ] `npm run build` clean (whatever the post-static-export build becomes)
 - [ ] `rg "local-first|open-source|no accounts|no cloud|no relay|no subscription" web/` — zero hits in current copy (will have hits in git history, that's fine)
 - [ ] `/air` page loads, connects to relay, runs `blink.emw`
+- [ ] `/air` or the script runner loads `cc1101.emw`, reads all CC1101 registers, and shows `799.99 MHz` frequency readback without UI/runtime errors
 - [ ] `/hardware` shows the Air as the product with a "Buy — coming soon" button; the 8 legacy boards render as a historical gallery (picture + date + metadata), no buy button, no build-file download links
 - [ ] `rg "schematic|\.pdf|gerber|\.zip|bom|pickandplace" web/public/hardware-catalog/ web/lib/emwaver/ web/app/hardware/` — zero hits (no build files exposed via the site; canonicals stay in `hardware/*/` only)
 
