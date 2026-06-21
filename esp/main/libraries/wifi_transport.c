@@ -1,9 +1,3 @@
-/*
- * EMWaver
- * Copyright (c) 2026 Luis Marnoto
- * SPDX-License-Identifier: Apache-2.0
- */
-
 #include "wifi_transport.h"
 
 #include <stdbool.h>

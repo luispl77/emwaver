@@ -4,7 +4,7 @@ This is the contributor orientation doc for the repository as it exists today.
 
 ## What EMWaver Is
 
-EMWaver is a local-first, open-source electronics platform by Continual MI. It turns supported MCU boards into a scriptable hardware lab through native apps, managed firmware, JavaScript scripts, script-defined UI panels, and a desktop MCP bridge for MCP clients.
+EMWaver is a proprietary, cloud-connected hardware exploration platform by Continual MI. It centers on the EMWaver Air device, the emwaver.ai web app, managed firmware, JavaScript scripts, script-defined UI panels, and a cloud relay that pairs devices with browsers.
 
 Core idea:
 

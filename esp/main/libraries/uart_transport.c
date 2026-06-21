@@ -1,9 +1,3 @@
-/*
- * EMWaver
- * Copyright (c) 2026 Luís Marnoto
- * SPDX-License-Identifier: Apache-2.0
- */
-
 #include "uart_transport.h"
 
 #include "sdkconfig.h"

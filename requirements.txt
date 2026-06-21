@@ -1,6 +1,0 @@
-requests==2.31.0
-openai==1.61.0
-
-# Dev-only utility deps
-google-genai
-pillow

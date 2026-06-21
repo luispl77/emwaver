@@ -1,23 +1,3 @@
-/*
- * EMWaver
- * Copyright (c) 2026 Luis Marnoto
- * SPDX-License-Identifier: Apache-2.0
- *
- * EMWaver Air transport: a device-initiated (outbound) WebSocket client that
- * dials the emwaver.ai pairing relay instead of hosting an inbound LAN server.
- * This is the only control transport on the EMWaver Air; it reuses the existing
- * command registry and carries it in typed WS frames ([type][payload]): binary
- * opcode packets (dual-path during the text migration), UTF-8 CLI text, and a
- * binary stream lane. The WS frame is self-length-delimiting and 8-bit clean, so
- * unlike the MIDI transports there is no 7-bit SysEx envelope. The device
- * connects out, the relay pairs it with the browser. See AGENTS.md and
- * web/runtime/.
- *
- * Gated behind CONFIG_EMWAVER_AIR_TRANSPORT so the default ESP build is
- * unchanged. The Wi-Fi station (provisioning + association) is still brought up
- * by wifi_transport; this module rides on top once the station has an IP.
- */
-
 #ifndef AIR_TRANSPORT_H
 #define AIR_TRANSPORT_H
 

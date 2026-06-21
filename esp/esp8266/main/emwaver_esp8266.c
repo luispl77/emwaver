@@ -1,9 +1,3 @@
-/*
- * EMWaver ESP8266 firmware
- * Copyright (c) 2026 Luis Marnoto
- * SPDX-License-Identifier: Apache-2.0
- */
-
 #include <ctype.h>
 #include <errno.h>
 #include <stdbool.h>

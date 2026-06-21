@@ -1,6 +1,6 @@
 # EMWaver Release Workflows
 
-This document tracks the current public preview release assets for the open-source EMWaver repo.
+This document tracks the current release assets for the proprietary EMWaver repo.
 
 ## Global version
 

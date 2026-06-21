@@ -43,6 +43,6 @@ the PCB PDF or an annotated board photo before making a cable or daughterboard.
 
 ## Firmware
 
-EMWaver hardware is local-first. Local hardware control should not require an
-account, cloud activation, or manual firmware build. Normal users should use the
-managed firmware/update flow in the EMWaver apps.
+EMWaver hardware is designed for the cloud-connected EMWaver Air platform.
+Normal users should use the managed firmware/update flow rather than a manual
+firmware build.
