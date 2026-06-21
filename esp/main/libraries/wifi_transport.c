@@ -4,25 +4,19 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "command_registry.h"
 #include "emw_target.h"
 #include "esp_event.h"
-#include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
 #include "freertos/task.h"
-#include "mdns.h"
 #include "nvs.h"
 #include "sampler.h"
 #include "sdkconfig.h"
-#include "transport_debug.h"
-#include "transport_session.h"
 #include "firmware_version.h"
-#include "usb.h"
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
 #include "air_transport.h"
 #endif
@@ -42,13 +36,8 @@
 #define WIFI_MAX_SSID 32u
 #define WIFI_MAX_PASS 64u
 #define WIFI_MAX_HOST 32u
-#define WIFI_CONTROL_PORT 3922
-#define WIFI_WS_PATH "/v1/ws"
 #define WIFI_RECONNECT_BASE_MS 1000u
 #define WIFI_RECONNECT_MAX_MS 30000u
-#define EMW_SYSEX_BYTES 48u
-#define EMW_ENCODED_BYTES 42u
-#define EMW_LANE_SIZE 18u
 
 typedef struct {
     char ssid[WIFI_MAX_SSID + 1u];
@@ -58,9 +47,6 @@ typedef struct {
 
 static const char *TAG = "WIFI_TRANSPORT";
 static QueueHandle_t s_cmd_queue;
-static httpd_handle_t s_httpd;
-static int s_active_fd = -1;
-static bool s_session_connected;
 static wifi_transport_config_t s_config;
 static bool s_has_config;
 static bool s_netif_ready;
@@ -86,19 +72,6 @@ static bool is_valid_hostname(const char *hostname);
 static void start_station(void);
 static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data);
 static void wifi_reconnect_task(void *arg);
-static void start_server(void);
-static void stop_server(void);
-static void close_session(httpd_handle_t hd, int sockfd);
-static void clear_active_session_state(void);
-static void close_active_session(int sockfd);
-static bool publish_mdns(void);
-static void build_mdns_instance_name(char *out, size_t out_len);
-static void build_local_id_suffix(char *out, size_t out_len);
-static esp_err_t ws_handler(httpd_req_t *req);
-static bool enqueue_sysex(const uint8_t *sysex);
-static bool decode_payload_7bit_fixed(const uint8_t *in, uint8_t *out);
-static void encode_payload_7bit_fixed(const uint8_t *in, uint8_t *out);
-static esp_err_t send_superframe(const uint8_t *frame);
 
 void wifi_transport_init(QueueHandle_t cmd_queue)
 {
@@ -115,54 +88,6 @@ void wifi_transport_init(QueueHandle_t cmd_queue)
 #else
     ESP_LOGI(TAG, "Wi-Fi transport disabled at compile time");
 #endif
-}
-
-esp_err_t wifi_transport_send_cmd_response(uint8_t status, const uint8_t *payload, size_t payload_len)
-{
-    if (!s_httpd || s_active_fd < 0) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    if (payload_len > (EMW_LANE_SIZE - 1u)) {
-        payload_len = EMW_LANE_SIZE - 1u;
-    }
-
-    uint8_t frame[EMW_USB_FRAME_SIZE] = {0};
-    frame[0] = status;
-    if (payload && payload_len > 0) {
-        memcpy(&frame[1], payload, payload_len);
-    }
-    return send_superframe(frame);
-}
-
-esp_err_t wifi_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblocking)
-{
-    (void)nonblocking;
-    if (!stream_lane) {
-        return ESP_ERR_INVALID_ARG;
-    }
-    if (!s_httpd || s_active_fd < 0) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    uint8_t frame[EMW_USB_FRAME_SIZE] = {0};
-    memcpy(&frame[EMW_LANE_SIZE], stream_lane, EMW_LANE_SIZE);
-    return send_superframe(frame);
-}
-
-esp_err_t wifi_transport_send_buffer_status(uint16_t status, bool nonblocking)
-{
-    (void)nonblocking;
-    if (!s_httpd || s_active_fd < 0) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    uint8_t frame[EMW_USB_FRAME_SIZE] = {0};
-    frame[EMW_LANE_SIZE + 0u] = 'B';
-    frame[EMW_LANE_SIZE + 1u] = 'S';
-    frame[EMW_LANE_SIZE + 2u] = (uint8_t)(status >> 8u);
-    frame[EMW_LANE_SIZE + 3u] = (uint8_t)(status & 0xffu);
-    return send_superframe(frame);
 }
 
 esp_err_t wifi_transport_provision(const char *ssid, const char *password)
@@ -206,7 +131,6 @@ esp_err_t wifi_transport_clear_config(void)
     if (err == ESP_OK) {
         memset(&s_config, 0, sizeof(s_config));
         s_has_config = false;
-        clear_active_session_state();
         s_station_online = false;
         s_reconnect_attempt = 0;
         s_reconnect_pending = false;
@@ -215,7 +139,6 @@ esp_err_t wifi_transport_clear_config(void)
         s_station_ip[0] = '\0';
         memset(s_station_ipv4, 0, sizeof(s_station_ipv4));
 #if EMWAVER_ENABLE_WIFI_TRANSPORT
-        stop_server();
         (void)esp_wifi_disconnect();
         (void)esp_wifi_stop();
         s_station_started = false;
@@ -228,7 +151,6 @@ void wifi_transport_suspend_runtime(void)
 {
 #if EMWAVER_ENABLE_WIFI_TRANSPORT
     s_runtime_suspended = true;
-    clear_active_session_state();
     s_station_online = false;
     s_station_started = false;
     s_reconnect_attempt = 0;
@@ -237,7 +159,6 @@ void wifi_transport_suspend_runtime(void)
     s_last_disconnect_reason = 0;
     s_station_ip[0] = '\0';
     memset(s_station_ipv4, 0, sizeof(s_station_ipv4));
-    stop_server();
     if (s_netif_ready) {
         (void)esp_wifi_disconnect();
         (void)esp_wifi_stop();
@@ -266,7 +187,8 @@ bool wifi_transport_is_provisioned(void)
 
 bool wifi_transport_is_session_connected(void)
 {
-    return s_session_connected;
+    // The Air is outbound-only; there is no inbound LAN control session.
+    return false;
 }
 
 bool wifi_transport_is_station_online(void)
@@ -348,7 +270,8 @@ static void wifi_status_command(void)
         "wifi:%s:%s:%s:%s:runtime=%s:host=%s:ip=%s:reason=%u",
         s_has_config ? "provisioned" : "unprovisioned",
         s_station_online ? "online" : "offline",
-        s_session_connected ? "connected" : "idle",
+        // No inbound LAN control session on the Air (outbound-only); always idle.
+        "idle",
         s_reconnect_pending ? "reconnecting" : "stable",
         runtime_running ? "running" : "idle",
         s_config.hostname[0] != '\0' ? s_config.hostname : "none",
@@ -465,7 +388,6 @@ static void start_station(void)
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     if (s_station_started) {
-        clear_active_session_state();
         s_station_online = false;
         s_reconnect_attempt = 0;
         s_reconnect_pending = false;
@@ -473,7 +395,6 @@ static void start_station(void)
         s_last_disconnect_reason = 0;
         s_station_ip[0] = '\0';
         memset(s_station_ipv4, 0, sizeof(s_station_ipv4));
-        stop_server();
         (void)esp_wifi_disconnect();
     }
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
@@ -499,11 +420,9 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
     } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
         const wifi_event_sta_disconnected_t *disconnected = (const wifi_event_sta_disconnected_t *)event_data;
         s_last_disconnect_reason = disconnected ? (uint16_t)disconnected->reason : 0u;
-        clear_active_session_state();
         s_station_online = false;
         s_station_ip[0] = '\0';
         memset(s_station_ipv4, 0, sizeof(s_station_ipv4));
-        stop_server();
         if (s_suppress_next_disconnect_reconnect) {
             s_last_disconnect_reason = 0;
             s_suppress_next_disconnect_reconnect = false;
@@ -533,7 +452,8 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
         s_reconnect_attempt = 0;
         s_reconnect_pending = false;
         s_last_disconnect_reason = 0;
-        start_server();
+        // The Air's outbound relay transport dials on GOT_IP; there is no
+        // inbound LAN server to start here.
     }
 }
 
@@ -557,316 +477,4 @@ static void wifi_reconnect_task(void *arg)
         (void)esp_wifi_connect();
     }
     vTaskDelete(NULL);
-}
-
-static void start_server(void)
-{
-    if (s_httpd) {
-        return;
-    }
-
-    httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-    config.server_port = WIFI_CONTROL_PORT;
-    config.ctrl_port = WIFI_CONTROL_PORT + 1;
-    config.lru_purge_enable = true;
-    config.close_fn = close_session;
-
-    if (httpd_start(&s_httpd, &config) != ESP_OK) {
-        ESP_LOGE(TAG, "failed to start Wi-Fi WebSocket server");
-        s_httpd = NULL;
-        return;
-    }
-
-    httpd_uri_t ws = {
-        .uri = WIFI_WS_PATH,
-        .method = HTTP_GET,
-        .handler = ws_handler,
-        .user_ctx = NULL,
-        .is_websocket = true,
-    };
-    if (httpd_register_uri_handler(s_httpd, &ws) != ESP_OK) {
-        ESP_LOGE(TAG, "failed to register Wi-Fi WebSocket handler");
-        (void)httpd_stop(s_httpd);
-        s_httpd = NULL;
-        return;
-    }
-
-    if (publish_mdns()) {
-        ESP_LOGI(TAG, "Wi-Fi WebSocket listening on port %d%s as %s.local", WIFI_CONTROL_PORT, WIFI_WS_PATH, s_config.hostname);
-    } else {
-        ESP_LOGW(TAG, "Wi-Fi WebSocket listening on port %d%s; mDNS advertisement unavailable", WIFI_CONTROL_PORT, WIFI_WS_PATH);
-    }
-}
-
-static void stop_server(void)
-{
-    if (s_httpd) {
-        (void)httpd_stop(s_httpd);
-        s_httpd = NULL;
-    }
-    mdns_free();
-}
-
-static void close_session(httpd_handle_t hd, int sockfd)
-{
-    (void)hd;
-    if (sockfd == s_active_fd) {
-        clear_active_session_state();
-    }
-    close(sockfd);
-}
-
-static void clear_active_session_state(void)
-{
-    s_active_fd = -1;
-    s_session_connected = false;
-}
-
-static void close_active_session(int sockfd)
-{
-    if (sockfd == s_active_fd) {
-        clear_active_session_state();
-    }
-    if (s_httpd) {
-        (void)httpd_sess_trigger_close(s_httpd, sockfd);
-    }
-}
-
-static bool publish_mdns(void)
-{
-    char instance_name[48];
-    char local_id[8];
-    build_mdns_instance_name(instance_name, sizeof(instance_name));
-    build_local_id_suffix(local_id, sizeof(local_id));
-
-    esp_err_t err = mdns_init();
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-        ESP_LOGW(TAG, "failed to initialize mDNS: %s", esp_err_to_name(err));
-        return false;
-    }
-
-    err = mdns_hostname_set(s_config.hostname);
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "failed to set mDNS hostname '%s': %s", s_config.hostname, esp_err_to_name(err));
-        mdns_free();
-        return false;
-    }
-
-    err = mdns_instance_name_set(instance_name);
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "failed to set mDNS instance name: %s", esp_err_to_name(err));
-        mdns_free();
-        return false;
-    }
-
-    err = mdns_service_add(instance_name, "_emwaver", "_tcp", WIFI_CONTROL_PORT, NULL, 0);
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "failed to publish mDNS service: %s", esp_err_to_name(err));
-        mdns_free();
-        return false;
-    }
-
-    bool txt_ok = true;
-    txt_ok = txt_ok && mdns_service_txt_item_set("_emwaver", "_tcp", "proto", "1") == ESP_OK;
-    txt_ok = txt_ok && mdns_service_txt_item_set("_emwaver", "_tcp", "board", EMW_TARGET_BOARD_TYPE) == ESP_OK;
-    txt_ok = txt_ok && mdns_service_txt_item_set("_emwaver", "_tcp", "fw", EMWAVER_FIRMWARE_VERSION_STRING) == ESP_OK;
-    txt_ok = txt_ok && mdns_service_txt_item_set("_emwaver", "_tcp", "cap", EMW_TARGET_CAPABILITIES) == ESP_OK;
-    txt_ok = txt_ok && mdns_service_txt_item_set("_emwaver", "_tcp", "id", local_id) == ESP_OK;
-    txt_ok = txt_ok && mdns_service_txt_item_set("_emwaver", "_tcp", "host", s_config.hostname) == ESP_OK;
-    if (!txt_ok) {
-        ESP_LOGW(TAG, "published mDNS service without complete TXT metadata");
-    }
-    return true;
-}
-
-static void build_mdns_instance_name(char *out, size_t out_len)
-{
-    strlcpy(out, s_config.hostname[0] != '\0' ? s_config.hostname : "emwaver-esp32", out_len);
-}
-
-static void build_local_id_suffix(char *out, size_t out_len)
-{
-    uint8_t mac[6] = {0};
-    if (esp_efuse_mac_get_default(mac) == ESP_OK) {
-        snprintf(out, out_len, "%02X%02X", mac[4], mac[5]);
-    } else {
-        strlcpy(out, "ESP32", out_len);
-    }
-}
-
-static esp_err_t ws_handler(httpd_req_t *req)
-{
-    const int current_fd = httpd_req_to_sockfd(req);
-    if (req->method == HTTP_GET) {
-        ESP_LOGI(TAG, "Wi-Fi WebSocket session opened fd=%d", current_fd);
-        if (s_active_fd >= 0 && s_active_fd != current_fd) {
-            ESP_LOGW(TAG, "Wi-Fi WebSocket busy; rejecting fd=%d active=%d", current_fd, s_active_fd);
-            httpd_ws_frame_t reply = {
-                .final = true,
-                .fragmented = false,
-                .type = HTTPD_WS_TYPE_TEXT,
-                .payload = (uint8_t *)"busy",
-                .len = strlen("busy"),
-            };
-            (void)httpd_ws_send_frame(req, &reply);
-            return ESP_FAIL;
-        }
-        s_active_fd = current_fd;
-        s_session_connected = true;
-        return ESP_OK;
-    }
-
-    httpd_ws_frame_t frame = {0};
-    frame.type = HTTPD_WS_TYPE_BINARY;
-    esp_err_t err = httpd_ws_recv_frame(req, &frame, 0);
-    if (err != ESP_OK || frame.len == 0 || frame.len > 256) {
-        ESP_LOGW(TAG, "Wi-Fi WebSocket frame header failed fd=%d err=%s len=%u", current_fd, esp_err_to_name(err), (unsigned)frame.len);
-        close_active_session(current_fd);
-        return err == ESP_OK ? ESP_FAIL : err;
-    }
-
-    uint8_t data[256] = {0};
-    frame.payload = data;
-    err = httpd_ws_recv_frame(req, &frame, sizeof(data));
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "Wi-Fi WebSocket frame read failed fd=%d err=%s", current_fd, esp_err_to_name(err));
-        close_active_session(current_fd);
-        return err;
-    }
-
-    if (s_active_fd >= 0 && s_active_fd != current_fd) {
-        httpd_ws_frame_t reply = {
-            .final = true,
-            .fragmented = false,
-            .type = HTTPD_WS_TYPE_TEXT,
-            .payload = (uint8_t *)"busy",
-            .len = strlen("busy"),
-        };
-        (void)httpd_ws_send_frame(req, &reply);
-        return ESP_FAIL;
-    }
-
-    if (frame.type != HTTPD_WS_TYPE_BINARY || frame.len != EMW_SYSEX_BYTES ||
-        !enqueue_sysex(data)) {
-        close_active_session(current_fd);
-        return ESP_FAIL;
-    }
-    return ESP_OK;
-}
-
-static bool enqueue_sysex(const uint8_t *sysex)
-{
-    if (!sysex || !s_cmd_queue) {
-        return false;
-    }
-    if (sysex[0] != 0xF0 || sysex[1] != 0x7D ||
-        sysex[2] != 'E' || sysex[3] != 'M' || sysex[4] != 'W' ||
-        sysex[EMW_SYSEX_BYTES - 1u] != 0xF7) {
-        return false;
-    }
-
-    uint8_t decoded[EMW_USB_FRAME_SIZE] = {0};
-    if (!decode_payload_7bit_fixed(&sysex[5], decoded)) {
-        return false;
-    }
-
-    bool cmd_any = false;
-    for (size_t i = 0; i < EMW_LANE_SIZE; ++i) {
-        if (decoded[i] != 0) {
-            cmd_any = true;
-            break;
-        }
-    }
-
-    const uint8_t *stream_lane = &decoded[EMW_LANE_SIZE];
-    bool stream_any = false;
-    for (size_t i = 0; i < EMW_LANE_SIZE; ++i) {
-        if (stream_lane[i] != 0) {
-            stream_any = true;
-            break;
-        }
-    }
-    if ((stream_any || !cmd_any) &&
-        transport_session_allows_stream(EMW_COMMAND_SOURCE_WIFI)) {
-        uint16_t bytes_available = 0;
-        if (usb_ingest_stream_lane(stream_lane, &bytes_available)) {
-            (void)wifi_transport_send_buffer_status(bytes_available, true);
-        }
-    }
-
-    if (!cmd_any) {
-        return true;
-    }
-
-    transport_debug_log_lane(EMW_COMMAND_SOURCE_WIFI, "rx", decoded, EMW_LANE_SIZE);
-
-    command_t cmd = {0};
-    cmd.length = EMW_LANE_SIZE;
-    cmd.source = EMW_COMMAND_SOURCE_WIFI;
-    memcpy(cmd.data, decoded, EMW_LANE_SIZE);
-    return xQueueSendToBack(s_cmd_queue, &cmd, 0) == pdTRUE;
-}
-
-static bool decode_payload_7bit_fixed(const uint8_t *in, uint8_t *out)
-{
-    size_t in_pos = 0;
-    size_t out_pos = 0;
-    while (in_pos < EMW_ENCODED_BYTES && out_pos < EMW_USB_FRAME_SIZE) {
-        uint8_t prefix = in[in_pos++];
-        for (uint8_t j = 0; j < 7u && out_pos < EMW_USB_FRAME_SIZE; ++j) {
-            if (in_pos >= EMW_ENCODED_BYTES) {
-                return false;
-            }
-            uint8_t v = (uint8_t)(in[in_pos++] & 0x7Fu);
-            if ((prefix & (uint8_t)(1u << j)) != 0u) {
-                v |= 0x80u;
-            }
-            out[out_pos++] = v;
-        }
-    }
-    return out_pos == EMW_USB_FRAME_SIZE;
-}
-
-static void encode_payload_7bit_fixed(const uint8_t *in, uint8_t *out)
-{
-    size_t in_pos = 0;
-    size_t out_pos = 0;
-    while (in_pos < EMW_USB_FRAME_SIZE && out_pos < EMW_ENCODED_BYTES) {
-        uint8_t prefix = 0;
-        uint8_t chunk[7] = {0};
-        uint8_t chunk_len = 0;
-        for (uint8_t j = 0; j < 7u && in_pos < EMW_USB_FRAME_SIZE; ++j) {
-            uint8_t value = in[in_pos++];
-            if ((value & 0x80u) != 0u) {
-                prefix |= (uint8_t)(1u << j);
-            }
-            chunk[j] = (uint8_t)(value & 0x7Fu);
-            chunk_len++;
-        }
-        out[out_pos++] = prefix;
-        for (uint8_t j = 0; j < chunk_len; ++j) {
-            out[out_pos++] = chunk[j];
-        }
-    }
-}
-
-static esp_err_t send_superframe(const uint8_t *frame)
-{
-    uint8_t sysex[EMW_SYSEX_BYTES] = {0};
-    sysex[0] = 0xF0;
-    sysex[1] = 0x7D;
-    sysex[2] = 'E';
-    sysex[3] = 'M';
-    sysex[4] = 'W';
-    encode_payload_7bit_fixed(frame, &sysex[5]);
-    sysex[EMW_SYSEX_BYTES - 1u] = 0xF7;
-
-    httpd_ws_frame_t ws = {
-        .final = true,
-        .fragmented = false,
-        .type = HTTPD_WS_TYPE_BINARY,
-        .payload = sysex,
-        .len = sizeof(sysex),
-    };
-    return httpd_ws_send_data(s_httpd, s_active_fd, &ws);
 }

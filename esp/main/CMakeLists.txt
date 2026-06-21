@@ -28,9 +28,7 @@ set(EMWAVER_ESP_PRIV_REQUIRES
     esp_wifi
     esp_netif
     esp_event
-    esp_http_server
-    esp_adc
-    mdns)
+    esp_adc)
 
 set(EMWAVER_ESP_REQUIRES
     esp_timer

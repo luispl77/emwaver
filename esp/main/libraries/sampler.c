@@ -16,7 +16,6 @@
 #include "freertos/task.h"
 #include "hal/ledc_ll.h"
 #include "usb.h"
-#include "wifi_transport.h"
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
 #include "air_transport.h"
 #endif
@@ -423,7 +422,7 @@ static void sampler_task(void *pv_parameters)
             } else
 #endif
             {
-                // WIFI / USB: per-lane (legacy).
+                // USB: per-lane (legacy).
                 uint8_t lane_index = 0;
                 bool has_lane = false;
                 portENTER_CRITICAL(&s_sampler_lock);
@@ -433,12 +432,7 @@ static void sampler_task(void *pv_parameters)
                 }
                 portEXIT_CRITICAL(&s_sampler_lock);
                 if (has_lane) {
-                    esp_err_t err;
-                    if (stream_source == EMW_COMMAND_SOURCE_WIFI) {
-                        err = wifi_transport_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
-                    } else {
-                        err = usb_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
-                    }
+                    esp_err_t err = usb_send_stream_lane((const uint8_t *)sampler_ring[lane_index], true);
                     if (err == ESP_OK) {
                         portENTER_CRITICAL(&s_sampler_lock);
                         if (sampler_ring_count > 0u) {

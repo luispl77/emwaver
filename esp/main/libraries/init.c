@@ -503,13 +503,6 @@ static void send_binary_ok(const uint8_t *payload, size_t len)
     }
     transport_debug_log_lane(active_command_source, "tx", lane, sizeof(lane));
 
-    if (active_command_source == EMW_COMMAND_SOURCE_WIFI) {
-        if (wifi_transport_send_cmd_response(EMW_RESP_STATUS_OK, payload, len) != ESP_OK) {
-            ESP_LOGW(TAG, "Failed to send Wi-Fi OK response");
-        }
-        return;
-    }
-
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
     if (active_command_source == EMW_COMMAND_SOURCE_AIR) {
         if (air_transport_send_cmd_response(EMW_RESP_STATUS_OK, payload, len) != ESP_OK) {
@@ -530,13 +523,6 @@ static void send_binary_err(void)
     lane[0] = EMW_RESP_STATUS_ERR;
     transport_debug_log_lane(active_command_source, "tx", lane, sizeof(lane));
 
-    if (active_command_source == EMW_COMMAND_SOURCE_WIFI) {
-        if (wifi_transport_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != ESP_OK) {
-            ESP_LOGW(TAG, "Failed to send Wi-Fi ERR response");
-        }
-        return;
-    }
-
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
     if (active_command_source == EMW_COMMAND_SOURCE_AIR) {
         if (air_transport_send_cmd_response(EMW_RESP_STATUS_ERR, NULL, 0) != ESP_OK) {
@@ -556,13 +542,6 @@ static void send_binary_busy(void)
     uint8_t lane[EMW_USB_CMD_LANE_SIZE] = {0};
     lane[0] = EMW_RESP_STATUS_BUSY;
     transport_debug_log_lane(active_command_source, "tx", lane, sizeof(lane));
-
-    if (active_command_source == EMW_COMMAND_SOURCE_WIFI) {
-        if (wifi_transport_send_cmd_response(EMW_RESP_STATUS_BUSY, NULL, 0) != ESP_OK) {
-            ESP_LOGW(TAG, "Failed to send Wi-Fi BUSY response");
-        }
-        return;
-    }
 
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
     if (active_command_source == EMW_COMMAND_SOURCE_AIR) {
