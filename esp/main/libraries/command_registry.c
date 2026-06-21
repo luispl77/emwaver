@@ -861,8 +861,11 @@ static bool cli_parse_hex_bytes(const char *str, uint8_t *out, size_t max_len, s
         if (count >= max_len) {
             return false;
         }
+        // Base 16: a HEX arg's bytes are hex, so "f1" must parse as 0xF1 (an
+        // optional 0x prefix is still accepted). Base 0 would treat bare "f1" as
+        // decimal and reject it.
         char *endptr = NULL;
-        long value = strtol(token, &endptr, 0);
+        long value = strtol(token, &endptr, 16);
         if (endptr == token || *endptr != '\0') {
             return false;
         }
