@@ -365,6 +365,19 @@ export function getCurrentBoards(): HardwareDevice[] {
   );
 }
 
+// The single supported product. Everything else is reference/older-design material.
+export const FEATURED_BOARD_ID = "emwaver-v2"; // EMWaver Air
+
+export function getFeaturedDevice(): HardwareDevice | null {
+  return getHardwareDevice(FEATURED_BOARD_ID);
+}
+
+// The other current-era EMWaver boards (the "8") — kept as older designs, no
+// longer the lead. Excludes the featured Air.
+export function getLegacyBoards(): HardwareDevice[] {
+  return getCurrentBoards().filter((device) => device.slug !== FEATURED_BOARD_ID);
+}
+
 export function getArchiveDevices(): HardwareDevice[] {
   return getHardwareCatalog().filter(
     (device) => !CURRENT_BOARD_IDS.includes(device.slug),

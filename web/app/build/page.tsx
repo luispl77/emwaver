@@ -2,38 +2,95 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
 import { CatalogImage } from "@/components/emwaver/CatalogImage";
 import {
-  getCurrentBoards,
+  getFeaturedDevice,
+  getLegacyBoards,
   getArchiveDevices,
   type HardwareDevice,
 } from "@/lib/emwaver/hardwareCatalog";
 import { BuilderClient } from "@/app/hardware/BuilderClient";
 
-const SUPPORTED_MCUS = [
-  {
-    name: "ESP32 family",
-    description:
-      "ESP32, ESP32-S2, and ESP32-S3 MCU families used for EMWaver wireless-capable targets and DIY builds. ESP32-S3 is the best fit when you want USB, BLE, and Wi-Fi on the same device. ESP32-S2 supports USB and Wi-Fi. Classic ESP32 supports Wi-Fi and BLE.",
-    tags: ["Wi-Fi", "BLE", "USB"],
-  },
-  {
-    name: "ESP8266",
-    description:
-      "ESP8266 boards are supported as Wi-Fi EMWaver targets with USB-serial setup and recovery. They are a compact path for low-cost networked GPIO, ADC, PWM, and SPI workflows.",
-    tags: ["Wi-Fi", "USB-serial"],
-  },
-  {
-    name: "STM32F042",
-    description:
-      "The STM32 MCU behind the classic host-backed EMWaver boards. Used for compact USB-first designs such as GPIO, IR, ISM, and related module-driven variants.",
-    tags: ["USB", "STM32"],
-  },
-];
+// Known-good local hero image for the Air (the catalog `image` resolves to a
+// GitHub raw URL; the hero uses the bundled copy so it always renders).
+const AIR_HERO = "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg";
 
 function formatDesignDate(value: string | null): string | null {
   if (!value) return null;
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
   return parsed.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
+function AirHero({ device }: { device: HardwareDevice }) {
+  const designDate = formatDesignDate(device.designDate);
+  return (
+    <section className="pb-14">
+      <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--aqua)]">
+        The EMWaver device
+      </div>
+      <div className="mt-5 grid gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
+        <div className="order-2 lg:order-1">
+          <div className="flex items-baseline gap-3">
+            <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
+              {device.title}
+            </h1>
+            <span className="rounded-full border border-[color:var(--line)] bg-[color:var(--aqua-tint)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--aqua)]">
+              Current
+            </span>
+          </div>
+          <p className="max-w-xl pt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
+            {device.description}
+          </p>
+          {device.tags.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-1.5">
+              {device.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-0.5 font-mono text-[11px] text-[color:var(--ink-dim)]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link
+              href={`/build/${device.slug}`}
+              className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
+            >
+              Hardware &amp; build files
+            </Link>
+            {(device.publicHardwareUrl || device.githubUrl) && (
+              <a
+                href={(device.publicHardwareUrl || device.githubUrl) as string}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-5 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
+              >
+                <GithubIcon />
+                Open hardware
+              </a>
+            )}
+            {designDate && (
+              <span className="font-mono text-[11px] tabular-nums text-[color:var(--ink-dim)]">
+                designed {designDate}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="order-1 lg:order-2">
+          <div className="overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)]">
+            <div className="relative aspect-[4/3] w-full">
+              <CatalogImage
+                src={AIR_HERO}
+                alt={device.title}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function DeviceCard({ device }: { device: HardwareDevice }) {
@@ -112,7 +169,8 @@ function GithubIcon() {
 }
 
 export default function BuildPage() {
-  const currentBoards = getCurrentBoards();
+  const air = getFeaturedDevice();
+  const legacy = getLegacyBoards();
   const archive = getArchiveDevices();
 
   return (
@@ -120,80 +178,52 @@ export default function BuildPage() {
       <SiteHeader />
 
       <main className="mx-auto max-w-6xl px-5 py-10">
-        {/* ─── EMWAVER LINEUP (lead) ─── */}
-        <section className="pb-14">
-          <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
-            EMWaver lineup
-          </h1>
-          <p className="max-w-2xl pt-4 text-[16px] leading-8 text-[color:var(--ink-dim)]">
-            The EMWaver devices we actively build and use today. Pick a board to
-            see its details, or configure your own further down.
-          </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {currentBoards.map((device) => (
-              <DeviceCard key={device.slug} device={device} />
-            ))}
-          </div>
-        </section>
+        {/* ─── EMWAVER AIR (the one) ─── */}
+        {air && <AirHero device={air} />}
 
-        {/* ─── SUPPORTED MCUS (editorial rows) ─── */}
-        <section className="pb-16">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--aqua)]">
-            Supported MCUs
-          </h2>
-          <p className="max-w-2xl pt-2 text-sm text-[color:var(--ink-dim)]">
-            EMWaver targets a small set of MCU families and modules, then exposes
-            concrete boards and builds on top of them in the catalog below.
-          </p>
-          <div className="mt-6 divide-y divide-[color:var(--line)] border-y border-[color:var(--line)]">
-            {SUPPORTED_MCUS.map((board) => (
-              <div
-                key={board.name}
-                className="grid gap-3 py-5 md:grid-cols-[220px_1fr] md:gap-10"
-              >
-                <div>
-                  <div className="text-base font-semibold text-[color:var(--ink)]">
-                    {board.name}
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {board.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-[color:var(--line)] px-2.5 py-0.5 text-[11px] text-[color:var(--aqua)]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <p className="text-sm leading-7 text-[color:var(--ink-dim)]">
-                  {board.description}
-                </p>
+        {/* ─── OLDER EMWAVER DESIGNS (the eight, collapsed) ─── */}
+        {legacy.length > 0 && (
+          <section className="border-t border-[color:var(--line)] pt-8 pb-6">
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[color:var(--ink-dim)] hover:text-[color:var(--ink)] [&::-webkit-details-marker]:hidden">
+                <span className="transition group-open:rotate-90">&#9654;</span>
+                Older EMWaver designs ({legacy.length})
+              </summary>
+              <p className="max-w-2xl pt-3 text-sm leading-7 text-[color:var(--ink-dim)]">
+                Earlier EMWaver boards, kept for reference. The EMWaver Air supersedes
+                them as the single supported device, but these designs stay open —
+                browse a board for its schematic, fabrication files, and case.
+              </p>
+
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {legacy.map((device) => (
+                  <DeviceCard key={device.slug} device={device} />
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
 
-        {/* ─── BOARD BUILDER ─── */}
-        <section className="pb-12">
-          <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
-            Board builder
-          </h2>
-          <p className="max-w-2xl pb-6 pt-2 text-sm text-[color:var(--ink-dim)]">
-            Configure and download fabrication files for the EMWaver STM32 board.
-            Choose which sections to include, preview the variant, and download
-            matching BOM and Gerber files.
-          </p>
-          <BuilderClient />
-        </section>
+              {/* Legacy STM32 board builder, nested under older designs */}
+              <div className="mt-10 border-t border-[color:var(--line)] pt-8">
+                <h3 className="text-lg font-semibold tracking-tight text-[color:var(--ink)]">
+                  Legacy board builder (STM32)
+                </h3>
+                <p className="max-w-2xl pb-6 pt-2 text-sm text-[color:var(--ink-dim)]">
+                  Configure and download fabrication files for the original
+                  host-backed EMWaver STM32 board. Choose which sections to include,
+                  preview the variant, and download matching BOM and Gerber files.
+                </p>
+                <BuilderClient />
+              </div>
+            </details>
+          </section>
+        )}
 
-        {/* ─── ARCHIVE (collapsed) ─── */}
+        {/* ─── PROTOTYPES & ARCHIVE (collapsed) ─── */}
         {archive.length > 0 && (
           <section className="border-t border-[color:var(--line)] pt-8 pb-12">
             <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-[color:var(--ink-dim)] hover:text-[color:var(--ink)] [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[color:var(--ink-dim)] hover:text-[color:var(--ink)] [&::-webkit-details-marker]:hidden">
                 <span className="transition group-open:rotate-90">&#9654;</span>
-                Older designs and prototypes ({archive.length})
+                Prototypes &amp; early boards ({archive.length})
               </summary>
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {archive.map((device) => (
@@ -204,7 +234,6 @@ export default function BuildPage() {
           </section>
         )}
       </main>
-
     </div>
   );
 }
