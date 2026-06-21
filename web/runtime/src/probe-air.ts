@@ -6,21 +6,10 @@
  *
  *   RELAY_URL=ws://<relay-host>:3922 DEVICE_ID=air-<mac> node src/probe-air.ts
  */
-import { WebSocket } from "ws";
-
+// Uses the global WebSocket (Node >= 22), same as app-client.ts / mock-device.ts.
 const url = process.env.RELAY_URL ?? "ws://127.0.0.1:3922";
 const id = process.env.DEVICE_ID ?? "bench-air";
 const PIN = Number(process.env.PIN ?? 2);
-
-// [0x01 control] [op=0x10 gpio][sub=0x03 high][pin] padded to the 18-byte lane.
-function gpioHighFrame(pin: number): Uint8Array {
-  const f = new Uint8Array(1 + 18);
-  f[0] = 0x01;
-  f[1] = 0x10;
-  f[2] = 0x03;
-  f[3] = pin;
-  return f;
-}
 
 const MODE = process.env.PROBE ?? "binary"; // "binary" | "text"
 
@@ -74,25 +63,24 @@ function sendNext(): void {
   sentAt = Date.now();
   if (MODE === "text") {
     console.log(`[probe] -> ${textSeq[i]}`);
-    ws.send(textFrame(textSeq[i]), { binary: true });
+    ws.send(textFrame(textSeq[i]));
   } else {
     const [name, sub] = binSeq[i];
     console.log(`[probe] -> gpio ${name} ${PIN}`);
-    ws.send(gpioFrame(sub, PIN), { binary: true });
+    ws.send(gpioFrame(sub, PIN));
   }
 }
 
-ws.on("open", () => console.log(`[probe] connected to ${url} as /app id=${id}`));
-ws.on("message", (data: Buffer, isBinary: boolean) => {
-  if (!isBinary) {
-    const msg = data.toString();
-    console.log(`[probe] control: ${msg}`);
+ws.addEventListener("open", () => console.log(`[probe] connected to ${url} as /app id=${id}`));
+ws.addEventListener("message", (ev: MessageEvent) => {
+  if (typeof ev.data === "string") {
+    console.log(`[probe] control: ${ev.data}`);
     try {
-      if (JSON.parse(msg).type === "paired") sendNext();
+      if (JSON.parse(ev.data).type === "paired") sendNext();
     } catch {}
     return;
   }
-  const bytes = new Uint8Array(data);
+  const bytes = new Uint8Array(ev.data as ArrayBuffer);
   const dt = Date.now() - sentAt;
   const type = bytes[0];
   const payload = bytes.subarray(1);
@@ -104,7 +92,7 @@ ws.on("message", (data: Buffer, isBinary: boolean) => {
   i++;
   sendNext();
 });
-ws.on("error", (e) => console.error("[probe] error", e));
+ws.addEventListener("error", () => console.error("[probe] error"));
 
 setTimeout(() => {
   console.log("[probe] TIMEOUT — did not complete sequence");

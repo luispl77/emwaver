@@ -12,6 +12,12 @@ function sendCommand(packet, timeoutMs) {
   return __emwSendPacket(packet, timeoutMs || 1500);
 }
 
+// Text-CLI command (the migration target). Returns the same [status, ...payload]
+// byte response shape as sendCommand, so payload()/assertOk() work unchanged.
+function sendText(command, timeoutMs) {
+  return __emwSendText(command, timeoutMs || 1500);
+}
+
 function writeU16LE(out, offset, value) {
   return __emwWriteU16LE(out, offset, value);
 }
@@ -24,6 +30,7 @@ module.exports = {
   payload: payload,
   assertOk: assertOk,
   sendCommand: sendCommand,
+  sendText: sendText,
   writeU16LE: writeU16LE,
   writeU32LE: writeU32LE,
   op: {

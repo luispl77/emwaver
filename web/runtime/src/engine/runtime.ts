@@ -41,6 +41,14 @@ export interface EngineOptions {
    * environments that only run fire-and-forget scripts (e.g. the node bench).
    */
   sendPacketSync?: (packet: Uint8Array) => DeviceResponse;
+  /**
+   * Text-CLI transport (the migration target). Send a CLI command string
+   * ("gpio high 4") and resolve to the decoded response. As with the binary
+   * pair above, sendTextSync (worker) is preferred for sync scripts and
+   * sendText is the async fallback (node bench).
+   */
+  sendText?: (cmd: string) => Promise<DeviceResponse>;
+  sendTextSync?: (cmd: string) => DeviceResponse;
   /** Called whenever the script renders a new UI tree. */
   onRender?: (root: UiNode) => void;
   onLog?: (line: string) => void;
@@ -355,6 +363,22 @@ export class Engine {
           return toBytes(await this.opts.sendPacket(packet));
         };
 
+    // __emwSendText: the text-CLI sibling of __emwSendPacket. Returns the same
+    // [status, ...payload] byte shape, so the .emw response helpers (payload /
+    // assertOk) work identically whether a module sends binary or text.
+    const sendTextSync = this.opts.sendTextSync;
+    const sendTextAsync = this.opts.sendText;
+    const sendText = sendTextSync
+      ? (cmd: string, timeoutMs?: number): Uint8Array => {
+          void timeoutMs;
+          return toBytes(sendTextSync(cmd));
+        }
+      : async (cmd: string, timeoutMs?: number): Promise<Uint8Array> => {
+          void timeoutMs;
+          if (!sendTextAsync) throw new Error("no text transport configured");
+          return toBytes(await sendTextAsync(cmd));
+        };
+
     const every = (ms: number, fn: () => void): { stop: () => void } => {
       if (this.stopped) return { stop: () => {} };
       const handle = setInterval(() => {
@@ -386,6 +410,7 @@ export class Engine {
       __emwRender: render,
       __emwUI: ui,
       __emwSendPacket: sendPacket,
+      __emwSendText: sendText,
       __emwPayload: (resp: Uint8Array) => resp.subarray(1),
       __emwAssertOk: (resp: Uint8Array) => {
         if (!resp || resp[0] !== STATUS_OK) throw new Error("device returned error status");

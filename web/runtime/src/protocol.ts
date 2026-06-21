@@ -103,6 +103,30 @@ export function parseResponsePayload(payload: Uint8Array): DeviceResponse {
   };
 }
 
+/** Decode space-separated hex bytes ("e7 0f") into a Uint8Array. */
+export function hexToBytes(hex: string): Uint8Array {
+  const tokens = hex.trim().split(/\s+/).filter(Boolean);
+  const out = new Uint8Array(tokens.length);
+  for (let i = 0; i < tokens.length; i++) {
+    out[i] = parseInt(tokens[i], 16) & 0xff;
+  }
+  return out;
+}
+
+/**
+ * Parse a text CLI response line ("OK 01", "OK e7 0f", "OK", "ERR msg") into a
+ * DeviceResponse. The "OK" payload is the firmware's space-separated hex
+ * (command_send_ok), decoded back to the exact bytes the binary path returned.
+ */
+export function parseTextResponse(line: string): DeviceResponse {
+  const t = line.trim();
+  if (t === "OK" || t.startsWith("OK ")) {
+    const rest = t.slice(2).trim();
+    return { status: STATUS_OK, ok: true, payload: rest ? hexToBytes(rest) : new Uint8Array() };
+  }
+  return { status: STATUS_ERR, ok: false, payload: new Uint8Array() };
+}
+
 export const SYSEX_START = 0xf0;
 export const SYSEX_VENDOR = 0x7d;
 export const SYSEX_END = 0xf7;

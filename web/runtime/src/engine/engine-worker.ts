@@ -63,6 +63,15 @@ function sendPacketSync(packet: Uint8Array): DeviceResponse {
   return awaitResponse(ctl, data);
 }
 
+// Text-CLI variant: post the command string; the main thread sends it as a
+// control-text frame and writes the decoded [status, payload] reply back.
+function sendTextSync(cmd: string): DeviceResponse {
+  if (!ctl || !data) throw new Error("transport not initialized");
+  armRequest(ctl);
+  post({ type: "tx-text", text: cmd });
+  return awaitResponse(ctl, data);
+}
+
 // Strip functions from the UI tree, assign stable ids, and record which events
 // each node handles so the main-thread renderer can dispatch back to us.
 function serialize(node: UiNode, counter: { n: number }): SerializedNode {
@@ -116,6 +125,7 @@ function runScript(name: string): void {
     },
     sendPacket: async () => ({ status: 0, payload: new Uint8Array() }), // unused
     sendPacketSync,
+    sendTextSync,
     boardType,
     onRender: (root) => {
       handlers = new Map();

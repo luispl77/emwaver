@@ -20,6 +20,7 @@ import { dirname, join } from "node:path";
 import { startRelay } from "./relay.ts";
 import { MockDevice } from "./mock-device.ts";
 import { AppClient } from "./app-client.ts";
+import { parseTextResponse } from "./protocol.ts";
 import { Engine, findNode, type UiNode } from "./engine/runtime.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -54,6 +55,7 @@ async function main(): Promise<void> {
   const engine = new Engine({
     loadModule,
     sendPacket: (packet) => app.sendPacket(packet),
+    sendText: async (cmd) => parseTextResponse(await app.sendText(cmd)),
     boardType: "esp32s3",
     onRender: () => {},
     onLog: (l) => console.log(`[engine] ${l}`),

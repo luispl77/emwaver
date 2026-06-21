@@ -3,7 +3,7 @@
 import React from "react";
 
 import { AppClient } from "@/runtime/src/app-client.ts";
-import { STATUS_ERR } from "@/runtime/src/protocol.ts";
+import { STATUS_ERR, parseTextResponse } from "@/runtime/src/protocol.ts";
 import {
   createTransportSAB,
   controlView,
@@ -169,6 +169,22 @@ export function AirScriptRunner({
             if (!ch || !client) return;
             client.sendPacket(packet).then(
               (resp) => fulfillResponse(ch.ctl, ch.data, resp.status, resp.payload),
+              () => fulfillResponse(ch.ctl, ch.data, STATUS_ERR, new Uint8Array()),
+            );
+            break;
+          }
+          case "tx-text": {
+            // Text-CLI round-trip: send the command string, decode "OK <hex>"/
+            // "ERR" into [status, payload] and fulfill the blocked worker.
+            const text = msg.text as string;
+            const ch = channelRef.current;
+            const client = appRef.current;
+            if (!ch || !client) return;
+            client.sendText(text).then(
+              (line) => {
+                const r = parseTextResponse(line);
+                fulfillResponse(ch.ctl, ch.data, r.status, r.payload);
+              },
               () => fulfillResponse(ch.ctl, ch.data, STATUS_ERR, new Uint8Array()),
             );
             break;
