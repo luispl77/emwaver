@@ -38,10 +38,19 @@ export function DeviceConsole({
   onSend?: (text: string) => void;
 }) {
   const [input, setInput] = React.useState("");
-  const endRef = React.useRef<HTMLDivElement | null>(null);
+  const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  // Stick to the bottom only while the user is already there, and scroll the
+  // console's own container — never the page (scrollIntoView would yank both).
+  const stickRef = React.useRef(true);
+
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+  };
 
   React.useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    const el = scrollRef.current;
+    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
   }, [lines]);
 
   const submit = () => {
@@ -61,7 +70,7 @@ export function DeviceConsole({
         </span>
       </div>
 
-      <div className="h-56 overflow-auto font-mono text-xs leading-5">
+      <div ref={scrollRef} onScroll={onScroll} className="h-56 overflow-auto font-mono text-xs leading-5">
         {lines.length === 0 ? (
           <div className="text-[color:var(--ink-dim)]">No traffic yet.</div>
         ) : (
@@ -75,7 +84,6 @@ export function DeviceConsole({
             </div>
           ))
         )}
-        <div ref={endRef} />
       </div>
 
       <div className="mt-2 flex gap-2">
