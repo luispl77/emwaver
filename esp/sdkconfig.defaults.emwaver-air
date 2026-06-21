@@ -27,3 +27,11 @@ CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 # No BLE control transport on the Air.
 CONFIG_BT_ENABLED=n
 CONFIG_BT_NIMBLE_ENABLED=n
+
+# Use software AES for TLS (wss:// relay). The hardware AES accelerator shares a
+# single crypto GDMA channel; the relay's TLS write (command_task sending a
+# command response) races the TLS read (websocket task) on that shared peripheral
+# and panics (LoadProhibited in esp_crypto_shared_gdma). Software AES is per-call
+# reentrant, so concurrent half-duplex TLS read/write is safe. Negligible cost at
+# the relay's ~12.5 KB/s. SHA/MPI hardware (handshake) stay enabled.
+CONFIG_MBEDTLS_HARDWARE_AES=n
