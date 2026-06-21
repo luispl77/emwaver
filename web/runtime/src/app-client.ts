@@ -14,11 +14,14 @@ import {
   encodeCommandFrame,
   encodeTextFrame,
   encodeTxDataFrame,
+  encodeOtaDataFrame,
   parseFrame,
   parseResponsePayload,
   parseTxCredit,
+  parseOtaProgress,
   FRAME_TYPE_STREAM,
   FRAME_TYPE_TX_CREDIT,
+  FRAME_TYPE_OTA_PROGRESS,
   type DeviceResponse,
 } from "./protocol.ts";
 
@@ -30,6 +33,8 @@ export interface AppClientOptions {
   onStreamLane?: (lane: Uint8Array) => void;
   /** Called with cumulative bytes consumed from each tx-credit frame (retransmission). */
   onTxCredit?: (consumed: number, ringCount: number) => void;
+  /** Called with (received, phase) from each ota-progress frame (OTA update). */
+  onOtaProgress?: (received: number, phase: number) => void;
   /** Called with the round-trip time (ms) of each completed text/ping round-trip. */
   onRtt?: (ms: number) => void;
 }
@@ -46,6 +51,8 @@ export class AppClient {
   onStreamLane?: (lane: Uint8Array) => void;
   /** Transmit-credit callback; can be reassigned after construction. */
   onTxCredit?: (consumed: number, ringCount: number) => void;
+  /** OTA-progress callback; can be reassigned after construction. */
+  onOtaProgress?: (received: number, phase: number) => void;
   /** Round-trip-time callback; can be reassigned after construction. */
   onRtt?: (ms: number) => void;
   /** Most recent text/ping round-trip time in ms (undefined until first reply). */
@@ -56,6 +63,7 @@ export class AppClient {
     this.log = opts.onLog ?? (() => {});
     this.onStreamLane = opts.onStreamLane;
     this.onTxCredit = opts.onTxCredit;
+    this.onOtaProgress = opts.onOtaProgress;
     this.onRtt = opts.onRtt;
   }
 
@@ -171,6 +179,17 @@ export class AppClient {
     ws.send(encodeTxDataFrame(bytes));
   }
 
+  /** Send a chunk of firmware image bytes (an ota-data 0x06 frame). Fire-and-
+   * forget; the device acks each chunk with an ota-progress (0x07) frame, which
+   * paces the next chunk and drives the progress UI. */
+  sendOtaData(bytes: Uint8Array): void {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== ws.OPEN) {
+      throw new Error("app not connected");
+    }
+    ws.send(encodeOtaDataFrame(bytes));
+  }
+
   /** Remove a timed-out waiter so a late reply can't satisfy it and desync the
    * FIFO (every later command would then read the previous one's response). */
   private dropPending(waiter: (payload: Uint8Array) => void): void {
@@ -215,6 +234,11 @@ export class AppClient {
     if (parsed.type === FRAME_TYPE_TX_CREDIT) {
       const credit = parseTxCredit(parsed.payload);
       this.onTxCredit?.(credit.consumed, credit.ringCount);
+      return;
+    }
+    if (parsed.type === FRAME_TYPE_OTA_PROGRESS) {
+      const prog = parseOtaProgress(parsed.payload);
+      this.onOtaProgress?.(prog.received, prog.phase);
       return;
     }
     const waiter = this.pending.shift();

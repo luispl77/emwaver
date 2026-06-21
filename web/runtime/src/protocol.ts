@@ -54,6 +54,15 @@ export const FRAME_TYPE_CONTROL_TEXT = 0x03;
 //   [0x05] tx-credit : u32 LE cumulative bytes the device has clocked out
 export const FRAME_TYPE_TX_DATA = 0x04;
 export const FRAME_TYPE_TX_CREDIT = 0x05;
+// OTA lanes (app -> device bulk image + device -> app progress/credit):
+//   [0x06] ota-data     : raw firmware image bytes -> ota_core_write
+//   [0x07] ota-progress : u32 LE received bytes + u8 phase (0=writing,1=done,2=error)
+export const FRAME_TYPE_OTA_DATA = 0x06;
+export const FRAME_TYPE_OTA_PROGRESS = 0x07;
+
+export const OTA_PHASE_WRITING = 0x00;
+export const OTA_PHASE_DONE = 0x01;
+export const OTA_PHASE_ERROR = 0x02;
 
 export interface ParsedFrame {
   type: number;
@@ -101,6 +110,20 @@ export function encodeFrame(type: number, payload: Uint8Array): Uint8Array {
 /** Wrap raw waveform bytes in a tx-data (0x04) frame, app -> device. */
 export function encodeTxDataFrame(bytes: Uint8Array): Uint8Array {
   return encodeFrame(FRAME_TYPE_TX_DATA, bytes);
+}
+
+/** Wrap raw firmware image bytes in an ota-data (0x06) frame, app -> device. */
+export function encodeOtaDataFrame(bytes: Uint8Array): Uint8Array {
+  return encodeFrame(FRAME_TYPE_OTA_DATA, bytes);
+}
+
+/** Read an ota-progress (0x07) payload: u32 LE received bytes + u8 phase. */
+export function parseOtaProgress(payload: Uint8Array): { received: number; phase: number } {
+  if (payload.length < 4) return { received: 0, phase: OTA_PHASE_ERROR };
+  const received =
+    (payload[0] | (payload[1] << 8) | (payload[2] << 16) | (payload[3] << 24)) >>> 0;
+  const phase = payload.length >= 5 ? payload[4] : OTA_PHASE_WRITING;
+  return { received, phase };
 }
 
 /** Read a tx-credit (0x05) payload: u32 LE cumulative bytes consumed, plus an

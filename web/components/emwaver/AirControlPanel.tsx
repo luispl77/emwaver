@@ -16,6 +16,7 @@ import { EmwUiRenderer, type UiNodeLike } from "@/components/emwaver/EmwUiRender
 import { DeviceConsole, type ConsoleLine } from "@/components/emwaver/DeviceConsole";
 import { SerialTerminal, type SerialTerminalHandle } from "@/components/emwaver/SerialTerminal";
 import { FlashModal } from "@/components/emwaver/air/FlashModal";
+import { OtaModal } from "@/components/emwaver/air/OtaModal";
 import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
 import { ScriptPicker, type ScriptPickerGroup } from "@/components/emwaver/air/ScriptPicker";
 import { ScriptEditor } from "@/components/emwaver/air/ScriptEditor";
@@ -213,7 +214,14 @@ export function AirControlPanel({
 
   // Modals.
   const [flashOpen, setFlashOpen] = React.useState(false);
+  const [otaOpen, setOtaOpen] = React.useState(false);
   const [provisionOpen, setProvisionOpen] = React.useState(false);
+
+  // Running firmware version of the paired device + whether a bundled update is
+  // newer. Read once on pair via `fwver` (3 bytes), compared to the firmware
+  // manifest's version. Drives the top-bar version chip and the OTA affordance.
+  const [fwVersion, setFwVersion] = React.useState<string | null>(null);
+  const [updateAvailable, setUpdateAvailable] = React.useState(false);
 
   // First-visit "get started" hint. Start hidden to avoid a hydration mismatch,
   // then reveal on mount if the user has not dismissed it before.
@@ -462,6 +470,45 @@ export function AirControlPanel({
     return () => {
       cancelled = true;
       clearInterval(id);
+    };
+  }, [paired]);
+
+  // On pair, read the device's running firmware version (`fwver` → 3 bytes) and
+  // compare it to the bundled manifest so the top bar can show the version and an
+  // "update available" affordance. Reuses the text round-trip — no wire change.
+  React.useEffect(() => {
+    if (!paired) {
+      setFwVersion(null);
+      setUpdateAvailable(false);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const client = appRef.current;
+      if (!client) return;
+      try {
+        const r = parseTextResponse(await client.sendText("fwver", 5000));
+        if (cancelled || !r.ok || r.payload.length < 3) return;
+        const dev = { major: r.payload[0], minor: r.payload[1], patch: r.payload[2] };
+        setFwVersion(`${dev.major}.${dev.minor}.${dev.patch}`);
+        const manifest = (await (await fetch("/firmware/air/manifest.json", { cache: "no-store" })).json()) as {
+          version?: { major: number; minor: number; patch: number };
+        };
+        const v = manifest.version;
+        if (cancelled || !v) return;
+        const newer =
+          v.major !== dev.major
+            ? v.major > dev.major
+            : v.minor !== dev.minor
+              ? v.minor > dev.minor
+              : v.patch > dev.patch;
+        setUpdateAvailable(newer);
+      } catch {
+        /* old firmware without `fwver`, or manifest absent — leave version blank */
+      }
+    })();
+    return () => {
+      cancelled = true;
     };
   }, [paired]);
 
@@ -922,6 +969,12 @@ export function AirControlPanel({
                       <span className="air-linkstat__val">{throughputText}</span>
                     </span>
                   ) : null}
+                  {fwVersion ? (
+                    <span className="air-linkstat__metric" title="Running firmware version">
+                      <span className="air-linkstat__cap">FW</span>
+                      <span className="air-linkstat__val">{fwVersion}</span>
+                    </span>
+                  ) : null}
                 </>
               ) : null}
             </span>
@@ -931,7 +984,25 @@ export function AirControlPanel({
             <Link href="/" className="air-btn" aria-label="Back to emwaver.ai">
               ← Home
             </Link>
-            <button type="button" onClick={() => setFlashOpen(true)} className="air-btn">
+            <button
+              type="button"
+              onClick={() => setOtaOpen(true)}
+              className="air-btn"
+              data-attn={updateAvailable || undefined}
+              title={
+                updateAvailable
+                  ? `Firmware update available — over-the-air update over the relay`
+                  : "Over-the-air firmware update over the relay (primary update path)"
+              }
+            >
+              {updateAvailable ? "Update ●" : "Update"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFlashOpen(true)}
+              className="air-btn"
+              title="USB recovery flash (use OTA Update for normal updates)"
+            >
               Flash
             </button>
             <button type="button" onClick={() => setProvisionOpen(true)} className="air-btn">
@@ -1095,6 +1166,12 @@ export function AirControlPanel({
       </div>
 
       <FlashModal open={flashOpen} onClose={() => setFlashOpen(false)} />
+      <OtaModal
+        open={otaOpen}
+        onClose={() => setOtaOpen(false)}
+        getClient={() => appRef.current}
+        paired={paired}
+      />
       <ProvisionModal
         open={provisionOpen}
         onClose={() => setProvisionOpen(false)}

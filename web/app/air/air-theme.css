@@ -331,6 +331,15 @@ body:has(.air-app) > .relative > footer { display: none; }
   box-shadow: 0 0 18px -6px rgba(255, 93, 115, 0.6);
 }
 .air-btn--sm { padding: 5px 11px; font-size: 11px; letter-spacing: 0.06em; }
+/* Attention state — a firmware update is available (OTA Update button). */
+.air-btn[data-attn] {
+  color: var(--air-green);
+  border-color: rgba(80, 220, 150, 0.45);
+  box-shadow: 0 0 18px -8px rgba(80, 220, 150, 0.6);
+}
+.air-btn[data-attn]:hover:not(:disabled) {
+  border-color: rgba(80, 220, 150, 0.8);
+}
 
 /* ── Fields ──────────────────────────────────────────────────────────── */
 .air-field-label {
