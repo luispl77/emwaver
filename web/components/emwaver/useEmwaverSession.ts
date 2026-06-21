@@ -10,6 +10,7 @@ import {
   type EmwaverUser,
   type PublicFirebaseConfig,
 } from "@/lib/emwaver/clientAuth";
+import { EMWAVER_FIREBASE_CONFIG } from "@/lib/emwaver/firebasePublicConfig";
 
 export type EmwaverSession = {
   user: EmwaverUser | null;
@@ -26,7 +27,9 @@ export type EmwaverSession = {
 export function useEmwaverSession(): EmwaverSession {
   const [user, setUser] = useState<EmwaverUser | null>(null);
   const [ready, setReady] = useState(false);
-  const [firebase, setFirebase] = useState<PublicFirebaseConfig | null>(null);
+  // Default to the baked public config so the account control is always present
+  // (like the Continual platform); /api/runtime-config may override it.
+  const [firebase, setFirebase] = useState<PublicFirebaseConfig | null>(EMWAVER_FIREBASE_CONFIG);
   const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,12 +38,13 @@ export function useEmwaverSession(): EmwaverSession {
     void (async () => {
       const config = await fetchRuntimeConfig();
       if (disposed) return;
-      setFirebase(config.firebase);
-      if (config.authEnabled) {
-        const sessionUser = await fetchSessionUser();
-        if (!disposed) setUser(sessionUser);
+      // Override the baked default only when the relay actually returns one.
+      if (config.firebase) setFirebase(config.firebase);
+      const sessionUser = await fetchSessionUser();
+      if (!disposed) {
+        setUser(sessionUser);
+        setReady(true);
       }
-      if (!disposed) setReady(true);
     })();
     return () => {
       disposed = true;
