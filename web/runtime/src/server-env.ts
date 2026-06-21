@@ -122,6 +122,26 @@ export function getFirebaseAdminServiceAccount(): FirebaseServiceAccount {
   };
 }
 
+// ---- AI agent (Anthropic proxy) ----
+
+/**
+ * Provider key for the server-side AI agent proxy. Read at request time from the
+ * environment so it never ships in the client bundle or the repo. Empty when the
+ * agent is not configured — the endpoint degrades to a clear 503, not a crash.
+ */
+export function getAnthropicApiKey(): string {
+  return readEnv("ANTHROPIC_API_KEY");
+}
+
+/**
+ * Optional system-prompt override for the agent, loaded from the environment so
+ * any proprietary prompt pack stays out of the committed repo. When unset, the
+ * endpoint falls back to a minimal, generic prompt defined in code.
+ */
+export function getAgentSystemPrompt(): string {
+  return readEnv("EMWAVER_AGENT_SYSTEM_PROMPT");
+}
+
 // ---- Session ----
 
 export function getEmwaverSessionSecret(): string {

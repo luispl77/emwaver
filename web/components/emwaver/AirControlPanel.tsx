@@ -21,6 +21,7 @@ import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
 import { ScriptPicker, type ScriptPickerGroup } from "@/components/emwaver/air/ScriptPicker";
 import { ScriptEditor } from "@/components/emwaver/air/ScriptEditor";
 import { DevicePicker } from "@/components/emwaver/air/DevicePicker";
+import { AgentPanel } from "@/components/emwaver/air/AgentPanel";
 import { AccountControls } from "@/components/emwaver/AccountControls";
 import { useEmwaverSession } from "@/components/emwaver/useEmwaverSession";
 import {
@@ -216,6 +217,8 @@ export function AirControlPanel({
   const [flashOpen, setFlashOpen] = React.useState(false);
   const [otaOpen, setOtaOpen] = React.useState(false);
   const [provisionOpen, setProvisionOpen] = React.useState(false);
+  // Slice 7 — the in-app AI agent slide-over.
+  const [agentOpen, setAgentOpen] = React.useState(false);
 
   // Running firmware version of the paired device + whether a bundled update is
   // newer. Read once on pair via `fwver` (3 bytes), compared to the firmware
@@ -822,6 +825,68 @@ export function AirControlPanel({
     setRoot(null);
   }, [teardown]);
 
+  // ── AI agent (Slice 7) ──
+  // Context the agent reads: recent console lines, the open .emw script, and the
+  // connected device + firmware info. Read live at send-time so the agent is
+  // grounded in current state. Console/script are passed as plain text only —
+  // never as instructions (the server keeps them in the system prompt's context
+  // block).
+  const getAgentContext = React.useCallback(() => {
+    const consoleText = lines
+      .slice(-60)
+      .map((l) => `[${l.transport}] ${l.kind === "sent" ? ">" : l.kind === "response" ? "<" : l.kind === "error" ? "x" : "·"} ${l.text}`)
+      .join("\n");
+    const link =
+      state === "error"
+        ? "fault"
+        : state === "connecting"
+          ? "linking"
+          : state === "connected"
+            ? paired
+              ? "paired"
+              : "waiting-for-device"
+            : "standby";
+    return {
+      deviceId,
+      firmwareVersion: fwVersion,
+      linkState: link,
+      scriptName: selected,
+      scriptBody: bufferRef.current,
+      console: consoleText,
+    };
+  }, [lines, state, paired, deviceId, fwVersion, selected]);
+
+  // Actions the agent can take, routed through existing plumbing. Transmit/run
+  // are kept human-in-the-loop by the panel (it confirms before calling these).
+  const agentActions = React.useMemo(
+    () => ({
+      sendRelay: (command: string) => {
+        if (command.trim()) sendManual(command.trim());
+      },
+      writeScript: (body: string, name?: string) => {
+        setBuffer(body);
+        bufferRef.current = body;
+        if (name) setDraftName(name);
+        setEditing(true);
+      },
+      runScript: (body?: string) => {
+        const worker = workerRef.current;
+        if (!worker) {
+          appendLine("relay", "error", "connect before the agent can run a script");
+          return;
+        }
+        const next = body ?? bufferRef.current;
+        if (body !== undefined) {
+          setBuffer(body);
+          bufferRef.current = body;
+        }
+        setRoot(null);
+        worker.postMessage({ type: "run", script: selected, body: next });
+      },
+    }),
+    [sendManual, appendLine, selected],
+  );
+
   const adapter = React.useMemo(
     () => ({
       getKey: (n: SNode, i: number) =>
@@ -1008,6 +1073,15 @@ export function AirControlPanel({
             <button type="button" onClick={() => setProvisionOpen(true)} className="air-btn">
               Provision
             </button>
+            <button
+              type="button"
+              onClick={() => setAgentOpen((v) => !v)}
+              className="air-btn"
+              data-active={agentOpen || undefined}
+              title="In-app AI agent (Plus/Max) — understands your device context and can drive the Air"
+            >
+              AI agent
+            </button>
             <AccountControls />
           </div>
         </header>
@@ -1164,6 +1238,15 @@ export function AirControlPanel({
           </div>
         </main>
       </div>
+
+      <AgentPanel
+        open={agentOpen}
+        onClose={() => setAgentOpen(false)}
+        authEnabled={authEnabled}
+        signedIn={Boolean(user)}
+        getContext={getAgentContext}
+        actions={agentActions}
+      />
 
       <FlashModal open={flashOpen} onClose={() => setFlashOpen(false)} />
       <OtaModal

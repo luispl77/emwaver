@@ -204,6 +204,148 @@ export async function deleteScript(id: string): Promise<boolean> {
   }
 }
 
+/* ── AI agent (Slice 7) ─────────────────────────────────────────────────── */
+
+/** A chat message in the agent thread. content mirrors Anthropic's shape: a
+ *  plain string, or an array of content blocks (so tool_use/tool_result turns
+ *  replay verbatim on the next request). */
+export type AgentMessage = { role: "user" | "assistant"; content: unknown };
+
+/** Read-only device context the agent is grounded in (recent console, the open
+ *  script, connected device + firmware info). */
+export type AgentContext = {
+  deviceId?: string;
+  firmwareVersion?: string | null;
+  linkState?: string;
+  scriptName?: string;
+  scriptBody?: string;
+  console?: string;
+};
+
+/** A tool call the model wants the browser to run. */
+export type AgentToolCall = { id: string; name: string; input: Record<string, unknown> };
+
+/** Streaming callbacks for one agent turn. */
+export type AgentStreamHandlers = {
+  onText?: (delta: string) => void;
+  onToolCall?: (call: AgentToolCall) => void;
+  onDone?: (stopReason: string | null) => void;
+  /** Distinguishes a plan-gate refusal (402) from any other failure. */
+  onError?: (error: string, upsell: boolean) => void;
+};
+
+/**
+ * Stream one agent turn from the server-side proxy (which holds the provider
+ * key — never the browser). Parses Anthropic's SSE events into text deltas and
+ * complete tool calls. Returns an abort function.
+ */
+export function streamAgent(
+  messages: AgentMessage[],
+  context: AgentContext,
+  handlers: AgentStreamHandlers,
+): () => void {
+  const controller = new AbortController();
+
+  void (async () => {
+    let response: Response;
+    try {
+      response = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ messages, context }),
+        signal: controller.signal,
+      });
+    } catch {
+      handlers.onError?.("Could not reach the AI agent.", false);
+      return;
+    }
+
+    if (response.status === 402) {
+      const json = (await response.json().catch(() => null)) as { error?: string } | null;
+      handlers.onError?.(json?.error || "The in-app AI agent requires Plus or Max.", true);
+      return;
+    }
+    if (response.status === 401) {
+      handlers.onError?.("Sign in to use the AI agent.", false);
+      return;
+    }
+    if (!response.ok || !response.body) {
+      const json = (await response.json().catch(() => null)) as { error?: string } | null;
+      handlers.onError?.(json?.error || "The AI agent is unavailable.", false);
+      return;
+    }
+
+    // Accumulate streamed tool_use input JSON per content block index.
+    const toolBlocks = new Map<number, { id: string; name: string; json: string }>();
+    let stopReason: string | null = null;
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+
+    const handleEvent = (data: string) => {
+      let ev: Record<string, unknown>;
+      try {
+        ev = JSON.parse(data) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+      const type = ev.type as string | undefined;
+      if (type === "proxy_error") {
+        handlers.onError?.((ev.error as string) || "The AI agent stream failed.", false);
+        return;
+      }
+      if (type === "content_block_start") {
+        const block = ev.content_block as { type?: string; id?: string; name?: string } | undefined;
+        if (block?.type === "tool_use" && block.id && block.name) {
+          toolBlocks.set(ev.index as number, { id: block.id, name: block.name, json: "" });
+        }
+      } else if (type === "content_block_delta") {
+        const delta = ev.delta as { type?: string; text?: string; partial_json?: string } | undefined;
+        if (delta?.type === "text_delta" && delta.text) {
+          handlers.onText?.(delta.text);
+        } else if (delta?.type === "input_json_delta" && typeof delta.partial_json === "string") {
+          const tb = toolBlocks.get(ev.index as number);
+          if (tb) tb.json += delta.partial_json;
+        }
+      } else if (type === "content_block_stop") {
+        const tb = toolBlocks.get(ev.index as number);
+        if (tb) {
+          let input: Record<string, unknown> = {};
+          try {
+            input = tb.json ? (JSON.parse(tb.json) as Record<string, unknown>) : {};
+          } catch {
+            /* leave empty on malformed input */
+          }
+          handlers.onToolCall?.({ id: tb.id, name: tb.name, input });
+        }
+      } else if (type === "message_delta") {
+        const delta = ev.delta as { stop_reason?: string } | undefined;
+        if (delta?.stop_reason) stopReason = delta.stop_reason;
+      }
+    };
+
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) !== -1) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (line.startsWith("data:")) handleEvent(line.slice(5).trim());
+        }
+      }
+      handlers.onDone?.(stopReason);
+    } catch {
+      if (!controller.signal.aborted) handlers.onError?.("The AI agent stream was interrupted.", false);
+    }
+  })();
+
+  return () => controller.abort();
+}
+
 const AUTH_STATE_EVENT = "emwaver-auth-state-change";
 
 const disabledRuntimeConfig: RuntimeConfig = { authEnabled: false, authRequired: false, firebase: null };
