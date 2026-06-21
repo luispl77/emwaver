@@ -64,7 +64,8 @@ Server modules: `runtime/src/db/core.ts` (continual-core runtime),
 | `EMWAVER_SESSION_SECRET` | HMAC secret for the session cookie (EMWaver-specific) |
 | `EMWAVER_SESSION_MAX_AGE_SECONDS` | Optional, default 30 days |
 | `EMWAVER_AUTH_REQUIRED` | Optional, default `false` (bench flows work without a DB) |
+| `MGPT_GENERATION_BACKEND_URL` + `MGPT_GENERATION_BACKEND_SECRET` | MGPT inference backend for the `/api/agent` AI agent (same OpenAI-compatible backend `mdl` uses). EMWaver calls it first-party with the shared secret and bills the signed-in user via `debitUsageCredits`. Agent returns 503 if unset. |
+| `EMWAVER_AGENT_SYSTEM_PROMPT` | Optional system-prompt override for the agent (keeps any proprietary prompt out of the repo) |
 
-> Not yet wired: the sign-in UI on the `/air` page, AI credit *spending*
-> (`debitUsageCredits`), and the deploy/CI plumbing to make `continual-core`
-> resolve inside the `web/` Docker build context. See the platform plan.
+> Not yet wired: the deploy/CI plumbing to make `continual-core` resolve inside
+> the `web/` Docker build context. See the platform plan.

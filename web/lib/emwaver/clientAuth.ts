@@ -206,9 +206,8 @@ export async function deleteScript(id: string): Promise<boolean> {
 
 /* ── AI agent (Slice 7) ─────────────────────────────────────────────────── */
 
-/** A chat message in the agent thread. content mirrors Anthropic's shape: a
- *  plain string, or an array of content blocks (so tool_use/tool_result turns
- *  replay verbatim on the next request). */
+/** A chat message in the agent thread. The thread is kept as plain text turns;
+ *  the server converts them to the MGPT/OpenAI messages array. */
 export type AgentMessage = { role: "user" | "assistant"; content: unknown };
 
 /** Read-only device context the agent is grounded in (recent console, the open
@@ -225,19 +224,31 @@ export type AgentContext = {
 /** A tool call the model wants the browser to run. */
 export type AgentToolCall = { id: string; name: string; input: Record<string, unknown> };
 
-/** Streaming callbacks for one agent turn. */
+/** The browser's result for a delegated tool call, fed back into the loop. */
+export type AgentToolResult = { text: string; isError?: boolean };
+
+/** Streaming callbacks for one agent run (a full multi-turn loop). */
 export type AgentStreamHandlers = {
   onText?: (delta: string) => void;
-  onToolCall?: (call: AgentToolCall) => void;
-  onDone?: (stopReason: string | null) => void;
+  /** Execute a tool the server delegated (may await user confirmation) and
+   *  return its result. The loop continues once this resolves. */
+  runTool?: (call: AgentToolCall) => Promise<AgentToolResult>;
+  /** Server acknowledged a tool result was fed back into the loop. */
+  onToolResult?: (id: string, isError: boolean) => void;
+  onDone?: () => void;
   /** Distinguishes a plan-gate refusal (402) from any other failure. */
   onError?: (error: string, upsell: boolean) => void;
 };
 
 /**
- * Stream one agent turn from the server-side proxy (which holds the provider
- * key — never the browser). Parses Anthropic's SSE events into text deltas and
- * complete tool calls. Returns an abort function.
+ * Run a full agent loop against the server-side Pi loop (which holds the MGPT
+ * service secret — never the browser). The server streams text, and when the
+ * model calls a tool it delegates execution here: `runTool` runs it in the
+ * browser (awaiting user confirmation where needed) and its result is posted
+ * back so the loop can continue. Returns an abort function.
+ *
+ * SSE event contract from the server: `session` {id}, `text` {delta},
+ * `tool_request` {id,name,input}, `tool_result` {id,isError}, `done`, `error`.
  */
 export function streamAgent(
   messages: AgentMessage[],
@@ -275,69 +286,82 @@ export function streamAgent(
       return;
     }
 
-    // Accumulate streamed tool_use input JSON per content block index.
-    const toolBlocks = new Map<number, { id: string; name: string; json: string }>();
-    let stopReason: string | null = null;
+    let sessionId = "";
+
+    // Execute a delegated tool in the browser and post the result back so the
+    // server-side loop can resume. Runs sequentially with stream reading — the
+    // server doesn't emit more until it receives this result.
+    const runAndReport = async (call: AgentToolCall) => {
+      let result: AgentToolResult;
+      try {
+        result = (await handlers.runTool?.(call)) ?? { text: "(no tool handler)", isError: true };
+      } catch (error) {
+        result = { text: error instanceof Error ? error.message : "tool failed", isError: true };
+      }
+      await fetch("/api/agent/tool-result", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sessionId, toolCallId: call.id, text: result.text, isError: Boolean(result.isError) }),
+        signal: controller.signal,
+      }).catch(() => undefined);
+    };
+
+    const handleRecord = async (event: string, data: string) => {
+      let payload: Record<string, unknown> = {};
+      try {
+        payload = data ? (JSON.parse(data) as Record<string, unknown>) : {};
+      } catch {
+        return;
+      }
+      switch (event) {
+        case "session":
+          sessionId = typeof payload.id === "string" ? payload.id : "";
+          break;
+        case "text":
+          if (typeof payload.delta === "string") handlers.onText?.(payload.delta);
+          break;
+        case "tool_request":
+          await runAndReport({
+            id: String(payload.id ?? ""),
+            name: String(payload.name ?? ""),
+            input: (payload.input as Record<string, unknown>) ?? {},
+          });
+          break;
+        case "tool_result":
+          handlers.onToolResult?.(String(payload.id ?? ""), Boolean(payload.isError));
+          break;
+        case "done":
+          handlers.onDone?.();
+          break;
+        case "error":
+          handlers.onError?.((payload.error as string) || "The AI agent stream failed.", false);
+          break;
+      }
+    };
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buf = "";
-
-    const handleEvent = (data: string) => {
-      let ev: Record<string, unknown>;
-      try {
-        ev = JSON.parse(data) as Record<string, unknown>;
-      } catch {
-        return;
-      }
-      const type = ev.type as string | undefined;
-      if (type === "proxy_error") {
-        handlers.onError?.((ev.error as string) || "The AI agent stream failed.", false);
-        return;
-      }
-      if (type === "content_block_start") {
-        const block = ev.content_block as { type?: string; id?: string; name?: string } | undefined;
-        if (block?.type === "tool_use" && block.id && block.name) {
-          toolBlocks.set(ev.index as number, { id: block.id, name: block.name, json: "" });
-        }
-      } else if (type === "content_block_delta") {
-        const delta = ev.delta as { type?: string; text?: string; partial_json?: string } | undefined;
-        if (delta?.type === "text_delta" && delta.text) {
-          handlers.onText?.(delta.text);
-        } else if (delta?.type === "input_json_delta" && typeof delta.partial_json === "string") {
-          const tb = toolBlocks.get(ev.index as number);
-          if (tb) tb.json += delta.partial_json;
-        }
-      } else if (type === "content_block_stop") {
-        const tb = toolBlocks.get(ev.index as number);
-        if (tb) {
-          let input: Record<string, unknown> = {};
-          try {
-            input = tb.json ? (JSON.parse(tb.json) as Record<string, unknown>) : {};
-          } catch {
-            /* leave empty on malformed input */
-          }
-          handlers.onToolCall?.({ id: tb.id, name: tb.name, input });
-        }
-      } else if (type === "message_delta") {
-        const delta = ev.delta as { stop_reason?: string } | undefined;
-        if (delta?.stop_reason) stopReason = delta.stop_reason;
-      }
-    };
 
     try {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         buf += decoder.decode(value, { stream: true });
-        let nl: number;
-        while ((nl = buf.indexOf("\n")) !== -1) {
-          const line = buf.slice(0, nl).trim();
-          buf = buf.slice(nl + 1);
-          if (line.startsWith("data:")) handleEvent(line.slice(5).trim());
+        let sep: number;
+        // SSE records are separated by a blank line.
+        while ((sep = buf.indexOf("\n\n")) !== -1) {
+          const record = buf.slice(0, sep);
+          buf = buf.slice(sep + 2);
+          let event = "message";
+          let dataLine = "";
+          for (const line of record.split("\n")) {
+            if (line.startsWith("event:")) event = line.slice(6).trim();
+            else if (line.startsWith("data:")) dataLine += line.slice(5).trim();
+          }
+          await handleRecord(event, dataLine);
         }
       }
-      handlers.onDone?.(stopReason);
     } catch {
       if (!controller.signal.aborted) handlers.onError?.("The AI agent stream was interrupted.", false);
     }

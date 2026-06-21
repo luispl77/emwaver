@@ -7,21 +7,23 @@ import {
   streamAgent,
   type AgentMessage,
   type AgentToolCall,
+  type AgentToolResult,
 } from "@/lib/emwaver/clientAuth";
 
 /**
- * In-app AI agent panel (Slice 7) — a slide-over chat thread on /air. The agent
- * is grounded in real device context (recent console lines, the current .emw
- * script, connected device + firmware info) and can propose or run actions via
- * tool calls routed back through the host:
+ * In-app AI agent panel (Slice 7) — a slide-over chat thread on /air, backed by
+ * a server-side Pi agent loop. The agent is grounded in real device context and
+ * drives the Air via tools the server delegates back here for execution:
+ *   - read_console        -> return recent console lines (read-only)
  *   - send_relay_command  -> the manual relay-send path
  *   - write_script        -> replace the edited buffer
  *   - run_script          -> run the buffer in the engine worker
  *
- * Destructive/transmit actions are kept human-in-the-loop: the panel renders a
- * pending tool call as a confirm/decline card; nothing runs until the user
- * approves. The server proxy holds the provider key and enforces the Plus/Max
- * gate — a non-entitled user sees a clear upsell here, not an error.
+ * Each tool result is fed back into the loop so the agent can react. Transmit/run
+ * actions are kept human-in-the-loop: the panel renders a pending tool call as a
+ * confirm/decline card and the loop pauses until the user approves. The server
+ * holds the MGPT secret and enforces the Plus/Max gate — a non-entitled user
+ * sees a clear upsell here, not an error.
  */
 
 export type AgentActions = {
@@ -45,11 +47,11 @@ export type AgentContextProvider = () => {
 type ThreadEntry =
   | { kind: "user"; id: number; text: string }
   | { kind: "assistant"; id: number; text: string }
-  | { kind: "tool"; id: number; call: AgentToolCall; status: "pending" | "done" | "declined" }
+  | { kind: "tool"; id: number; callId: string; call: AgentToolCall; status: "pending" | "done" | "declined" }
   | { kind: "error"; id: number; text: string; upsell: boolean };
 
 // Tool calls that touch hardware or run code stay behind explicit confirmation.
-// write_script only edits the editor buffer, so it auto-applies (non-destructive).
+// read_console / write_script are read-only or editor-only, so they auto-run.
 function needsConfirm(name: string): boolean {
   return name === "send_relay_command" || name === "run_script";
 }
@@ -88,9 +90,11 @@ export function AgentPanel({
   const idRef = React.useRef(0);
   const abortRef = React.useRef<(() => void) | null>(null);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
-  // Full Anthropic-shaped history sent to the server each turn (string + block
-  // forms). Kept separate from `entries`, which is the rendered view.
+  // The plain-text thread sent to the server each run; the server reconstructs
+  // the Pi message list from it. Kept separate from `entries` (the rendered view).
   const historyRef = React.useRef<AgentMessage[]>([]);
+  // Resolvers for tool calls awaiting user confirmation, keyed by tool call id.
+  const pendingToolsRef = React.useRef<Map<string, (r: AgentToolResult) => void>>(new Map());
 
   const nextId = () => idRef.current++;
 
@@ -101,22 +105,51 @@ export function AgentPanel({
 
   React.useEffect(() => () => abortRef.current?.(), []);
 
-  const applyCall = React.useCallback(
-    (call: AgentToolCall) => {
-      if (call.name === "send_relay_command") {
-        actions.sendRelay(String(call.input.command ?? ""));
+  // Resolve a pending (confirmed/declined) tool call and update its card.
+  const resolveTool = React.useCallback((callId: string, result: AgentToolResult) => {
+    const fn = pendingToolsRef.current.get(callId);
+    if (!fn) return;
+    pendingToolsRef.current.delete(callId);
+    setEntries((prev) =>
+      prev.map((e) =>
+        e.kind === "tool" && e.callId === callId ? { ...e, status: result.isError ? "declined" : "done" } : e,
+      ),
+    );
+    fn(result);
+  }, []);
+
+  // Run a tool the loop delegated. Read-only / editor tools run immediately;
+  // transmit/run tools render a confirm card and resolve when the user acts.
+  const runTool = React.useCallback(
+    (call: AgentToolCall): Promise<AgentToolResult> => {
+      const entryId = nextId();
+      if (needsConfirm(call.name)) {
+        return new Promise<AgentToolResult>((resolve) => {
+          setEntries((prev) => [...prev, { kind: "tool", id: entryId, callId: call.id, call, status: "pending" }]);
+          pendingToolsRef.current.set(call.id, resolve);
+        });
+      }
+      let result: AgentToolResult;
+      if (call.name === "read_console") {
+        const all = (getContext().console ?? "").split("\n");
+        const n = Number(call.input.lines);
+        const slice = Number.isFinite(n) && n > 0 ? all.slice(-n) : all.slice(-50);
+        const text = slice.join("\n").trim();
+        result = { text: text || "(console is empty)" };
       } else if (call.name === "write_script") {
         actions.writeScript(String(call.input.body ?? ""), call.input.name ? String(call.input.name) : undefined);
-      } else if (call.name === "run_script") {
-        actions.runScript(call.input.body ? String(call.input.body) : undefined);
+        result = { text: "Wrote the script to the editor buffer." };
+      } else {
+        result = { text: `(unsupported tool: ${call.name})`, isError: true };
       }
+      setEntries((prev) => [
+        ...prev,
+        { kind: "tool", id: entryId, callId: call.id, call, status: result.isError ? "declined" : "done" },
+      ]);
+      return Promise.resolve(result);
     },
-    [actions],
+    [getContext, actions],
   );
-
-  const setToolStatus = React.useCallback((id: number, status: "done" | "declined") => {
-    setEntries((prev) => prev.map((e) => (e.kind === "tool" && e.id === id ? { ...e, status } : e)));
-  }, []);
 
   const send = React.useCallback(() => {
     const text = input.trim();
@@ -133,45 +166,32 @@ export function AgentPanel({
     setEntries((prev) => [...prev, { kind: "assistant", id: assistantId, text: "" }]);
     setBusy(true);
 
-    abortRef.current = streamAgent(
-      historyRef.current,
-      getContext(),
-      {
-        onText: (delta) => {
-          assistantText += delta;
-          setEntries((prev) =>
-            prev.map((e) => (e.kind === "assistant" && e.id === assistantId ? { ...e, text: assistantText } : e)),
-          );
-        },
-        onToolCall: (call) => {
-          const toolId = nextId();
-          if (needsConfirm(call.name)) {
-            setEntries((prev) => [...prev, { kind: "tool", id: toolId, call, status: "pending" }]);
-          } else {
-            // Non-destructive (editor buffer edit) — apply immediately, show as done.
-            applyCall(call);
-            setEntries((prev) => [...prev, { kind: "tool", id: toolId, call, status: "done" }]);
-          }
-        },
-        onDone: () => {
-          setBusy(false);
-          abortRef.current = null;
-          if (assistantText) {
-            historyRef.current = [...historyRef.current, { role: "assistant", content: assistantText }];
-          }
-        },
-        onError: (error, upsell) => {
-          setBusy(false);
-          abortRef.current = null;
-          setEntries((prev) => [
-            // Drop the empty reserved assistant bubble on error.
-            ...prev.filter((e) => !(e.kind === "assistant" && e.id === assistantId && !assistantText)),
-            { kind: "error", id: nextId(), text: error, upsell },
-          ]);
-        },
+    abortRef.current = streamAgent(historyRef.current, getContext(), {
+      onText: (delta) => {
+        assistantText += delta;
+        setEntries((prev) =>
+          prev.map((e) => (e.kind === "assistant" && e.id === assistantId ? { ...e, text: assistantText } : e)),
+        );
       },
-    );
-  }, [input, busy, getContext, applyCall]);
+      runTool,
+      onDone: () => {
+        setBusy(false);
+        abortRef.current = null;
+        if (assistantText) {
+          historyRef.current = [...historyRef.current, { role: "assistant", content: assistantText }];
+        }
+      },
+      onError: (error, upsell) => {
+        setBusy(false);
+        abortRef.current = null;
+        setEntries((prev) => [
+          // Drop the empty reserved assistant bubble on error.
+          ...prev.filter((e) => !(e.kind === "assistant" && e.id === assistantId && !assistantText)),
+          { kind: "error", id: nextId(), text: error, upsell },
+        ]);
+      },
+    });
+  }, [input, busy, getContext, runTool]);
 
   if (!open) return null;
 
@@ -244,8 +264,15 @@ export function AgentPanel({
                       type="button"
                       className="air-btn air-btn--sm air-btn--primary"
                       onClick={() => {
-                        applyCall(e.call);
-                        setToolStatus(e.id, "done");
+                        if (e.call.name === "send_relay_command") {
+                          actions.sendRelay(String(e.call.input.command ?? ""));
+                          resolveTool(e.callId, { text: "Command sent over the relay." });
+                        } else if (e.call.name === "run_script") {
+                          actions.runScript(e.call.input.body ? String(e.call.input.body) : undefined);
+                          resolveTool(e.callId, { text: "Script started in the engine worker." });
+                        } else {
+                          resolveTool(e.callId, { text: "Done." });
+                        }
                       }}
                     >
                       Run
@@ -253,7 +280,7 @@ export function AgentPanel({
                     <button
                       type="button"
                       className="air-btn air-btn--sm"
-                      onClick={() => setToolStatus(e.id, "declined")}
+                      onClick={() => resolveTool(e.callId, { text: "User declined this action.", isError: true })}
                     >
                       Decline
                     </button>

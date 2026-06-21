@@ -122,15 +122,22 @@ export function getFirebaseAdminServiceAccount(): FirebaseServiceAccount {
   };
 }
 
-// ---- AI agent (Anthropic proxy) ----
+// ---- AI agent (MGPT proxy) ----
 
 /**
- * Provider key for the server-side AI agent proxy. Read at request time from the
- * environment so it never ships in the client bundle or the repo. Empty when the
- * agent is not configured — the endpoint degrades to a clear 503, not a crash.
+ * Trusted-service config for reaching the MGPT inference backend — the same
+ * OpenAI-compatible generation backend the `mdl` platform gateway forwards to
+ * (`/api/mgpt/chat/completions`). EMWaver is first-party: it authenticates as a
+ * service with the shared secret (never a per-user API key) and attributes the
+ * spend to the signed-in user itself via `debitUsageCredits`. Read at request
+ * time so the secret never ships in the client bundle or the repo. Returns
+ * empty strings when unconfigured — the endpoint degrades to a clear 503.
  */
-export function getAnthropicApiKey(): string {
-  return readEnv("ANTHROPIC_API_KEY");
+export function getMgptBackendConfig(): { baseUrl: string; secret: string } {
+  return {
+    baseUrl: readEnv("MGPT_GENERATION_BACKEND_URL").trim().replace(/\/$/, ""),
+    secret: readEnv("MGPT_GENERATION_BACKEND_SECRET").trim(),
+  };
 }
 
 /**
