@@ -363,117 +363,91 @@ function Hero() {
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Instrument console — the scroll-gated signature visual
+   Air interface panel — a faithful, themed stand-in for /air
+   (device bar · live plot · capture controls · CLI log)
    ────────────────────────────────────────────────────────────── */
 
-type Line = { kind: "you" | "sys" | "dev" | "call" | "ok" | "stream" | "agent"; fn?: string; text: string };
+type AirVariant = "capture" | "agent";
 
-const CONSOLES: Record<string, { label: string; lines: Line[] }> = {
-  web: {
-    label: "emwaver.ai · script engine",
-    lines: [
-      { kind: "sys", text: "load blink.emw" },
-      { kind: "call", fn: "gpio.high", text: "pin 1" },
-      { kind: "ok", text: "OK" },
-      { kind: "call", fn: "sampler.start", text: "pin 5, tick 10µs" },
-      { kind: "stream", text: "◔ capturing 433.92 MHz …" },
-      { kind: "ok", text: "4096 samples → live plot" },
-    ],
-  },
-  relay: {
-    label: "device ⇄ relay ⇄ browser",
-    lines: [
-      { kind: "dev", text: "air-bd0598 dialing wss://emwaver.ai …" },
-      { kind: "ok", text: "connected · TLS verified" },
-      { kind: "sys", text: "relay paired browser ⇄ device" },
-      { kind: "call", fn: "transmit", text: "start --pin=4 --pwm" },
-      { kind: "ok", text: "OK · ring 65536 B" },
-      { kind: "stream", text: "↻ replaying capture · credit-paced" },
-    ],
-  },
-  agent: {
-    label: "continual plus · agent",
-    lines: [
-      { kind: "you", text: "What did the remote just send?" },
-      { kind: "call", fn: "decode", text: "last capture" },
-      { kind: "ok", text: "NEC · addr 0x00 · cmd 0x16" },
-      { kind: "agent", text: "That's the “red” button. Want a script to replay it?" },
-      { kind: "sys", text: "writing red.emw — button + live plot" },
-    ],
-  },
-};
-
-function InstrumentConsole({ preset }: { preset: keyof typeof CONSOLES }) {
-  const { label, lines } = CONSOLES[preset];
+function AirButton({
+  label,
+  tone = "ghost",
+}: {
+  label: string;
+  tone?: "primary" | "ghost";
+}) {
   return (
-    <div className="absolute inset-0 bg-[color:var(--paper)]">
-      <Graticule className="opacity-60" />
-      <div className="relative flex items-center gap-2 border-b border-[color:var(--line)] px-4 py-3">
-        <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--aqua)]/80" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--copper)]/70" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--ink-dim)]/40" />
-        <span className="ml-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[color:var(--ink-dim)]">
-          {label}
+    <span
+      className={
+        "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold " +
+        (tone === "primary"
+          ? "bg-[color:var(--aqua)] text-[color:var(--paper)]"
+          : "border border-[color:var(--line)] bg-[color:var(--surface)] text-[color:var(--ink)]")
+      }
+    >
+      {label}
+    </span>
+  );
+}
+
+function AirPanel({ variant = "capture" }: { variant?: AirVariant }) {
+  return (
+    <div className="absolute inset-0 flex flex-col bg-[color:var(--paper)]">
+      {/* device / browser bar */}
+      <div className="flex items-center gap-2 border-b border-[color:var(--line)] px-4 py-2.5">
+        <span className="font-mono text-[11px] tracking-wide text-[color:var(--ink-dim)]">
+          emwaver.ai/air
+        </span>
+        <span className="ml-auto font-mono text-[11px] text-[color:var(--ink-dim)]">
+          air-bd0598
+        </span>
+        <span className="flex items-center gap-1.5 rounded-full border border-[color:var(--line)] bg-[color:var(--aqua-tint)] px-2 py-0.5 font-mono text-[10px] text-[color:var(--aqua)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--aqua)]" />
+          connected
         </span>
       </div>
 
-      <div className="relative space-y-2 p-4 font-mono text-[12px] leading-5 sm:text-[13px]">
-        {lines.map((line, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, x: -8 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, delay: 0.12 + i * 0.12, ease: EASE_OUT }}
-            className="flex gap-2"
-          >
-            {line.kind === "you" && (
-              <>
-                <span className="text-[color:var(--aqua)]">you ›</span>
-                <span className="text-[color:var(--ink)]">{line.text}</span>
-              </>
-            )}
-            {line.kind === "agent" && (
-              <>
-                <span className="text-[color:var(--copper)]">agent ›</span>
-                <span className="text-[color:var(--ink)]">{line.text}</span>
-              </>
-            )}
-            {(line.kind === "sys" || line.kind === "dev") && (
-              <>
-                <span className="text-[color:var(--ink-dim)]">{line.kind === "dev" ? "dev" : "···"}</span>
-                <span className="text-[color:var(--ink-dim)]">{line.text}</span>
-              </>
-            )}
-            {line.kind === "call" && (
-              <>
-                <span className="text-[color:var(--ink-dim)]">call</span>
-                <span className="text-[color:var(--copper)]">{line.fn}</span>
-                <span className="text-[color:var(--ink-dim)]">({line.text})</span>
-              </>
-            )}
-            {line.kind === "ok" && (
-              <>
-                <span className="text-[color:var(--ink-dim)]">←</span>
-                <span className="text-[color:var(--aqua)]">{line.text}</span>
-              </>
-            )}
-            {line.kind === "stream" && (
-              <>
-                <span className="text-[color:var(--ink-dim)]">←</span>
-                <span className="text-[color:var(--sky)]">{line.text}</span>
-              </>
-            )}
-          </motion.div>
-        ))}
-        <div className="flex items-center gap-2 pt-1">
-          <span className="text-[color:var(--aqua)]">›</span>
-          <motion.span
-            animate={{ opacity: [1, 0.15, 1] }}
-            transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
-            className="inline-block h-3.5 w-2 bg-[color:var(--ink)]"
-          />
+      {/* live plot */}
+      <div className="relative min-h-0 flex-1">
+        <Graticule className="opacity-60" />
+        <div className="absolute inset-0">
+          <ScopeTrace />
         </div>
+        <div className="absolute left-3 top-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--ink-dim)]">
+          CH1 · 433.92 MHz · OOK
+        </div>
+        <div className="absolute right-3 top-2 font-mono text-[10px] tracking-[0.12em] text-[color:var(--ink-dim)]">
+          tick 10µs
+        </div>
+      </div>
+
+      {/* capture controls */}
+      <div className="flex items-center gap-2 border-t border-[color:var(--line)] px-4 py-3">
+        <AirButton label="● Record" tone="primary" />
+        <AirButton label="Stop" />
+        <AirButton label="↻ Retransmit" />
+        <span className="ml-auto font-mono text-[10px] text-[color:var(--ink-dim)]">
+          ring 65536 B
+        </span>
+      </div>
+
+      {/* CLI log */}
+      <div className="border-t border-[color:var(--line)] px-4 py-2.5 font-mono text-[12px] leading-5">
+        {variant === "agent" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[color:var(--copper)]">agent ›</span>
+            <span className="text-[color:var(--ink)]">
+              decoded NEC · addr 0x00 · cmd 0x16 — that&apos;s “red”.
+            </span>
+            <span className="text-[color:var(--sky)]">writing red.emw</span>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[color:var(--aqua)]">›</span>
+            <span className="text-[color:var(--ink-dim)]">sampler.start --pin=5</span>
+            <span className="text-[color:var(--aqua)]">OK · 4096 samples → plot</span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -493,7 +467,7 @@ type Pillar = {
   href: string;
   cta: string;
   image?: string;
-  visual?: keyof typeof CONSOLES;
+  visual?: AirVariant;
   accent: string;
   glow: string;
 };
@@ -521,7 +495,7 @@ const PILLARS: Pillar[] = [
     body: "The web app runs the canonical .emw JavaScript + JSX engine, renders each script's UI, and holds your captures. No native app, no toolchain, no driver hunt — just a tab.",
     href: "/scripts",
     cta: "Browse scripts",
-    visual: "web",
+    visual: "capture",
     accent: "var(--aqua)",
     glow: "var(--card-glow-aqua)",
   },
@@ -584,7 +558,7 @@ function PillarContent({ pillar }: { pillar: Pillar }) {
       <div className="order-1 lg:order-2">
         <div className="relative mx-auto aspect-[16/11] w-full max-h-[46vh] max-w-[620px] overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)] lg:max-h-[60vh] lg:max-w-none">
           {pillar.visual ? (
-            <InstrumentConsole preset={pillar.visual} />
+            <AirPanel variant={pillar.visual} />
           ) : (
             <motion.div
               initial={{ scale: 1.08 }}
