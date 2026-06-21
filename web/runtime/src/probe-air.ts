@@ -22,6 +22,8 @@ function gpioHighFrame(pin: number): Uint8Array {
   return f;
 }
 
+const MODE = process.env.PROBE ?? "binary"; // "binary" | "text"
+
 function gpioFrame(sub: number, pin: number): Uint8Array {
   const f = new Uint8Array(1 + 18);
   f[0] = 0x01;
@@ -31,34 +33,53 @@ function gpioFrame(sub: number, pin: number): Uint8Array {
   return f;
 }
 
+function textFrame(cmd: string): Uint8Array {
+  const body = new TextEncoder().encode(cmd);
+  const f = new Uint8Array(1 + body.length);
+  f[0] = 0x03;
+  f.set(body, 1);
+  return f;
+}
+
 const ws = new WebSocket(`${url}/app?id=${encodeURIComponent(id)}`);
 ws.binaryType = "arraybuffer";
 
-// Blink-style sequence: out, then high/low a few times. Send next only after the
-// previous reply lands, measuring round-trip latency — exactly how the engine's
-// serialized sendPacket drives the device.
-const seq: Array<[string, number]> = [
+// Blink-style sequence. Send next only after the previous reply lands, measuring
+// round-trip latency — exactly how the engine's serialized sendPacket drives it.
+const binSeq: Array<[string, number]> = [
   ["out", 0x01],
   ["high", 0x03],
   ["low", 0x04],
   ["high", 0x03],
   ["low", 0x04],
-  ["high", 0x03],
-  ["low", 0x04],
 ];
+const textSeq: string[] = [
+  "version",
+  `gpio out ${PIN}`,
+  `gpio high ${PIN}`,
+  `gpio read ${PIN}`,
+  `gpio low ${PIN}`,
+  `adc read --pin=${PIN}`,
+];
+const seqLen = MODE === "text" ? textSeq.length : binSeq.length;
 let i = 0;
 let sentAt = 0;
 
 function sendNext(): void {
-  if (i >= seq.length) {
-    console.log("[probe] sequence complete — firmware round-trips fine");
+  if (i >= seqLen) {
+    console.log(`[probe] ${MODE} sequence complete — firmware round-trips fine`);
     ws.close();
     process.exit(0);
   }
-  const [name, sub] = seq[i];
   sentAt = Date.now();
-  console.log(`[probe] -> gpio ${name} ${PIN}`);
-  ws.send(gpioFrame(sub, PIN), { binary: true });
+  if (MODE === "text") {
+    console.log(`[probe] -> ${textSeq[i]}`);
+    ws.send(textFrame(textSeq[i]), { binary: true });
+  } else {
+    const [name, sub] = binSeq[i];
+    console.log(`[probe] -> gpio ${name} ${PIN}`);
+    ws.send(gpioFrame(sub, PIN), { binary: true });
+  }
 }
 
 ws.on("open", () => console.log(`[probe] connected to ${url} as /app id=${id}`));
@@ -73,7 +94,13 @@ ws.on("message", (data: Buffer, isBinary: boolean) => {
   }
   const bytes = new Uint8Array(data);
   const dt = Date.now() - sentAt;
-  console.log(`[probe] <- (${dt}ms) ${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join(" ")}`);
+  const type = bytes[0];
+  const payload = bytes.subarray(1);
+  if (type === 0x03) {
+    console.log(`[probe] <- (${dt}ms) text: "${new TextDecoder().decode(payload)}"`);
+  } else {
+    console.log(`[probe] <- (${dt}ms) ${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join(" ")}`);
+  }
   i++;
   sendNext();
 });

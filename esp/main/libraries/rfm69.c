@@ -430,7 +430,7 @@ static void rfm69_cmd_get_freq(void)
     double freq_mhz = rfm69_get_frequency_mhz();
     char buf[32];
     snprintf(buf, sizeof(buf), "%.6f", freq_mhz);
-    command_send_ok((uint8_t*)buf, strlen(buf));
+    command_send_ok_str(buf);
 }
 
 static void rfm69_cmd_set_bitrate(int bps)
@@ -456,7 +456,7 @@ static void rfm69_cmd_get_bitrate(void)
     int bitrate = rfm69_get_bitrate();
     char buf[32];
     snprintf(buf, sizeof(buf), "%d", bitrate);
-    command_send_ok((uint8_t*)buf, strlen(buf));
+    command_send_ok_str(buf);
 }
 
 static void rfm69_cmd_set_dev(int hz)
@@ -478,7 +478,7 @@ static void rfm69_cmd_get_dev(void)
     int deviation = rfm69_get_deviation_hz();
     char buf[32];
     snprintf(buf, sizeof(buf), "%d", deviation);
-    command_send_ok((uint8_t*)buf, strlen(buf));
+    command_send_ok_str(buf);
 }
 
 static void rfm69_cmd_set_power(int dbm, int pa_mode, bool ocp)
@@ -512,7 +512,7 @@ static void rfm69_cmd_get_power(void)
     int dbm = rfm69_get_power_dbm();
     char buf[32];
     snprintf(buf, sizeof(buf), "%d", dbm);
-    command_send_ok((uint8_t*)buf, strlen(buf));
+    command_send_ok_str(buf);
 }
 
 static void rfm69_cmd_set_bw(int bw)
@@ -534,7 +534,7 @@ static void rfm69_cmd_get_bw(void)
     uint8_t bw = rfm69_get_bandwidth_raw() & 0x1F;
     char buf[32];
     snprintf(buf, sizeof(buf), "%d", bw);
-    command_send_ok((uint8_t*)buf, strlen(buf));
+    command_send_ok_str(buf);
 }
 
 static void rfm69_cmd_set_bw_khz(const char *khz_str)
@@ -565,7 +565,7 @@ static void rfm69_cmd_get_bw_khz(void)
     double bw_khz = rfm69_get_bandwidth_khz();
     char buf[32];
     snprintf(buf, sizeof(buf), "%.1f", bw_khz);
-    command_send_ok((uint8_t*)buf, strlen(buf));
+    command_send_ok_str(buf);
 }
 
 static void rfm69_cmd_set_mod(const char *mod_str)
@@ -590,7 +590,7 @@ static void rfm69_cmd_get_mod(void)
     }
     uint8_t val = rfm69_read_reg(REG_DATAMODUL);
     const char *mod = (val & RF_DATAMODUL_MODULATIONTYPE_OOK) ? "ook" : "fsk";
-    command_send_ok((uint8_t*)mod, strlen(mod));
+    command_send_ok_str(mod);
 }
 
 static void rfm69_cmd_thresh_fixed(bool fixed)
@@ -664,7 +664,7 @@ static void rfm69_cmd_read_rssi(bool force_trigger)
     int rssi_dbm = rfm69_read_rssi_dbm(force_trigger);
     char buf[16];
     snprintf(buf, sizeof(buf), "%d", rssi_dbm);
-    command_send_ok((uint8_t*)buf, strlen(buf));
+    command_send_ok_str(buf);
 }
 
 static void rfm69_set_mode(uint8_t mode)

@@ -28,6 +28,9 @@
 #if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
 #include "uart_transport.h"
 #endif
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+#include "air_transport.h"
+#endif
 
 // NOTE: Keep this comfortably above the total number of registered commands
 // across modules (spi/rfm69/sampler/usb/core/etc.). We currently exceed 16.
@@ -331,30 +334,80 @@ void command_registry_handle(const command_t *cmd)
     invoke_handler(entry, values);
 }
 
+// True when the active command came in over a text transport (UART or the Air
+// relay), so responses should be "OK ..."/"ERR ..." lines rather than the legacy
+// binary notify bytes.
+static bool active_source_is_text(void)
+{
+    if (s_active_source == EMW_COMMAND_SOURCE_UART) {
+        return true;
+    }
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    if (s_active_source == EMW_COMMAND_SOURCE_AIR) {
+        return true;
+    }
+#endif
+    return false;
+}
+
+// Route a finished "OK ..."/"ERR ..." line to the active text transport.
+static void send_text_response(const char *line)
+{
+#if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
+    if (s_active_source == EMW_COMMAND_SOURCE_UART) {
+        uart_transport_send_text(line);
+        return;
+    }
+#endif
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    if (s_active_source == EMW_COMMAND_SOURCE_AIR) {
+        (void)air_transport_send_text(line);
+        return;
+    }
+#endif
+}
+
 void command_send_ok(const uint8_t *data, size_t len)
 {
-    // Protocol here is simple: send the payload bytes (if any). If there's no
-    // payload, send a single 0x00 byte as an "ok" marker.
+    // Text transports: render the byte payload as space-separated hex so the
+    // line is 8-bit-safe and losslessly decodable ("OK 01", "OK e7 0f").
+    if (active_source_is_text()) {
+        char line[CLI_RESPONSE_MAX];
+        size_t pos = (size_t)snprintf(line, sizeof(line), "OK");
+        for (size_t i = 0; i < len && pos + 3u < sizeof(line); ++i) {
+            pos += (size_t)snprintf(line + pos, sizeof(line) - pos, " %02x", data[i]);
+        }
+        send_text_response(line);
+        return;
+    }
+
+    // Legacy binary transports (BLE/USB): raw payload bytes, or a 0x00 marker.
     //
     // BLE notification framing note: the BLE layer pads payloads <= 64 bytes to a
     // fixed 64B notification for deterministic parsing. Larger payloads are sent
     // unpadded and may be split across multiple notifications (MTU-sized chunks).
-#if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
-    if (s_active_source == EMW_COMMAND_SOURCE_UART) {
-        if (data && len > 0) {
-            char line[CLI_RESPONSE_MAX];
-            int w = snprintf(line, sizeof(line), "OK %.*s", (int)len, (const char *)data);
-            if (w > 0) {
-                uart_transport_send_text(line);
-            }
-        } else {
-            uart_transport_send_text("OK");
-        }
-        return;
-    }
-#endif
     if (data && len > 0) {
         ble_server_notify(data, (uint16_t)len);
+        return;
+    }
+    const uint8_t ok = 0x00;
+    ble_server_notify(&ok, 1);
+}
+
+void command_send_ok_str(const char *str)
+{
+    if (!str) {
+        str = "";
+    }
+    if (active_source_is_text()) {
+        char line[CLI_RESPONSE_MAX];
+        snprintf(line, sizeof(line), "OK %s", str);
+        send_text_response(line);
+        return;
+    }
+    // Legacy binary transports: send the string bytes directly (or a 0x00 marker).
+    if (str[0] != '\0') {
+        ble_server_notify((const uint8_t *)str, (uint16_t)strlen(str));
         return;
     }
     const uint8_t ok = 0x00;
@@ -364,15 +417,13 @@ void command_send_ok(const uint8_t *data, size_t len)
 void command_send_err(const char *msg)
 {
     ESP_LOGW(TAG, "ERR: %s (cmd='%s')", msg ? msg : "(null)", last_cmd_text);
-#if defined(CONFIG_EMWAVER_UART_TRANSPORT) && CONFIG_EMWAVER_UART_TRANSPORT
-    if (s_active_source == EMW_COMMAND_SOURCE_UART) {
+    if (active_source_is_text()) {
         char line[CLI_RESPONSE_MAX];
         snprintf(line, sizeof(line), "ERR %s", msg ? msg : "error");
-        uart_transport_send_text(line);
+        send_text_response(line);
         return;
     }
-#endif
-    // Keep a distinct error marker byte (0xFF).
+    // Keep a distinct error marker byte (0xFF) for legacy binary transports.
     const uint8_t err = 0xFF;
     ble_server_notify(&err, 1);
 }

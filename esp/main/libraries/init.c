@@ -103,6 +103,8 @@ static void handle_sample_opcode(const command_t *cmd);
 static void handle_transmit_opcode(const command_t *cmd);
 static void handle_pwm_opcode(const command_t *cmd);
 static void handle_adc_opcode(const command_t *cmd);
+static void adc_read_command(int pin, int samples);
+static void pwm_write_command(int pin, int duty, int freq);
 static void handle_wifi_config_opcode(const command_t *cmd);
 static void handle_transport_session_opcode(const command_t *cmd);
 static bool pwm_apply_output(gpio_num_t gpio, uint16_t duty_u12, uint32_t hz);
@@ -830,6 +832,59 @@ static void handle_gpio_opcode(const command_t *cmd)
     send_binary_ok(NULL, 0);
 }
 
+// Shared ADC oneshot read (averaged), used by both the binary opcode and the
+// `adc read` text verb. Returns false on any driver error.
+static bool adc_read_avg(gpio_num_t gpio, uint8_t samples, uint16_t *out_avg)
+{
+    if (samples < 1u) {
+        samples = 1u;
+    }
+    if (samples > 64u) {
+        samples = 64u;
+    }
+
+    adc_unit_t unit_id = ADC_UNIT_1;
+    adc_channel_t channel = ADC_CHANNEL_0;
+    if (adc_oneshot_io_to_channel((int)gpio, &unit_id, &channel) != ESP_OK) {
+        return false;
+    }
+
+    adc_oneshot_unit_handle_t adc = NULL;
+    adc_oneshot_unit_init_cfg_t init_cfg = {
+        .unit_id = unit_id,
+        .ulp_mode = ADC_ULP_MODE_DISABLE,
+    };
+    if (adc_oneshot_new_unit(&init_cfg, &adc) != ESP_OK) {
+        return false;
+    }
+
+    adc_oneshot_chan_cfg_t chan_cfg = {
+        .atten = ADC_ATTEN_DB_12,
+        .bitwidth = ADC_BITWIDTH_12,
+    };
+    if (adc_oneshot_config_channel(adc, channel, &chan_cfg) != ESP_OK) {
+        adc_oneshot_del_unit(adc);
+        return false;
+    }
+
+    uint32_t sum = 0;
+    for (uint8_t i = 0; i < samples; ++i) {
+        int raw = 0;
+        if (adc_oneshot_read(adc, channel, &raw) != ESP_OK) {
+            adc_oneshot_del_unit(adc);
+            return false;
+        }
+        if (raw < 0) {
+            raw = 0;
+        }
+        sum += (uint32_t)raw;
+    }
+    adc_oneshot_del_unit(adc);
+
+    *out_avg = (uint16_t)((sum + (uint32_t)(samples / 2u)) / (uint32_t)samples);
+    return true;
+}
+
 static void handle_adc_opcode(const command_t *cmd)
 {
     if (cmd->data[1] != EMW_ADC_SRC_PIN) {
@@ -843,67 +898,65 @@ static void handle_adc_opcode(const command_t *cmd)
         return;
     }
 
-    uint8_t samples = cmd->data[3];
-    if (samples < 1u) {
-        samples = 1u;
-    }
-    if (samples > 64u) {
-        samples = 64u;
-    }
-
-    adc_unit_t unit_id = ADC_UNIT_1;
-    adc_channel_t channel = ADC_CHANNEL_0;
-    esp_err_t err = adc_oneshot_io_to_channel((int)gpio, &unit_id, &channel);
-    if (err != ESP_OK) {
+    uint16_t avg = 0;
+    if (!adc_read_avg(gpio, cmd->data[3], &avg)) {
         send_binary_err();
         return;
     }
-
-    adc_oneshot_unit_handle_t adc = NULL;
-    adc_oneshot_unit_init_cfg_t init_cfg = {
-        .unit_id = unit_id,
-        .ulp_mode = ADC_ULP_MODE_DISABLE,
-    };
-    err = adc_oneshot_new_unit(&init_cfg, &adc);
-    if (err != ESP_OK) {
-        send_binary_err();
-        return;
-    }
-
-    adc_oneshot_chan_cfg_t chan_cfg = {
-        .atten = ADC_ATTEN_DB_12,
-        .bitwidth = ADC_BITWIDTH_12,
-    };
-    err = adc_oneshot_config_channel(adc, channel, &chan_cfg);
-    if (err != ESP_OK) {
-        adc_oneshot_del_unit(adc);
-        send_binary_err();
-        return;
-    }
-
-    uint32_t sum = 0;
-    for (uint8_t i = 0; i < samples; ++i) {
-        int raw = 0;
-        err = adc_oneshot_read(adc, channel, &raw);
-        if (err != ESP_OK) {
-            adc_oneshot_del_unit(adc);
-            send_binary_err();
-            return;
-        }
-        if (raw < 0) {
-            raw = 0;
-        }
-        sum += (uint32_t)raw;
-    }
-
-    adc_oneshot_del_unit(adc);
-
-    uint16_t avg = (uint16_t)((sum + (uint32_t)(samples / 2u)) / (uint32_t)samples);
     uint8_t out[2] = {
         (uint8_t)(avg & 0xFFu),
         (uint8_t)((avg >> 8) & 0xFFu),
     };
     send_binary_ok(out, sizeof(out));
+}
+
+// Text verb: `adc read --pin=N [--samples=M]`. Replies "OK <lo> <hi>" (u16 LE
+// hex), the same two bytes the binary opcode returns.
+static void adc_read_command(int pin, int samples)
+{
+    if (pin < 0 || pin > 255) {
+        command_send_err("adc read: pin");
+        return;
+    }
+    gpio_num_t gpio = GPIO_NUM_NC;
+    if (!validate_gpio_pin((uint8_t)pin, &gpio)) {
+        command_send_err("adc read: pin");
+        return;
+    }
+    uint8_t n = (samples <= 0) ? 1u : (samples > 64 ? 64u : (uint8_t)samples);
+    uint16_t avg = 0;
+    if (!adc_read_avg(gpio, n, &avg)) {
+        command_send_err("adc read: fail");
+        return;
+    }
+    uint8_t out[2] = {(uint8_t)(avg & 0xFFu), (uint8_t)((avg >> 8) & 0xFFu)};
+    command_send_ok(out, sizeof(out));
+}
+
+// Text verb: `pwm write --pin=N --duty=D --freq=F` (duty 0..4095, freq Hz).
+static void pwm_write_command(int pin, int duty, int freq)
+{
+    if (pin < 0 || pin > 255) {
+        command_send_err("pwm write: pin");
+        return;
+    }
+    gpio_num_t gpio = GPIO_NUM_NC;
+    if (!validate_gpio_pin((uint8_t)pin, &gpio)) {
+        command_send_err("pwm write: pin");
+        return;
+    }
+    if (duty < 0) {
+        duty = 0;
+    }
+    if (duty > PWM_DUTY_MAX) {
+        duty = PWM_DUTY_MAX;
+    }
+    uint32_t hz = (freq <= 0) ? pwm_freq_hz : (uint32_t)freq;
+    if (!pwm_apply_output(gpio, (uint16_t)duty, hz)) {
+        command_send_err("pwm write: fail");
+        return;
+    }
+    command_send_ok(NULL, 0);
 }
 
 static void handle_spi_opcode(const command_t *cmd)
@@ -1168,6 +1221,23 @@ static void register_core_commands(void)
         (const cmd_arg_spec_t[]){
             {NULL, CMD_ARG_DONE, false},
         });
+    ok &= register_command(
+        "adc read",
+        (void *)adc_read_command,
+        (const cmd_arg_spec_t[]){
+            {"pin", CMD_ARG_INT, true},
+            {"samples", CMD_ARG_INT, false},
+            {NULL, CMD_ARG_DONE, false},
+        });
+    ok &= register_command(
+        "pwm write",
+        (void *)pwm_write_command,
+        (const cmd_arg_spec_t[]){
+            {"pin", CMD_ARG_INT, true},
+            {"duty", CMD_ARG_INT, true},
+            {"freq", CMD_ARG_INT, false},
+            {NULL, CMD_ARG_DONE, false},
+        });
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
     ok &= register_command(
         "relay set",
@@ -1186,13 +1256,13 @@ static void register_core_commands(void)
 static void version_command(void)
 {
     static const char msg[] = EMWAVER_FIRMWARE_WELCOME " " EMWAVER_FIRMWARE_VERSION_STRING;
-    command_send_ok((const uint8_t *)msg, sizeof(msg) - 1u);
+    command_send_ok_str(msg);
 }
 
 static void ble_status_command(void)
 {
     static const char status[] = "off";
-    command_send_ok((const uint8_t *)status, strlen(status));
+    command_send_ok_str(status);
 }
 
 static void stop_command(void)
@@ -1210,12 +1280,12 @@ static void id_command(void)
     }
     char id[24];
     snprintf(id, sizeof(id), "air-%02x%02x%02x", mac[3], mac[4], mac[5]);
-    command_send_ok((const uint8_t *)id, strlen(id));
+    command_send_ok_str(id);
 }
 
 static void reset_command(void)
 {
-    command_send_ok((const uint8_t *)"resetting", strlen("resetting"));
+    command_send_ok_str("resetting");
     (void)xTaskCreate(restart_task, "emw_restart", 2048, NULL, 5, NULL);
 }
 
@@ -1230,6 +1300,6 @@ static void relay_set_command(const char *uri)
         command_send_err("relay uri");
         return;
     }
-    command_send_ok((const uint8_t *)"relay set", strlen("relay set"));
+    command_send_ok_str("relay set");
 }
 #endif

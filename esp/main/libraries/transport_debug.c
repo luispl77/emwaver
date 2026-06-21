@@ -74,19 +74,19 @@ static void debug_transport_command(const char *mode)
 
     if (strcmp(mode, "on") == 0 || strcmp(mode, "1") == 0 || strcmp(mode, "true") == 0) {
         s_transport_debug_enabled = true;
-        command_send_ok((const uint8_t *)"transport debug on", strlen("transport debug on"));
+        command_send_ok_str("transport debug on");
         return;
     }
 
     if (strcmp(mode, "off") == 0 || strcmp(mode, "0") == 0 || strcmp(mode, "false") == 0) {
         s_transport_debug_enabled = false;
-        command_send_ok((const uint8_t *)"transport debug off", strlen("transport debug off"));
+        command_send_ok_str("transport debug off");
         return;
     }
 
     if (strcmp(mode, "status") == 0) {
         const char *status = s_transport_debug_enabled ? "transport debug on" : "transport debug off";
-        command_send_ok((const uint8_t *)status, strlen(status));
+        command_send_ok_str(status);
         return;
     }
 

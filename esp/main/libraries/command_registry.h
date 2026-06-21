@@ -77,7 +77,15 @@ bool register_command(const char *verb,
 bool command_registry_is_ascii(const command_t *cmd);
 void command_registry_handle(const command_t *cmd);
 
+// Text-protocol responses. Over a text transport (UART / Air relay) these emit
+// "OK ..."/"ERR ..." lines; over a legacy binary transport (BLE/USB) they fall
+// back to raw notify bytes.
+//   command_send_ok      — byte-valued payload, rendered as space-separated hex
+//                          ("OK 01", "OK e7 0f"); the app decodes hex to bytes.
+//   command_send_ok_str  — human-readable string payload ("OK 1.0.2").
+//   command_send_err     — "ERR <msg>".
 void command_send_ok(const uint8_t *data, size_t len);
+void command_send_ok_str(const char *str);
 void command_send_err(const char *msg);
 
 #endif /* COMMAND_REGISTRY_H */

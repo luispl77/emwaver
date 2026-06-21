@@ -628,7 +628,7 @@ static void cc1101_cmd_get_freq(void)
     double mhz = cc1101_get_frequency_mhz();
     char buf[32];
     snprintf(buf, sizeof(buf), "%.6f", mhz);
-    command_send_ok((const uint8_t *)buf, strlen(buf));
+    command_send_ok_str(buf);
 }
 
 static void cc1101_cmd_set_datarate(int bps)
@@ -660,7 +660,7 @@ static void cc1101_cmd_get_datarate(void)
 
     char buf[32];
     snprintf(buf, sizeof(buf), "%d", (int)llround(bitrate));
-    command_send_ok((const uint8_t *)buf, strlen(buf));
+    command_send_ok_str(buf);
 }
 
 static int cc1101_parse_modulation(const char *mod_str)
