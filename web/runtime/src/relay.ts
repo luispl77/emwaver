@@ -32,6 +32,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { writeFile, readFile, stat } from "node:fs";
 import { join, normalize, extname } from "node:path";
 import { handleAuthHttp } from "./auth/http.ts";
+import { handleDevicesHttp } from "./devices/http.ts";
+import { setPresenceProvider } from "./relay-presence.ts";
 
 interface Pair {
   device?: WebSocket;
@@ -215,6 +217,16 @@ function send(ws: WebSocket | undefined, msg: unknown): void {
 
 export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string): Promise<RelayHandle> {
   const pairs = new Map<string, Pair>();
+  // Expose a presence snapshot to the /api/devices endpoint: a device id is
+  // "online" when its `/device` slot holds an open socket. Read live each call so
+  // the snapshot always reflects the current pairing map.
+  setPresenceProvider(() => {
+    const live = new Set<string>();
+    for (const [id, pair] of pairs) {
+      if (pair.device && pair.device.readyState === pair.device.OPEN) live.add(id);
+    }
+    return live;
+  });
   // One HTTP server carries the WebSocket upgrade (relay data plane), the
   // /debug/* dev endpoints, and — when staticDir is set — the static /air export
   // (so a single Container App serves the page and the relay on one origin).
@@ -236,6 +248,7 @@ export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string):
     // Auth/account API shares the relay origin so the /air page's cookies work
     // without CORS. Returns true once it has taken over the response.
     if (path.startsWith("/api/")) {
+      if (handleDevicesHttp(req, res)) return;
       if (handleAuthHttp(req, res)) return;
     }
     if (staticDir) {
@@ -343,6 +356,7 @@ export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string):
         close: () =>
           new Promise<void>((res) => {
             clearInterval(heartbeat);
+            setPresenceProvider(null);
             for (const pair of pairs.values()) {
               pair.device?.close();
               pair.app?.close();

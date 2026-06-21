@@ -48,6 +48,66 @@ export type EntitlementInfo = {
   expiresAt: string | null;
 };
 
+export type DeviceInfo = {
+  deviceId: string;
+  name: string | null;
+  /** Live: the device currently has an open relay socket. */
+  online: boolean;
+  createdAt: string;
+  lastSeenAt: string | null;
+};
+
+function parseDevice(raw: unknown): DeviceInfo | null {
+  if (!raw || typeof raw !== "object") return null;
+  const d = raw as Partial<DeviceInfo>;
+  if (typeof d.deviceId !== "string" || !d.deviceId) return null;
+  return {
+    deviceId: d.deviceId,
+    name: typeof d.name === "string" ? d.name : null,
+    online: Boolean(d.online),
+    createdAt: typeof d.createdAt === "string" ? d.createdAt : "",
+    lastSeenAt: typeof d.lastSeenAt === "string" ? d.lastSeenAt : null,
+  };
+}
+
+/**
+ * The signed-in user's registered devices with live presence. Returns null when
+ * the registry is unavailable (signed out, no relay, or auth disabled) so the UI
+ * can fall back to the manual-id path. An empty array means "signed in, no
+ * devices yet".
+ */
+export async function fetchDevices(): Promise<DeviceInfo[] | null> {
+  try {
+    const response = await fetch("/api/devices", { cache: "no-store" });
+    if (!response.ok) return null;
+    const json = (await response.json()) as { devices?: unknown };
+    if (!Array.isArray(json.devices)) return null;
+    return json.devices.map(parseDevice).filter((d): d is DeviceInfo => d !== null);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Register (or rename) a device against the signed-in owner. Returns the stored
+ * record, or null if registration is unavailable (e.g. signed out). Safe to call
+ * optimistically on provision/first-pair — failures are swallowed.
+ */
+export async function registerDevice(deviceId: string, name?: string): Promise<DeviceInfo | null> {
+  try {
+    const response = await fetch("/api/devices", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ deviceId, ...(name ? { name } : {}) }),
+    });
+    if (!response.ok) return null;
+    const json = (await response.json()) as { device?: unknown };
+    return parseDevice(json.device);
+  } catch {
+    return null;
+  }
+}
+
 const AUTH_STATE_EVENT = "emwaver-auth-state-change";
 
 const disabledRuntimeConfig: RuntimeConfig = { authEnabled: false, authRequired: false, firebase: null };

@@ -18,7 +18,10 @@ import { SerialTerminal, type SerialTerminalHandle } from "@/components/emwaver/
 import { FlashModal } from "@/components/emwaver/air/FlashModal";
 import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
 import { ScriptPicker } from "@/components/emwaver/air/ScriptPicker";
+import { DevicePicker } from "@/components/emwaver/air/DevicePicker";
 import { AccountControls } from "@/components/emwaver/AccountControls";
+import { useEmwaverSession } from "@/components/emwaver/useEmwaverSession";
+import { fetchDevices, registerDevice, type DeviceInfo } from "@/lib/emwaver/clientAuth";
 
 type ConnState = "idle" | "connecting" | "connected" | "error";
 type SerialState = "idle" | "connecting" | "connected" | "error";
@@ -49,7 +52,12 @@ export const ENTRY_SCRIPTS: ScriptOption[] = [
   { name: "hello", label: "Hello" },
 ];
 
-const STORAGE_KEY = "emwaver-air-conn";
+// Remembered "last used" device id only — never the relay URL. The relay
+// endpoint is always derived from window.location (see effect below), so no stale
+// ws://… string can ever be persisted or shown. When signed in, the device
+// registry (not this key) is the source of truth; this just preselects.
+const STORAGE_KEY = "emwaver-air-last-device";
+const LEGACY_STORAGE_KEY = "emwaver-air-conn";
 const GETSTARTED_KEY = "emwaver-air-getstarted-dismissed";
 
 /** First-visit flow, three steps, matched to the docs quick start. */
@@ -96,21 +104,33 @@ function loadGetStartedDismissed(): boolean {
   }
 }
 
-function loadStoredConn(): { deviceId?: string } {
-  if (typeof window === "undefined") return {};
+function loadLastDeviceId(): string | undefined {
+  if (typeof window === "undefined") return undefined;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw) as { deviceId?: string };
+    const id = window.localStorage.getItem(STORAGE_KEY);
+    if (id) return id;
+    // One-time migration off the legacy {deviceId} blob, then drop it so the
+    // stale-state footgun (it used to also carry connection shape) is gone.
+    const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy) {
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+      try {
+        const parsed = JSON.parse(legacy) as { deviceId?: string };
+        if (parsed?.deviceId) return parsed.deviceId;
+      } catch {
+        /* not JSON — ignore */
+      }
+    }
+    return undefined;
   } catch {
-    return {};
+    return undefined;
   }
 }
 
-function saveStoredConn(deviceId: string): void {
+function saveLastDeviceId(deviceId: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ deviceId }));
+    window.localStorage.setItem(STORAGE_KEY, deviceId);
   } catch {
     /* ignore */
   }
@@ -137,15 +157,22 @@ export function AirControlPanel({
   defaultRelayUrl?: string;
   defaultDeviceId?: string;
 }) {
-  const stored = loadStoredConn();
   // The relay endpoint is deterministic, not user config: same-origin wss in
   // production, derived from window.location for LAN/localhost dev (see effect).
   const [relayUrl, setRelayUrl] = React.useState(defaultRelayUrl);
-  const [deviceId, setDeviceId] = React.useState(stored.deviceId ?? defaultDeviceId);
+  const [deviceId, setDeviceId] = React.useState(defaultDeviceId);
   const [selected, setSelected] = React.useState(scripts[0]?.name ?? "blink");
   const [state, setState] = React.useState<ConnState>("idle");
   const [paired, setPaired] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  // Account-scoped device registry. `devices === null` means signed out / no
+  // registry → the picker falls back to the legacy free-text id box. When signed
+  // in it's the source of truth for the picker; we still remember a "last used"
+  // id locally to preselect across reloads.
+  const { user, authEnabled } = useEmwaverSession();
+  const [devices, setDevices] = React.useState<DeviceInfo[] | null>(null);
+  const [devicesLoading, setDevicesLoading] = React.useState(false);
 
   // Link telemetry surfaced in the top bar (browser-side only — no wire change).
   // rttMs: most recent browser↔relay↔device round-trip. throughput: live bytes/s
@@ -292,7 +319,47 @@ export function AirControlPanel({
     if (m) idCaptureRef.current = m[0].slice(3);
   }, []);
 
-  React.useEffect(() => { saveStoredConn(deviceId); }, [deviceId]);
+  React.useEffect(() => { if (deviceId) saveLastDeviceId(deviceId); }, [deviceId]);
+
+  // Restore the last-used device id on mount (effect, not initial state, to avoid
+  // a hydration mismatch between server render and localStorage).
+  React.useEffect(() => {
+    const last = loadLastDeviceId();
+    if (last) setDeviceId(last);
+  }, []);
+
+  // Load the signed-in user's registered devices and refresh presence. Falls back
+  // to the manual-id box (devices = null) when signed out or auth is disabled.
+  // Refresh the registry list + presence dots without disturbing the current
+  // selection (used after register/pair and on the presence poll).
+  const refreshDevices = React.useCallback(async () => {
+    const list = await fetchDevices();
+    setDevices(list);
+  }, []);
+
+  React.useEffect(() => {
+    if (!authEnabled || !user) {
+      setDevices(null);
+      return;
+    }
+    let cancelled = false;
+    setDevicesLoading(true);
+    void (async () => {
+      const list = await fetchDevices();
+      if (cancelled) return;
+      setDevices(list);
+      setDevicesLoading(false);
+      if (list && list.length > 0) {
+        setDeviceId((cur) => (list.some((d) => d.deviceId === cur) ? cur : list[0].deviceId));
+      }
+    })();
+    // Refresh presence on a slow cadence so online/offline dots stay live.
+    const poll = setInterval(() => { void refreshDevices(); }, 15000);
+    return () => {
+      cancelled = true;
+      clearInterval(poll);
+    };
+  }, [authEnabled, user, refreshDevices]);
 
   // Poll the relay's control slot so tooling can ask the browser to release the
   // Web Serial port (it can't be grabbed by a CLI flash while we hold it).
@@ -405,7 +472,15 @@ export function AirControlPanel({
       await app.connect();
       setState("connected");
       app.waitForPaired(10000).then(
-        () => setPaired(true),
+        () => {
+          setPaired(true);
+          // First successful pair for a signed-in user registers/upserts the
+          // device against their account (no-op name keeps any existing one), then
+          // refreshes the picker so the online dot lights up.
+          if (authEnabled && user) {
+            void registerDevice(deviceId).then(() => { void refreshDevices(); });
+          }
+        },
         () => setPaired(false),
       );
 
@@ -533,7 +608,7 @@ export function AirControlPanel({
       setState("error");
       teardown();
     }
-  }, [relayUrl, deviceId, selected, teardown, appendLine, pumpTx, onTxCredit]);
+  }, [relayUrl, deviceId, selected, teardown, appendLine, pumpTx, onTxCredit, authEnabled, user, refreshDevices]);
 
   const selectScript = React.useCallback((name: string) => {
     setSelected(name);
@@ -655,15 +730,13 @@ export function AirControlPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2">
-              <span className="air-field-cap">Device ID</span>
-              <input
-                value={deviceId}
-                disabled={connected || state === "connecting"}
-                onChange={(e) => setDeviceId(e.target.value)}
-                className="air-input w-36"
-              />
-            </label>
+            <DevicePicker
+              devices={devices}
+              deviceId={deviceId}
+              onSelect={setDeviceId}
+              disabled={connected || state === "connecting"}
+              loading={devicesLoading}
+            />
             {connected ? (
               <button type="button" onClick={disconnect} className="air-btn air-btn--danger">
                 Disconnect
@@ -842,7 +915,14 @@ export function AirControlPanel({
         getTerminal={() => terminalRef.current}
         idCaptureRef={idCaptureRef}
         defaultRelayUrl={relayUrl}
-        onProvisioned={(id) => setDeviceId(id)}
+        onProvisioned={(id) => {
+          setDeviceId(id);
+          // Provisioning while signed in registers the device on the account so it
+          // shows up in the picker immediately.
+          if (authEnabled && user) {
+            void registerDevice(id).then(() => { void refreshDevices(); });
+          }
+        }}
       />
     </div>
   );
