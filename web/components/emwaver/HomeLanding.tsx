@@ -20,6 +20,7 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
    (IMG_0071/0072/0074/0075) are deliberately excluded: they tell the old
    native-app story, not the web-native platform. */
 const AIR = {
+  phone: "/hardware-catalog/hardware/emwaver-v2/IMG_0075.jpg", // Air held, connected to a phone
   board: "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg", // clean top-down PCB
   render: "/hardware-catalog/hardware/emwaver-v2/emwaver.png", // 3D render
   cased: "/hardware-catalog/hardware/emwaver-v2/IMG_0069.jpg", // finished cased unit
@@ -238,8 +239,8 @@ function Hero() {
           <div className="relative overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)]">
             <div className="relative aspect-[4/3] w-full">
               <Image
-                src={AIR.board}
-                alt="EMWaver Air board"
+                src={AIR.phone}
+                alt="EMWaver Air connected to a phone"
                 fill
                 unoptimized
                 priority
