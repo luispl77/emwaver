@@ -123,11 +123,13 @@ function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
   const go = (delta: number) => setI((v) => (v + delta + slides.length) % slides.length);
   return (
     <div
-      className="group relative aspect-[4/3] w-full overflow-hidden"
+      className="group relative aspect-[4/3] w-full overflow-hidden bg-black"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {/* sliding track — auto-scrolls through the slides */}
+      {/* sliding track — auto-scrolls through the slides. The board render has a
+          pure-black background, so a black field hides the contain letterbox;
+          the illustrations are 4:3 and fill the frame. */}
       <div
         className="flex h-full w-full transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${i * 100}%)` }}
