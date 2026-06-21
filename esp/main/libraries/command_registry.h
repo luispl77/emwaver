@@ -70,6 +70,10 @@ typedef struct {
 
 void command_registry_init(void);
 void command_set_active_source(uint8_t source);
+// Source of the command currently being dispatched (AIR/UART/...). Handlers that
+// start an out-of-band data stream (sampler) use this to route the stream back
+// to the same transport, mirroring how the binary opcode path reads it.
+uint8_t command_get_active_source(void);
 bool register_command(const char *verb,
                       void *handler,
                       const cmd_arg_spec_t *args);

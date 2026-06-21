@@ -83,11 +83,15 @@ export class AppClient {
       return Promise.reject(new Error("app not connected"));
     }
     return new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error("command timed out")), timeoutMs);
-      this.pending.push((payload) => {
+      const waiter = (payload: Uint8Array) => {
         clearTimeout(t);
         resolve(parseResponsePayload(payload));
-      });
+      };
+      const t = setTimeout(() => {
+        this.dropPending(waiter);
+        reject(new Error("command timed out"));
+      }, timeoutMs);
+      this.pending.push(waiter);
       ws.send(encodeCommandFrame(packet));
     });
   }
@@ -99,13 +103,24 @@ export class AppClient {
       return Promise.reject(new Error("app not connected"));
     }
     return new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error("command timed out")), timeoutMs);
-      this.pending.push((payload) => {
+      const waiter = (payload: Uint8Array) => {
         clearTimeout(t);
         resolve(new TextDecoder().decode(payload));
-      });
+      };
+      const t = setTimeout(() => {
+        this.dropPending(waiter);
+        reject(new Error("command timed out"));
+      }, timeoutMs);
+      this.pending.push(waiter);
       ws.send(encodeTextFrame(command));
     });
+  }
+
+  /** Remove a timed-out waiter so a late reply can't satisfy it and desync the
+   * FIFO (every later command would then read the previous one's response). */
+  private dropPending(waiter: (payload: Uint8Array) => void): void {
+    const i = this.pending.indexOf(waiter);
+    if (i >= 0) this.pending.splice(i, 1);
   }
 
   close(): void {

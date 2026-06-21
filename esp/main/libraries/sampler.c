@@ -245,7 +245,15 @@ static void sampler_start_command(int pin)
     const char *err = NULL;
     if (!sampler_start_impl(pin, DEFAULT_TICK_US, &err)) {
         ESP_LOGW(TAG, "sample start failed: %s", err ? err : "unknown");
+        command_send_err(err ? err : "sample start failed");
+        return;
     }
+    // Route the capture stream back to whoever issued the command (the binary
+    // opcode path does the same in handle_sample_opcode). Reply OK promptly so
+    // the app's request FIFO doesn't stall on a command that otherwise never
+    // answers — the stream then arrives on the separate stream lane.
+    sampler_set_stream_source(command_get_active_source());
+    command_send_ok(NULL, 0);
 }
 
 static void sampler_stop_command(void)
@@ -253,7 +261,11 @@ static void sampler_stop_command(void)
     const char *err = NULL;
     if (!sampler_stop_impl(&err)) {
         ESP_LOGW(TAG, "sample stop failed: %s", err ? err : "unknown");
+        command_send_err(err ? err : "sample stop failed");
+        return;
     }
+    sampler_set_stream_source(EMW_COMMAND_SOURCE_UNKNOWN);
+    command_send_ok(NULL, 0);
 }
 
 static void transmit_start_command(int pin, bool pwm, int freq_hz, int duty_percent)
@@ -261,7 +273,10 @@ static void transmit_start_command(int pin, bool pwm, int freq_hz, int duty_perc
     const char *err = NULL;
     if (!transmit_start_impl(pin, pwm, freq_hz, duty_percent, DEFAULT_TICK_US, &err)) {
         ESP_LOGW(TAG, "transmit start failed: %s", err ? err : "unknown");
+        command_send_err(err ? err : "transmit start failed");
+        return;
     }
+    command_send_ok(NULL, 0);
 }
 
 static void transmit_stop_command(void)
@@ -269,7 +284,10 @@ static void transmit_stop_command(void)
     const char *err = NULL;
     if (!transmit_stop_impl(&err)) {
         ESP_LOGW(TAG, "transmit stop failed: %s", err ? err : "unknown");
+        command_send_err(err ? err : "transmit stop failed");
+        return;
     }
+    command_send_ok(NULL, 0);
 }
 
 static void sampler_task(void *pv_parameters)

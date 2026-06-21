@@ -19,7 +19,10 @@
  *   { "type": "hello",  "role": "device"|"app", "id": "<deviceId>" }  (relay -> endpoint on connect)
  *   { "type": "paired" }                                              (relay -> both when both present)
  *   { "type": "peer-offline" }                                        (relay -> survivor when peer drops)
- *   { "type": "busy" }                                               (relay -> endpoint if slot taken)
+ *
+ * A second endpoint for an already-occupied role is treated as a reconnection:
+ * the stale socket is evicted and the newcomer takes over (last-writer-wins), so
+ * a reset device or reloaded browser always re-pairs.
  *
  * Data plane: binary frames are forwarded verbatim to the paired peer.
  */
@@ -70,10 +73,19 @@ export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle
     }
 
     if (pair[role]) {
-      // One device + one app per id in this reference relay.
-      send(ws, { type: "busy" });
-      ws.close();
-      return;
+      // A new endpoint for an occupied slot is almost always a reconnection: a
+      // reset device (or reloaded browser) leaves a half-open socket the relay
+      // can't tell is dead, since TCP delivers no FIN/RST. Rejecting the newcomer
+      // would strand the live endpoint forever — so evict the stale socket and
+      // let the newcomer take over (last-writer-wins). Its `drop` handler
+      // self-guards via the `pair[role] === ws` check below, so terminating it
+      // here won't disturb the slot we're about to claim or signal the peer.
+      console.log(`[relay] ${role} reconnect: evicting stale socket id=${id}`);
+      try {
+        pair[role]!.terminate();
+      } catch {
+        /* already gone */
+      }
     }
 
     pair[role] = ws;
@@ -90,7 +102,10 @@ export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle
     });
 
     const drop = () => {
-      if (pair![role] === ws) pair![role] = undefined;
+      // If we've already been replaced by a reconnecting endpoint, stay silent:
+      // the slot now belongs to the newcomer and the peer is still paired to it.
+      if (pair![role] !== ws) return;
+      pair![role] = undefined;
       const peer = role === "device" ? pair!.app : pair!.device;
       send(peer, { type: "peer-offline" });
       if (!pair!.device && !pair!.app) pairs.delete(id);

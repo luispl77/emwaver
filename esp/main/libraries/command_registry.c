@@ -92,6 +92,11 @@ void command_set_active_source(uint8_t source)
     s_active_source = source;
 }
 
+uint8_t command_get_active_source(void)
+{
+    return s_active_source;
+}
+
 bool register_command(const char *verb,
                       void *handler,
                       const cmd_arg_spec_t *args)
