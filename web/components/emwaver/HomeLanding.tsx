@@ -124,9 +124,10 @@ function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
     const t = setInterval(() => setI((v) => (v + 1) % slides.length), 4500);
     return () => clearInterval(t);
   }, [slides.length, paused]);
+  const go = (delta: number) => setI((v) => (v + delta + slides.length) % slides.length);
   return (
     <div
-      className="relative aspect-[4/3] w-full"
+      className="group relative aspect-[4/3] w-full"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -155,6 +156,30 @@ function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
             "radial-gradient(120% 90% at 50% 120%, var(--card-glow-aqua), transparent 60%)",
         }}
       />
+
+      {/* prev / next */}
+      <button
+        type="button"
+        aria-label="Previous image"
+        onClick={() => go(-1)}
+        className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-[color:var(--line)] bg-[color:var(--glass)] p-2 text-[color:var(--ink)] opacity-0 backdrop-blur transition hover:bg-[color:var(--surface-2)] group-hover:opacity-100"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+      </button>
+      <button
+        type="button"
+        aria-label="Next image"
+        onClick={() => go(1)}
+        className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-[color:var(--line)] bg-[color:var(--glass)] p-2 text-[color:var(--ink)] opacity-0 backdrop-blur transition hover:bg-[color:var(--surface-2)] group-hover:opacity-100"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+      </button>
+
+      {/* counter */}
+      <div className="absolute right-3 top-3 z-10 rounded-md border border-[color:var(--line)] bg-[color:var(--glass)] px-2 py-0.5 font-mono text-[10px] text-[color:var(--ink-dim)] backdrop-blur">
+        {i + 1}/{slides.length}
+      </div>
+
       <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
         {slides.map((s, idx) => (
           <button
@@ -162,10 +187,10 @@ function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
             type="button"
             aria-label={`Show ${s.alt}`}
             onClick={() => setI(idx)}
-            className={`h-1.5 rounded-full transition-all ${
+            className={`h-2.5 rounded-full transition-all ${
               idx === i
-                ? "w-5 bg-[color:var(--aqua)]"
-                : "w-1.5 bg-[color:var(--ink-dim)] hover:bg-[color:var(--ink)]"
+                ? "w-6 bg-[color:var(--aqua)]"
+                : "w-2.5 bg-[color:var(--ink-dim)] hover:bg-[color:var(--ink)]"
             }`}
           />
         ))}
