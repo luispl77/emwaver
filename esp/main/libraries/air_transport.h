@@ -51,9 +51,11 @@ esp_err_t air_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblo
  *  up with at the 10 us sample tick. */
 esp_err_t air_transport_send_stream(const uint8_t *data, size_t len, bool nonblocking);
 
-/** Send a transmit credit frame (0x05): u32 LE cumulative bytes the device has
- *  clocked out of the transmit ring. The app uses it to pace tx-data (0x04). */
-esp_err_t air_transport_send_tx_credit(uint32_t consumed);
+/** Send a transmit credit frame (0x05): two u32 LE fields — cumulative bytes the
+ *  device has clocked out of the transmit ring, and the current ring occupancy
+ *  (live runway). The app uses consumed to pace tx-data (0x04); ring_count is
+ *  instrumentation for measuring the buffer runway under real network jitter. */
+esp_err_t air_transport_send_tx_credit(uint32_t consumed, uint32_t ring_count);
 
 /** True while the outbound WebSocket to the relay is connected. */
 bool air_transport_is_connected(void);

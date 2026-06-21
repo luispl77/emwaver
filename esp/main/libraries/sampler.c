@@ -468,12 +468,13 @@ static void sampler_task(void *pv_parameters)
 
 // Emit a credit frame (cumulative bytes consumed) to the app over the relay.
 // Compiled out on non-Air builds, where transmit_source can never be AIR.
-static void tx_send_credit(uint32_t consumed)
+static void tx_send_credit(uint32_t consumed, uint32_t ring_count)
 {
 #if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
-    (void)air_transport_send_tx_credit(consumed);
+    (void)air_transport_send_tx_credit(consumed, ring_count);
 #else
     (void)consumed;
+    (void)ring_count;
 #endif
 }
 
@@ -509,14 +510,14 @@ static void transmission_monitor_air(void)
         }
 
         if (count <= TX_CREDIT_LOW_WATER && consumed - last_credit_consumed >= TX_CREDIT_MIN_DELTA) {
-            tx_send_credit(consumed);
+            tx_send_credit(consumed, count);
             last_credit_consumed = consumed;
         }
 
         if (count == 0u) {
             idle_ms += MONITOR_CHECK_INTERVAL_MS;
             if (idle_ms >= TRANSMISSION_AIR_IDLE_EXIT_MS) {
-                tx_send_credit(consumed); // final credit: app sees consumed == total
+                tx_send_credit(consumed, 0u); // final credit: app sees consumed == total, ring empty
                 ESP_LOGI(TAG, "AIR transmission complete (consumed=%lu received=%lu dropped=%lu)",
                          (unsigned long)consumed, (unsigned long)tx_received, (unsigned long)tx_dropped);
                 (void)transmit_stop_impl(NULL);

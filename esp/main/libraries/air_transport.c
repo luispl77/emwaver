@@ -197,16 +197,20 @@ esp_err_t air_transport_send_text(const char *line)
     return send_frame(AIR_FRAME_TYPE_CONTROL_TEXT, (const uint8_t *)line, strlen(line));
 }
 
-esp_err_t air_transport_send_tx_credit(uint32_t consumed)
+esp_err_t air_transport_send_tx_credit(uint32_t consumed, uint32_t ring_count)
 {
     if (!s_client || !s_connected) {
         return ESP_ERR_INVALID_STATE;
     }
-    uint8_t payload[4] = {
+    uint8_t payload[8] = {
         (uint8_t)(consumed & 0xffu),
         (uint8_t)((consumed >> 8) & 0xffu),
         (uint8_t)((consumed >> 16) & 0xffu),
         (uint8_t)((consumed >> 24) & 0xffu),
+        (uint8_t)(ring_count & 0xffu),
+        (uint8_t)((ring_count >> 8) & 0xffu),
+        (uint8_t)((ring_count >> 16) & 0xffu),
+        (uint8_t)((ring_count >> 24) & 0xffu),
     };
     return send_frame(AIR_FRAME_TYPE_TX_CREDIT, payload, sizeof(payload));
 }

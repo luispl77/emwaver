@@ -29,7 +29,7 @@ export interface AppClientOptions {
   /** Called with each stream-frame payload received from the device (sampler capture). */
   onStreamLane?: (lane: Uint8Array) => void;
   /** Called with cumulative bytes consumed from each tx-credit frame (retransmission). */
-  onTxCredit?: (consumed: number) => void;
+  onTxCredit?: (consumed: number, ringCount: number) => void;
 }
 
 export class AppClient {
@@ -43,7 +43,7 @@ export class AppClient {
   /** Stream-lane callback; can be reassigned after construction. */
   onStreamLane?: (lane: Uint8Array) => void;
   /** Transmit-credit callback; can be reassigned after construction. */
-  onTxCredit?: (consumed: number) => void;
+  onTxCredit?: (consumed: number, ringCount: number) => void;
 
   constructor(opts: AppClientOptions) {
     this.opts = opts;
@@ -176,7 +176,8 @@ export class AppClient {
       return;
     }
     if (parsed.type === FRAME_TYPE_TX_CREDIT) {
-      this.onTxCredit?.(parseTxCredit(parsed.payload));
+      const credit = parseTxCredit(parsed.payload);
+      this.onTxCredit?.(credit.consumed, credit.ringCount);
       return;
     }
     const waiter = this.pending.shift();

@@ -66,12 +66,22 @@ const TOTAL = payload.length;
 const ws = new WebSocket(`${url}/app?id=${encodeURIComponent(id)}`);
 ws.binaryType = "arraybuffer";
 
+// Simulated round-trip latency (ms) injected symmetrically: each tx-data send
+// and each received credit is delayed by RTT/2, so the device->credit->app->
+// data->device refill loop sees a full RTT. RTT=0 (localhost) measures the
+// best case; sweep it up to find where the ring runway underruns.
+const RTT = Number(process.env.RTT ?? 0);
+const HALF_RTT = RTT / 2;
+
 let ringsize = 0;
 let sent = 0;
 let consumed = 0;
 let maxInflight = 0;
+let minRing = Infinity; // smallest device ring occupancy seen mid-stream (runway low point)
+let underrun = false; // device ring hit 0 before the stream finished
 let started = false;
 let startedAt = 0;
+const BYTES_PER_SEC = 12500; // 10us tick, 1 bit/sample, 8 bits/byte
 const pendingText: Array<(line: string) => void> = [];
 
 function sendText(cmd: string): Promise<string> {
@@ -81,12 +91,17 @@ function sendText(cmd: string): Promise<string> {
   });
 }
 
+function sendData(frame: Uint8Array): void {
+  if (HALF_RTT > 0) setTimeout(() => ws.send(frame), HALF_RTT);
+  else ws.send(frame);
+}
+
 function pump(): void {
   while (sent < TOTAL) {
     const windowSpace = consumed + ringsize - sent;
     if (windowSpace <= 0) break;
     const len = Math.min(CHUNK, TOTAL - sent, windowSpace);
-    ws.send(txDataFrame(payload.subarray(sent, sent + len)));
+    sendData(txDataFrame(payload.subarray(sent, sent + len)));
     sent += len;
   }
   maxInflight = Math.max(maxInflight, sent - consumed);
@@ -129,26 +144,48 @@ ws.addEventListener("message", (ev: MessageEvent) => {
     return;
   }
   if (type === 0x05) {
-    consumed =
+    const newConsumed =
       (payloadBytes[0] | (payloadBytes[1] << 8) | (payloadBytes[2] << 16) | (payloadBytes[3] << 24)) >>> 0;
-    if (sent - consumed > ringsize) {
-      console.error(`[probe-tx] OVERFLOW: inflight ${sent - consumed} > ring ${ringsize}`);
-      process.exit(1);
-    }
-    if (consumed >= TOTAL) {
-      const dt = Date.now() - startedAt;
-      const rate = ((TOTAL / dt) * 1000) / 1024;
-      console.log(
-        `[probe-tx] DONE: consumed ${consumed}/${TOTAL} in ${dt}ms (${rate.toFixed(1)} KiB/s), ` +
-          `max inflight ${maxInflight}/${ringsize} — no overflow, no underrun stall`,
-      );
-      void sendText("transmit stop").then(() => {
-        ws.close();
-        process.exit(0);
-      });
-      return;
-    }
-    pump();
+    const ringCount =
+      payloadBytes.length >= 8
+        ? (payloadBytes[4] | (payloadBytes[5] << 8) | (payloadBytes[6] << 16) | (payloadBytes[7] << 24)) >>> 0
+        : -1;
+    const handle = () => {
+      consumed = newConsumed;
+      if (sent - consumed > ringsize) {
+        console.error(`[probe-tx] OVERFLOW: inflight ${sent - consumed} > ring ${ringsize}`);
+        process.exit(1);
+      }
+      // Track the live device ring depth (the true runway) while mid-stream.
+      // The final credit (consumed == TOTAL, ring drained to 0) is the clean
+      // end-of-stream and is excluded from the underrun measure.
+      if (ringCount >= 0 && consumed < TOTAL) {
+        minRing = Math.min(minRing, ringCount);
+        if (ringCount === 0) underrun = true;
+      }
+      if (consumed >= TOTAL) {
+        const dt = Date.now() - startedAt;
+        const rate = ((TOTAL / dt) * 1000) / 1024;
+        const runwayMs = minRing === Infinity ? -1 : Math.round((minRing / BYTES_PER_SEC) * 1000);
+        const ringInfo =
+          minRing === Infinity
+            ? "ring depth not reported (old firmware)"
+            : `min ring ${minRing} B = ${runwayMs}ms runway`;
+        console.log(
+          `[probe-tx] DONE (RTT=${RTT}ms): consumed ${consumed}/${TOTAL} in ${dt}ms ` +
+            `(${rate.toFixed(1)} KiB/s), max inflight ${maxInflight}/${ringsize}, ${ringInfo} — ` +
+            (underrun ? "*** UNDERRUN: ring hit 0 mid-stream ***" : "no overflow, no underrun"),
+        );
+        void sendText("transmit stop").then(() => {
+          ws.close();
+          process.exit(0);
+        });
+        return;
+      }
+      pump();
+    };
+    if (HALF_RTT > 0) setTimeout(handle, HALF_RTT);
+    else handle();
   }
 });
 ws.addEventListener("error", () => {

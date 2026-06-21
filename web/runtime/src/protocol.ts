@@ -103,12 +103,18 @@ export function encodeTxDataFrame(bytes: Uint8Array): Uint8Array {
   return encodeFrame(FRAME_TYPE_TX_DATA, bytes);
 }
 
-/** Read a tx-credit (0x05) payload: u32 LE cumulative bytes consumed. */
-export function parseTxCredit(payload: Uint8Array): number {
-  if (payload.length < 4) return 0;
-  return (
-    (payload[0] | (payload[1] << 8) | (payload[2] << 16) | (payload[3] << 24)) >>> 0
-  );
+/** Read a tx-credit (0x05) payload: u32 LE cumulative bytes consumed, plus an
+ *  optional u32 LE live ring occupancy (device runway instrumentation). Older
+ *  firmware sends only the 4-byte consumed field, in which case ringCount is -1. */
+export function parseTxCredit(payload: Uint8Array): { consumed: number; ringCount: number } {
+  if (payload.length < 4) return { consumed: 0, ringCount: -1 };
+  const consumed =
+    (payload[0] | (payload[1] << 8) | (payload[2] << 16) | (payload[3] << 24)) >>> 0;
+  const ringCount =
+    payload.length >= 8
+      ? (payload[4] | (payload[5] << 8) | (payload[6] << 16) | (payload[7] << 24)) >>> 0
+      : -1;
+  return { consumed, ringCount };
 }
 
 /** Parse a control-binary response payload ([status, payload...]) into a DeviceResponse. */
