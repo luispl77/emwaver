@@ -276,7 +276,7 @@ function Hero() {
                 animate={{ y: "0%" }}
                 transition={{ duration: 0.9, delay: 0.3, ease: EASE_OUT }}
               >
-                from any browser.
+                from anywhere.
               </motion.span>
             </span>
           </h1>
