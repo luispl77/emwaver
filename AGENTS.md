@@ -75,8 +75,10 @@ EMWaver is a closed-source, cloud-connected hardware exploration platform.
 
 - Work on `main` unless the user requests a branch.
 - Pull/rebase before multi-step work when collaborating with other agents.
-- Keep commits focused and push after completing a logical unit when the user has
-  asked for repo changes.
+- Keep commits focused and push each logical unit to `main` as it lands — small and
+  frequent, not batched at the end. Both tracks (build/migrate work and the Codex
+  cleanup track) share `main`, so `git pull --rebase` before each push to stay in sync
+  and surface conflicts early.
 - Update the relevant folder README when behavior changes.
 - Preserve unrelated user or agent changes in the worktree. Do not revert files
   you did not intentionally modify.
