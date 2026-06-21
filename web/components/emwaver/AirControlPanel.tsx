@@ -129,7 +129,12 @@ export function AirControlPanel({
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     const host = window.location.hostname;
-    if (host && host !== "localhost" && host !== "127.0.0.1") {
+    if (window.location.protocol === "https:") {
+      // Served from the container that also runs the relay: same origin, wss on
+      // the ingress port (443). The browser appends /app?id=… to this base.
+      setLanRelayUrl(`wss://${window.location.host}`);
+    } else if (host && host !== "localhost" && host !== "127.0.0.1") {
+      // LAN dev: the relay runs as its own process on :3922.
       setLanRelayUrl(`ws://${host}:3922`);
     }
   }, []);

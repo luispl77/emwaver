@@ -29,7 +29,8 @@
 
 import { WebSocketServer, WebSocket } from "ws";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { writeFile } from "node:fs";
+import { writeFile, readFile, stat } from "node:fs";
+import { join, normalize, extname } from "node:path";
 
 interface Pair {
   device?: WebSocket;
@@ -117,14 +118,86 @@ export interface RelayHandle {
   close: () => Promise<void>;
 }
 
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff",
+  ".txt": "text/plain; charset=utf-8",
+  ".wasm": "application/wasm",
+};
+
+// Serve the Next.js static export (out-emwaver/) from the same origin as the
+// relay. Cross-origin isolation (COOP same-origin + COEP require-corp) is set on
+// HTML documents so the /air control panel can use SharedArrayBuffer; all other
+// subresources are same-origin and therefore pass the COEP check without CORP.
+function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: string): void {
+  let urlPath = decodeURIComponent((req.url ?? "/").split("?")[0]);
+  // Map directory routes (trailingSlash export) to their index.html.
+  if (urlPath.endsWith("/")) urlPath += "index.html";
+  // Resolve safely inside staticDir; reject path traversal.
+  const resolved = normalize(join(staticDir, urlPath));
+  if (!resolved.startsWith(staticDir)) {
+    res.writeHead(403);
+    res.end();
+    return;
+  }
+
+  const sendFile = (filePath: string): void => {
+    readFile(filePath, (err, data) => {
+      if (err) {
+        // Fall back to the directory's index.html (e.g. /air -> /air/index.html).
+        if (!filePath.endsWith("index.html")) {
+          sendFile(join(filePath, "index.html"));
+          return;
+        }
+        res.writeHead(404, { "content-type": "text/plain" });
+        res.end("404");
+        return;
+      }
+      const ext = extname(filePath).toLowerCase();
+      const headers: Record<string, string> = {
+        "content-type": MIME[ext] ?? "application/octet-stream",
+      };
+      if (ext === ".html") {
+        headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        headers["Cross-Origin-Embedder-Policy"] = "require-corp";
+        headers["cache-control"] = "no-cache";
+      } else {
+        headers["cache-control"] = "public, max-age=3600";
+      }
+      res.writeHead(200, headers);
+      res.end(data);
+    });
+  };
+
+  stat(resolved, (err, st) => {
+    if (!err && st.isDirectory()) {
+      sendFile(join(resolved, "index.html"));
+    } else {
+      sendFile(resolved);
+    }
+  });
+}
+
 function send(ws: WebSocket | undefined, msg: unknown): void {
   if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
 }
 
-export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle> {
+export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string): Promise<RelayHandle> {
   const pairs = new Map<string, Pair>();
-  // One HTTP server carries both the WebSocket upgrade (relay data plane) and the
-  // /debug/buffer dev endpoint.
+  // One HTTP server carries the WebSocket upgrade (relay data plane), the
+  // /debug/* dev endpoints, and — when staticDir is set — the static /air export
+  // (so a single Container App serves the page and the relay on one origin).
   const httpServer = createServer((req, res) => {
     const path = (req.url ?? "").split("?")[0];
     if (path === "/debug/buffer" || path === "/debug/buffer/") {
@@ -133,6 +206,15 @@ export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle
     }
     if (path === "/debug/control" || path === "/debug/control/") {
       handleDebugControl(req, res);
+      return;
+    }
+    if (path === "/healthz") {
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.end("ok");
+      return;
+    }
+    if (staticDir) {
+      serveStatic(req, res, staticDir);
       return;
     }
     res.writeHead(404);
@@ -228,10 +310,17 @@ export function startRelay(port = 3922, host = "127.0.0.1"): Promise<RelayHandle
 // Allow `node src/relay.ts` to run a standalone relay for manual testing.
 // Binds 0.0.0.0 by default so a LAN device (EMWaver Air) can dial in; override
 // with HOST=127.0.0.1 for loopback-only.
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run a standalone relay only when this file is the entrypoint (`node
+// src/relay.ts`). The basename check matters because esbuild bundles this module
+// into dist/server.mjs; a plain `import.meta.url === argv[1]` test would also
+// fire there and double-bind the port (server.ts already calls startRelay).
+if (/[/\\]relay\.(ts|js|mjs)$/.test(process.argv[1] ?? "")) {
   const port = Number(process.env.PORT ?? 3922);
   const host = process.env.HOST ?? "0.0.0.0";
-  startRelay(port, host).then((h) => {
-    console.log(`[relay] listening on ws://${host}:${h.port} (/device, /app)`);
+  const staticDir = process.env.STATIC_DIR; // serve the /air export if provided
+  startRelay(port, host, staticDir).then((h) => {
+    console.log(
+      `[relay] listening on :${h.port} (/device, /app${staticDir ? ", static " + staticDir : ""})`,
+    );
   });
 }

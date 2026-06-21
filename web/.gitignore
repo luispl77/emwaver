@@ -8,6 +8,7 @@ next-env.d.ts
 # build output
 out/
 out-emwaver/
+dist/
 
 # generated worker bundle (built by scripts/build-worker.mjs)
 public/engine-worker.js

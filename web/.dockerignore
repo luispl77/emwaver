@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+out-emwaver
+dist
+.git
+.turbo
+.vercel
+.wrangler
+*.log
+.DS_Store
+.env*
