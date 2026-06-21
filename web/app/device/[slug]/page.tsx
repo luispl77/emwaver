@@ -6,6 +6,7 @@ import {
   getHardwareCatalog,
   getHardwareDevice,
   FEATURED_BOARD_ID,
+  CARRIER_BOARD_ID,
   type BuildAsset,
   type HardwareDevice,
 } from "@/lib/emwaver/hardwareCatalog";
@@ -125,6 +126,48 @@ export default async function BuildDevicePage({
   const designDate = formatDesignDate(device.designDate);
 
   const isFeatured = device.slug === FEATURED_BOARD_ID;
+  // The carrier is a sold product (a bare expansion board), not an open design —
+  // it gets a Buy block like the Air and never exposes fabrication files.
+  const isCarrier = device.slug === CARRIER_BOARD_ID;
+  const buy = isFeatured
+    ? {
+        title: "Buy EMWaver Air",
+        note: (
+          <>
+            Pricing and checkout aren&apos;t live yet.{" "}
+            <a
+              href={NOTIFY_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+            >
+              Join the Discord
+            </a>{" "}
+            to be notified when the Air goes on sale.
+          </>
+        ),
+      }
+    : isCarrier
+      ? {
+          title: "Buy EMWaver Carrier",
+          note: (
+            <>
+              A bare expansion board — your ESP32-S3, CC1101, and other modules are{" "}
+              <span className="font-semibold text-[color:var(--ink)]">not included</span>.
+              Pricing and checkout aren&apos;t live yet.{" "}
+              <a
+                href={NOTIFY_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+              >
+                Join the Discord
+              </a>{" "}
+              to be notified when it goes on sale.
+            </>
+          ),
+        }
+      : null;
 
   const specs: { label: string; value: string }[] = [];
   if (mcuLabel) specs.push({ label: "MCU", value: mcuLabel });
@@ -171,11 +214,11 @@ export default async function BuildDevicePage({
               </p>
             </div>
 
-            {isFeatured && (
+            {buy && (
               <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="text-sm font-semibold text-[color:var(--ink)]">
-                    Buy EMWaver Air
+                    {buy.title}
                   </div>
                   <span className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--ink-dim)]">
                     Coming soon
@@ -190,16 +233,7 @@ export default async function BuildDevicePage({
                   Buy — checkout coming soon
                 </button>
                 <p className="mt-3 text-xs leading-6 text-[color:var(--ink-dim)]">
-                  Pricing and checkout aren&apos;t live yet.{" "}
-                  <a
-                    href={NOTIFY_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
-                  >
-                    Join the Discord
-                  </a>{" "}
-                  to be notified when the Air goes on sale.
+                  {buy.note}
                 </p>
               </div>
             )}
@@ -235,7 +269,7 @@ export default async function BuildDevicePage({
               </dl>
             )}
 
-            {!isFeatured && (
+            {!isFeatured && !isCarrier && (
               <div>
                 <div className="text-sm font-semibold text-[color:var(--ink)]">
                   Build files

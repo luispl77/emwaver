@@ -50,21 +50,21 @@ export const ENTRY_SCRIPTS: ScriptOption[] = [
 
 const STORAGE_KEY = "emwaver-air-conn";
 
-function loadStoredConn(): { relayUrl?: string; deviceId?: string } {
+function loadStoredConn(): { deviceId?: string } {
   if (typeof window === "undefined") return {};
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
-    return JSON.parse(raw) as { relayUrl?: string; deviceId?: string };
+    return JSON.parse(raw) as { deviceId?: string };
   } catch {
     return {};
   }
 }
 
-function saveStoredConn(relayUrl: string, deviceId: string): void {
+function saveStoredConn(deviceId: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ relayUrl, deviceId }));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ deviceId }));
   } catch {
     /* ignore */
   }
@@ -92,7 +92,9 @@ export function AirControlPanel({
   defaultDeviceId?: string;
 }) {
   const stored = loadStoredConn();
-  const [relayUrl, setRelayUrl] = React.useState(stored.relayUrl ?? defaultRelayUrl);
+  // The relay endpoint is deterministic, not user config: same-origin wss in
+  // production, derived from window.location for LAN/localhost dev (see effect).
+  const [relayUrl, setRelayUrl] = React.useState(defaultRelayUrl);
   const [deviceId, setDeviceId] = React.useState(stored.deviceId ?? defaultDeviceId);
   const [selected, setSelected] = React.useState(scripts[0]?.name ?? "blink");
   const [state, setState] = React.useState<ConnState>("idle");
@@ -105,7 +107,6 @@ export function AirControlPanel({
   const terminalRef = React.useRef<SerialTerminalHandle>(null);
   const idCaptureRef = React.useRef<string | null>(null);
   const [serialState, setSerialState] = React.useState<SerialState>("idle");
-  const [lanRelayUrl, setLanRelayUrl] = React.useState(defaultRelayUrl);
 
   // Modals.
   const [flashOpen, setFlashOpen] = React.useState(false);
@@ -132,10 +133,10 @@ export function AirControlPanel({
     if (window.location.protocol === "https:") {
       // Served from the container that also runs the relay: same origin, wss on
       // the ingress port (443). The browser appends /app?id=… to this base.
-      setLanRelayUrl(`wss://${window.location.host}`);
+      setRelayUrl(`wss://${window.location.host}`);
     } else if (host && host !== "localhost" && host !== "127.0.0.1") {
       // LAN dev: the relay runs as its own process on :3922.
-      setLanRelayUrl(`ws://${host}:3922`);
+      setRelayUrl(`ws://${host}:3922`);
     }
   }, []);
 
@@ -216,7 +217,7 @@ export function AirControlPanel({
     if (m) idCaptureRef.current = m[0].slice(3);
   }, []);
 
-  React.useEffect(() => { saveStoredConn(relayUrl, deviceId); }, [relayUrl, deviceId]);
+  React.useEffect(() => { saveStoredConn(deviceId); }, [deviceId]);
 
   // Poll the relay's control slot so tooling can ask the browser to release the
   // Web Serial port (it can't be grabbed by a CLI flash while we hold it).
@@ -486,9 +487,6 @@ export function AirControlPanel({
             <a href="https://continualmi.com" className="air-logo" aria-label="Continual MI">
               <Image src="/continuous-logo.png" alt="Continual MI" width={34} height={34} className="object-contain p-1" />
             </a>
-            <Link href="/" className="air-logo" aria-label="EMWaver home">
-              <Image src="/logo.png" alt="EMWaver" width={34} height={34} className="object-cover" />
-            </Link>
             <div className="flex flex-col">
               <span className="air-wordmark text-sm">
                 EMWAVER<span className="sep">{"//"}</span><b>AIR</b>
@@ -497,18 +495,9 @@ export function AirControlPanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="air-field-label">
-              Relay URL
-              <input
-                value={relayUrl}
-                disabled={connected || state === "connecting"}
-                onChange={(e) => setRelayUrl(e.target.value)}
-                className="air-input w-56"
-              />
-            </label>
-            <label className="air-field-label">
-              Device ID
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2">
+              <span className="air-field-cap">Device ID</span>
               <input
                 value={deviceId}
                 disabled={connected || state === "connecting"}
@@ -632,7 +621,7 @@ export function AirControlPanel({
         onClose={() => setProvisionOpen(false)}
         getTerminal={() => terminalRef.current}
         idCaptureRef={idCaptureRef}
-        defaultRelayUrl={lanRelayUrl}
+        defaultRelayUrl={relayUrl}
         onProvisioned={(id) => setDeviceId(id)}
       />
     </div>

@@ -17,8 +17,9 @@ export default function DocsIndex() {
       <h2>Quick start</h2>
       <ol>
         <li>
-          <strong>Get an EMWaver Air</strong> — the single supported board (ESP32-S3 ·
-          CC1101 433 MHz · IR RX/TX · GPIO). It ships pre-flashed.{" "}
+          <strong>Get a board</strong> — the EMWaver Air (ESP32-S3 · CC1101 433 MHz ·
+          IR RX/TX · GPIO) ships pre-flashed for the all-in-one experience, or flash
+          the firmware onto any ESP32-S3 you already own.{" "}
           <Link href="/device">See the device</Link>.
         </li>
         <li>

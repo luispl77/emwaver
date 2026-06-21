@@ -302,6 +302,17 @@ body:has(.air-app) > .relative > footer { display: none; }
   text-transform: uppercase;
   color: var(--air-faint);
 }
+/* Inline field caption — keeps a labeled control the same height as the buttons
+   so the top bar stays on one row. */
+.air-field-cap {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+  white-space: nowrap;
+}
 .air-input {
   font-family: var(--font-mono);
   font-size: 12px;

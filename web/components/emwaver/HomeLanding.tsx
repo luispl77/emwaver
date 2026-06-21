@@ -245,7 +245,7 @@ function Hero() {
             transition={{ duration: 0.7, delay: 0.1, ease: EASE_OUT }}
             className="font-mono text-[11px] uppercase tracking-[0.32em] text-[color:var(--aqua)]"
           >
-            EMWaver Air · ESP32-S3
+            EMWaver Air · runs on any ESP32-S3
           </motion.div>
 
           <h1 className="mt-5 max-w-2xl text-5xl font-semibold leading-[1.02] tracking-tight text-[color:var(--ink)] md:text-7xl">
@@ -289,7 +289,9 @@ function Hero() {
           >
             EMWaver Air is a cloud-connected sub-GHz, infrared, and GPIO lab on a
             single board. Power it on, open <span className="text-[color:var(--ink)]">emwaver.ai</span>,
-            and explore real hardware — no app to install, no driver to hunt.
+            and explore real hardware — on the Air, or
+            {" "}<span className="text-[color:var(--ink)]">any ESP32-S3 board you already own</span>.
+            No app to install, no driver to hunt.
           </motion.p>
 
           <motion.div
@@ -606,7 +608,7 @@ function Showcase() {
               The platform
             </div>
             <div className="mt-2 text-sm text-[color:var(--ink-dim)]">
-              One device, one browser, one signal lab.
+              One platform, any ESP32-S3, one browser.
             </div>
           </div>
         </div>
@@ -669,6 +671,11 @@ function Specs() {
         <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
           Bench-grade hardware, pocket-sized.
         </h2>
+        <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
+          These are the EMWaver Air&apos;s specs. The platform itself — firmware,
+          relay, and the browser app — runs on any ESP32-S3, so you can also flash
+          a board you already own and bring whatever radios and modules you wire up.
+        </p>
       </Reveal>
       <Reveal delay={0.08} className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--line)] sm:grid-cols-2 lg:grid-cols-3">
         {SPECS.map(([k, v]) => (
@@ -758,6 +765,8 @@ function Comparison() {
         <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
           The Air is a Flipper-class explorer that trades the cramped handheld and
           the firmware-flash loop for a real browser UI and a cloud-paired link.
+          Don&apos;t want the dedicated board? The same platform runs on any
+          ESP32-S3 you already own.
         </p>
       </Reveal>
 
@@ -818,16 +827,76 @@ function Comparison() {
 }
 
 /* ──────────────────────────────────────────────────────────────
+   Bring your own board — the platform isn't locked to the Air
+   ────────────────────────────────────────────────────────────── */
+
+const BYO_POINTS: [string, string][] = [
+  ["Any ESP32-S3", "Dev kits, custom boards, your own PCB — if it's an ESP32-S3, the EMWaver firmware runs on it."],
+  ["Flash once", "Point the board at the relay, flash the firmware over USB-C, and it dials emwaver.ai like an Air."],
+  ["Same browser app", "The .emw engine, live plots, and the Continual agent work the same — your board just appears as a device."],
+  ["Wire your own radios", "Bring a CC1101, an NRF24L01, an RC522, IR LEDs — drive them from scripts over SPI/I²C/UART/GPIO."],
+];
+
+function BringYourOwnBoard() {
+  return (
+    <section className="relative overflow-hidden px-5 py-20">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-80"
+        style={{
+          background:
+            "radial-gradient(820px 460px at 80% 10%, var(--sky-tint), transparent 62%)",
+        }}
+      />
+      <div className="relative mx-auto max-w-6xl">
+        <Reveal className="max-w-3xl">
+          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--sky)]">
+            Bring your own board
+          </div>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
+            The Air is the easy path — not the only one.
+          </h2>
+          <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
+            EMWaver is a platform, not just a board. The firmware, the wss relay,
+            and the browser app all run on <span className="text-[color:var(--ink)]">any ESP32-S3</span> —
+            so you can buy a finished Air for the all-in-one experience, or flash a
+            dev kit or your own design and get the same cloud-paired signal lab.
+          </p>
+        </Reveal>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {BYO_POINTS.map(([title, body], i) => (
+            <Reveal key={title} delay={i * 0.06}>
+              <div className="h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">
+                <div className="text-base font-semibold text-[color:var(--ink)]">{title}</div>
+                <p className="mt-2 text-sm leading-6 text-[color:var(--ink-dim)]">{body}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+        <Reveal delay={0.1}>
+          <Link
+            href="/docs"
+            className="group mt-8 inline-flex items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
+          >
+            Flash your own board
+            <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+          </Link>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────
    Get started + closing CTA
    ────────────────────────────────────────────────────────────── */
 
 const steps = [
   {
     step: "1",
-    title: "Get an EMWaver Air",
-    body: "Buy a finished unit or build it yourself — the hardware is open. Sub-GHz radio, infrared, and GPIO in one board.",
+    title: "Get a board",
+    body: "Buy a finished EMWaver Air, build it yourself, or flash the firmware onto any ESP32-S3 you already own.",
     href: "/device",
-    cta: "Build / buy",
+    cta: "Build / buy / flash",
   },
   {
     step: "2",
@@ -930,6 +999,7 @@ export default function HomeLanding() {
         <Specs />
         <Trailer />
         <Comparison />
+        <BringYourOwnBoard />
         <GetStarted />
         <ClosingCTA />
       </main>

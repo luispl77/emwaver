@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/emwaver/SiteHeader";
 import { CatalogImage } from "@/components/emwaver/CatalogImage";
 import {
   getFeaturedDevice,
+  getCarrierDevice,
   getLegacyBoards,
   getArchiveDevices,
   type HardwareDevice,
@@ -12,6 +13,11 @@ import { BuilderClient } from "@/app/hardware/BuilderClient";
 // Known-good local hero image for the Air (the catalog `image` resolves to a
 // GitHub raw URL; the hero uses the bundled copy so it always renders).
 const AIR_HERO = "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg";
+
+// Bundled bare-board carrier image — the carrier sells as a bare expansion
+// board, so this is deliberately the unpopulated PCB (empty headers, no modules).
+const CARRIER_BASE = "/hardware-catalog/hardware/EMWAVER_DIY_V1";
+const CARRIER_IMAGE = `${CARRIER_BASE}/IMG_0093.jpg`;
 
 function formatDesignDate(value: string | null): string | null {
   if (!value) return null;
@@ -82,6 +88,64 @@ function AirHero({ device }: { device: HardwareDevice }) {
   );
 }
 
+function CarrierFeature({ device }: { device: HardwareDevice }) {
+  return (
+    <section className="border-t border-[color:var(--line)] pt-12 pb-14">
+      <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--sky)]">
+        Bring your own modules
+      </div>
+      <div className="mt-5 grid gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
+        <div className="order-2 lg:order-1">
+          <div className="flex items-baseline gap-3">
+            <h2 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
+              {device.title}
+            </h2>
+            <span className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--ink-dim)]">
+              Expansion board
+            </span>
+          </div>
+          <p className="max-w-xl pt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
+            An EMWaver expansion board with onboard IR receiver and transmit LEDs.
+            Drop in your own ESP32-S3 and CC1101 modules — not included — and run the
+            same firmware as the Air.
+          </p>
+          {device.tags.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-1.5">
+              {device.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-0.5 font-mono text-[11px] text-[color:var(--ink-dim)]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link
+              href={`/device/${device.slug}`}
+              className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
+            >
+              Buy EMWaver Carrier
+            </Link>
+          </div>
+        </div>
+        <div className="order-1 lg:order-2">
+          <div className="overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)]">
+            <div className="relative aspect-[4/3] w-full">
+              <CatalogImage
+                src={CARRIER_IMAGE}
+                alt={`${device.title} — bare expansion board`}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function DeviceCard({ device }: { device: HardwareDevice }) {
   const designDate = formatDesignDate(device.designDate);
   return (
@@ -131,6 +195,7 @@ function DeviceCard({ device }: { device: HardwareDevice }) {
 
 export default function DevicePage() {
   const air = getFeaturedDevice();
+  const carrier = getCarrierDevice();
   const legacy = getLegacyBoards();
   const archive = getArchiveDevices();
 
@@ -141,6 +206,9 @@ export default function DevicePage() {
       <main className="mx-auto max-w-6xl px-5 py-10">
         {/* ─── EMWAVER AIR (the one) ─── */}
         {air && <AirHero device={air} />}
+
+        {/* ─── EMWAVER CARRIER (bring-your-own-MCU, bare board only) ─── */}
+        {carrier && <CarrierFeature device={carrier} />}
 
         {/* ─── OLDER EMWAVER DESIGNS (the eight, collapsed) ─── */}
         {legacy.length > 0 && (

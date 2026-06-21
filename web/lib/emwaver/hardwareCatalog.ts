@@ -368,14 +368,27 @@ export function getCurrentBoards(): HardwareDevice[] {
 // The single supported product. Everything else is reference/older-design material.
 export const FEATURED_BOARD_ID = "emwaver-v2"; // EMWaver Air
 
+// The bring-your-own-MCU carrier — the DIY companion to the Air. Sold/shared as a
+// bare board you populate with your own ESP32-S3 + CC1101, never as an assembled
+// unit, so it gets its own slot rather than living in the Air hero or the
+// older-designs list.
+export const CARRIER_BOARD_ID = "EMWAVER_DIY_V1"; // EMWaver Carrier
+
 export function getFeaturedDevice(): HardwareDevice | null {
   return getHardwareDevice(FEATURED_BOARD_ID);
 }
 
+export function getCarrierDevice(): HardwareDevice | null {
+  return getHardwareDevice(CARRIER_BOARD_ID);
+}
+
 // The other current-era EMWaver boards (the "8") — kept as older designs, no
-// longer the lead. Excludes the featured Air.
+// longer the lead. Excludes the featured Air and the carrier (both get their own
+// dedicated slots above).
 export function getLegacyBoards(): HardwareDevice[] {
-  return getCurrentBoards().filter((device) => device.slug !== FEATURED_BOARD_ID);
+  return getCurrentBoards().filter(
+    (device) => device.slug !== FEATURED_BOARD_ID && device.slug !== CARRIER_BOARD_ID,
+  );
 }
 
 export function getArchiveDevices(): HardwareDevice[] {
