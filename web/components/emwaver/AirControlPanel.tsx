@@ -50,6 +50,51 @@ export const ENTRY_SCRIPTS: ScriptOption[] = [
 ];
 
 const STORAGE_KEY = "emwaver-air-conn";
+const GETSTARTED_KEY = "emwaver-air-getstarted-dismissed";
+
+/** First-visit flow, three steps, matched to the docs quick start. */
+const GETSTARTED_STEPS: { n: number; title: string; body: React.ReactNode }[] = [
+  {
+    n: 1,
+    title: "Flash",
+    body: (
+      <>
+        New ESP32-S3? Use <span className="font-semibold text-[color:var(--air-ink)]">Flash</span> to
+        load EMWaver firmware over USB-C. Pre-flashed Airs skip this.
+      </>
+    ),
+  },
+  {
+    n: 2,
+    title: "Provision",
+    body: (
+      <>
+        Use <span className="font-semibold text-[color:var(--air-ink)]">Provision</span> to join
+        Wi-Fi and register the device ID — once per board.
+      </>
+    ),
+  },
+  {
+    n: 3,
+    title: "Connect & run",
+    body: (
+      <>
+        Hit <span className="font-semibold text-[color:var(--air-ink)]">Connect</span> to pair through
+        the relay, then pick an <span className="font-mono text-[color:var(--air-cyan)]">.emw</span>{" "}
+        script to run.
+      </>
+    ),
+  },
+];
+
+function loadGetStartedDismissed(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    return window.localStorage.getItem(GETSTARTED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function loadStoredConn(): { deviceId?: string } {
   if (typeof window === "undefined") return {};
@@ -112,6 +157,21 @@ export function AirControlPanel({
   // Modals.
   const [flashOpen, setFlashOpen] = React.useState(false);
   const [provisionOpen, setProvisionOpen] = React.useState(false);
+
+  // First-visit "get started" hint. Start hidden to avoid a hydration mismatch,
+  // then reveal on mount if the user has not dismissed it before.
+  const [showGetStarted, setShowGetStarted] = React.useState(false);
+  React.useEffect(() => {
+    if (!loadGetStartedDismissed()) setShowGetStarted(true);
+  }, []);
+  const dismissGetStarted = React.useCallback(() => {
+    setShowGetStarted(false);
+    try {
+      window.localStorage.setItem(GETSTARTED_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const appRef = React.useRef<AppClient | null>(null);
   const workerRef = React.useRef<Worker | null>(null);
@@ -541,8 +601,38 @@ export function AirControlPanel({
         </header>
 
         {/* ── Live panels ── */}
-        <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:overflow-hidden">
-          <div className="grid gap-3 lg:h-full lg:grid-cols-12">
+        <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:overflow-hidden lg:flex lg:flex-col lg:gap-3">
+          {showGetStarted ? (
+            <div className="air-getstarted mb-3 lg:mb-0">
+              <div className="air-getstarted__head">
+                <span className="air-led air-led--cyan" />
+                <span className="air-getstarted__title">Get started with EMWaver Air</span>
+                <Link href="/docs" className="air-getstarted__docs ml-auto">
+                  Read the quick start →
+                </Link>
+                <button
+                  type="button"
+                  onClick={dismissGetStarted}
+                  className="air-getstarted__close"
+                  aria-label="Dismiss get started"
+                >
+                  ✕
+                </button>
+              </div>
+              <ol className="air-getstarted__steps">
+                {GETSTARTED_STEPS.map((s) => (
+                  <li key={s.n} className="air-getstarted__step">
+                    <span className="air-getstarted__num">{s.n}</span>
+                    <div>
+                      <div className="air-getstarted__steptitle">{s.title}</div>
+                      <p className="air-getstarted__stepbody">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+          <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12">
             {/* Script runtime — the hero. */}
             <section className="air-panel min-h-[340px] lg:col-span-6 lg:min-h-0">
               <span className="air-panel__ticks" />
@@ -566,11 +656,20 @@ export function AirControlPanel({
                   />
                 ) : (
                   <div className="grid h-full place-items-center text-center">
-                    <div>
+                    <div className="max-w-sm">
                       <div className="air-led air-led--wait mx-auto mb-3" />
                       <p className="text-sm text-[color:var(--air-dim)]">
                         Connect to the relay to run{" "}
                         <span className="font-mono text-[color:var(--air-cyan)]">{selected}.emw</span>.
+                      </p>
+                      <p className="mt-2 text-xs leading-relaxed text-[color:var(--air-faint)]">
+                        <span className="font-mono text-[color:var(--air-cyan)]">.emw</span> scripts are
+                        JavaScript + JSX that run in your browser, render this panel, and plot the
+                        signal live. Pick one above, or{" "}
+                        <Link href="/docs/scripts" className="air-link">
+                          learn the scripting model
+                        </Link>
+                        .
                       </p>
                     </div>
                   </div>
@@ -585,7 +684,10 @@ export function AirControlPanel({
                 <div className="air-panel__head">
                   <span className={`air-led ${serialLed}`} />
                   <span className="air-panel__title">Serial · USB</span>
-                  <span className="air-panel__sub ml-auto">CH340K · 115200</span>
+                  <Link href="/docs" className="air-link air-panel__sub ml-auto">
+                    USB setup →
+                  </Link>
+                  <span className="air-panel__sub">CH340K · 115200</span>
                 </div>
                 <div className="air-panel__body">
                   <SerialTerminal ref={terminalRef} onLine={onTerminalLine} onState={setSerialState} />
@@ -606,6 +708,9 @@ export function AirControlPanel({
                   >
                     Load buffer
                   </button>
+                  <Link href="/docs" className="air-link air-panel__sub">
+                    How pairing works →
+                  </Link>
                   <span className="air-panel__sub">text protocol</span>
                 </div>
                 <div className="air-panel__body">

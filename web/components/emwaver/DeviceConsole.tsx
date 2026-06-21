@@ -68,7 +68,10 @@ export function DeviceConsole({
         className="air-scroll min-h-0 flex-1 rounded-[10px] border border-[color:var(--air-edge-soft)] bg-[color:var(--image-well)] p-3"
       >
         {lines.length === 0 ? (
-          <div className="text-[color:var(--air-faint)]">No relay traffic yet.</div>
+          <div className="text-[color:var(--air-faint)]">
+            No relay traffic yet. Once paired, this shows the text-protocol commands and responses
+            exchanged with the Air over the relay.
+          </div>
         ) : (
           lines.map((l) => (
             <div

@@ -216,7 +216,8 @@ export const SerialTerminal = React.forwardRef<SerialTerminalHandle, SerialTermi
         ref={preRef}
         className="air-scroll min-h-0 flex-1 rounded-[10px] border border-[color:var(--air-edge-soft)] bg-[color:var(--image-well)] p-3 text-[color:var(--air-dim)]"
       >
-        {output.join("") || "Connect to see device logs and command output…"}
+        {output.join("") ||
+          "Connect a board over USB to see logs and command output… (the Air uses a CH340K USB-serial bridge at 115200 baud — no driver needed on most systems)."}
       </pre>
 
       <form onSubmit={handleSubmit} className="flex gap-2">
