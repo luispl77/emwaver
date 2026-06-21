@@ -663,6 +663,19 @@ static void invoke_handler(const command_entry_t *entry,
         return;
     }
 
+    // spi xfer: name, tx, rx, cs, mode, clock, lsb. Lets the text path drive the
+    // same transfer the binary opcode does (cc1101/rfid/rfm69 over text).
+    if (types_match(entry,
+                    (cmd_arg_type_t[]){CMD_ARG_STRING, CMD_ARG_HEX, CMD_ARG_INT, CMD_ARG_INT,
+                                       CMD_ARG_INT, CMD_ARG_INT, CMD_ARG_BOOL},
+                    7)) {
+        CALL_HANDLER(entry,
+                     void (*)(const char *, const command_hex_arg_t *, int, int, int, int, bool),
+                     values[0].str_val, &values[1].hex_val, values[2].int_val, values[3].int_val,
+                     values[4].int_val, values[5].int_val, values[6].bool_val);
+        return;
+    }
+
     if (types_match(entry,
                     (cmd_arg_type_t[]){CMD_ARG_STRING, CMD_ARG_INT, CMD_ARG_INT, CMD_ARG_INT,
                                        CMD_ARG_INT, CMD_ARG_INT, CMD_ARG_INT, CMD_ARG_INT},

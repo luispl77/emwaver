@@ -17,13 +17,10 @@ function scale(value) {
 var pwm = {
   write: function (target, value, opts) {
     var options = opts || {};
-    var pkt = new Uint8Array(9);
-    pkt[0] = protocol.op.pwm;
-    pkt[1] = protocol.pwm.write;
-    pkt[2] = gpioLib.gpio.value(target) & 0xff;
-    protocol.writeU16LE(pkt, 3, scale(value));
-    protocol.writeU32LE(pkt, 5, typeof options.hz === 'number' ? options.hz | 0 : 0);
-    return protocol.sendCommand(pkt, typeof options.timeout === 'number' ? options.timeout | 0 : 1500);
+    var hz = typeof options.hz === 'number' ? options.hz | 0 : 0;
+    var cmd = 'pwm write --pin=' + (gpioLib.gpio.value(target) & 0xff) + ' --duty=' + scale(value);
+    if (hz > 0) cmd += ' --freq=' + hz;
+    return protocol.sendText(cmd, typeof options.timeout === 'number' ? options.timeout | 0 : 1500);
   },
   resolution: function (bits) {
     var n = Number(bits);

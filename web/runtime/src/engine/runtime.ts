@@ -203,9 +203,9 @@ export class Engine {
   }
 
   private makeSamplerBinding(): Record<string, unknown> {
-    // Prefer the synchronous transport; `await` on a sync value is a no-op, so
-    // this works whether sendPacketSync (worker) or sendPacket (async) is set.
-    const sendPacket = this.opts.sendPacketSync ?? this.opts.sendPacket;
+    // Prefer the synchronous text transport; `await` on a sync value is a no-op,
+    // so this works whether sendTextSync (worker) or sendText (async) is set.
+    const sendText = this.opts.sendTextSync ?? this.opts.sendText;
 
     const start = async (opts: {
       pin: number;
@@ -223,8 +223,8 @@ export class Engine {
       this.samplerMaxBytes = maxBytes;
       this.samplerActive = true;
 
-      const pkt = new Uint8Array([EMW_OPCODES.EMW_OP_SAMPLE, EMW_OPCODES.EMW_SAMPLE_START, pin, tickUs]);
-      const resp = await sendPacket(pkt);
+      if (!sendText) throw new Error("Sampler.start: no text transport configured");
+      const resp = await sendText(`sample start ${pin} ${tickUs}`);
       if (resp.status !== STATUS_OK) {
         this.samplerActive = false;
         throw new Error("Sampler.start: device returned error");
@@ -235,8 +235,7 @@ export class Engine {
     const stop = async (recordId: unknown): Promise<void> => {
       void recordId;
       this.samplerActive = false;
-      const pkt = new Uint8Array([EMW_OPCODES.EMW_OP_SAMPLE, EMW_OPCODES.EMW_SAMPLE_STOP]);
-      await sendPacket(pkt);
+      if (sendText) await sendText("sample stop");
     };
 
     const getBytes = (): Uint8Array => {

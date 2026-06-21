@@ -36,16 +36,19 @@ var spi = {
     var txLen = tx.length;
     if (txLen > 60) txLen = 60;
 
-    var pkt = new Uint8Array(4 + txLen);
-    pkt[0] = protocol.op.spiTransfer;
-    pkt[1] = cs;
-    pkt[2] = rxLen & 0xff;
-    pkt[3] = txLen & 0xff;
-    for (var i = 0; i < txLen; i += 1) {
-      pkt[4 + i] = tx[i] & 0xff;
+    // "spi xfer --cs=N --rx=M --tx=0a,1b,2c" — comma-separated hex (the firmware
+    // hex parser splits on ",: " and a token cannot contain spaces).
+    var cmd = 'spi xfer --cs=' + cs + ' --rx=' + rxLen;
+    if (txLen > 0) {
+      var hex = [];
+      for (var i = 0; i < txLen; i += 1) {
+        var h = (tx[i] & 0xff).toString(16);
+        hex.push(h.length < 2 ? '0' + h : h);
+      }
+      cmd += ' --tx=' + hex.join(',');
     }
 
-    var resp = protocol.sendCommand(pkt, 1500);
+    var resp = protocol.sendText(cmd, 1500);
     var want = rxLen > 0 ? rxLen : txLen;
     return resp.slice(1, 1 + want);
   }

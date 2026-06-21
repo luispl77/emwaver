@@ -17,9 +17,10 @@ function scale(value12) {
 }
 
 function readSource(source, pinNumber, opts) {
+  // The firmware text verb reads a pin source only (as did the binary opcode).
   var samples = opts && typeof opts.samples === 'number' ? opts.samples | 0 : 1;
   samples = Math.max(1, Math.min(samples, 64));
-  var resp = protocol.sendCommand(new Uint8Array([protocol.op.adcRead, source & 0xff, pinNumber & 0xff, samples & 0xff]), 1500);
+  var resp = protocol.sendText('adc read --pin=' + (pinNumber & 0xff) + ' --samples=' + samples, 1500);
   return scale(u16(protocol.payload(resp)));
 }
 
