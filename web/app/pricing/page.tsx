@@ -35,7 +35,7 @@ const PLANS: Plan[] = [
     weekly: "1,000 credits weekly",
     burst: "250 per 5 hours",
     features: [
-      "The Continual agent, inside the EMWaver web app",
+      "A built-in AI agent — hardware help, learning electronics, and driving devices on your Air",
       "Script generation from plain English",
       "Trace interpretation — decode unknown captures",
       "Saved signal & script files on emwaver.ai",
@@ -142,8 +142,9 @@ export default function PricingPage() {
             One subscription across the whole platform.
           </h1>
           <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-            Continual Plus and Max unlock the AI agent on your EMWaver Air. Credits work
-            across EMWaver,{" "}
+            Continual Plus and Max unlock the in-app AI agent — hardware help, learning
+            electronics, decoding captures, and writing scripts — plus signal &amp; script
+            file storage on emwaver.ai. Credits work across EMWaver,{" "}
             <a
               href={MGPT_URL}
               target="_blank"
