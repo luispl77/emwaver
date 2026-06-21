@@ -13,9 +13,12 @@
 import {
   encodeCommandFrame,
   encodeTextFrame,
+  encodeTxDataFrame,
   parseFrame,
   parseResponsePayload,
+  parseTxCredit,
   FRAME_TYPE_STREAM,
+  FRAME_TYPE_TX_CREDIT,
   type DeviceResponse,
 } from "./protocol.ts";
 
@@ -25,6 +28,8 @@ export interface AppClientOptions {
   onLog?: (line: string) => void;
   /** Called with each stream-frame payload received from the device (sampler capture). */
   onStreamLane?: (lane: Uint8Array) => void;
+  /** Called with cumulative bytes consumed from each tx-credit frame (retransmission). */
+  onTxCredit?: (consumed: number) => void;
 }
 
 export class AppClient {
@@ -37,11 +42,14 @@ export class AppClient {
   private readonly opts: AppClientOptions;
   /** Stream-lane callback; can be reassigned after construction. */
   onStreamLane?: (lane: Uint8Array) => void;
+  /** Transmit-credit callback; can be reassigned after construction. */
+  onTxCredit?: (consumed: number) => void;
 
   constructor(opts: AppClientOptions) {
     this.opts = opts;
     this.log = opts.onLog ?? (() => {});
     this.onStreamLane = opts.onStreamLane;
+    this.onTxCredit = opts.onTxCredit;
   }
 
   connect(): Promise<void> {
@@ -116,6 +124,16 @@ export class AppClient {
     });
   }
 
+  /** Send bulk transmit data (a tx-data 0x04 frame). Fire-and-forget: it carries
+   * no reply — flow control is the device's tx-credit (0x05) frames. */
+  sendTxData(bytes: Uint8Array): void {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== ws.OPEN) {
+      throw new Error("app not connected");
+    }
+    ws.send(encodeTxDataFrame(bytes));
+  }
+
   /** Remove a timed-out waiter so a late reply can't satisfy it and desync the
    * FIFO (every later command would then read the previous one's response). */
   private dropPending(waiter: (payload: Uint8Array) => void): void {
@@ -155,6 +173,10 @@ export class AppClient {
     // idle-low pin) are no longer ambiguous with an empty response.
     if (parsed.type === FRAME_TYPE_STREAM) {
       this.onStreamLane?.(parsed.payload);
+      return;
+    }
+    if (parsed.type === FRAME_TYPE_TX_CREDIT) {
+      this.onTxCredit?.(parseTxCredit(parsed.payload));
       return;
     }
     const waiter = this.pending.shift();

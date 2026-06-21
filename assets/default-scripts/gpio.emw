@@ -55,7 +55,7 @@ var PINS_BY_BOARD = {
 
 var boardType = detectBoardType();
 var isEsp = boardType === 'esp32s2' || boardType === 'esp32s3';
-var selectedPin = isEsp ? '4' : '0';
+var selectedPin = isEsp ? '5' : '0';
 var mode = '';           // 'input' | 'output' | '' (unset)
 var level = 0;           // last level written in output mode
 var lastRead = null;     // last value read (0/1) or null

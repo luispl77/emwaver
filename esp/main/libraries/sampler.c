@@ -26,7 +26,9 @@
 #include "driver/timer.h"
 #include "esp_err.h"
 #include "esp_intr_alloc.h"
+#include "esp_ipc.h" // esp_ipc_call_blocking: register the bit-bang ISR on a chosen core
 #include "esp_log.h"
+#include "esp_private/esp_gpio_reserve.h" // esp_gpio_revoke: release pin LEDC reserved
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "hal/ledc_ll.h"
@@ -47,6 +49,21 @@
 #define TRANSMISSION_IDLE_EXIT_MS 100u
 #define TRANSMISSION_START_FILL_BYTES 250u
 #define MONITOR_CHECK_INTERVAL_MS 10u
+
+// AIR (relay) transmit: the app streams waveform bytes into a device-side ring
+// over WS frame 0x04, paced by credit frames (0x05, cumulative bytes consumed).
+// The ring is the runway that hides the internet round-trip so the bit-banger
+// never underruns: 16 KiB ~= 1.3 s at the 10 us / 100 kbit/s tick. We have ample
+// internal SRAM (no PSRAM; ~150 KiB free heap), so size it generously.
+#define TX_RING_SIZE 16384u
+#define TX_RING_MASK (TX_RING_SIZE - 1u)
+#define TX_CREDIT_LOW_WATER (TX_RING_SIZE / 2u)   // announce room below half full
+#define TX_CREDIT_MIN_DELTA (TX_RING_SIZE / 4u)   // hysteresis: bytes drained per credit
+#define TRANSMISSION_AIR_IDLE_EXIT_MS 1000u        // generous: end-of-stream RTT
+// Run the 100 kHz bit-bang ISR on APP_CPU so it doesn't starve the WiFi/lwIP/
+// WebSocket path (which lives on PRO_CPU); on the WiFi core a 10 us ISR drops
+// inbound tx-data / outbound credit frames under load.
+#define TRANSMIT_ISR_CORE 1
 #define TRANSMIT_PWM_DEFAULT_FREQ_HZ 38000u
 #define TRANSMIT_PWM_DEFAULT_DUTY_PERCENT 50u
 #define TRANSMIT_PWM_MAX_FREQ_HZ 1000000u
@@ -70,6 +87,20 @@ static volatile uint8_t sampler_stream_source;
 static volatile uint8_t tx_bit_index;
 static volatile uint8_t tx_current_byte;
 static volatile uint8_t tx_out_enabled;
+
+// AIR transmit ring (SPSC: producer = WS-client task via sampler_tx_ring_write,
+// consumer = transmission_isr). Indices guarded by s_tx_lock; payload copied
+// outside the lock. tx_consumed is the cumulative byte count the ISR has clocked
+// out, reported back to the app as credit.
+static portMUX_TYPE s_tx_lock = portMUX_INITIALIZER_UNLOCKED;
+static uint8_t tx_ring[TX_RING_SIZE];
+static volatile uint32_t tx_ring_head;
+static volatile uint32_t tx_ring_tail;
+static volatile uint32_t tx_ring_count;
+static volatile uint32_t tx_consumed;
+static volatile uint32_t tx_received; // diag: total bytes accepted into the ring
+static volatile uint32_t tx_dropped;  // diag: bytes dropped because the ring was full
+static uint8_t transmit_source;
 
 static intr_handle_t sampling_timer_isr_handle;
 static intr_handle_t transmission_timer_isr_handle;
@@ -100,7 +131,7 @@ static void sampling_isr(void *arg);
 static void transmission_isr(void *arg);
 static bool sampler_start_impl(int pin, uint8_t tick_us, const char **err_msg);
 static bool sampler_stop_impl(const char **err_msg);
-static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent, uint8_t tick_us, const char **err_msg);
+static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent, uint8_t tick_us, uint8_t source, const char **err_msg);
 static bool transmit_stop_impl(const char **err_msg);
 static bool transmit_pwm_configure(gpio_num_t gpio, uint32_t freq_hz, uint8_t duty_percent, const char **err_msg);
 static void transmit_pwm_set_enabled_isr(bool enabled);
@@ -109,6 +140,7 @@ static void configure_timer(timer_group_t group, timer_idx_t timer, uint32_t int
 static uint32_t normalize_tick_us(uint8_t requested_us);
 static void reset_sampler_state(void);
 static void reset_transmission_state(void);
+static void reset_tx_ring(void);
 
 void sampler_module_init(void)
 {
@@ -240,6 +272,55 @@ static void reset_transmission_state(void)
     tx_out_enabled = 0;
 }
 
+static void reset_tx_ring(void)
+{
+    portENTER_CRITICAL(&s_tx_lock);
+    tx_ring_head = 0;
+    tx_ring_tail = 0;
+    tx_ring_count = 0;
+    tx_consumed = 0;
+    tx_received = 0;
+    tx_dropped = 0;
+    portEXIT_CRITICAL(&s_tx_lock);
+}
+
+// Producer side of the AIR transmit ring, called from the WS-client task when a
+// 0x04 tx-data frame arrives. Appends as much as fits; drops the rest (credit
+// flow control is what keeps the app from ever overrunning the ring). Indices
+// move under the spinlock; the byte copy runs outside it (only the producer
+// writes the head region, only the ISR reads the tail region).
+void sampler_tx_ring_write(const uint8_t *data, size_t len)
+{
+    if (!data || len == 0u || !transmission_active ||
+        transmit_source != EMW_COMMAND_SOURCE_AIR) {
+        return;
+    }
+    size_t written = 0;
+    while (written < len) {
+        portENTER_CRITICAL(&s_tx_lock);
+        uint32_t head = tx_ring_head;
+        uint32_t free = TX_RING_SIZE - tx_ring_count;
+        portEXIT_CRITICAL(&s_tx_lock);
+        if (free == 0u) {
+            tx_dropped += (uint32_t)(len - written);
+            break; // ring full: drop (should not happen with credit pacing)
+        }
+        uint32_t chunk = (uint32_t)(len - written);
+        if (chunk > free) {
+            chunk = free;
+        }
+        for (uint32_t k = 0; k < chunk; ++k) {
+            tx_ring[(head + k) & TX_RING_MASK] = data[written + k];
+        }
+        portENTER_CRITICAL(&s_tx_lock);
+        tx_ring_head = (tx_ring_head + chunk) & TX_RING_MASK;
+        tx_ring_count += chunk;
+        tx_received += chunk;
+        portEXIT_CRITICAL(&s_tx_lock);
+        written += chunk;
+    }
+}
+
 static void sampler_start_command(int pin)
 {
     const char *err = NULL;
@@ -271,12 +352,20 @@ static void sampler_stop_command(void)
 static void transmit_start_command(int pin, bool pwm, int freq_hz, int duty_percent)
 {
     const char *err = NULL;
-    if (!transmit_start_impl(pin, pwm, freq_hz, duty_percent, DEFAULT_TICK_US, &err)) {
+    uint8_t source = command_get_active_source();
+    if (!transmit_start_impl(pin, pwm, freq_hz, duty_percent, DEFAULT_TICK_US, source, &err)) {
         ESP_LOGW(TAG, "transmit start failed: %s", err ? err : "unknown");
         command_send_err(err ? err : "transmit start failed");
         return;
     }
-    command_send_ok(NULL, 0);
+    if (source == EMW_COMMAND_SOURCE_AIR) {
+        // Tell the app the ring (window) size so it can stream tx-data ahead by
+        // up to this many bytes before waiting on credit. u16 LE.
+        uint8_t ringsize[2] = { (uint8_t)(TX_RING_SIZE & 0xffu), (uint8_t)((TX_RING_SIZE >> 8) & 0xffu) };
+        command_send_ok(ringsize, sizeof(ringsize));
+    } else {
+        command_send_ok(NULL, 0);
+    }
 }
 
 static void transmit_stop_command(void)
@@ -348,9 +437,92 @@ static void sampler_task(void *pv_parameters)
     vTaskDelete(NULL);
 }
 
+// Emit a credit frame (cumulative bytes consumed) to the app over the relay.
+// Compiled out on non-Air builds, where transmit_source can never be AIR.
+static void tx_send_credit(uint32_t consumed)
+{
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    (void)air_transport_send_tx_credit(consumed);
+#else
+    (void)consumed;
+#endif
+}
+
+// AIR transmit monitor: start the bit-banger once the ring has initial runway,
+// emit credits as it drains, and auto-stop when the stream ends (ring empty) or
+// stalls. Mirrors the USB monitor below but watches the ring, not the USB buffer.
+static void transmission_monitor_air(void)
+{
+    uint32_t fill_wait_ms = 0;
+    uint32_t idle_ms = 0;
+    uint32_t stall_ms = 0;
+    uint32_t last_consumed = 0;
+    uint32_t last_credit_consumed = 0;
+    bool timer_started = false;
+
+    while (transmission_active) {
+        portENTER_CRITICAL(&s_tx_lock);
+        uint32_t count = tx_ring_count;
+        uint32_t consumed = tx_consumed;
+        portEXIT_CRITICAL(&s_tx_lock);
+
+        if (!timer_started) {
+            // Let the ring accumulate runway before clocking out, so the first
+            // bytes don't underrun (bounded by a timeout for short waveforms).
+            if (count >= TRANSMISSION_START_FILL_BYTES || fill_wait_ms >= TRANSMISSION_TIMEOUT_MS) {
+                timer_start(SAMPLER_TIMER_GROUP, TRANSMIT_TIMER);
+                timer_started = true;
+            } else {
+                fill_wait_ms += MONITOR_CHECK_INTERVAL_MS;
+                vTaskDelay(pdMS_TO_TICKS(MONITOR_CHECK_INTERVAL_MS));
+                continue;
+            }
+        }
+
+        if (count <= TX_CREDIT_LOW_WATER && consumed - last_credit_consumed >= TX_CREDIT_MIN_DELTA) {
+            tx_send_credit(consumed);
+            last_credit_consumed = consumed;
+        }
+
+        if (count == 0u) {
+            idle_ms += MONITOR_CHECK_INTERVAL_MS;
+            if (idle_ms >= TRANSMISSION_AIR_IDLE_EXIT_MS) {
+                tx_send_credit(consumed); // final credit: app sees consumed == total
+                ESP_LOGI(TAG, "AIR transmission complete (consumed=%lu received=%lu dropped=%lu)",
+                         (unsigned long)consumed, (unsigned long)tx_received, (unsigned long)tx_dropped);
+                (void)transmit_stop_impl(NULL);
+                break;
+            }
+        } else {
+            idle_ms = 0;
+        }
+
+        if (consumed != last_consumed) {
+            stall_ms = 0;
+            last_consumed = consumed;
+        } else if (count > 0u) {
+            stall_ms += MONITOR_CHECK_INTERVAL_MS;
+            if (stall_ms >= TRANSMISSION_TIMEOUT_MS) {
+                ESP_LOGW(TAG, "AIR transmission stalled (%lu bytes queued)", (unsigned long)count);
+                (void)transmit_stop_impl(NULL);
+                break;
+            }
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(MONITOR_CHECK_INTERVAL_MS));
+    }
+}
+
 static void transmission_monitor_task(void *pv_parameters)
 {
     (void)pv_parameters;
+
+    if (transmit_source == EMW_COMMAND_SOURCE_AIR) {
+        transmission_monitor_air();
+        transmission_monitor_task_handle = NULL;
+        vTaskDelete(NULL);
+        return;
+    }
 
     uint16_t last_bytes_available = 0;
     uint32_t unchanged_time_ms = 0;
@@ -463,14 +635,32 @@ static void IRAM_ATTR transmission_isr(void *arg)
     (void)arg;
     timer_group_clr_intr_status_in_isr(SAMPLER_TIMER_GROUP, TRANSMIT_TIMER);
 
-    if (usb_get_rx_buffer_bytes_available() > 0u) {
-        if (tx_bit_index == 0u) {
-            if (usb_read_rx_buffer((uint8_t *)&tx_current_byte, 1) != EMW_USB_RX_BUFFER_OK) {
-                timer_group_enable_alarm_in_isr(SAMPLER_TIMER_GROUP, TRANSMIT_TIMER);
-                return;
+    // Pull the next byte from the active source at byte boundaries; mid-byte we
+    // keep clocking out the byte already loaded in tx_current_byte.
+    bool have_byte = false;
+    if (transmit_source == EMW_COMMAND_SOURCE_AIR) {
+        if (tx_bit_index != 0u) {
+            have_byte = true;
+        } else {
+            portENTER_CRITICAL_ISR(&s_tx_lock);
+            if (tx_ring_count > 0u) {
+                tx_current_byte = tx_ring[tx_ring_tail];
+                tx_ring_tail = (tx_ring_tail + 1u) & TX_RING_MASK;
+                tx_ring_count--;
+                tx_consumed++;
+                have_byte = true;
             }
+            portEXIT_CRITICAL_ISR(&s_tx_lock);
         }
+    } else if (usb_get_rx_buffer_bytes_available() > 0u) {
+        if (tx_bit_index == 0u) {
+            have_byte = usb_read_rx_buffer((uint8_t *)&tx_current_byte, 1) == EMW_USB_RX_BUFFER_OK;
+        } else {
+            have_byte = true;
+        }
+    }
 
+    if (have_byte) {
         bool bit = ((tx_current_byte >> tx_bit_index) & 1u) != 0u;
         if (transmit_use_pwm && transmit_pwm_configured) {
             transmit_pwm_set_enabled_isr(bit);
@@ -594,7 +784,21 @@ static bool sampler_stop_impl(const char **err_msg)
     return true;
 }
 
-static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent, uint8_t tick_us, const char **err_msg)
+// Registers the transmit timer ISR; run via esp_ipc_call_blocking so the ISR is
+// allocated on TRANSMIT_ISR_CORE rather than the calling (WiFi) core.
+static esp_err_t s_tx_isr_reg_err;
+static void register_transmit_isr_ipc(void *arg)
+{
+    (void)arg;
+    s_tx_isr_reg_err = timer_isr_register(SAMPLER_TIMER_GROUP,
+                                          TRANSMIT_TIMER,
+                                          transmission_isr,
+                                          NULL,
+                                          ESP_INTR_FLAG_IRAM,
+                                          &transmission_timer_isr_handle);
+}
+
+static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent, uint8_t tick_us, uint8_t source, const char **err_msg)
 {
     if (err_msg) {
         *err_msg = NULL;
@@ -639,6 +843,7 @@ static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent
     gpio_config(&io_conf);
 
     sampler_pin = (uint16_t)pin;
+    transmit_source = source;
     transmit_use_pwm = pwm;
     transmit_tick_us = normalize_tick_us(tick_us);
     transmit_pwm_freq_hz = effective_freq_hz;
@@ -652,16 +857,19 @@ static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent
         }
     }
 
-    usb_init_rx_buffer();
-    usb_set_buffer_type(EMW_BUFFER_CIRCULAR);
+    if (source == EMW_COMMAND_SOURCE_AIR) {
+        // Air feeds the bit-banger from our own ring (filled by 0x04 tx-data
+        // frames); the legacy USB RX buffer is not involved.
+        reset_tx_ring();
+    } else {
+        usb_init_rx_buffer();
+        usb_set_buffer_type(EMW_BUFFER_CIRCULAR);
+    }
     configure_timer(SAMPLER_TIMER_GROUP, TRANSMIT_TIMER, transmit_tick_us, true);
 
-    esp_err_t err = timer_isr_register(SAMPLER_TIMER_GROUP,
-                                       TRANSMIT_TIMER,
-                                       transmission_isr,
-                                       NULL,
-                                       ESP_INTR_FLAG_IRAM,
-                                       &transmission_timer_isr_handle);
+    s_tx_isr_reg_err = ESP_FAIL;
+    esp_ipc_call_blocking(TRANSMIT_ISR_CORE, register_transmit_isr_ipc, NULL);
+    esp_err_t err = s_tx_isr_reg_err;
     if (err != ESP_OK) {
         usb_set_buffer_type(EMW_BUFFER_PACKET);
         if (transmit_pwm_configured) {
@@ -682,8 +890,10 @@ static bool transmit_start_impl(int pin, bool pwm, int freq_hz, int duty_percent
             timer_disable_intr(SAMPLER_TIMER_GROUP, TRANSMIT_TIMER);
             esp_intr_free(transmission_timer_isr_handle);
             transmission_timer_isr_handle = NULL;
-            usb_set_buffer_type(EMW_BUFFER_PACKET);
-            usb_free_rx_buffer();
+            if (source != EMW_COMMAND_SOURCE_AIR) {
+                usb_set_buffer_type(EMW_BUFFER_PACKET);
+                usb_free_rx_buffer();
+            }
             if (transmit_pwm_configured) {
                 transmit_pwm_stop();
             }
@@ -725,9 +935,11 @@ static bool transmit_stop_impl(const char **err_msg)
         transmit_pwm_stop();
     }
     gpio_set_level((gpio_num_t)sampler_pin, 0);
-    usb_set_buffer_type(EMW_BUFFER_PACKET);
-    usb_flush_rx_buffer();
-    usb_free_rx_buffer();
+    if (transmit_source != EMW_COMMAND_SOURCE_AIR) {
+        usb_set_buffer_type(EMW_BUFFER_PACKET);
+        usb_flush_rx_buffer();
+        usb_free_rx_buffer();
+    }
     reset_transmission_state();
 
     ESP_LOGI(TAG, "Transmission stopped");
@@ -746,7 +958,9 @@ bool sampler_stop_sampling(void)
 
 bool sampler_start_transmission(int pin, uint8_t duty_percent, int freq_hz, uint8_t tick_us)
 {
-    return transmit_start_impl(pin, true, freq_hz, duty_percent, tick_us, NULL);
+    // Legacy binary-opcode entry point: drives the bit-banger from the USB RX
+    // buffer (source != AIR), unchanged.
+    return transmit_start_impl(pin, true, freq_hz, duty_percent, tick_us, EMW_COMMAND_SOURCE_UNKNOWN, NULL);
 }
 
 bool sampler_stop_transmission(void)
@@ -821,6 +1035,11 @@ static void transmit_pwm_set_enabled_isr(bool enabled)
 static void transmit_pwm_stop(void)
 {
     ledc_stop(transmit_ledc_speed_mode, transmit_ledc_channel, 0);
+    // Release the GPIO that ledc_channel_config reserved. Without this the
+    // reservation leaks, and the next transmit on this (or any reused) pin logs
+    // "GPIO N is not usable, maybe conflict with others" and can't cleanly
+    // re-attach the carrier.
+    esp_gpio_revoke(1ULL << (uint64_t)sampler_pin);
     transmit_pwm_enabled_state = false;
     transmit_pwm_configured = false;
     tx_out_enabled = 0u;

@@ -39,6 +39,16 @@ export interface EngineOptions {
    */
   sendText?: (cmd: string) => Promise<DeviceResponse>;
   sendTextSync?: (cmd: string) => DeviceResponse;
+  /**
+   * Bulk retransmission transport. Hand off a waveform buffer to be streamed to
+   * the device (credit-paced on the main thread); onDone fires when the device
+   * has clocked it all out. Wired by the worker host; absent on the node bench.
+   */
+  startTransmit?: (
+    bytes: Uint8Array,
+    opts: { pin: number; pwm?: boolean; freqHz?: number; dutyPercent?: number },
+    onDone: (err?: string) => void,
+  ) => void;
   /** Called whenever the script renders a new UI tree. */
   onRender?: (root: UiNode) => void;
   onLog?: (line: string) => void;
@@ -248,14 +258,28 @@ export class Engine {
       return new Uint8Array(this.samplerBuf.slice(start, end));
     };
 
-    const transmitBufferStart = (_bytes: Uint8Array, _opts2: {
+    const transmitBufferStart = (bytes: Uint8Array | number[], opts2: {
       pin: number;
       dutyPercent?: number;
       freqHz?: number;
       tickUs?: number;
       onDone?: () => void;
     }): void => {
-      throw new Error("Sampler.transmitBufferStart: retransmit not yet supported on web runtime");
+      const startTx = this.opts.startTransmit;
+      if (!startTx) {
+        throw new Error("Sampler.transmitBufferStart: no transmit transport configured");
+      }
+      const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      // The sampler replays through the carrier (IR / OOK), matching the legacy
+      // transmit path; freq/duty default firmware-side when unset.
+      startTx(
+        data,
+        { pin: opts2.pin & 0xff, pwm: true, freqHz: opts2.freqHz, dutyPercent: opts2.dutyPercent },
+        (err) => {
+          if (err) this.log(`transmit error: ${err}`);
+          if (opts2.onDone) opts2.onDone();
+        },
+      );
     };
 
     const saveBytesFile = (_path: string): void => {

@@ -46,6 +46,10 @@ esp_err_t air_transport_send_text(const char *line);
 /** Send a stream lane (18 bytes of sample data) over the relay. */
 esp_err_t air_transport_send_stream_lane(const uint8_t *stream_lane, bool nonblocking);
 
+/** Send a transmit credit frame (0x05): u32 LE cumulative bytes the device has
+ *  clocked out of the transmit ring. The app uses it to pace tx-data (0x04). */
+esp_err_t air_transport_send_tx_credit(uint32_t consumed);
+
 /** True while the outbound WebSocket to the relay is connected. */
 bool air_transport_is_connected(void);
 

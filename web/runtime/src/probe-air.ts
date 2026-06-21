@@ -6,6 +6,7 @@
  *
  *   RELAY_URL=ws://<relay-host>:3922 DEVICE_ID=air-<mac> node src/probe-air.ts
  */
+export {}; // module scope so top-level names don't clash with probe-tx.ts
 // Uses the global WebSocket (Node >= 22), same as app-client.ts / mock-device.ts.
 const url = process.env.RELAY_URL ?? "ws://127.0.0.1:3922";
 const id = process.env.DEVICE_ID ?? "bench-air";

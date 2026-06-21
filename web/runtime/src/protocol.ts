@@ -49,6 +49,11 @@ export const SYSEX_BYTES = 48;
 export const FRAME_TYPE_CONTROL = 0x01;
 export const FRAME_TYPE_STREAM = 0x02;
 export const FRAME_TYPE_CONTROL_TEXT = 0x03;
+// Retransmission lanes (app -> device bulk + device -> app flow control):
+//   [0x04] tx-data   : raw waveform bytes appended to the device's transmit ring
+//   [0x05] tx-credit : u32 LE cumulative bytes the device has clocked out
+export const FRAME_TYPE_TX_DATA = 0x04;
+export const FRAME_TYPE_TX_CREDIT = 0x05;
 
 export interface ParsedFrame {
   type: number;
@@ -91,6 +96,19 @@ export function encodeFrame(type: number, payload: Uint8Array): Uint8Array {
   out[0] = type;
   out.set(payload, 1);
   return out;
+}
+
+/** Wrap raw waveform bytes in a tx-data (0x04) frame, app -> device. */
+export function encodeTxDataFrame(bytes: Uint8Array): Uint8Array {
+  return encodeFrame(FRAME_TYPE_TX_DATA, bytes);
+}
+
+/** Read a tx-credit (0x05) payload: u32 LE cumulative bytes consumed. */
+export function parseTxCredit(payload: Uint8Array): number {
+  if (payload.length < 4) return 0;
+  return (
+    (payload[0] | (payload[1] << 8) | (payload[2] << 16) | (payload[3] << 24)) >>> 0
+  );
 }
 
 /** Parse a control-binary response payload ([status, payload...]) into a DeviceResponse. */

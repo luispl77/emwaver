@@ -9,6 +9,7 @@
     "mock-device": "node src/mock-device.ts",
     "bench": "node src/bench.ts",
     "engine-bench": "node src/engine-bench.ts",
-    "probe": "node src/probe-air.ts"
+    "probe": "node src/probe-air.ts",
+    "probe-tx": "node src/probe-tx.ts"
   }
 }

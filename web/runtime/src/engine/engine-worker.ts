@@ -4,8 +4,8 @@
  * can block (Atomics.wait) for a synchronous device reply. The main thread owns
  * the WebSocket relay and fulfills each request over the SharedArrayBuffer.
  *
- * Messages in:  init | run | event | stream
- * Messages out: tx (request a round-trip) | render (serialized UI tree) | log
+ * Messages in:  init | run | event | stream | tx-done
+ * Messages out: tx-text (round-trip) | tx-start (paced bulk send) | render | log
  */
 
 import { Engine, type UiNode, type DeviceResponse } from "./runtime.ts";
@@ -36,6 +36,10 @@ let data: Uint8Array | null = null;
 let engine: Engine | null = null;
 let boardType = "esp32s3";
 let handlers = new Map<number, Record<string, Handler>>();
+// Pending retransmissions: id -> onDone. The main thread owns the credit-paced
+// send and posts tx-done when the device has clocked out the whole buffer.
+let txSessions = new Map<number, (err?: string) => void>();
+let txSeq = 0;
 
 const post = (msg: unknown, transfer?: Transferable[]) =>
   (self as unknown as Worker).postMessage(msg, transfer ?? []);
@@ -62,6 +66,19 @@ function sendTextSync(cmd: string): DeviceResponse {
   armRequest(ctl);
   post({ type: "tx-text", text: cmd });
   return awaitResponse(ctl, data);
+}
+
+// Hand a waveform buffer to the main thread for credit-paced streaming. We copy
+// before transferring so the script's own buffer stays valid.
+function startTransmit(
+  bytes: Uint8Array,
+  opts: { pin: number; pwm?: boolean; freqHz?: number; dutyPercent?: number },
+  onDone: (err?: string) => void,
+): void {
+  const id = ++txSeq;
+  txSessions.set(id, onDone);
+  const copy = bytes.slice();
+  post({ type: "tx-start", id, bytes: copy, opts }, [copy.buffer]);
 }
 
 // Strip functions from the UI tree, assign stable ids, and record which events
@@ -104,6 +121,7 @@ function serialize(node: UiNode, counter: { n: number }): SerializedNode {
 function runScript(name: string): void {
   engine?.stop();
   handlers = new Map();
+  txSessions = new Map();
   const src = EMW_MODULE_SOURCES[name];
   if (src == null) {
     post({ type: "error", message: `unknown .emw script: ${name}` });
@@ -116,6 +134,7 @@ function runScript(name: string): void {
       return moduleSrc;
     },
     sendTextSync,
+    startTransmit,
     boardType,
     onRender: (root) => {
       handlers = new Map();
@@ -152,9 +171,16 @@ self.onmessage = (ev: MessageEvent) => {
       case "stream":
         engine?.feedStreamLane(msg.lane as Uint8Array);
         break;
+      case "tx-done": {
+        const cb = txSessions.get(Number(msg.id));
+        txSessions.delete(Number(msg.id));
+        if (cb) cb(typeof msg.error === "string" ? msg.error : undefined);
+        break;
+      }
       case "stop":
         engine?.stop();
         engine = null;
+        txSessions = new Map();
         break;
     }
   } catch (e) {

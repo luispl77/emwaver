@@ -20,6 +20,7 @@
 #include "esp_netif.h"
 #include "esp_websocket_client.h"
 #include "nvs.h"
+#include "sampler.h" // sampler_tx_ring_write
 #include "usb.h" // EMW_USB_CMD_LANE_SIZE
 
 // Typed WebSocket frames (see web/runtime/src/protocol.ts). The WS frame is
@@ -27,9 +28,13 @@
 //   [0x01] control-binary : 18-byte opcode lane (legacy, dual-path)
 //   [0x02] stream         : raw sample bytes (device -> app)
 //   [0x03] control-text   : UTF-8 CLI command / response
+//   [0x04] tx-data        : raw waveform bytes (app -> device) -> transmit ring
+//   [0x05] tx-credit      : u32 LE cumulative bytes consumed (device -> app)
 #define AIR_FRAME_TYPE_CONTROL 0x01u
 #define AIR_FRAME_TYPE_STREAM 0x02u
 #define AIR_FRAME_TYPE_CONTROL_TEXT 0x03u
+#define AIR_FRAME_TYPE_TX_DATA 0x04u
+#define AIR_FRAME_TYPE_TX_CREDIT 0x05u
 
 #define EMW_LANE_SIZE EMW_USB_CMD_LANE_SIZE // 18
 #define AIR_RELAY_URI CONFIG_EMWAVER_AIR_RELAY_URI
@@ -39,6 +44,11 @@
 #define AIR_WS_SEND_TIMEOUT_MS 1000
 #define AIR_WS_RECONNECT_MS 5000
 #define AIR_WS_NETWORK_TIMEOUT_MS 10000
+// RX buffer for inbound WS frames. The default (CONFIG_WS_BUFFER_SIZE=1024)
+// fragments larger frames, and the DATA handler only accepts whole frames — so
+// tx-data (0x04) chunks must stay under this. 4 KiB gives comfortable margin for
+// 1 KiB chunks (the app caps chunk size accordingly).
+#define AIR_WS_RX_BUFFER_SIZE 4096
 
 static const char *TAG = "AIR_TRANSPORT";
 
@@ -47,6 +57,13 @@ static esp_websocket_client_handle_t s_client;
 static bool s_connected;
 static char s_device_id[24];
 static char s_uri[AIR_RELAY_URI_MAX + 48];
+
+// Inbound-frame reassembly. A single WS frame can be delivered across several
+// DATA events (TCP segmentation / the client's RX buffer), so we accumulate by
+// payload_offset until the whole frame (payload_len bytes) has arrived.
+static uint8_t s_rx_frame[AIR_WS_RX_BUFFER_SIZE];
+static size_t s_rx_expected;
+static size_t s_rx_have;
 
 static void build_device_id(char *out, size_t out_len);
 static void load_relay_base(char *out, size_t out_len);
@@ -155,6 +172,20 @@ esp_err_t air_transport_send_text(const char *line)
     return send_frame(AIR_FRAME_TYPE_CONTROL_TEXT, (const uint8_t *)line, strlen(line));
 }
 
+esp_err_t air_transport_send_tx_credit(uint32_t consumed)
+{
+    if (!s_client || !s_connected) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    uint8_t payload[4] = {
+        (uint8_t)(consumed & 0xffu),
+        (uint8_t)((consumed >> 8) & 0xffu),
+        (uint8_t)((consumed >> 16) & 0xffu),
+        (uint8_t)((consumed >> 24) & 0xffu),
+    };
+    return send_frame(AIR_FRAME_TYPE_TX_CREDIT, payload, sizeof(payload));
+}
+
 static void build_device_id(char *out, size_t out_len)
 {
     uint8_t mac[6] = {0};
@@ -183,6 +214,7 @@ static void start_client(void)
         .uri = s_uri,
         .reconnect_timeout_ms = AIR_WS_RECONNECT_MS,
         .network_timeout_ms = AIR_WS_NETWORK_TIMEOUT_MS,
+        .buffer_size = AIR_WS_RX_BUFFER_SIZE,
     };
     s_client = esp_websocket_client_init(&config);
     if (!s_client) {
@@ -200,6 +232,26 @@ static void start_client(void)
     ESP_LOGI(TAG, "dialing relay %s", s_uri);
 }
 
+// Route a complete typed frame ([type][payload]) to its lane.
+static void dispatch_frame(const uint8_t *frame, size_t len)
+{
+    if (len < 1) {
+        return;
+    }
+    const uint8_t *body = frame + 1;
+    size_t body_len = len - 1u;
+    if (frame[0] == AIR_FRAME_TYPE_CONTROL) {
+        (void)enqueue_command(body, body_len, false);
+    } else if (frame[0] == AIR_FRAME_TYPE_CONTROL_TEXT) {
+        (void)enqueue_command(body, body_len, true);
+    } else if (frame[0] == AIR_FRAME_TYPE_TX_DATA) {
+        // Bulk transmit data: append straight to the sampler's TX ring (bypasses
+        // the command queue). Runs in the WS-client task, not an ISR, so safe.
+        sampler_tx_ring_write(body, body_len);
+    }
+    // stream / tx-credit frames are device -> app only; ignore inbound
+}
+
 static void websocket_event_handler(void *arg, esp_event_base_t base, int32_t event_id, void *event_data)
 {
     (void)arg;
@@ -214,21 +266,33 @@ static void websocket_event_handler(void *arg, esp_event_base_t base, int32_t ev
             s_connected = false;
             ESP_LOGW(TAG, "relay disconnected");
             break;
-        case WEBSOCKET_EVENT_DATA:
-            // WS binary opcode 0x02 only; require a whole, unfragmented frame.
-            if (data && data->op_code == 0x02 && data->payload_offset == 0 &&
-                data->data_len == data->payload_len && data->data_len >= 1) {
-                const uint8_t *buf = (const uint8_t *)data->data_ptr;
-                const uint8_t *body = buf + 1;
-                size_t body_len = (size_t)data->data_len - 1u;
-                if (buf[0] == AIR_FRAME_TYPE_CONTROL) {
-                    (void)enqueue_command(body, body_len, false);
-                } else if (buf[0] == AIR_FRAME_TYPE_CONTROL_TEXT) {
-                    (void)enqueue_command(body, body_len, true);
-                }
-                // stream frames are device -> app only; ignore inbound
+        case WEBSOCKET_EVENT_DATA: {
+            // Binary frames only (op_code 0x02; 0x00 = continuation of one). A
+            // single frame may span several DATA events, so reassemble it by
+            // payload_offset before dispatching.
+            if (!data || (data->op_code != 0x02 && data->op_code != 0x00) || data->payload_len == 0) {
+                break;
+            }
+            if (data->payload_len > sizeof(s_rx_frame)) {
+                ESP_LOGW(TAG, "dropping oversize WS frame (%d bytes > %u); raise AIR_WS_RX_BUFFER_SIZE",
+                         (int)data->payload_len, (unsigned)sizeof(s_rx_frame));
+                break;
+            }
+            if (data->payload_offset == 0) {
+                s_rx_expected = data->payload_len;
+                s_rx_have = 0;
+            }
+            if ((size_t)data->payload_offset + (size_t)data->data_len <= s_rx_expected && data->data_len > 0) {
+                memcpy(s_rx_frame + data->payload_offset, data->data_ptr, data->data_len);
+                s_rx_have += data->data_len;
+            }
+            if (s_rx_expected > 0 && s_rx_have >= s_rx_expected) {
+                dispatch_frame(s_rx_frame, s_rx_expected);
+                s_rx_expected = 0;
+                s_rx_have = 0;
             }
             break;
+        }
         case WEBSOCKET_EVENT_ERROR:
             ESP_LOGW(TAG, "relay transport error");
             break;

@@ -115,6 +115,16 @@ export function AirControlPanel({
   const workerRef = React.useRef<Worker | null>(null);
   const channelRef = React.useRef<Channel | null>(null);
   const lineId = React.useRef(0);
+  // Active retransmission: credit-paced sender state. The device reports
+  // cumulative `consumed` via tx-credit (0x05); we keep the device's ring topped
+  // up to `ringsize` bytes in flight so the internet RTT is hidden by its runway.
+  const txRef = React.useRef<{
+    id: number;
+    bytes: Uint8Array;
+    sent: number;
+    consumed: number;
+    ringsize: number;
+  } | null>(null);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -145,6 +155,54 @@ export function AirControlPanel({
       );
     },
     [appendLine],
+  );
+
+  // Keep the device's transmit ring topped up: send chunks while there is window
+  // room (sent - consumed < ringsize) and data left.
+  const pumpTx = React.useCallback(() => {
+    const tx = txRef.current;
+    const client = appRef.current;
+    if (!tx || !client) return;
+    const CHUNK = 1024;
+    while (tx.sent < tx.bytes.length) {
+      const windowSpace = tx.consumed + tx.ringsize - tx.sent;
+      if (windowSpace <= 0) break;
+      const len = Math.min(CHUNK, tx.bytes.length - tx.sent, windowSpace);
+      client.sendTxData(tx.bytes.subarray(tx.sent, tx.sent + len));
+      tx.sent += len;
+    }
+  }, []);
+
+  const finishTx = React.useCallback(async () => {
+    const tx = txRef.current;
+    if (!tx) return;
+    const total = tx.bytes.length;
+    const id = tx.id;
+    txRef.current = null;
+    appendLine("relay", "sent", "transmit stop");
+    try {
+      await appRef.current?.sendText("transmit stop");
+    } catch {
+      /* device may have auto-stopped already */
+    }
+    appendLine("relay", "log", `retransmit complete (${total} bytes)`);
+    workerRef.current?.postMessage({ type: "tx-done", id });
+  }, [appendLine]);
+
+  // Device-driven flow control: each tx-credit advances `consumed`; refill or,
+  // once the device has clocked out everything, finish.
+  const onTxCredit = React.useCallback(
+    (consumed: number) => {
+      const tx = txRef.current;
+      if (!tx) return;
+      tx.consumed = consumed;
+      if (consumed >= tx.bytes.length) {
+        void finishTx();
+      } else {
+        pumpTx();
+      }
+    },
+    [finishTx, pumpTx],
   );
 
   // Capture the device id printed by the serial `id` command (used by provision).
@@ -230,6 +288,45 @@ export function AirControlPanel({
             );
             break;
           }
+          case "tx-start": {
+            // Retransmission: arm the device, learn its ring (window) size, then
+            // credit-pace the waveform out. Bulk data rides tx-data (0x04); the
+            // device's tx-credit (0x05) drives onTxCredit above.
+            const id = msg.id as number;
+            const bytes = msg.bytes as Uint8Array;
+            const o = msg.opts as { pin: number; pwm?: boolean; freqHz?: number; dutyPercent?: number };
+            const client = appRef.current;
+            if (!client) {
+              worker.postMessage({ type: "tx-done", id, error: "not connected" });
+              break;
+            }
+            const cmd =
+              `transmit start --pin=${o.pin}` +
+              (o.pwm ? " --pwm" : "") +
+              (o.freqHz ? ` --freq=${o.freqHz}` : "") +
+              (o.dutyPercent ? ` --duty=${o.dutyPercent}` : "");
+            appendLine("relay", "sent", cmd);
+            client.sendText(cmd).then(
+              (line) => {
+                appendLine("relay", "response", line);
+                const r = parseTextResponse(line);
+                if (!r.ok) {
+                  appendLine("relay", "error", "transmit start rejected");
+                  worker.postMessage({ type: "tx-done", id, error: "transmit start rejected" });
+                  return;
+                }
+                const ringsize = r.payload.length >= 2 ? r.payload[0] | (r.payload[1] << 8) : 4096;
+                txRef.current = { id, bytes, sent: 0, consumed: 0, ringsize };
+                appendLine("relay", "log", `transmitting ${bytes.length} bytes (ring ${ringsize})`);
+                pumpTx();
+              },
+              () => {
+                appendLine("relay", "error", "transmit start timed out");
+                worker.postMessage({ type: "tx-done", id, error: "transmit start timed out" });
+              },
+            );
+            break;
+          }
           case "render":
             setRoot(msg.root as SNode);
             break;
@@ -245,13 +342,14 @@ export function AirControlPanel({
       worker.postMessage({ type: "init", sab, boardType: "esp32s3" });
       app.onStreamLane = (lane: Uint8Array) =>
         worker.postMessage({ type: "stream", lane: new Uint8Array(lane) });
+      app.onTxCredit = onTxCredit;
       worker.postMessage({ type: "run", script: selected });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setState("error");
       teardown();
     }
-  }, [relayUrl, deviceId, selected, teardown, appendLine]);
+  }, [relayUrl, deviceId, selected, teardown, appendLine, pumpTx, onTxCredit]);
 
   const selectScript = React.useCallback((name: string) => {
     setSelected(name);
