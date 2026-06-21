@@ -65,7 +65,7 @@ export default function DocsIndex() {
       <h2>Quick start details</h2>
       <ol>
         <li>
-          <strong>Choose hardware</strong> from the <Link href="/build">build catalog</Link> or start with a supported
+          <strong>Choose hardware</strong> from the <Link href="/device">build catalog</Link> or start with a supported
           ESP32-family dev board (ESP32, ESP32-S2, or ESP32-S3), or an ESP8266 board. Purpose-built hardware is also available in the{" "}
           <a href="https://github.com/continualmi/emwaver-shield" target="_blank" rel="noreferrer">
             EMWaver Shield repository

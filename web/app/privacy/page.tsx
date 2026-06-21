@@ -117,8 +117,8 @@ export default function PrivacyPage() {
 
           <PolicySection title="Third-Party Services">
             <p>
-              EMWaver may link to third-party services such as Apple App Store, Google Play, GitHub,
-              Discord, and Continual MI web properties. Those services have their own privacy
+              EMWaver may link to third-party services such as Discord and Continual MI web
+              properties. Those services have their own privacy
               practices. The public website may also produce ordinary hosting and security logs, such
               as IP address, user agent, requested URL, and request time, as part of operating the site.
             </p>

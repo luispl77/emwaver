@@ -39,7 +39,7 @@ export default function SupportPage() {
             {
               title: "Build & Hardware",
               body: "Find supported boards, build instructions, and hardware catalog.",
-              href: "/build",
+              href: "/device",
               cta: "Open Build",
             },
           ].map((card) => (
@@ -86,7 +86,7 @@ export default function SupportPage() {
                       hardware docs
                     </Link>{" "}
                     and on the{" "}
-                    <Link href="/build" className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]">
+                    <Link href="/device" className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]">
                       Build page
                     </Link>
                     .
@@ -136,14 +136,14 @@ export default function SupportPage() {
                     <Link href="/docs" className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]">
                       documentation
                     </Link>
-                    . For bug reports, open an issue on the{" "}
+                    . For bug reports, reach out on the{" "}
                     <a
-                      href="https://github.com/continualmi/emwaver"
+                      href="https://discord.gg/eHMfkp5Vjd"
                       target="_blank"
                       rel="noreferrer"
                       className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
                     >
-                      GitHub repository
+                      Discord community
                     </a>
                     .
                   </>
@@ -192,14 +192,6 @@ export default function SupportPage() {
               className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
             >
               Discord Community
-            </a>
-            <a
-              href="https://github.com/continualmi/emwaver"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-            >
-              GitHub
             </a>
           </div>
         </section>

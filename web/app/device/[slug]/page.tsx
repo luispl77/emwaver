@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
-import { DeviceGallery } from "@/app/build/[slug]/DeviceGallery";
+import { DeviceGallery } from "@/app/device/[slug]/DeviceGallery";
 import {
   getHardwareCatalog,
   getHardwareDevice,
+  FEATURED_BOARD_ID,
   type BuildAsset,
   type HardwareDevice,
 } from "@/lib/emwaver/hardwareCatalog";
+
+// Checkout isn't live yet — the Buy button is disabled. Until then this is the
+// channel to be notified / arrange a unit. Wire a real checkout here later.
+const NOTIFY_URL = "https://discord.gg/eHMfkp5Vjd";
 
 export function generateStaticParams() {
   return getHardwareCatalog().map((device) => ({ slug: device.slug }));
@@ -74,18 +79,6 @@ function BuildAssetButton({ asset }: { asset: BuildAsset }) {
   );
 }
 
-function GithubIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-4 w-4 fill-current"
-    >
-      <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.2-.02-2.17-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.71.08-.71 1.15.08 1.75 1.18 1.75 1.18 1.02 1.75 2.68 1.25 3.33.96.1-.74.4-1.25.72-1.54-2.55-.29-5.24-1.27-5.24-5.68 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.18-1.49 3.14-1.18 3.14-1.18.62 1.59.23 2.76.11 3.05.73.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.67.41.35.78 1.04.78 2.1 0 1.52-.01 2.74-.01 3.12 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-    </svg>
-  );
-}
-
 function getMcuLabel(device: HardwareDevice): string | null {
   const tags = device.tags.map((tag) => tag.toLowerCase());
   const requires = device.requires.map((item) => item.toLowerCase());
@@ -131,15 +124,11 @@ export default async function BuildDevicePage({
   const mcuLabel = getMcuLabel(device);
   const designDate = formatDesignDate(device.designDate);
 
+  const isFeatured = device.slug === FEATURED_BOARD_ID;
+
   const specs: { label: string; value: string }[] = [];
   if (mcuLabel) specs.push({ label: "MCU", value: mcuLabel });
   if (designDate) specs.push({ label: "Design date", value: designDate });
-  if (device.reproductionCost) {
-    specs.push({
-      label: "Reproduction cost",
-      value: `${device.reproductionCost.currency === "USD" ? "$" : ""}${device.reproductionCost.amount} / ${device.reproductionCost.units} units`,
-    });
-  }
 
   return (
     <div className="min-h-dvh">
@@ -148,10 +137,10 @@ export default async function BuildDevicePage({
       <main className="mx-auto max-w-6xl px-5 py-10">
         <div className="pb-4">
           <Link
-            href="/build"
+            href="/device"
             className="text-sm text-[color:var(--ink-dim)] hover:text-[color:var(--ink)]"
           >
-            &larr; Back to Build
+            &larr; Back to Device
           </Link>
         </div>
 
@@ -176,39 +165,44 @@ export default async function BuildDevicePage({
                 <h1 className="text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
                   {device.title}
                 </h1>
-                {(device.publicHardwareUrl || device.githubUrl) && (
-                  <div className="flex flex-wrap justify-end gap-2">
-                    {device.publicHardwareUrl && (
-                      <a
-                        href={device.publicHardwareUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Open ${device.title} hardware folder`}
-                        className="inline-flex items-center gap-2 rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-                      >
-                        <GithubIcon />
-                        Hardware
-                      </a>
-                    )}
-                    {device.githubUrl && (
-                      <a
-                        href={device.githubUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Open ${device.title} GitHub repository`}
-                        className="inline-flex items-center gap-2 rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-                      >
-                        <GithubIcon />
-                        GitHub
-                      </a>
-                    )}
-                  </div>
-                )}
               </div>
               <p className="max-w-lg pt-3 text-[15px] leading-7 text-[color:var(--ink-dim)]">
                 {device.description}
               </p>
             </div>
+
+            {isFeatured && (
+              <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="text-sm font-semibold text-[color:var(--ink)]">
+                    Buy EMWaver Air
+                  </div>
+                  <span className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--ink-dim)]">
+                    Coming soon
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="mt-4 w-full cursor-not-allowed rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink-dim)] opacity-60"
+                >
+                  Buy — checkout coming soon
+                </button>
+                <p className="mt-3 text-xs leading-6 text-[color:var(--ink-dim)]">
+                  Pricing and checkout aren&apos;t live yet.{" "}
+                  <a
+                    href={NOTIFY_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+                  >
+                    Join the Discord
+                  </a>{" "}
+                  to be notified when the Air goes on sale.
+                </p>
+              </div>
+            )}
 
             {device.tags.length > 0 && (
               <div className="flex flex-wrap gap-2">

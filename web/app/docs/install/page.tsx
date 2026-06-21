@@ -242,7 +242,7 @@ export default function InstallDocPage() {
         <li>
           <strong>EMWaver lineup</strong> — optional custom EMWaver devices and modules are listed in the{" "}
           <Link href="/docs/hardware">hardware docs</Link> and on the{" "}
-          <Link href="/build">Build page</Link>.
+          <Link href="/device">Build page</Link>.
         </li>
       </ul>
 

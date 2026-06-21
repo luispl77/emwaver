@@ -204,7 +204,7 @@ function Hero() {
             className="mt-8 flex flex-wrap gap-3"
           >
             <Link
-              href="/build"
+              href="/device"
               className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
             >
               Get the Air
@@ -427,7 +427,7 @@ const PILLARS: Pillar[] = [
     title: "One board. RF, infrared, and GPIO.",
     headline: "ESP32-S3 · CC1101 433 MHz · IR RX/TX.",
     body: "A single all-in-one board: a sub-GHz radio with a 433 MHz chip antenna, an IR receiver with dual IR LEDs, and expansion headers for SPI/I²C/UART add-ons. The firmware owns the microsecond-tight timing, so your scripts never have to.",
-    href: "/build",
+    href: "/device",
     cta: "See the hardware",
     image: AIR.board,
     accent: "var(--aqua)",
@@ -744,7 +744,7 @@ const steps = [
     step: "1",
     title: "Get an EMWaver Air",
     body: "Buy a finished unit or build it yourself — the hardware is open. Sub-GHz radio, infrared, and GPIO in one board.",
-    href: "/build",
+    href: "/device",
     cta: "Build / buy",
   },
   {
@@ -816,7 +816,7 @@ function ClosingCTA() {
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
-            href="/build"
+            href="/device"
             className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-7 py-3.5 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
           >
             Get the Air

@@ -7,8 +7,7 @@ type NavItem = {
 };
 
 const NAV: NavItem[] = [
-  { href: "/", label: "Build" },
-  { href: "/install", label: "Install" },
+  { href: "/device", label: "Device" },
   { href: "/docs", label: "Documentation" },
   { href: "/docs/hardware", label: "Hardware" },
 ];

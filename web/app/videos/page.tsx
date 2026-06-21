@@ -53,7 +53,7 @@ EMWaver videos
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                href="/build"
+                href="/device"
                 className="inline-flex items-center justify-center rounded-xl bg-[color:var(--ink)] px-5 py-3 text-sm font-semibold text-[color:var(--paper)] hover:opacity-95"
               >
                 Open Build

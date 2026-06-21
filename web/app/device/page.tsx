@@ -54,22 +54,11 @@ function AirHero({ device }: { device: HardwareDevice }) {
           )}
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link
-              href={`/build/${device.slug}`}
+              href={`/device/${device.slug}`}
               className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
             >
-              Hardware &amp; build files
+              Buy EMWaver Air
             </Link>
-            {(device.publicHardwareUrl || device.githubUrl) && (
-              <a
-                href={(device.publicHardwareUrl || device.githubUrl) as string}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-5 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-              >
-                <GithubIcon />
-                Open hardware
-              </a>
-            )}
             {designDate && (
               <span className="font-mono text-[11px] tabular-nums text-[color:var(--ink-dim)]">
                 designed {designDate}
@@ -98,7 +87,7 @@ function DeviceCard({ device }: { device: HardwareDevice }) {
   return (
     <div className="group relative overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] transition hover:bg-[color:var(--surface-2)]">
       <Link
-        href={`/build/${device.slug}`}
+        href={`/device/${device.slug}`}
         aria-label={`Open ${device.title}`}
         className="absolute inset-0 z-10"
       />
@@ -135,40 +124,12 @@ function DeviceCard({ device }: { device: HardwareDevice }) {
             ))}
           </div>
         )}
-        {device.publicHardwareUrl && (
-          <div className="pointer-events-auto relative z-20 mt-3 flex justify-end">
-            <div className="flex flex-wrap justify-end gap-2">
-              <a
-                href={device.publicHardwareUrl}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`Open ${device.title} hardware folder`}
-                className="inline-flex items-center gap-2 rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-              >
-                <GithubIcon />
-                Hardware
-              </a>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
 }
 
-function GithubIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-3.5 w-3.5 fill-current"
-    >
-      <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.2-.02-2.17-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.71.08-.71 1.15.08 1.75 1.18 1.75 1.18 1.02 1.75 2.68 1.25 3.33.96.1-.74.4-1.25.72-1.54-2.55-.29-5.24-1.27-5.24-5.68 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.18-1.49 3.14-1.18 3.14-1.18.62 1.59.23 2.76.11 3.05.73.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.67.41.35.78 1.04.78 2.1 0 1.52-.01 2.74-.01 3.12 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-    </svg>
-  );
-}
-
-export default function BuildPage() {
+export default function DevicePage() {
   const air = getFeaturedDevice();
   const legacy = getLegacyBoards();
   const archive = getArchiveDevices();
