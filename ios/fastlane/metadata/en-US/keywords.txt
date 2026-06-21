@@ -1,1 +1,0 @@
-electronics,microcontroller,esp32,stm32,usb-midi,firmware,scripting,hardware

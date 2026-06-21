@@ -1,1 +1,0 @@
-Turn supported ESP32-S3 and STM32 boards into a local-first electronics lab with scripts and firmware tools.
