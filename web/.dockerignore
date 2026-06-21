@@ -1,8 +1,8 @@
+# The image ships prebuilt artifacts (dist/server.mjs + out-emwaver/), so those
+# are intentionally NOT ignored — they are the only things the Dockerfile copies.
 node_modules
 .next
 out
-out-emwaver
-dist
 .git
 .turbo
 .vercel

@@ -13,6 +13,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # web/package.json depends on continual-core via file:../../mdl/continual-core
+      # (sibling private repo), so `npm ci` needs it present. Fetch just that
+      # directory at ../mdl so the file: path resolves unchanged.
+      - name: Fetch continual-core from mdl (sparse, read-only)
+        env:
+          MDL_REPO_TOKEN: ${{ secrets.MDL_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse \
+            "https://x-access-token:${MDL_REPO_TOKEN}@github.com/continualmi/mdl.git" ../mdl
+          git -C ../mdl sparse-checkout set continual-core
+          test -f ../mdl/continual-core/package.json
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
