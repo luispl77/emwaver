@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
 import { societySiteUrl } from "@/lib/emwaver/societySite";
 
@@ -9,9 +8,10 @@ export const metadata = {
 };
 
 // Billing is centralized on Continual — one subscription across EMWaver, MGPT,
-// and MDL. CTAs send people to the Continual checkout / account.
+// and MDL. CTAs send people to the Continual checkout.
 const SUBSCRIBE_URL = `${societySiteUrl()}/pricing`;
-const ACCOUNT_URL = `${societySiteUrl()}/pricing`;
+const MGPT_URL = `${societySiteUrl()}/mgpt`;
+const MDL_URL = `${societySiteUrl()}/mdl`;
 
 type Plan = {
   id: string;
@@ -53,20 +53,12 @@ const PLANS: Plan[] = [
     badge: "Most capacity",
     featured: true,
     features: [
-      "Everything in Plus",
+      "Everything in Plus — same features",
       "4× the weekly credits",
       "Higher 5-hour burst limit",
-      "Headroom for long capture/decode sessions",
     ],
     cta: "Get Max",
   },
-];
-
-const UNLOCKS: [string, string][] = [
-  ["EMWaver Air", "Agent script generation, trace decoding, saved signal & script files"],
-  ["MGPT Platform", "Access the Continual models"],
-  ["MDL Platform", "Create persistent, generative worlds"],
-  ["Games", "Play Monte Lua & more"],
 ];
 
 function Check() {
@@ -140,30 +132,38 @@ export default function PricingPage() {
     <div className="min-h-dvh">
       <SiteHeader />
 
-      <main className="mx-auto max-w-6xl px-5 py-16">
+      <main className="mx-auto max-w-5xl px-5 py-16">
         {/* header */}
-        <section className="max-w-3xl">
+        <section className="max-w-2xl">
           <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--aqua)]">
-            Continual Plus
+            Pricing
           </div>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
             One subscription across the whole platform.
           </h1>
-          <p className="mt-5 text-[16px] leading-8 text-[color:var(--ink-dim)]">
-            Your EMWaver Air&apos;s intelligence runs on Continual. The same plan that powers
-            MGPT and MDL unlocks the AI agent on your Air — script generation and trace
-            interpretation — plus saved signal and script files. Credits are shared across
-            everything Continual MI builds.
+          <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
+            Continual Plus and Max unlock the AI agent on your EMWaver Air. Credits work
+            across EMWaver,{" "}
+            <a
+              href={MGPT_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+            >
+              MGPT
+            </a>
+            , and{" "}
+            <a
+              href={MDL_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+            >
+              MDL
+            </a>
+            .
           </p>
         </section>
-
-        {/* hardware note */}
-        <div className="mt-8 rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5 text-sm leading-7 text-[color:var(--ink-dim)]">
-          <span className="font-semibold text-[color:var(--ink)]">The EMWaver Air is a one-time purchase.</span>{" "}
-          Capturing, replaying, and driving your Air through emwaver.ai isn&apos;t metered —
-          credits are spent only on Continual AI calls (decoding captures, generating
-          scripts). Continual Plus and Max are optional, for that AI layer.
-        </div>
 
         {/* plans */}
         <section className="mt-10 grid gap-5 md:grid-cols-2">
@@ -171,87 +171,28 @@ export default function PricingPage() {
             <PlanCard key={plan.id} plan={plan} />
           ))}
         </section>
+
+        {/* on-demand credits — compact */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">
+          <div>
+            <div className="text-sm font-semibold text-[color:var(--ink)]">On-demand credits</div>
+            <div className="mt-0.5 text-sm text-[color:var(--ink-dim)]">
+              Top up any time · 100 credits = $1 (1¢ each)
+            </div>
+          </div>
+          <a
+            href={SUBSCRIBE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-5 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
+          >
+            Buy credits
+          </a>
+        </div>
+
         <p className="mt-4 text-center text-xs text-[color:var(--ink-dim)]">
           Limits reset on a rolling basis. Prices in USD.
         </p>
-
-        {/* on-demand credits */}
-        <section className="mt-12 overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6 sm:p-8">
-          <div className="grid items-center gap-6 md:grid-cols-[1.4fr_1fr]">
-            <div>
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[color:var(--copper)]">
-                On-demand credits
-              </div>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
-                Top up any time.
-              </h2>
-              <p className="mt-3 max-w-md text-sm leading-7 text-[color:var(--ink-dim)]">
-                Credits power Continual model calls — generating scripts and decoding
-                captures. Add more whenever your usage spikes; they stack on top of your
-                plan&apos;s allowance and work across EMWaver, MGPT, and MDL.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface)] p-6 text-center">
-              <div className="font-mono text-sm text-[color:var(--ink-dim)]">1¢ per credit</div>
-              <div className="mt-1 text-3xl font-semibold tracking-tight text-[color:var(--ink)]">
-                100 credits = $1
-              </div>
-              <a
-                href={SUBSCRIBE_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-5 inline-flex w-full items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-2)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-3)]"
-              >
-                Buy credits
-              </a>
-            </div>
-          </div>
-        </section>
-
-        {/* what a plan unlocks */}
-        <section className="mt-12">
-          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[color:var(--sky)]">
-            What a plan unlocks
-          </div>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
-            Everything Continual MI builds, in one place.
-          </h2>
-          <div className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--line)] sm:grid-cols-2 lg:grid-cols-4">
-            {UNLOCKS.map(([k, v]) => (
-              <div key={k} className="bg-[color:var(--surface-3)] p-5">
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--aqua)]">{k}</div>
-                <div className="mt-2 text-sm leading-6 text-[color:var(--ink)]">{v}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* closing */}
-        <section className="mt-12 rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-8 text-center">
-          <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
-            Ready when you are.
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[color:var(--ink-dim)]">
-            Start on Plus, scale to Max, and add on-demand credits whenever your usage
-            spikes.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <a
-              href={ACCOUNT_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-7 py-3.5 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
-            >
-              Go to account
-            </a>
-            <Link
-              href="/support"
-              className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-7 py-3.5 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-            >
-              Talk to us
-            </Link>
-          </div>
-        </section>
       </main>
     </div>
   );
