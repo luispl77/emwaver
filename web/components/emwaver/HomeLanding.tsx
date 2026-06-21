@@ -16,121 +16,103 @@ import Reveal from "@/components/emwaver/Reveal";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
+/* EMWaver Air imagery only — the device is the product. The phone-app shots
+   (IMG_0071/0072/0074/0075) are deliberately excluded: they tell the old
+   native-app story, not the web-native platform. */
+const AIR = {
+  board: "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg", // clean top-down PCB
+  render: "/hardware-catalog/hardware/emwaver-v2/emwaver.png", // 3D render
+  cased: "/hardware-catalog/hardware/emwaver-v2/IMG_0069.jpg", // finished cased unit
+  inHand: "/hardware-catalog/hardware/emwaver-v2/IMG_0079.jpg", // scale, in hand
+};
+
 const trailer = {
   title: "EMWaver Trailer",
   href: "https://www.youtube.com/watch?v=6acoNgBqpe0",
   embedUrl: "https://www.youtube-nocookie.com/embed/6acoNgBqpe0?rel=0",
 };
 
+const HERO_READOUT = ["433.92 MHz", "IR · 38 kHz", "GPIO / SPI / I²C", "wss · paired"];
+
 /* ──────────────────────────────────────────────────────────────
-   Scroll-gated showcase data
+   Instrument primitives — graticule + an animated scope trace
    ────────────────────────────────────────────────────────────── */
 
-type Pillar = {
-  id: string;
-  index: string;
-  eyebrow: string;
-  title: string;
-  headline: string;
-  body: string;
-  href: string;
-  cta: string;
-  image?: string;
-  visual?: "mcp";
-  accent: string; // css color var
-  glow: string;
-};
+function Graticule({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 ${className}`}
+      style={{
+        backgroundImage:
+          "linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)",
+        backgroundSize: "44px 44px",
+        maskImage: "radial-gradient(120% 100% at 50% 30%, #000 55%, transparent 100%)",
+        WebkitMaskImage:
+          "radial-gradient(120% 100% at 50% 30%, #000 55%, transparent 100%)",
+      }}
+    />
+  );
+}
 
-const PILLARS: Pillar[] = [
-  {
-    id: "build",
-    index: "01",
-    eyebrow: "Build",
-    title: "Plug in and start building.",
-    headline: "Pick a board, run scripts in minutes.",
-    body: "Grab a supported ESP32, ESP8266, or STM32 build, open the native app, and you are running local scripts on real hardware — no accounts, no cloud, no toolchain setup to fight first.",
-    href: "/build",
-    cta: "Open Build",
-    image: "/landing1.jpeg",
-    accent: "var(--aqua)",
-    glow: "rgba(78,231,199,0.20)",
-  },
-  {
-    id: "local",
-    index: "02",
-    eyebrow: "Local-first",
-    title: "Your computer stays in charge.",
-    headline: "No accounts. No cloud activation. No relay.",
-    body: "EMWaver runs from native apps on your own machine. The host owns UI, storage, and orchestration while supported boards handle the timing-sensitive hardware edge — USB-first, with BLE and Wi-Fi where boards support them.",
-    href: "/install",
-    cta: "Install the app",
-    image: "/landing3.png",
-    accent: "var(--sky)",
-    glow: "rgba(91,192,255,0.20)",
-  },
-  {
-    id: "devices",
-    index: "03",
-    eyebrow: "Open hardware",
-    title: "Boards designed for scripting.",
-    headline: "ESP32, ESP8266, STM32, and EMWaver modules.",
-    body: "EMWaver supports a growing catalog of open boards — from ESP32-family and ESP8266 dev boards to purpose-built EMWaver modules — each with platform-managed firmware so the workflow stays script-first.",
-    href: "/build",
-    cta: "See the devices",
-    image: "/EMWAVER.png",
-    accent: "var(--aqua)",
-    glow: "rgba(78,231,199,0.20)",
-  },
-  {
-    id: "mcp",
-    index: "04",
-    eyebrow: "Desktop MCP",
-    title: "MCP tools without app chat.",
-    headline: "Expose local tools only when you enable them.",
-    body: "Desktop EMWaver apps can expose a local MCP bridge with named tools like spi_transfer, gpio_read, analog_read, run_script, and device_state. MCP clients use those tools to turn working flows into reusable local .emw scripts with UI controls and live plots.",
-    href: "/docs/mcp",
-    cta: "Read the docs",
-    visual: "mcp",
-    accent: "var(--copper)",
-    glow: "rgba(240,166,106,0.18)",
-  },
-];
+// A deterministic OOK-style square wave (looks like a captured burst).
+const TRACE_BITS = [1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0];
 
-const comparisonRows = [
-  ["Interface", "Full host screen", "128x64 monochrome", "External serial monitor or add-on display"],
-  ["Storage", "Local host filesystem", "SD card", "Limited board flash unless you add storage"],
-  ["AI workflow", "Optional desktop MCP tools", "None built in", "External tools only"],
-  ["Development", "Instant local JavaScript scripts", "Firmware build/flash for deeper changes", "Sketch compile/upload loop"],
-  ["Hardware model", "Multiple supported boards", "Single handheld device", "Many boards, fragmented workflows"],
-  ["Core access", "Account-free local control", "Device-local", "Account-free local control"],
-];
+function squarePath(bits: number[], w: number, x0: number, hi: number, lo: number): string {
+  const span = (w - x0 * 2) / bits.length;
+  let d = `M ${x0} ${bits[0] ? hi : lo}`;
+  bits.forEach((b, i) => {
+    const x = x0 + i * span;
+    const y = b ? hi : lo;
+    d += ` L ${x} ${y} L ${x + span} ${y}`;
+  });
+  return d;
+}
 
-const gettingStarted = [
-  {
-    step: "1",
-    title: "Pick a supported board",
-    body: "Start with an ESP32-family board (ESP32, ESP32-S2, or ESP32-S3), an ESP8266 board, or an EMWaver STM32 build from the catalog.",
-    href: "/build",
-    cta: "Open Build",
-  },
-  {
-    step: "2",
-    title: "Install the app",
-    body: "Use the native app for your platform and let EMWaver manage the board setup where practical.",
-    href: "/install",
-    cta: "Install",
-  },
-  {
-    step: "3",
-    title: "Run scripts",
-    body: "Explore GPIO, buses, sensors, IR, RFID, and module workflows with local JavaScript scripts.",
-    href: "/scripts",
-    cta: "Browse scripts",
-  },
-];
+function ScopeTrace() {
+  const w = 1200;
+  const ch1 = squarePath(TRACE_BITS, w, 40, 64, 150);
+  // CH3 sine reference
+  let sine = `M 40 ${190}`;
+  for (let x = 40; x <= w - 40; x += 12) {
+    const y = 190 + Math.sin((x / 60) * Math.PI) * 22;
+    sine += ` L ${x} ${y.toFixed(1)}`;
+  }
+  return (
+    <svg
+      viewBox={`0 0 ${w} 240`}
+      preserveAspectRatio="none"
+      className="h-full w-full"
+      aria-hidden
+    >
+      <path d={ch1} fill="none" stroke="var(--aqua)" strokeWidth={2.5} opacity={0.9} />
+      <path d={sine} fill="none" stroke="var(--sky)" strokeWidth={1.5} opacity={0.4} />
+      {/* sweep bar */}
+      <motion.rect
+        y={0}
+        width={2}
+        height={240}
+        fill="var(--copper)"
+        opacity={0.5}
+        initial={{ x: 40 }}
+        animate={{ x: w - 40 }}
+        transition={{ duration: 4.5, repeat: Infinity, ease: "linear" }}
+      />
+    </svg>
+  );
+}
+
+function ReadoutChip({ label }: { label: string }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] bg-[color:var(--surface-3)] px-2.5 py-1 font-mono text-[11px] tracking-wide text-[color:var(--ink-dim)]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--aqua)]" />
+      {label}
+    </span>
+  );
+}
 
 /* ──────────────────────────────────────────────────────────────
-   Hero — parallax key art + staggered entrance
+   Hero
    ────────────────────────────────────────────────────────────── */
 
 function Hero() {
@@ -139,78 +121,150 @@ function Hero() {
     target: ref,
     offset: ["start start", "end start"],
   });
-  const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+  const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "26%"]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
 
   return (
     <section
       ref={ref}
       className="relative isolate flex min-h-[100svh] flex-col justify-center overflow-hidden px-5 pb-16 pt-28"
     >
+      <Graticule />
       <div
         className="pointer-events-none absolute inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(900px 540px at 22% 18%, var(--sky-tint-2), transparent 60%), radial-gradient(820px 520px at 82% 12%, var(--aqua-tint-2), transparent 62%)",
+            "radial-gradient(900px 540px at 22% 18%, var(--aqua-tint-2), transparent 60%), radial-gradient(820px 520px at 82% 22%, var(--sky-tint), transparent 62%)",
         }}
       />
 
       <motion.div
         style={{ y: contentY, opacity: contentOpacity }}
-        className="relative z-10 mx-auto w-full max-w-6xl"
+        className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]"
       >
-        <h1 className="max-w-4xl text-5xl font-semibold leading-[1.0] tracking-tight text-[color:var(--ink)] md:text-7xl">
-          <span className="block overflow-hidden">
-            <motion.span
-              className="block"
-              initial={{ y: "110%" }}
-              animate={{ y: "0%" }}
-              transition={{ duration: 0.9, delay: 0.12, ease: EASE_OUT }}
-            >
-              Electronics development,
-            </motion.span>
-          </span>
-          <span className="block overflow-hidden">
-            <motion.span
-              className="block text-[color:var(--aqua)]"
-              initial={{ y: "110%" }}
-              animate={{ y: "0%" }}
-              transition={{ duration: 0.9, delay: 0.22, ease: EASE_OUT }}
-            >
-              reimagined.
-            </motion.span>
-          </span>
-        </h1>
+        <div>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.1, ease: EASE_OUT }}
+            className="font-mono text-[11px] uppercase tracking-[0.32em] text-[color:var(--aqua)]"
+          >
+            EMWaver Air · ESP32-S3
+          </motion.div>
 
-        <motion.p
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.42, ease: EASE_OUT }}
-          className="mt-6 max-w-2xl text-[17px] leading-8 text-[color:var(--ink-dim)]"
-        >
-          EMWaver turns supported MCU boards into a scriptable hardware lab. Plug
-          in, run local JavaScript scripts, and explore real electronics without
-          accounts, cloud activation, or firmware toolchains.
-        </motion.p>
+          <h1 className="mt-5 max-w-2xl text-5xl font-semibold leading-[1.02] tracking-tight text-[color:var(--ink)] md:text-7xl">
+            <span className="block overflow-hidden">
+              <motion.span
+                className="block"
+                initial={{ y: "110%" }}
+                animate={{ y: "0%" }}
+                transition={{ duration: 0.9, delay: 0.14, ease: EASE_OUT }}
+              >
+                Capture, decode,
+              </motion.span>
+            </span>
+            <span className="block overflow-hidden">
+              <motion.span
+                className="block"
+                initial={{ y: "110%" }}
+                animate={{ y: "0%" }}
+                transition={{ duration: 0.9, delay: 0.22, ease: EASE_OUT }}
+              >
+                and replay signals
+              </motion.span>
+            </span>
+            <span className="block overflow-hidden">
+              <motion.span
+                className="block text-[color:var(--aqua)]"
+                initial={{ y: "110%" }}
+                animate={{ y: "0%" }}
+                transition={{ duration: 0.9, delay: 0.3, ease: EASE_OUT }}
+              >
+                from any browser.
+              </motion.span>
+            </span>
+          </h1>
 
+          <motion.p
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.46, ease: EASE_OUT }}
+            className="mt-6 max-w-xl text-[17px] leading-8 text-[color:var(--ink-dim)]"
+          >
+            EMWaver Air is a cloud-connected sub-GHz, infrared, and GPIO lab on a
+            single board. Power it on, open <span className="text-[color:var(--ink)]">emwaver.ai</span>,
+            and explore real hardware — no app to install, no driver to hunt.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.56, ease: EASE_OUT }}
+            className="mt-8 flex flex-wrap gap-3"
+          >
+            <Link
+              href="/build"
+              className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
+            >
+              Get the Air
+            </Link>
+            <a
+              href="#trailer"
+              className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
+            >
+              Watch trailer
+            </a>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, delay: 0.7 }}
+            className="mt-8 flex flex-wrap gap-2"
+          >
+            {HERO_READOUT.map((r) => (
+              <ReadoutChip key={r} label={r} />
+            ))}
+          </motion.div>
+        </div>
+
+        {/* device + scope */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.54, ease: EASE_OUT }}
-          className="mt-8 flex flex-wrap gap-3"
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1, delay: 0.4, ease: EASE_OUT }}
+          className="relative"
         >
-          <Link
-            href="/build"
-            className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-slate-950 transition hover:opacity-90"
-          >
-            Build EMWaver
-          </Link>
-          <a
-            href="#trailer"
-            className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-          >
-            Watch trailer
-          </a>
+          <div className="relative overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)]">
+            <div className="relative aspect-[4/3] w-full">
+              <Image
+                src={AIR.board}
+                alt="EMWaver Air board"
+                fill
+                unoptimized
+                priority
+                sizes="(min-width: 1024px) 45vw, 100vw"
+                className="object-cover"
+              />
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(120% 90% at 50% 120%, var(--card-glow-aqua), transparent 60%)",
+                }}
+              />
+            </div>
+            {/* scope strip under the device */}
+            <div className="relative h-20 border-t border-[color:var(--line)] bg-[color:var(--paper)]">
+              <Graticule />
+              <div className="absolute inset-0">
+                <ScopeTrace />
+              </div>
+              <div className="absolute left-3 top-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--ink-dim)]">
+                CH1 433.92 MHz · OOK
+              </div>
+            </div>
+          </div>
         </motion.div>
       </motion.div>
 
@@ -220,7 +274,7 @@ function Hero() {
         transition={{ delay: 1.1, duration: 1 }}
         className="absolute bottom-5 left-1/2 z-10 -translate-x-1/2"
       >
-        <div className="flex h-9 w-5 items-start justify-center rounded-full border border-[color:var(--line-strong,rgba(233,238,252,0.24))] p-1">
+        <div className="flex h-9 w-5 items-start justify-center rounded-full border border-[color:var(--line)] p-1">
           <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-[color:var(--aqua)]" />
         </div>
       </motion.div>
@@ -229,37 +283,62 @@ function Hero() {
 }
 
 /* ──────────────────────────────────────────────────────────────
-   MCP tool-loop console — EMWaver's signature scroll-gated visual
+   Instrument console — the scroll-gated signature visual
    ────────────────────────────────────────────────────────────── */
 
-const AGENT_LINES: {
-  kind: "user" | "tool" | "result" | "mcp";
-  fn?: string;
-  text: string;
-}[] = [
-  { kind: "user", text: "Find this SPI sensor and read its ID register." },
-  { kind: "tool", fn: "gpio_write", text: "CS, LOW" },
-  { kind: "tool", fn: "spi_transfer", text: "0x9F" },
-  { kind: "result", text: "0xEF 0x40 0x18  · chip identified" },
-  { kind: "tool", fn: "analog_read", text: "A0" },
-  { kind: "result", text: "2.48 V" },
-  { kind: "mcp", text: "Writing dashboard.emw — buttons, live plot, log viewer." },
-];
+type Line = { kind: "you" | "sys" | "dev" | "call" | "ok" | "stream" | "agent"; fn?: string; text: string };
 
-function McpConsole() {
+const CONSOLES: Record<string, { label: string; lines: Line[] }> = {
+  web: {
+    label: "emwaver.ai · script engine",
+    lines: [
+      { kind: "sys", text: "load blink.emw" },
+      { kind: "call", fn: "gpio.high", text: "pin 1" },
+      { kind: "ok", text: "OK" },
+      { kind: "call", fn: "sampler.start", text: "pin 5, tick 10µs" },
+      { kind: "stream", text: "◔ capturing 433.92 MHz …" },
+      { kind: "ok", text: "4096 samples → live plot" },
+    ],
+  },
+  relay: {
+    label: "device ⇄ relay ⇄ browser",
+    lines: [
+      { kind: "dev", text: "air-bd0598 dialing wss://emwaver.ai …" },
+      { kind: "ok", text: "connected · TLS verified" },
+      { kind: "sys", text: "relay paired browser ⇄ device" },
+      { kind: "call", fn: "transmit", text: "start --pin=4 --pwm" },
+      { kind: "ok", text: "OK · ring 65536 B" },
+      { kind: "stream", text: "↻ replaying capture · credit-paced" },
+    ],
+  },
+  agent: {
+    label: "continual plus · agent",
+    lines: [
+      { kind: "you", text: "What did the remote just send?" },
+      { kind: "call", fn: "decode", text: "last capture" },
+      { kind: "ok", text: "NEC · addr 0x00 · cmd 0x16" },
+      { kind: "agent", text: "That's the “red” button. Want a script to replay it?" },
+      { kind: "sys", text: "writing red.emw — button + live plot" },
+    ],
+  },
+};
+
+function InstrumentConsole({ preset }: { preset: keyof typeof CONSOLES }) {
+  const { label, lines } = CONSOLES[preset];
   return (
-    <div className="absolute inset-0 bg-[#04060d]">
-      <div className="flex items-center gap-2 border-b border-[color:var(--line)] px-4 py-3">
-        <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--copper)]/80" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--ink-dim)]/40" />
+    <div className="absolute inset-0 bg-[color:var(--paper)]">
+      <Graticule className="opacity-60" />
+      <div className="relative flex items-center gap-2 border-b border-[color:var(--line)] px-4 py-3">
+        <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--aqua)]/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--copper)]/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--ink-dim)]/40" />
         <span className="ml-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[color:var(--ink-dim)]">
-          desktop mcp · tool loop
+          {label}
         </span>
       </div>
 
-      <div className="space-y-2 p-4 font-mono text-[12px] leading-5 sm:text-[13px]">
-        {AGENT_LINES.map((line, i) => (
+      <div className="relative space-y-2 p-4 font-mono text-[12px] leading-5 sm:text-[13px]">
+        {lines.map((line, i) => (
           <motion.div
             key={i}
             initial={{ opacity: 0, x: -8 }}
@@ -268,35 +347,47 @@ function McpConsole() {
             transition={{ duration: 0.4, delay: 0.12 + i * 0.12, ease: EASE_OUT }}
             className="flex gap-2"
           >
-            {line.kind === "user" && (
+            {line.kind === "you" && (
               <>
                 <span className="text-[color:var(--aqua)]">you ›</span>
                 <span className="text-[color:var(--ink)]">{line.text}</span>
               </>
             )}
-            {line.kind === "tool" && (
+            {line.kind === "agent" && (
+              <>
+                <span className="text-[color:var(--copper)]">agent ›</span>
+                <span className="text-[color:var(--ink)]">{line.text}</span>
+              </>
+            )}
+            {(line.kind === "sys" || line.kind === "dev") && (
+              <>
+                <span className="text-[color:var(--ink-dim)]">{line.kind === "dev" ? "dev" : "···"}</span>
+                <span className="text-[color:var(--ink-dim)]">{line.text}</span>
+              </>
+            )}
+            {line.kind === "call" && (
               <>
                 <span className="text-[color:var(--ink-dim)]">call</span>
                 <span className="text-[color:var(--copper)]">{line.fn}</span>
                 <span className="text-[color:var(--ink-dim)]">({line.text})</span>
               </>
             )}
-            {line.kind === "result" && (
+            {line.kind === "ok" && (
+              <>
+                <span className="text-[color:var(--ink-dim)]">←</span>
+                <span className="text-[color:var(--aqua)]">{line.text}</span>
+              </>
+            )}
+            {line.kind === "stream" && (
               <>
                 <span className="text-[color:var(--ink-dim)]">←</span>
                 <span className="text-[color:var(--sky)]">{line.text}</span>
               </>
             )}
-            {line.kind === "mcp" && (
-              <>
-                <span className="text-[color:var(--copper)]">mcp client ›</span>
-                <span className="text-[color:var(--ink)]">{line.text}</span>
-              </>
-            )}
           </motion.div>
         ))}
         <div className="flex items-center gap-2 pt-1">
-          <span className="text-[color:var(--copper)]">mcp client ›</span>
+          <span className="text-[color:var(--aqua)]">›</span>
           <motion.span
             animate={{ opacity: [1, 0.15, 1] }}
             transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
@@ -312,13 +403,82 @@ function McpConsole() {
    Scroll-gated showcase
    ────────────────────────────────────────────────────────────── */
 
+type Pillar = {
+  id: string;
+  index: string;
+  eyebrow: string;
+  title: string;
+  headline: string;
+  body: string;
+  href: string;
+  cta: string;
+  image?: string;
+  visual?: keyof typeof CONSOLES;
+  accent: string;
+  glow: string;
+};
+
+const PILLARS: Pillar[] = [
+  {
+    id: "device",
+    index: "01",
+    eyebrow: "The device",
+    title: "One board. RF, infrared, and GPIO.",
+    headline: "ESP32-S3 · CC1101 433 MHz · IR RX/TX.",
+    body: "A single all-in-one board: a sub-GHz radio with a 433 MHz chip antenna, an IR receiver with dual IR LEDs, and expansion headers for SPI/I²C/UART add-ons. The firmware owns the microsecond-tight timing, so your scripts never have to.",
+    href: "/build",
+    cta: "See the hardware",
+    image: AIR.board,
+    accent: "var(--aqua)",
+    glow: "var(--card-glow-aqua)",
+  },
+  {
+    id: "web",
+    index: "02",
+    eyebrow: "Web-native",
+    title: "The browser is the runtime.",
+    headline: "Open emwaver.ai. Nothing to install.",
+    body: "The web app runs the canonical .emw JavaScript + JSX engine, renders each script's UI, and holds your captures. No native app, no toolchain, no driver hunt — just a tab.",
+    href: "/scripts",
+    cta: "Browse scripts",
+    visual: "web",
+    accent: "var(--aqua)",
+    glow: "var(--card-glow-aqua)",
+  },
+  {
+    id: "anywhere",
+    index: "03",
+    eyebrow: "Control from anywhere",
+    title: "Your Air dials home.",
+    headline: "An outbound wss relay pairs device and browser.",
+    body: "No port forwarding, no firewall holes. The Air opens a secure WebSocket to emwaver.ai and a relay pairs it to your browser — so you can capture and retransmit from across the room or across the world.",
+    href: "/docs",
+    cta: "How it works",
+    image: AIR.cased,
+    accent: "var(--sky)",
+    glow: "var(--card-glow-sky)",
+  },
+  {
+    id: "plus",
+    index: "04",
+    eyebrow: "Continual Plus",
+    title: "An agent that reads signals.",
+    headline: "Script generation and trace interpretation.",
+    body: "Continual Plus brings the Continual model into the lab: decode an unknown capture, turn a working flow into a reusable .emw script, and pick up saved sessions and remote access from anywhere.",
+    href: "/docs",
+    cta: "Read the docs",
+    visual: "agent",
+    accent: "var(--copper)",
+    glow: "var(--copper-tint-2)",
+  },
+];
+
 function PillarContent({ pillar }: { pillar: Pillar }) {
   return (
     <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:gap-14">
-      {/* copy */}
       <div className="order-2 lg:order-1">
         <div
-          className="text-[11px] font-semibold uppercase tracking-[0.28em]"
+          className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em]"
           style={{ color: pillar.accent }}
         >
           {pillar.index} · {pillar.eyebrow}
@@ -326,10 +486,7 @@ function PillarContent({ pillar }: { pillar: Pillar }) {
         <h3 className="mt-4 text-3xl font-semibold tracking-tight text-[color:var(--ink)] sm:text-4xl">
           {pillar.title}
         </h3>
-        <div
-          className="mt-3 text-lg font-semibold sm:text-xl"
-          style={{ color: pillar.accent }}
-        >
+        <div className="mt-3 text-lg font-semibold sm:text-xl" style={{ color: pillar.accent }}>
           {pillar.headline}
         </div>
         <p className="mt-5 max-w-xl text-[15px] leading-7 text-[color:var(--ink-dim)] sm:text-base">
@@ -340,17 +497,14 @@ function PillarContent({ pillar }: { pillar: Pillar }) {
           className="group mt-7 inline-flex items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
         >
           {pillar.cta}
-          <span className="transition-transform duration-300 group-hover:translate-x-1">
-            →
-          </span>
+          <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
         </Link>
       </div>
 
-      {/* visual */}
       <div className="order-1 lg:order-2">
-        <div className="relative mx-auto aspect-[16/11] w-full max-h-[46vh] max-w-[620px] overflow-hidden rounded-2xl border border-[color:var(--line)] bg-black shadow-[0_40px_120px_var(--shadow-heavy)] lg:max-h-[60vh] lg:max-w-none">
-          {pillar.visual === "mcp" ? (
-            <McpConsole />
+        <div className="relative mx-auto aspect-[16/11] w-full max-h-[46vh] max-w-[620px] overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)] lg:max-h-[60vh] lg:max-w-none">
+          {pillar.visual ? (
+            <InstrumentConsole preset={pillar.visual} />
           ) : (
             <motion.div
               initial={{ scale: 1.08 }}
@@ -370,10 +524,8 @@ function PillarContent({ pillar }: { pillar: Pillar }) {
           )}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
           <div
-            className="pointer-events-none absolute inset-0 opacity-70"
-            style={{
-              background: `radial-gradient(120% 90% at 50% 120%, ${pillar.glow}, transparent 60%)`,
-            }}
+            className="pointer-events-none absolute inset-0 opacity-80"
+            style={{ background: `radial-gradient(120% 90% at 50% 120%, ${pillar.glow}, transparent 60%)` }}
           />
         </div>
       </div>
@@ -384,10 +536,7 @@ function PillarContent({ pillar }: { pillar: Pillar }) {
 function Showcase() {
   const ref = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end end"],
-  });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
 
   useMotionValueEvent(scrollYProgress, "change", (v) => {
     const i = Math.min(PILLARS.length - 1, Math.max(0, Math.floor(v * PILLARS.length)));
@@ -397,29 +546,21 @@ function Showcase() {
   const pillar = PILLARS[active];
 
   return (
-    <section
-      ref={ref}
-      className="relative"
-      style={{ height: `${PILLARS.length * 100}vh` }}
-    >
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden bg-[#05070e]">
+    <section ref={ref} className="relative" style={{ height: `${PILLARS.length * 100}vh` }}>
+      <div className="sticky top-0 flex h-screen items-center overflow-hidden bg-[color:var(--paper)]">
+        <Graticule className="opacity-50" />
         <div
           className="pointer-events-none absolute inset-0 transition-[background] duration-700"
-          style={{
-            background: `radial-gradient(900px 600px at 78% 50%, ${pillar.glow}, transparent 65%)`,
-          }}
+          style={{ background: `radial-gradient(900px 600px at 78% 50%, ${pillar.glow}, transparent 65%)` }}
         />
 
         <div className="absolute left-0 right-0 top-0 z-20 px-5 pt-24 sm:px-8">
           <div className="mx-auto max-w-6xl">
-            <div
-              className="text-[11px] font-semibold uppercase tracking-[0.28em]"
-              style={{ color: "var(--aqua)" }}
-            >
-              Why EMWaver
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--aqua)]">
+              The platform
             </div>
             <div className="mt-2 text-sm text-[color:var(--ink-dim)]">
-              One platform, three ideas.
+              One device, one browser, one signal lab.
             </div>
           </div>
         </div>
@@ -460,6 +601,44 @@ function Showcase() {
 }
 
 /* ──────────────────────────────────────────────────────────────
+   Specs — a measurement-style readout
+   ────────────────────────────────────────────────────────────── */
+
+const SPECS: [string, string][] = [
+  ["MCU", "ESP32-S3 · dual-core 240 MHz · USB 2.0"],
+  ["Sub-GHz", "CC1101 · 433 MHz chip antenna"],
+  ["Infrared", "IR receive + dual IR-LED transmit"],
+  ["Expansion", "8-pin GPIO · 2×4 (NRF24L01 / RC522)"],
+  ["Link", "Wi-Fi → outbound wss relay"],
+  ["Power", "USB-C · 5 V"],
+];
+
+function Specs() {
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-20">
+      <Reveal className="max-w-3xl">
+        <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[color:var(--copper)]">
+          Specifications
+        </div>
+        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
+          Bench-grade hardware, pocket-sized.
+        </h2>
+      </Reveal>
+      <Reveal delay={0.08} className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--line)] sm:grid-cols-2 lg:grid-cols-3">
+        {SPECS.map(([k, v]) => (
+          <div key={k} className="bg-[color:var(--surface-3)] p-5">
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--aqua)]">
+              {k}
+            </div>
+            <div className="mt-2 text-sm leading-6 text-[color:var(--ink)]">{v}</div>
+          </div>
+        ))}
+      </Reveal>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────
    Trailer
    ────────────────────────────────────────────────────────────── */
 
@@ -469,16 +648,16 @@ function Trailer() {
       <Reveal>
         <div className="grid gap-8 md:grid-cols-[0.85fr_1.15fr] md:items-center">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--aqua)]">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--aqua)]">
               Trailer
             </div>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-              See EMWaver in motion.
+              See the EMWaver Air in motion.
             </h2>
             <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-              The launch trailer is the fastest way to understand EMWaver: a
-              phone-first, script-first electronics platform that keeps local
-              hardware control open and immediate.
+              The fastest way to understand EMWaver: a cloud-connected signal lab
+              that captures, decodes, and replays real RF and infrared from a
+              single board you drive in the browser.
             </p>
             <a
               href={trailer.href}
@@ -508,74 +687,49 @@ function Trailer() {
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Comparison
+   Different by design
    ────────────────────────────────────────────────────────────── */
 
-function Comparison() {
+const DIFFERENTIATORS: [string, string][] = [
+  [
+    "Web UI, not a tiny screen",
+    "Full-screen capture, live plots, and per-script UI in your browser — not a 128×64 handheld display.",
+  ],
+  [
+    "Cloud relay, not local-only",
+    "The device phones home over wss; reach it from any browser without touching your network or forwarding a port.",
+  ],
+  [
+    "AI-assisted, not manual",
+    "Continual Plus decodes traces and writes scripts, so you spend time exploring signals, not transcribing them.",
+  ],
+];
+
+function Different() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-20">
       <Reveal className="max-w-3xl">
-        <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--copper)]">
+        <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--sky)]">
           Different from handhelds and dev boards
         </div>
         <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-          Why EMWaver over Flipper Zero or Arduino?
+          Why EMWaver Air over a Flipper or a bare ESP32?
         </h2>
         <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-          EMWaver is not a Flipper clone and not a conventional MCU board
-          workflow. It uses the host for the things hosts are good at, then keeps
-          hardware interaction scriptable and local.
+          The Air is a Flipper-class explorer that trades the cramped handheld and
+          the firmware-flash loop for a real browser UI and a cloud-paired link.
         </p>
       </Reveal>
-      <Reveal delay={0.08} className="mt-8 rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-3 md:p-4">
-        <div className="grid gap-3 md:hidden">
-          {comparisonRows.map(([feature, emwaver, flipper, arduino]) => (
-            <article key={feature} className="rounded-xl border border-[color:var(--table-border)] bg-[color:var(--surface-2)] p-4">
-              <h3 className="font-semibold text-[color:var(--ink)]">{feature}</h3>
-              <dl className="mt-3 grid gap-2 text-sm leading-6">
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--aqua)]">EMWaver</dt>
-                  <dd className="text-[color:var(--aqua)]">{emwaver}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ink-dim)]">Flipper Zero</dt>
-                  <dd className="text-[color:var(--ink-dim)]">{flipper}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ink-dim)]">Arduino</dt>
-                  <dd className="text-[color:var(--ink-dim)]">{arduino}</dd>
-                </div>
-              </dl>
-            </article>
-          ))}
-        </div>
-        <table className="hidden w-full table-fixed text-left text-sm md:table">
-          <colgroup>
-            <col className="w-[18%]" />
-            <col className="w-[30%]" />
-            <col className="w-[26%]" />
-            <col className="w-[26%]" />
-          </colgroup>
-          <thead className="bg-[color:var(--table-header-bg)]">
-            <tr>
-              <th className="rounded-tl-xl px-4 py-3 font-semibold text-[color:var(--ink)]" />
-              <th className="px-4 py-3 font-semibold text-[color:var(--aqua)]">EMWaver</th>
-              <th className="px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Flipper Zero</th>
-              <th className="rounded-tr-xl px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Arduino</th>
-            </tr>
-          </thead>
-          <tbody className="text-[color:var(--ink-dim)]">
-            {comparisonRows.map(([feature, emwaver, flipper, arduino]) => (
-              <tr key={feature} className="border-t border-[color:var(--table-border)] align-top">
-                <td className="px-4 py-4 font-medium text-[color:var(--ink)]">{feature}</td>
-                <td className="px-4 py-4 text-[color:var(--aqua)]">{emwaver}</td>
-                <td className="px-4 py-4">{flipper}</td>
-                <td className="px-4 py-4">{arduino}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Reveal>
+      <div className="mt-8 grid gap-4 md:grid-cols-3">
+        {DIFFERENTIATORS.map(([k, v], i) => (
+          <Reveal key={k} delay={i * 0.08}>
+            <div className="h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6">
+              <div className="text-lg font-semibold text-[color:var(--ink)]">{k}</div>
+              <p className="pt-2 text-sm leading-6 text-[color:var(--ink-dim)]">{v}</p>
+            </div>
+          </Reveal>
+        ))}
+      </div>
     </section>
   );
 }
@@ -584,36 +738,54 @@ function Comparison() {
    Get started + closing CTA
    ────────────────────────────────────────────────────────────── */
 
+const steps = [
+  {
+    step: "1",
+    title: "Get an EMWaver Air",
+    body: "Buy a finished unit or build it yourself — the hardware is open. Sub-GHz radio, infrared, and GPIO in one board.",
+    href: "/build",
+    cta: "Build / buy",
+  },
+  {
+    step: "2",
+    title: "Power on & join Wi-Fi",
+    body: "First boot opens a captive portal. Pick your network from any phone — no app, no cable.",
+    href: "/docs",
+    cta: "Setup guide",
+  },
+  {
+    step: "3",
+    title: "Open emwaver.ai & pair",
+    body: "The relay links your browser to the device. Run .emw scripts and start capturing in seconds.",
+    href: "/scripts",
+    cta: "Run a script",
+  },
+];
+
 function GetStarted() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-20">
       <Reveal>
-        <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--aqua)]">
+        <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--aqua)]">
           Get started
         </div>
         <h2 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-          Bring up a local electronics lab in three steps.
+          From box to first capture in three steps.
         </h2>
       </Reveal>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {gettingStarted.map((item, i) => (
+        {steps.map((item, i) => (
           <Reveal key={item.step} delay={i * 0.08}>
             <Link
               href={item.href}
               className="block h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6 transition hover:bg-[color:var(--surface-2)]"
             >
-              <div className="text-xs font-semibold text-[color:var(--aqua)]">
+              <div className="font-mono text-xs font-semibold text-[color:var(--aqua)]">
                 Step {item.step}
               </div>
-              <div className="pt-3 text-lg font-semibold text-[color:var(--ink)]">
-                {item.title}
-              </div>
-              <p className="pt-2 text-sm leading-6 text-[color:var(--ink-dim)]">
-                {item.body}
-              </p>
-              <div className="pt-5 text-sm font-semibold text-[color:var(--sky)]">
-                {item.cta} →
-              </div>
+              <div className="pt-3 text-lg font-semibold text-[color:var(--ink)]">{item.title}</div>
+              <p className="pt-2 text-sm leading-6 text-[color:var(--ink-dim)]">{item.body}</p>
+              <div className="pt-5 text-sm font-semibold text-[color:var(--sky)]">{item.cta} →</div>
             </Link>
           </Reveal>
         ))}
@@ -625,33 +797,34 @@ function GetStarted() {
 function ClosingCTA() {
   return (
     <section className="relative overflow-hidden px-5 py-24">
+      <Graticule className="opacity-60" />
       <div
         className="pointer-events-none absolute inset-0 opacity-90"
         style={{
           background:
-            "radial-gradient(760px 460px at 50% 0%, var(--aqua-tint-2), transparent 62%), radial-gradient(700px 460px at 50% 120%, var(--sky-tint-2), transparent 60%)",
+            "radial-gradient(760px 460px at 50% 0%, var(--aqua-tint-2), transparent 62%), radial-gradient(700px 460px at 50% 120%, var(--sky-tint), transparent 60%)",
         }}
       />
       <Reveal className="relative mx-auto max-w-3xl text-center">
         <h2 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
-          Build your local hardware lab.
+          Meet the EMWaver Air.
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-[15px] leading-7 text-[color:var(--ink-dim)] sm:text-base">
-          Pick a board, install the app, and start running real electronics from
-          local scripts — open hardware, no accounts, no cloud.
+          One board, one browser. Capture, decode, and replay real signals — open
+          hardware, cloud-paired, and ready in minutes.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="/build"
-            className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-7 py-3.5 text-sm font-semibold text-slate-950 transition hover:opacity-90"
+            className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-7 py-3.5 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
           >
-            Build EMWaver
+            Get the Air
           </Link>
           <Link
-            href="/install"
+            href="/scripts"
             className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-7 py-3.5 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
           >
-            Install the app
+            Browse scripts
           </Link>
         </div>
       </Reveal>
@@ -671,8 +844,9 @@ export default function HomeLanding() {
       <main>
         <Hero />
         <Showcase />
+        <Specs />
         <Trailer />
-        <Comparison />
+        <Different />
         <GetStarted />
         <ClosingCTA />
       </main>
