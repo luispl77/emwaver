@@ -212,7 +212,8 @@ export class Engine {
       this.samplerActive = true;
 
       if (!sendText) throw new Error("Sampler.start: no text transport configured");
-      const resp = await sendText(`sample start ${pin} ${tickUs}`);
+      void tickUs; // the `sample start` text verb takes only --pin; period is firmware-default
+      const resp = await sendText(`sample start --pin=${pin}`);
       if (resp.status !== STATUS_OK) {
         this.samplerActive = false;
         throw new Error("Sampler.start: device returned error");

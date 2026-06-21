@@ -44,19 +44,19 @@ var gpio = {
     var normalized = String(mode || '').trim().toLowerCase();
     var p = pinValue(target) & 0xff;
     if (normalized === 'input') {
-      return protocol.sendText('gpio in ' + p, 1500);
+      return protocol.sendText('gpio in --pin=' + p, 1500);
     }
     if (normalized === 'output') {
-      return protocol.sendText('gpio out ' + p, 1500);
+      return protocol.sendText('gpio out --pin=' + p, 1500);
     }
     throw new Error('unsupported GPIO mode: ' + String(mode));
   },
   write: function (target, value) {
     var verb = Number(value) ? 'high' : 'low';
-    return protocol.sendText('gpio ' + verb + ' ' + (pinValue(target) & 0xff), 1500);
+    return protocol.sendText('gpio ' + verb + ' --pin=' + (pinValue(target) & 0xff), 1500);
   },
   read: function (target) {
-    var resp = protocol.sendText('gpio read ' + (pinValue(target) & 0xff), 1500);
+    var resp = protocol.sendText('gpio read --pin=' + (pinValue(target) & 0xff), 1500);
     return resp && resp.length > 1 ? (resp[1] ? 1 : 0) : 0;
   },
   value: pinValue

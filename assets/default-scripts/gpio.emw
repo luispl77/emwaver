@@ -118,7 +118,7 @@ function readPin() {
   status = 'Reading...';
   render();
   try {
-    var resp = protocol.sendText('gpio read ' + (gpio.value(pinTarget(selectedPin)) & 0xff), 1500);
+    var resp = protocol.sendText('gpio read --pin=' + (gpio.value(pinTarget(selectedPin)) & 0xff), 1500);
     if (resp && typeof resp.then === 'function') {
       resp.then(applyRead, function (e) { status = errText(e); render(); });
     } else {

@@ -44,11 +44,12 @@ const binSeq: Array<[string, number]> = [
 ];
 const textSeq: string[] = [
   "version",
-  `gpio out ${PIN}`,
-  `gpio high ${PIN}`,
-  `gpio read ${PIN}`,
-  `gpio low ${PIN}`,
+  `gpio out --pin=${PIN}`,
+  `gpio high --pin=${PIN}`,
+  `gpio read --pin=${PIN}`,
+  `gpio low --pin=${PIN}`,
   `adc read --pin=${PIN}`,
+  "spi xfer --cs=4 --rx=1 --tx=00", // Phase C: must dispatch, not "ERR unsupported signature"
 ];
 const seqLen = MODE === "text" ? textSeq.length : binSeq.length;
 let i = 0;
