@@ -11,7 +11,10 @@ const SEEK_CEILING = 0.92;
 const randomStart = () => Math.floor(Math.random() * TRACK_SECONDS * SEEK_CEILING);
 const radioSrc = (start: number) =>
   `https://www.youtube-nocookie.com/embed/${VIDEO_ID}` +
-  `?autoplay=1&start=${start}&playsinline=1&rel=0&modestbranding=1&controls=1`;
+  `?autoplay=1&start=${start}&playsinline=1&rel=0&modestbranding=1&controls=1` +
+  // loop needs playlist=<id> for a single video; restarts from 0:00 at the end
+  // (the random start still applies to the first play).
+  `&loop=1&playlist=${VIDEO_ID}`;
 
 export interface RadioControls {
   on: boolean;
