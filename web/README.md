@@ -17,7 +17,17 @@ The static export is deployed at the domain root for `emwaver.ai`. Internal link
 
 ## Deployment
 
-The repository workflow `.github/workflows/deploy-emwaver-ai-site.yml` (`Deploy emwaver.ai site`) builds this app from `web/` and uploads `web/out-emwaver` to the Azure Storage static website that serves `emwaver.ai`.
+`emwaver.ai` is served by the **Azure Container App** (`emwaver-air`), the single
+Node process that serves the whole static export (`out-emwaver/`, the full site —
+not just `/air`) and runs the pairing relay + `/api/*` on one origin. The deploy
+workflow is `.github/workflows/deploy-emwaver-air.yml` (`Deploy EMWaver Air`),
+which builds the image, pushes to GHCR, and updates the Container App on every
+push to `main` touching `web/**`.
+
+> The legacy static-storage path (`deploy-emwaver-ai-site.yml` → Azure Storage
+> `$web`) has been retired in favour of the container so the storefront's
+> `/api/store/*` checkout shares the page's origin. Point `emwaver.ai` DNS at the
+> container's FQDN (custom domain + `asuid` TXT validation) to cut over.
 
 Download buttons point to GitHub Release assets under `releases/latest/download` instead of serving binary installers from the static site. GitHub resolves this against the release marked **Latest**, not merely the newest tag; public release tags should use bare SemVer such as `1.0.2`.
 
