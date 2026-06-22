@@ -8,22 +8,6 @@ import { Sampler } from "emw-sampler";
 
 const SCRIPT_NAME = "sampler.emw";
 
-function normalizeBoardType(value) {
-  var board = String(value || '').trim().toLowerCase();
-  if (board === 'esp32s2') return 'esp32s2';
-  if (board === 'esp32s3') return 'esp32s3';
-  return 'stm32f042';
-}
-
-function detectBoardType() {
-  try {
-    if (typeof device !== 'undefined' && device && typeof device.boardType === 'function') {
-      return normalizeBoardType(device.boardType());
-    }
-  } catch (e) {}
-  return 'stm32f042';
-}
-
 function espPinLabel(value) {
   var n = Number(value);
   if (n === 4) return 'GPIO4';
@@ -47,27 +31,11 @@ function firstPin(options) {
   return options.length ? String(options[0].value) : '0';
 }
 
-var PINS_BY_BOARD = {
-  stm32f042: [
-    { label: 'A0', value: '0' },
-    { label: 'A1', value: '1' },
-    { label: 'A2', value: '2' },
-    { label: 'A3', value: '3' },
-    { label: 'A4', value: '4' },
-    { label: 'A5', value: '5' },
-    { label: 'A6', value: '6' },
-    { label: 'A7', value: '7' },
-    { label: 'B6', value: String(16 + 6) },
-    { label: 'B7', value: String(16 + 7) },
-  ],
-  esp32s2: buildEspPins(),
-  esp32s3: buildEspPins(),
-};
+var BOARD_PINS = buildEspPins();
 
 var status = '';
-var boardType = detectBoardType();
-var rxPin = boardType === 'esp32s2' || boardType === 'esp32s3' ? '5' : '0';
-var txPin = boardType === 'esp32s2' || boardType === 'esp32s3' ? '4' : '1';
+var rxPin = '5';
+var txPin = '4';
 var recording = false;
 var recordId = null;
 var samplePeriodUsText = '10';
@@ -85,18 +53,12 @@ var saveName = 'signal1.raw';
 var __pendingViewport = null;
 var __viewportTimer = null;
 
-function isEspBoard() {
-  return boardType === 'esp32s2' || boardType === 'esp32s3';
-}
-
 function boardPins() {
-  return PINS_BY_BOARD[boardType] || PINS_BY_BOARD.stm32f042;
+  return BOARD_PINS;
 }
 
 function pinTarget(value) {
-  var n = Number(value);
-  if (isEspBoard()) return pin({ gpio: n });
-  return n >= 16 ? pin({ port: 'B', number: n - 16 }) : pin({ port: 'A', number: n });
+  return pin({ gpio: Number(value) });
 }
 
 function encodedPin(value) {
@@ -137,7 +99,7 @@ function syncPins() {
     if (value === String(txPin)) txValid = true;
   }
   if (!rxValid) rxPin = firstPin(options);
-  if (!txValid) txPin = isEspBoard() ? '4' : '1';
+  if (!txValid) txPin = '4';
 }
 
 function parseViewportRange(range) {
@@ -421,9 +383,7 @@ function removeSelected() {
 }
 
 function boardLabel() {
-  if (boardType === 'esp32s2') return 'Detected MCU: ESP32-S2';
-  if (boardType === 'esp32s3') return 'Detected MCU: ESP32-S3';
-  return 'Detected MCU: STM32F042';
+  return 'Detected MCU: ESP32-S3';
 }
 
 function fileOptions() {

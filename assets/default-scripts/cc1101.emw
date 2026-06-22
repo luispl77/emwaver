@@ -19,132 +19,34 @@ function ccError(message) {
   console.error("[cc1101] " + String(message));
 }
 
-function normalizeBoardType(value) {
-  var board = String(value || "").trim().toLowerCase().replace("-", "");
-  if (board === "esp8266") return "esp8266";
-  if (board === "esp32") return "esp32";
-  if (board === "esp32s2") return "esp32s2";
-  if (board === "esp32s3") return "esp32s3";
-  return "stm32f042";
-}
-
-function detectBoardType() {
-  try {
-    if (typeof device !== "undefined" && device && typeof device.boardType === "function") {
-      return normalizeBoardType(device.boardType());
-    }
-  } catch (e) {}
-  return "stm32f042";
-}
-
 function isNumericPinValue(value) {
   return typeof value === "number" && isFinite(value);
 }
 
-function espPinLabel(pin, board) {
-  if (board === "esp8266") {
-    if (pin === 0) return "GPIO0 / D3";
-    if (pin === 1) return "GPIO1 / TX";
-    if (pin === 2) return "GPIO2 / D4";
-    if (pin === 3) return "GPIO3 / RX";
-    if (pin === 4) return "GPIO4 / D2";
-    if (pin === 5) return "GPIO5 / D1 (GDO0 default)";
-    if (pin === 12) return "GPIO12 / D6 (SPI MISO default)";
-    if (pin === 13) return "GPIO13 / D7 (SPI MOSI default)";
-    if (pin === 14) return "GPIO14 / D5 (SPI SCK default)";
-    if (pin === 15) return "GPIO15 / D8 (CC1101 CS default)";
-    if (pin === 16) return "GPIO16 / D0";
-  } else if (board === "esp32") {
-    if (pin === 4) return "GPIO4 (GDO0 default)";
-    if (pin === 18) return "GPIO18 (SPI SCK default)";
-    if (pin === 19) return "GPIO19 (SPI MISO default)";
-    if (pin === 21) return "GPIO21 (CC1101 CS default)";
-    if (pin === 23) return "GPIO23 (SPI MOSI default)";
-  } else {
-    if (pin === 1 && board === "esp32s3") return "GPIO1 (GDO0 default)";
-    if (pin === 2 && board !== "esp32s3") return "GPIO2 (GDO0 default)";
-    if (pin === 10) return "GPIO10 (CC1101 CS default)";
-    if (pin === 11) return "GPIO11 (SPI MOSI default)";
-    if (pin === 12) return "GPIO12 (SPI SCK default)";
-    if (pin === 13) return "GPIO13 (SPI MISO default)";
-  }
+function espPinLabel(pin) {
+  if (pin === 1) return "GPIO1 (GDO0 default)";
+  if (pin === 10) return "GPIO10 (CC1101 CS default)";
+  if (pin === 11) return "GPIO11 (SPI MOSI default)";
+  if (pin === 12) return "GPIO12 (SPI SCK default)";
+  if (pin === 13) return "GPIO13 (SPI MISO default)";
   return "GPIO" + String(pin);
 }
 
-function buildEspPins(board) {
+function buildEspPins() {
   var out = [];
-  var maxPin = board === "esp8266" ? 16 : board === "esp32" ? 39 : 48;
-  for (var pin = 0; pin <= maxPin; pin += 1) {
-    if (board === "esp8266" && pin >= 6 && pin <= 11) continue;
-    out.push({ label: espPinLabel(pin, board), value: String(pin) });
+  for (var pin = 0; pin <= 48; pin += 1) {
+    out.push({ label: espPinLabel(pin), value: String(pin) });
   }
   return out;
 }
 
-function buildStmPins() {
-  return [
-    { label: "A0", value: "0" },
-    { label: "A1", value: "1" },
-    { label: "A2 / GDO0 default", value: "2" },
-    { label: "A3", value: "3" },
-    { label: "A4 / NSS / CC1101 CS default", value: "4" },
-    { label: "A5 / SCK", value: "5" },
-    { label: "A6 / MISO", value: "6" },
-    { label: "A7 / MOSI", value: "7" },
-    { label: "B6", value: "22" },
-    { label: "B7", value: "23" },
-  ];
-}
+var BOARD_PINS = buildEspPins();
 
-var detectedBoardType = detectBoardType();
-var boardType = detectedBoardType;
-var BOARD_TYPE_OPTIONS = [
-  { label: "ESP8266", value: "esp8266" },
-  { label: "ESP32", value: "esp32" },
-  { label: "ESP32-S2", value: "esp32s2" },
-  { label: "ESP32-S3", value: "esp32s3" },
-  { label: "STM32F042", value: "stm32f042" },
-];
+var SPI_SUMMARY =
+  "Board: ESP32-S3. Default CC1101 wiring: CS=GPIO10, MOSI=GPIO11, MISO=GPIO13, SCK=GPIO12, GDO0=GPIO1. SPI bus auto-initializes on first transfer.";
 
-function isEspBoard(type) {
-  return type === "esp8266" || type === "esp32" || type === "esp32s2" || type === "esp32s3";
-}
-
-function defaultCc1101CsPinForBoard(type) {
-  if (type === "esp8266") return 15;
-  if (type === "esp32") return 21;
-  if (type === "esp32s2" || type === "esp32s3") return 10;
-  return 4;
-}
-
-function defaultGdo0PinForBoard(type) {
-  if (type === "esp8266") return 5;
-  if (type === "esp32") return 4;
-  if (type === "esp32s3") return 1;
-  return 2;
-}
-
-function spiSummaryForBoard(type) {
-  if (type === "esp8266") {
-    return "Board mode: ESP8266. Default CC1101 wiring: CS=GPIO15/D8, MOSI=GPIO13/D7, MISO=GPIO12/D6, SCK=GPIO14/D5, GDO0=GPIO5/D1. SPI bus auto-initializes on first transfer.";
-  }
-  if (type === "esp32") {
-    return "Board mode: ESP32. Default CC1101 wiring: CS=GPIO21, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18, GDO0=GPIO4. SPI bus auto-initializes on first transfer.";
-  }
-  if (type === "esp32s3") {
-    return "Board mode: ESP32-S3. Default CC1101 wiring: CS=GPIO10, MOSI=GPIO11, MISO=GPIO13, SCK=GPIO12, GDO0=GPIO1. SPI bus auto-initializes on first transfer.";
-  }
-  return isEspBoard(type)
-    ? "Board mode: ESP32. Default CC1101 wiring: CS=GPIO10, MOSI=GPIO11, MISO=GPIO13, SCK=GPIO12, GDO0=GPIO2. SPI bus auto-initializes on first transfer."
-    : "Board mode: STM32F042. Default CC1101 wiring: CS=A4, MOSI=A7, MISO=A6, SCK=A5, GDO0=A2.";
-}
-
-function pinOptionsForBoard(type) {
-  return isEspBoard(type) ? buildEspPins(type) : buildStmPins();
-}
-
-var DEFAULT_CC1101_CS = defaultCc1101CsPinForBoard(boardType);
-var DEFAULT_GDO0_PIN = defaultGdo0PinForBoard(boardType);
+var DEFAULT_CC1101_CS = 10;
+var DEFAULT_GDO0_PIN = 1;
 
 var RF_PARAMETER_STEPS = 6;
 var CC1101_PA_TABLE_SIZE = 8;
@@ -368,13 +270,7 @@ function cc1101SpiXfer(tx, opts) {
 }
 
 function pinTarget(value) {
-  var n = Number(value);
-  if (isEspBoard(boardType)) {
-    return pin({ gpio: n });
-  }
-  return n >= 16
-    ? pin({ port: "B", number: n - 16 })
-    : pin({ port: "A", number: n });
+  return pin({ gpio: Number(value) });
 }
 
 function readReg(addr) {
@@ -411,7 +307,7 @@ function cc1101WriteBurstReg(addr, data) {
 }
 
 function ensureCc1101Init() {
-  ccLog("probe start: CS=" + String(cc1101CsPin) + " board=" + boardType);
+  ccLog("probe start: CS=" + String(cc1101CsPin));
   // Probe VERSION register via SNOP+read.
   var response = cc1101SpiXfer([0xf1, 0x00], { rxLength: 2 });
   if (!response || response.length < 2) {
@@ -867,17 +763,6 @@ var loadJob = null;
 var editDialog = null; // { kind, title, key, mode, allowDecimal }
 var editValue = "";
 
-function applyBoardType(nextBoardType) {
-  var previous = boardType;
-  boardType = normalizeBoardType(nextBoardType);
-  DEFAULT_CC1101_CS = defaultCc1101CsPinForBoard(boardType);
-  DEFAULT_GDO0_PIN = defaultGdo0PinForBoard(boardType);
-  cc1101CsPin = DEFAULT_CC1101_CS;
-  gdo0Pin = DEFAULT_GDO0_PIN;
-  packetCsPin = cc1101CsPin;
-  ccLog("board type changed: " + previous + " -> " + boardType + " (CS=" + String(cc1101CsPin) + ", GDO0=" + String(gdo0Pin) + ")");
-}
-
 function stopLoading(msg) {
   isLoading = false;
   abortRequested = false;
@@ -889,7 +774,7 @@ function stopLoading(msg) {
 
 function startRefresh() {
   if (isLoading) return;
-  ccLog("Initialize & Read requested: board=" + boardType + " CS=" + String(cc1101CsPin) + " GDO0=" + String(gdo0Pin));
+  ccLog("Initialize & Read requested: CS=" + String(cc1101CsPin) + " GDO0=" + String(gdo0Pin));
   statusMessage = "";
   abortRequested = false;
   isLoading = true;
@@ -1194,14 +1079,6 @@ function paTableTiles() {
   return out;
 }
 
-function boardLabel(type) {
-  if (type === "esp8266") return "ESP8266";
-  if (type === "esp32") return "ESP32";
-  if (type === "esp32s2") return "ESP32-S2";
-  if (type === "esp32s3") return "ESP32-S3";
-  return "STM32F042";
-}
-
 function render() {
   renderTree(<App />);
 }
@@ -1223,20 +1100,13 @@ function App() {
       <Column spacing={16}>
         <Column spacing={16}>
           <Card title="Device">
-            <Text font="caption">{"Detected board: " + boardLabel(detectedBoardType) + ". " + spiSummaryForBoard(boardType)}</Text>
-            <Picker
-              id="board_type"
-              label="Board"
-              selected={String(boardType)}
-              options={BOARD_TYPE_OPTIONS}
-              onChange={(value) => { applyBoardType(String(value)); render(); }}
-            />
+            <Text font="caption">{SPI_SUMMARY}</Text>
             <Grid minColumnWidth={220} spacing={12}>
               <Picker
                 id="cc1101_cs_pin"
                 label="CC1101 CS Pin"
                 selected={String(cc1101CsPin)}
-                options={pinOptionsForBoard(boardType)}
+                options={BOARD_PINS}
                 onChange={(value) => {
                   var n = parseInt(String(value), 10);
                   cc1101CsPin = isFiniteNumber(n) ? n : DEFAULT_CC1101_CS;
@@ -1249,7 +1119,7 @@ function App() {
                 id="cc1101_gdo0_pin"
                 label="CC1101 GDO0 Pin"
                 selected={String(gdo0Pin)}
-                options={pinOptionsForBoard(boardType)}
+                options={BOARD_PINS}
                 onChange={(value) => {
                   var n = parseInt(String(value), 10);
                   gdo0Pin = isFiniteNumber(n) ? n : DEFAULT_GDO0_PIN;

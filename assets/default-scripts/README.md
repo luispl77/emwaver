@@ -16,12 +16,11 @@ Use this to reason about script behavior when UI is not visible.
 
 ### One-shot / command-response scripts
 
-- `rfid.emw` (probe/scan/read/write blocks)
+- `rfid.emw` (MFRC522 probe/scan/read/write blocks over SPI)
 
 ### UI-driven scripts (mostly event based)
 
 - `cc1101.emw` (initialize/read/edit/register edits/presets)
-- `rfm69.emw` (profile actions and probe/RX/TX)
 - `sampler.emw` (capture/replay/save/load signals)
 - `hello.emw` (JSX/import smoke example)
 

@@ -12,22 +12,6 @@ var protocol = require('emw-protocol');
 
 var SCRIPT_NAME = "gpio.emw";
 
-function normalizeBoardType(value) {
-  var board = String(value || '').trim().toLowerCase();
-  if (board === 'esp32s2') return 'esp32s2';
-  if (board === 'esp32s3') return 'esp32s3';
-  return 'stm32f042';
-}
-
-function detectBoardType() {
-  try {
-    if (typeof device !== 'undefined' && device && typeof device.boardType === 'function') {
-      return normalizeBoardType(device.boardType());
-    }
-  } catch (e) {}
-  return 'stm32f042';
-}
-
 function buildEspPins() {
   var out = [];
   for (var n = 0; n <= 48; n += 1) {
@@ -36,39 +20,20 @@ function buildEspPins() {
   return out;
 }
 
-var PINS_BY_BOARD = {
-  stm32f042: [
-    { label: 'A0', value: '0' },
-    { label: 'A1', value: '1' },
-    { label: 'A2', value: '2' },
-    { label: 'A3', value: '3' },
-    { label: 'A4', value: '4' },
-    { label: 'A5', value: '5' },
-    { label: 'A6', value: '6' },
-    { label: 'A7', value: '7' },
-    { label: 'B6', value: String(16 + 6) },
-    { label: 'B7', value: String(16 + 7) },
-  ],
-  esp32s2: buildEspPins(),
-  esp32s3: buildEspPins(),
-};
+var BOARD_PINS = buildEspPins();
 
-var boardType = detectBoardType();
-var isEsp = boardType === 'esp32s2' || boardType === 'esp32s3';
-var selectedPin = isEsp ? '5' : '0';
+var selectedPin = '5';
 var mode = '';           // 'input' | 'output' | '' (unset)
 var level = 0;           // last level written in output mode
 var lastRead = null;     // last value read (0/1) or null
 var status = 'Pick a pin, set its direction, then drive or read it.';
 
 function boardPins() {
-  return PINS_BY_BOARD[boardType] || PINS_BY_BOARD.stm32f042;
+  return BOARD_PINS;
 }
 
 function pinTarget(value) {
-  var n = Number(value);
-  if (isEsp) return pin({ gpio: n });
-  return n >= 16 ? pin({ port: 'B', number: n - 16 }) : pin({ port: 'A', number: n });
+  return pin({ gpio: Number(value) });
 }
 
 function errText(e) {
@@ -131,9 +96,7 @@ function readPin() {
 }
 
 function boardLabel() {
-  if (boardType === 'esp32s2') return 'Detected MCU: ESP32-S2';
-  if (boardType === 'esp32s3') return 'Detected MCU: ESP32-S3';
-  return 'Detected MCU: STM32F042';
+  return 'Detected MCU: ESP32-S3';
 }
 
 function modeLabel() {
