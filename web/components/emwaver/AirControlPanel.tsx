@@ -24,7 +24,8 @@ import { DevicePicker } from "@/components/emwaver/air/DevicePicker";
 import { SetupMenu } from "@/components/emwaver/air/SetupMenu";
 import { ViewMenu } from "@/components/emwaver/air/ViewMenu";
 import { SettingsModal } from "@/components/emwaver/air/SettingsModal";
-import { RadioToggle } from "@/components/emwaver/air/RadioToggle";
+import { useRadio, RadioHost, RadioButton } from "@/components/emwaver/air/RadioToggle";
+import { AirMobileMenu } from "@/components/emwaver/air/AirMobileMenu";
 import { useAirSettings } from "@/components/emwaver/air/useAirSettings";
 import { AccountControls } from "@/components/emwaver/AccountControls";
 import {
@@ -249,6 +250,15 @@ export function AirControlPanel({
   const [openPanels, setOpenPanels] = React.useState<PanelId[]>(() => PANEL_DEFS.map((d) => d.id));
   const togglePanel = React.useCallback((id: PanelId) => workspaceHandleRef.current?.toggle(id), []);
   const resetLayout = React.useCallback(() => workspaceHandleRef.current?.reset(), []);
+  // Below lg there's no dock — one view shows at a time, picked from the mobile
+  // menu. Defaults to Script; the get-started effect below flips it to Welcome
+  // on first run (kept out of initial state to avoid a hydration mismatch).
+  const [mobileView, setMobileView] = React.useState<PanelId>("script");
+
+  // The ambient "tune in" radio. One player instance drives both the desktop
+  // top-bar button and the mobile menu item; its off-screen host is mounted once
+  // (persistently) so opening/closing the mobile menu never stops the track.
+  const radio = useRadio();
 
   // Running firmware version of the paired device + whether a bundled update is
   // newer. Read once on pair via `fwver` (3 bytes), compared to the firmware
@@ -260,7 +270,10 @@ export function AirControlPanel({
   // then reveal on mount if the user has not dismissed it before.
   const [showGetStarted, setShowGetStarted] = React.useState(false);
   React.useEffect(() => {
-    if (!loadGetStartedDismissed()) setShowGetStarted(true);
+    if (!loadGetStartedDismissed()) {
+      setShowGetStarted(true);
+      setMobileView("welcome");
+    }
   }, []);
   const dismissGetStarted = React.useCallback(() => {
     setShowGetStarted(false);
@@ -1214,7 +1227,7 @@ export function AirControlPanel({
             </div>
           </div>
 
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="hidden min-w-0 items-center gap-3 lg:flex">
             <DevicePicker
               devices={devices}
               deviceId={deviceId}
@@ -1263,7 +1276,7 @@ export function AirControlPanel({
             </span>
           </div>
 
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
             <Link href="/" className="air-btn" aria-label="Back to emwaver.ai">
               ← Home
             </Link>
@@ -1299,7 +1312,7 @@ export function AirControlPanel({
               onToggle={togglePanel}
               onReset={resetLayout}
             />
-            <RadioToggle />
+            <RadioButton on={radio.on} toggle={radio.toggle} />
             <button
               type="button"
               className="air-btn air-btn--icon"
@@ -1313,6 +1326,34 @@ export function AirControlPanel({
               </svg>
             </button>
             <AccountControls />
+          </div>
+
+          {/* Below lg the whole cluster above is hidden; everything collapses
+              into this single dropdown so the bar never overlaps itself. */}
+          <div className="ml-auto flex items-center lg:hidden">
+            <AirMobileMenu
+              activeView={mobileView}
+              onSelectView={setMobileView}
+              showWelcome={showGetStarted}
+              onDismissWelcome={dismissGetStarted}
+              devices={devices}
+              deviceId={deviceId}
+              onSelectDevice={setDeviceId}
+              devicesLoading={devicesLoading}
+              connected={connected}
+              connecting={state === "connecting"}
+              onConnect={connect}
+              onDisconnect={disconnect}
+              linkLabel={relayLabel}
+              linkLed={relayLed}
+              updateAvailable={updateAvailable}
+              onOta={() => setOtaOpen(true)}
+              onFlash={() => setFlashOpen(true)}
+              onProvision={() => setProvisionOpen(true)}
+              onSettings={() => setSettingsOpen(true)}
+              radioOn={radio.on}
+              onToggleRadio={radio.toggle}
+            />
           </div>
         </header>
 
@@ -1334,17 +1375,18 @@ export function AirControlPanel({
                 />
               </div>
             ) : (
-              // < lg: one view at a time, switched from a segmented control. The
-              // off-screen panels stay mounted (and the engine keeps running), so
-              // this is just a viewport swap, not a stack of cards.
-              <AirMobileWorkspace
-                showWelcome={showGetStarted}
-                onDismissWelcome={dismissGetStarted}
-              />
+              // < lg: one full-bleed view at a time, picked from the header
+              // dropdown. The off-screen panels stay mounted (and the engine
+              // keeps running), so this is just a viewport swap, not a card stack.
+              <AirMobileWorkspace active={mobileView} />
             )}
           </WorkspaceProvider>
         </main>
       </div>
+
+      {/* Single persistent radio player host (driven by the useRadio hook above),
+          shared by the desktop button and the mobile menu item. */}
+      <RadioHost on={radio.on} />
 
       <ScriptsModal
         open={scriptsOpen}

@@ -312,32 +312,15 @@ body:has(.air-app) > .relative > footer { display: none; }
 }
 
 /* ── Mobile workspace (< lg) ─────────────────────────────────────────────
-   One full-bleed view at a time, picked from a single dropdown at the top. No
-   card chrome: the active panel fills the area; the rest stay mounted, hidden. */
+   One full-bleed view at a time, picked from the single header dropdown
+   (AirMobileMenu). No card chrome: the active panel fills the area; the rest
+   stay mounted, hidden. */
 .air-mobile {
   display: flex;
   flex: 1;
   min-height: 0;
   flex-direction: column;
-  gap: 8px;
 }
-.air-mobile__bar { display: flex; flex: none; align-items: center; }
-.air-mobile__viewbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.air-mobile__viewlabel {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--air-ink);
-}
-/* The view dropdown opens under the left-aligned button (air-menu defaults to
-   right-aligned for the top-bar menus). */
-.air-mobile__menu { left: 0; right: auto; min-width: 200px; }
 .air-mobile__stage {
   position: relative;
   flex: 1;
@@ -361,6 +344,25 @@ body:has(.air-app) > .relative > footer { display: none; }
 }
 .air-mobile__view .air-panel__head::-webkit-scrollbar { display: none; }
 .air-mobile__view .air-panel__head > * { flex: none; }
+
+/* The header overflow dropdown that holds the whole control cluster on phones.
+   Wider + scrollable than the slim top-bar menus, since it carries everything. */
+.air-mobile-menu {
+  min-width: 232px;
+  max-width: min(86vw, 320px);
+  max-height: min(78vh, 560px);
+  overflow-y: auto;
+}
+.air-mobile-menu__btn { display: inline-flex; align-items: center; gap: 9px; }
+.air-mobile-menu__field { padding: 4px 6px 6px; }
+/* The device picker is built for the bar; let it fill the menu row instead. */
+.air-mobile-menu__field label { width: 100%; }
+.air-mobile-menu__field .air-input,
+.air-mobile-menu__field select.air-input { width: 100%; }
+.air-menu__item--accent { color: var(--air-blue); }
+.air-menu__item--accent[disabled] { opacity: 0.5; }
+.air-menu__item--danger { color: var(--air-red); }
+.air-menu__item--quiet { color: var(--air-faint); font-size: 11px; }
 
 /* ── Dockable workspace (dockview) ───────────────────────────────────────
    The IDE-style surface. We retheme dockview's tokens to the PCB palette and
