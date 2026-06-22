@@ -4,6 +4,7 @@ import React from "react";
 
 import type { ConsoleLine } from "@/components/emwaver/DeviceConsole";
 import type { ScriptPickerGroup } from "@/components/emwaver/air/ScriptPicker";
+import type { SignalPickerItem } from "@/components/emwaver/air/SignalPicker";
 import type { AgentActions, AgentContextProvider } from "@/components/emwaver/air/AgentPanel";
 
 /** Live engine/serial state shared across the workspace panels. */
@@ -55,6 +56,19 @@ export interface WorkspaceContextValue {
   setBuffer: React.Dispatch<React.SetStateAction<string>>;
   runBuffer: () => void;
   saveBuffer: (forceNew: boolean) => Promise<void>;
+  // ── Saved signals (captured waveforms) ──
+  // signalsEnabled is false when signed out / storage unavailable, hiding the
+  // picker. saveSignal dumps the worker's live capture buffer; loadSignal pushes
+  // a saved waveform back into the worker; signalNotice carries a transient
+  // save-result message (upsell or error).
+  signalItems: SignalPickerItem[];
+  activeSignalId: string | null;
+  signalsEnabled: boolean;
+  savingSignal: boolean;
+  signalNotice: string | null;
+  saveSignal: () => void;
+  loadSignal: (id: string) => void;
+  removeSignal: (id: string) => void;
 
   // ── Console (unified serial + relay) ──
   // One stream, two pipes. Relay traffic rides the wss link; USB serial is owned

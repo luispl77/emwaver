@@ -18,6 +18,7 @@ import { FlashModal } from "@/components/emwaver/air/FlashModal";
 import { OtaModal } from "@/components/emwaver/air/OtaModal";
 import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
 import { type ScriptPickerGroup } from "@/components/emwaver/air/ScriptPicker";
+import { formatBytes, type SignalPickerItem } from "@/components/emwaver/air/SignalPicker";
 import { DevicePicker } from "@/components/emwaver/air/DevicePicker";
 import { SetupMenu } from "@/components/emwaver/air/SetupMenu";
 import { ViewMenu } from "@/components/emwaver/air/ViewMenu";
@@ -45,8 +46,13 @@ import {
   createScript as apiCreateScript,
   updateScript as apiUpdateScript,
   deleteScript as apiDeleteScript,
+  fetchSignals,
+  fetchSignalBody,
+  createSignal as apiCreateSignal,
+  deleteSignal as apiDeleteSignal,
   type DeviceInfo,
   type ScriptInfo,
+  type SignalInfo,
 } from "@/lib/emwaver/clientAuth";
 import { EMW_MODULE_SOURCES } from "@/lib/emwaver/emwModuleSources";
 
@@ -207,6 +213,14 @@ export function AirControlPanel({
   const [savedBody, setSavedBody] = React.useState<string>(() => EMW_MODULE_SOURCES[scripts[0]?.name ?? "blink"] ?? "");
   const [saving, setSaving] = React.useState(false);
   const [saveUpsell, setSaveUpsell] = React.useState<string | null>(null);
+  // Slice 8 — saved signal storage. `userSignals === null` means signed out /
+  // storage unavailable (the picker hides). `activeSignalId` marks the saved
+  // signal currently loaded into the worker's sampler buffer (picker checkmark);
+  // `signalNotice` carries a transient save result (an upsell or an error).
+  const [userSignals, setUserSignals] = React.useState<SignalInfo[] | null>(null);
+  const [activeSignalId, setActiveSignalId] = React.useState<string | null>(null);
+  const [savingSignal, setSavingSignal] = React.useState(false);
+  const [signalNotice, setSignalNotice] = React.useState<string | null>(null);
   const [state, setState] = React.useState<ConnState>("idle");
   const [paired, setPaired] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -274,6 +288,10 @@ export function AirControlPanel({
   // it without re-subscribing (and reconnecting) on every keystroke.
   const bufferRef = React.useRef<string>(buffer);
   React.useEffect(() => { bufferRef.current = buffer; }, [buffer]);
+  // One-shot resolvers waiting on the worker's next `buffer` dump (Slice 8 save).
+  // The worker already mirrors captures to the debug bridge; a "Save signal" click
+  // posts dump-buffer and parks a resolver here until the bytes come back.
+  const bufferWaitersRef = React.useRef<((bytes: Uint8Array) => void)[]>([]);
   const channelRef = React.useRef<Channel | null>(null);
   const lineId = React.useRef(0);
   // Active retransmission: credit-paced sender state. The device reports
@@ -459,6 +477,30 @@ export function AirControlPanel({
     void (async () => {
       const list = await fetchScripts();
       if (!cancelled) setUserScripts(list);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authEnabled, user]);
+
+  // Saved signals — the binary sibling of refreshScripts. Null when signed out /
+  // storage unavailable, which hides the signal picker. Metadata only; bytes are
+  // fetched per-signal on load.
+  const refreshSignals = React.useCallback(async () => {
+    const list = await fetchSignals();
+    setUserSignals(list);
+    return list;
+  }, []);
+
+  React.useEffect(() => {
+    if (!authEnabled || !user) {
+      setUserSignals(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const list = await fetchSignals();
+      if (!cancelled) setUserSignals(list);
     })();
     return () => {
       cancelled = true;
@@ -670,9 +712,13 @@ export function AirControlPanel({
             break;
           }
           case "buffer": {
-            // Worker handed us the captured buffer; mirror it to the relay's
-            // dev-only /debug/buffer endpoint (the static /air page has no server).
+            // Worker handed us the captured buffer. Hand it to any parked save
+            // request first (Slice 8), then mirror it to the relay's dev-only
+            // /debug/buffer endpoint (the static /air page has no server).
             const bytes = msg.bytes as Uint8Array;
+            const waiters = bufferWaitersRef.current;
+            bufferWaitersRef.current = [];
+            waiters.forEach((resolve) => resolve(bytes));
             const httpUrl = relayUrl.replace(/^ws/, "http") + "/debug/buffer";
             fetch(httpUrl, { method: "PUT", body: bytes }).then(
               () => appendLine("relay", "log", `buffer → debugger (${bytes.length} bytes)`),
@@ -859,6 +905,96 @@ export function AirControlPanel({
     }
   }, [appendLine, relayUrl]);
 
+  // ── Saved signals (Slice 8) ──
+  // Ask the worker for its current sampler buffer. Resolves with the bytes via the
+  // dump-buffer/buffer round-trip; rejects if no worker is live or the dump never
+  // lands. This is the save source for the live capture.
+  const requestBuffer = React.useCallback((): Promise<Uint8Array> => {
+    const worker = workerRef.current;
+    if (!worker) return Promise.reject(new Error("connect and run a capture first"));
+    return new Promise<Uint8Array>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        bufferWaitersRef.current = bufferWaitersRef.current.filter((w) => w !== onBytes);
+        reject(new Error("timed out reading the capture buffer"));
+      }, 3000);
+      const onBytes = (bytes: Uint8Array) => {
+        clearTimeout(timer);
+        resolve(bytes);
+      };
+      bufferWaitersRef.current.push(onBytes);
+      worker.postMessage({ type: "dump-buffer" });
+    });
+  }, []);
+
+  // Save the worker's current sampler buffer as a named signal. Saving is the same
+  // Plus/Max "file storage" gate as scripts: a 402 surfaces an upsell, not an error.
+  const saveSignal = React.useCallback(async () => {
+    setSignalNotice(null);
+    let bytes: Uint8Array;
+    try {
+      bytes = await requestBuffer();
+    } catch (e) {
+      setSignalNotice(e instanceof Error ? e.message : "could not read the capture");
+      return;
+    }
+    if (bytes.length === 0) {
+      setSignalNotice("nothing to save — run a capture first");
+      return;
+    }
+    const stamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const name = window.prompt("Save signal as", `${selected}-${stamp}`)?.trim();
+    if (!name) return;
+    setSavingSignal(true);
+    try {
+      const result = await apiCreateSignal(name, bytes, { script: selected, capturedAt: new Date().toISOString() });
+      if (!result.ok) {
+        setSignalNotice(
+          result.upsell
+            ? "Upgrade to Plus or Max to save signals to the cloud."
+            : result.error,
+        );
+        return;
+      }
+      setActiveSignalId(result.signal.id);
+      appendLine("relay", "log", `signal saved · ${result.signal.name} (${bytes.length} bytes)`);
+      await refreshSignals();
+    } finally {
+      setSavingSignal(false);
+    }
+  }, [requestBuffer, selected, appendLine, refreshSignals]);
+
+  // Load a saved signal's bytes into the running worker and replot.
+  const loadSignal = React.useCallback(
+    async (id: string) => {
+      const worker = workerRef.current;
+      if (!worker) {
+        setSignalNotice("connect and run a script first, then load a signal");
+        return;
+      }
+      setSignalNotice(null);
+      const bytes = await fetchSignalBody(id);
+      if (!bytes) {
+        setSignalNotice("could not load that signal");
+        return;
+      }
+      worker.postMessage({ type: "load-buffer", bytes }, [bytes.buffer]);
+      setActiveSignalId(id);
+      appendLine("relay", "log", `signal loaded into buffer (${bytes.length} bytes)`);
+    },
+    [appendLine],
+  );
+
+  // Delete a saved signal. Clears the active marker if it was the loaded one.
+  const removeSignal = React.useCallback(
+    async (id: string) => {
+      const ok = await apiDeleteSignal(id);
+      if (!ok) return;
+      if (activeSignalId === id) setActiveSignalId(null);
+      await refreshSignals();
+    },
+    [activeSignalId, refreshSignals],
+  );
+
   const disconnect = React.useCallback(() => {
     teardown();
     setState("idle");
@@ -963,6 +1099,11 @@ export function AirControlPanel({
   const selectedLabel = activeScriptId
     ? userScripts?.find((s) => s.id === activeScriptId)?.name ?? selected
     : selected;
+  // Saved-signal picker items (Slice 8): id-keyed with a human byte-size sublabel.
+  const signalItems: SignalPickerItem[] = React.useMemo(
+    () => (userSignals ?? []).map((s) => ({ key: s.id, label: s.name, sub: formatBytes(s.byteLength) })),
+    [userSignals],
+  );
   const dirty = buffer !== savedBody;
   // A built-in has no owned record yet, so its only save path is "Save a copy".
   const isOwnedFile = activeScriptId !== null;
@@ -1038,6 +1179,14 @@ export function AirControlPanel({
     setBuffer,
     runBuffer,
     saveBuffer,
+    signalItems,
+    activeSignalId,
+    signalsEnabled: userSignals !== null,
+    savingSignal,
+    signalNotice,
+    saveSignal,
+    loadSignal,
+    removeSignal,
     lines,
     paired,
     sendRelay: sendManual,

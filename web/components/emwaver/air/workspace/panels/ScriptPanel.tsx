@@ -6,6 +6,7 @@ import Link from "next/link";
 import { EmwUiRenderer, type UiNodeLike } from "@/components/emwaver/EmwUiRenderer";
 import { ScriptEditor } from "@/components/emwaver/air/ScriptEditor";
 import { ScriptPicker } from "@/components/emwaver/air/ScriptPicker";
+import { SignalPicker } from "@/components/emwaver/air/SignalPicker";
 import { useWorkspace } from "@/components/emwaver/air/workspace/WorkspaceContext";
 
 /** Script runtime/editor panel body — the hero. Reuses ScriptEditor / EmwUiRenderer. */
@@ -33,8 +34,30 @@ export function ScriptPanel() {
             onSelect={w.loadScript}
             onDelete={w.removeScript}
           />
+          {w.signalsEnabled && (
+            <>
+              <button
+                type="button"
+                className="air-btn air-btn--sm"
+                disabled={w.savingSignal}
+                onClick={w.saveSignal}
+                title="Save the current capture buffer as a signal"
+              >
+                {w.savingSignal ? "Saving…" : "Save signal"}
+              </button>
+              <SignalPicker
+                items={w.signalItems}
+                activeKey={w.activeSignalId}
+                onSelect={w.loadSignal}
+                onDelete={w.removeSignal}
+              />
+            </>
+          )}
         </div>
       </div>
+      {w.signalNotice ? (
+        <div className="air-callout air-callout--err mx-3 mt-2 text-xs">{w.signalNotice}</div>
+      ) : null}
       <div className="air-panel__body air-scroll">
         {w.error ? (
           <div className="air-callout air-callout--err mb-3">
