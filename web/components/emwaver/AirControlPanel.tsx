@@ -1172,10 +1172,10 @@ export function AirControlPanel({
     <div className="air-app air-scope">
       <div className="air-shell flex flex-col">
         {/* ── Instrument top bar ── */}
-        <header className="air-topbar flex flex-nowrap items-center gap-x-4 px-4 py-3 sm:px-6">
+        <header className="air-topbar flex flex-nowrap items-center gap-x-4 px-4 py-1.5 sm:px-6">
           <div className="flex shrink-0 items-center gap-3">
             <a href="https://continualmi.com" className="air-logo" aria-label="Continual MI">
-              <Image src="/continuous-logo.png" alt="Continual MI" width={34} height={34} className="object-contain p-1" />
+              <Image src="/continuous-logo.png" alt="Continual MI" width={28} height={28} className="object-contain p-1" />
             </a>
             <div className="flex flex-col">
               <span className="air-wordmark text-sm whitespace-nowrap">
@@ -1275,7 +1275,7 @@ export function AirControlPanel({
         </header>
 
         {/* ── Live panels ── */}
-        <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:overflow-hidden lg:flex lg:flex-col lg:gap-3">
+        <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:flex lg:flex-col lg:gap-0 lg:overflow-hidden lg:p-0">
           {/* On desktop the get-started flow lives as a Welcome tab in the
               workspace; below lg (no tabs) it stays a dismissible banner. */}
           {showGetStarted && !isDesktop ? (
