@@ -18,15 +18,31 @@ type Plan = {
   name: string;
   tagline: string;
   price: string;
-  weekly: string;
-  burst: string;
+  weekly?: string;
+  burst?: string;
   features: string[];
   cta: string;
+  href?: string;
   featured?: boolean;
   badge?: string;
 };
 
 const PLANS: Plan[] = [
+  {
+    id: "free",
+    name: "Free",
+    tagline: "Everything you need to use your Air.",
+    price: "$0",
+    features: [
+      "Connect and control your EMWaver Air",
+      "Capture, replay & transmit on 433 MHz and IR",
+      "Full .emw script runtime in the browser",
+      "Run the canonical default scripts",
+      "No AI agent or cloud file storage",
+    ],
+    cta: "Open the app",
+    href: "/",
+  },
   {
     id: "plus",
     name: "Continual Plus",
@@ -92,14 +108,20 @@ function PlanCard({ plan }: { plan: Plan }) {
         <span className="text-sm text-[color:var(--ink-dim)]">/ month</span>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <span className="rounded-md border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[color:var(--ink-dim)]">
-          {plan.weekly}
-        </span>
-        <span className="rounded-md border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[color:var(--ink-dim)]">
-          {plan.burst}
-        </span>
-      </div>
+      {plan.weekly || plan.burst ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {plan.weekly && (
+            <span className="rounded-md border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[color:var(--ink-dim)]">
+              {plan.weekly}
+            </span>
+          )}
+          {plan.burst && (
+            <span className="rounded-md border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[color:var(--ink-dim)]">
+              {plan.burst}
+            </span>
+          )}
+        </div>
+      ) : null}
 
       <ul className="mt-6 grid gap-2.5">
         {plan.features.map((f) => (
@@ -111,9 +133,9 @@ function PlanCard({ plan }: { plan: Plan }) {
       </ul>
 
       <a
-        href={SUBSCRIBE_URL}
-        target="_blank"
-        rel="noreferrer"
+        href={plan.href ?? SUBSCRIBE_URL}
+        target={plan.href ? undefined : "_blank"}
+        rel={plan.href ? undefined : "noreferrer"}
         className={
           "mt-7 inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold transition " +
           (plan.featured
@@ -167,7 +189,7 @@ export default function PricingPage() {
         </section>
 
         {/* plans */}
-        <section className="mt-10 grid gap-5 md:grid-cols-2">
+        <section className="mt-10 grid gap-5 md:grid-cols-3">
           {PLANS.map((plan) => (
             <PlanCard key={plan.id} plan={plan} />
           ))}
