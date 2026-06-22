@@ -38,6 +38,7 @@ import {
 import { ScriptPanel } from "@/components/emwaver/air/workspace/panels/ScriptPanel";
 import { ConsolePanel } from "@/components/emwaver/air/workspace/panels/ConsolePanel";
 import { AgentPanel } from "@/components/emwaver/air/workspace/panels/AgentPanel";
+import { GETSTARTED_STEPS } from "@/components/emwaver/air/workspace/panels/WelcomePanel";
 import { useEmwaverSession } from "@/components/emwaver/useEmwaverSession";
 import {
   fetchDevices,
@@ -79,41 +80,6 @@ export const ENTRY_SCRIPTS: ScriptOption[] = [
 const STORAGE_KEY = "emwaver-air-last-device";
 const LEGACY_STORAGE_KEY = "emwaver-air-conn";
 const GETSTARTED_KEY = "emwaver-air-getstarted-dismissed";
-
-/** First-visit flow, three steps, matched to the docs quick start. */
-const GETSTARTED_STEPS: { n: number; title: string; body: React.ReactNode }[] = [
-  {
-    n: 1,
-    title: "Flash",
-    body: (
-      <>
-        New ESP32-S3? Use <span className="font-semibold text-[color:var(--air-ink)]">Flash</span> to
-        load EMWaver firmware over USB-C. Pre-flashed Airs skip this.
-      </>
-    ),
-  },
-  {
-    n: 2,
-    title: "Provision",
-    body: (
-      <>
-        Use <span className="font-semibold text-[color:var(--air-ink)]">Provision</span> to join
-        Wi-Fi and register the device ID — once per board.
-      </>
-    ),
-  },
-  {
-    n: 3,
-    title: "Connect & run",
-    body: (
-      <>
-        Hit <span className="font-semibold text-[color:var(--air-ink)]">Connect</span> to pair through
-        the relay, then pick an <span className="font-mono text-[color:var(--air-cyan)]">.emw</span>{" "}
-        script to run.
-      </>
-    ),
-  },
-];
 
 function loadGetStartedDismissed(): boolean {
   if (typeof window === "undefined") return true;
@@ -1310,7 +1276,9 @@ export function AirControlPanel({
 
         {/* ── Live panels ── */}
         <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:overflow-hidden lg:flex lg:flex-col lg:gap-3">
-          {showGetStarted ? (
+          {/* On desktop the get-started flow lives as a Welcome tab in the
+              workspace; below lg (no tabs) it stays a dismissible banner. */}
+          {showGetStarted && !isDesktop ? (
             <div className="air-getstarted mb-3 lg:mb-0">
               <div className="air-getstarted__head">
                 <span className="air-led air-led--cyan" />
@@ -1344,7 +1312,12 @@ export function AirControlPanel({
             {isDesktop ? (
               // Desktop: the dockable IDE workspace fills the remaining height.
               <div className="air-dock-host min-h-0 lg:flex-1">
-                <AirWorkspace handleRef={workspaceHandleRef} onOpenChange={setOpenPanels} />
+                <AirWorkspace
+                  handleRef={workspaceHandleRef}
+                  onOpenChange={setOpenPanels}
+                  shouldShowWelcome={() => !loadGetStartedDismissed()}
+                  onWelcomeClosed={dismissGetStarted}
+                />
               </div>
             ) : (
               // < lg: a simple vertical stack of the same panels (touch-friendly).

@@ -13,10 +13,11 @@ import "dockview/dist/styles/dockview.css";
 import { ScriptPanel } from "@/components/emwaver/air/workspace/panels/ScriptPanel";
 import { ConsolePanel } from "@/components/emwaver/air/workspace/panels/ConsolePanel";
 import { AgentPanel } from "@/components/emwaver/air/workspace/panels/AgentPanel";
+import { WelcomePanel } from "@/components/emwaver/air/workspace/panels/WelcomePanel";
 import { LedTab } from "@/components/emwaver/air/workspace/LedTab";
 import { clearLayout, loadLayout, saveLayout } from "@/components/emwaver/air/workspace/layout-storage";
 
-export type PanelId = "script" | "console" | "agent";
+export type PanelId = "welcome" | "script" | "console" | "agent";
 
 interface PanelDef {
   id: PanelId;
@@ -25,6 +26,7 @@ interface PanelDef {
 
 /** Canonical panel set. `component` id === panel id; all use the LED tab. */
 export const PANEL_DEFS: PanelDef[] = [
+  { id: "welcome", title: "Get started" },
   { id: "script", title: "Script" },
   { id: "console", title: "Console" },
   { id: "agent", title: "AI agent" },
@@ -35,6 +37,7 @@ const TITLES: Record<PanelId, string> = Object.fromEntries(
 ) as Record<PanelId, string>;
 
 const components: Record<string, React.FunctionComponent<IDockviewPanelProps>> = {
+  welcome: WelcomePanel,
   script: ScriptPanel,
   console: ConsolePanel,
   agent: AgentPanel,
@@ -42,8 +45,15 @@ const components: Record<string, React.FunctionComponent<IDockviewPanelProps>> =
 
 const tabComponents = { led: LedTab };
 
-/** Build the default arrangement: Script hero, Console right, Agent bottom. */
-function buildDefault(api: DockviewApi) {
+/**
+ * Build the default arrangement: Script hero, Console right, Agent bottom. On a
+ * first run (`showWelcome`) the Get-started page opens as a tab stacked over the
+ * Script panel — like VS Code's Welcome tab — and is brought to the front.
+ */
+function buildDefault(api: DockviewApi, showWelcome: boolean) {
+  if (showWelcome) {
+    api.addPanel({ id: "welcome", component: "welcome", tabComponent: "led", title: TITLES.welcome });
+  }
   api.addPanel({ id: "script", component: "script", tabComponent: "led", title: TITLES.script });
   api.addPanel({
     id: "agent",
@@ -61,6 +71,7 @@ function buildDefault(api: DockviewApi) {
     initialWidth: 460,
     position: { referencePanel: "script", direction: "right" },
   });
+  if (showWelcome) api.getPanel("welcome")?.api.setActive();
 }
 
 /** Imperative handle the header's View menu drives. */
@@ -73,19 +84,31 @@ export interface WorkspaceHandle {
 export function AirWorkspace({
   handleRef,
   onOpenChange,
+  shouldShowWelcome,
+  onWelcomeClosed,
 }: {
   handleRef: React.MutableRefObject<WorkspaceHandle | null>;
   /** Reports which panels are currently open, for the View-menu checkmarks. */
   onOpenChange?: (openIds: PanelId[]) => void;
+  /** Read synchronously at build time: include the Get-started tab on first run. */
+  shouldShowWelcome?: () => boolean;
+  /** Fired when the Get-started tab transitions from open → closed, so the
+   *  dismissal persists (and the mobile banner stays in sync). */
+  onWelcomeClosed?: () => void;
 }) {
   const apiRef = React.useRef<DockviewApi | null>(null);
   const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hadWelcome = React.useRef(false);
 
   const emitOpen = React.useCallback(() => {
     const api = apiRef.current;
-    if (!api || !onOpenChange) return;
-    onOpenChange(PANEL_DEFS.map((d) => d.id).filter((id) => api.getPanel(id) !== undefined));
-  }, [onOpenChange]);
+    if (!api) return;
+    const open = PANEL_DEFS.map((d) => d.id).filter((id) => api.getPanel(id) !== undefined);
+    const hasWelcome = open.includes("welcome");
+    if (hadWelcome.current && !hasWelcome) onWelcomeClosed?.();
+    hadWelcome.current = hasWelcome;
+    onOpenChange?.(open);
+  }, [onOpenChange, onWelcomeClosed]);
 
   const addPanel = React.useCallback((id: PanelId) => {
     apiRef.current?.addPanel({ id, component: id, tabComponent: "led", title: TITLES[id] });
@@ -108,7 +131,7 @@ export function AirWorkspace({
       }
       if (!restored) {
         api.clear();
-        buildDefault(api);
+        buildDefault(api, shouldShowWelcome ? shouldShowWelcome() : true);
       }
 
       handleRef.current = {
@@ -121,7 +144,7 @@ export function AirWorkspace({
         reset: () => {
           clearLayout();
           api.clear();
-          buildDefault(api);
+          buildDefault(api, true);
           emitOpen();
         },
       };
@@ -142,7 +165,7 @@ export function AirWorkspace({
         emitOpen();
       });
     },
-    [handleRef, addPanel, emitOpen],
+    [handleRef, addPanel, emitOpen, shouldShowWelcome],
   );
 
   React.useEffect(() => {
