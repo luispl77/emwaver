@@ -75,10 +75,17 @@ EMWaver is a closed-source, cloud-connected hardware exploration platform.
 
 - Work on `main` unless the user requests a branch.
 - Pull/rebase before multi-step work when collaborating with other agents.
+- **Always commit and push when work is done.** Do not leave finished or in-progress
+  work sitting uncommitted in the working tree — the tree is shared, so unpushed
+  changes can be clobbered (or accidentally swept into another track's commit). The
+  default end state of any task is "committed and pushed to `main`," not "left dirty."
 - Keep commits focused and push each logical unit to `main` as it lands — small and
   frequent, not batched at the end. Both tracks (build/migrate work and the Codex
   cleanup track) share `main`, so `git pull --rebase` before each push to stay in sync
   and surface conflicts early.
+- Because the working tree is shared, **stage only the files you intentionally
+  changed** (`git add <paths>`, not `git commit -am`) so you never sweep another
+  agent's uncommitted work into your commit.
 - Update the relevant folder README when behavior changes.
 - Preserve unrelated user or agent changes in the worktree. Do not revert files
   you did not intentionally modify.

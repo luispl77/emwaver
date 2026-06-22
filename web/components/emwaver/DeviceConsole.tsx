@@ -7,7 +7,8 @@ import React from "react";
  * tagged by transport (relay vs USB) and colored accordingly, with a send box.
  * The text protocol is what makes this possible — the browser, the relay, and a
  * USB serial terminal all speak the same CLI, so a single console can render and
- * drive either pipe.
+ * drive either pipe. The send box carries a target selector so a typed command
+ * goes to whichever pipe the user picks (defaulting to whatever is connected).
  */
 export interface ConsoleLine {
   id: number;
@@ -15,6 +16,8 @@ export interface ConsoleLine {
   kind: "sent" | "response" | "log" | "error";
   text: string;
 }
+
+export type SendTarget = ConsoleLine["transport"];
 
 const TRANSPORT_COLOR: Record<ConsoleLine["transport"], string> = {
   relay: "var(--aqua)",
@@ -30,18 +33,28 @@ function glyph(kind: ConsoleLine["kind"]): string {
 
 export function DeviceConsole({
   lines,
-  canSend,
+  sendTargets,
+  target,
+  onTargetChange,
   onSend,
+  emptyHint,
 }: {
   lines: ConsoleLine[];
-  canSend: boolean;
-  onSend?: (text: string) => void;
+  /** Pipes currently available to send on. Empty → the input is disabled. */
+  sendTargets: SendTarget[];
+  /** Currently selected send target (controlled by the panel). */
+  target: SendTarget;
+  onTargetChange: (t: SendTarget) => void;
+  onSend?: (text: string, target: SendTarget) => void;
+  emptyHint?: React.ReactNode;
 }) {
   const [input, setInput] = React.useState("");
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   // Stick to the bottom only while the user is already there, and scroll the
   // console's own container — never the page (scrollIntoView would yank both).
   const stickRef = React.useRef(true);
+
+  const canSend = sendTargets.length > 0;
 
   const onScroll = () => {
     const el = scrollRef.current;
@@ -55,8 +68,8 @@ export function DeviceConsole({
 
   const submit = () => {
     const t = input.trim();
-    if (!t || !onSend) return;
-    onSend(t);
+    if (!t || !onSend || !canSend) return;
+    onSend(t, target);
     setInput("");
   };
 
@@ -69,8 +82,8 @@ export function DeviceConsole({
       >
         {lines.length === 0 ? (
           <div className="text-[color:var(--air-faint)]">
-            No relay traffic yet. Once paired, this shows the text-protocol commands and responses
-            exchanged with the Air over the relay.
+            {emptyHint ??
+              "No traffic yet. Connect over the relay or USB to see the text-protocol commands and responses exchanged with the Air."}
           </div>
         ) : (
           lines.map((l) => (
@@ -86,6 +99,21 @@ export function DeviceConsole({
       </div>
 
       <div className="flex gap-2">
+        {/* Target selector — only meaningful when more than one pipe is live, but
+            always shown so the user can see where a command will go. */}
+        <select
+          value={target}
+          onChange={(e) => onTargetChange(e.target.value as SendTarget)}
+          disabled={!canSend}
+          title="Send target"
+          className="air-input w-[84px] shrink-0"
+        >
+          {(canSend ? sendTargets : (["relay"] as SendTarget[])).map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}

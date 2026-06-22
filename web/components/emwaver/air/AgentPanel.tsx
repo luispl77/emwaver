@@ -70,15 +70,11 @@ function describeCall(call: AgentToolCall): string {
 }
 
 export function AgentPanel({
-  open,
-  onClose,
   authEnabled,
   signedIn,
   getContext,
   actions,
 }: {
-  open: boolean;
-  onClose: () => void;
   authEnabled: boolean;
   signedIn: boolean;
   getContext: AgentContextProvider;
@@ -193,21 +189,10 @@ export function AgentPanel({
     });
   }, [input, busy, getContext, runTool]);
 
-  if (!open) return null;
-
   const disabled = !authEnabled || !signedIn;
 
   return (
-    <div className="air-agent" role="dialog" aria-label="AI agent">
-      <div className="air-agent__head">
-        <span className="air-led air-led--cyan" />
-        <span className="air-panel__title">AI agent</span>
-        <span className="air-panel__sub">Plus/Max</span>
-        <button type="button" onClick={onClose} className="air-agent__close ml-auto" aria-label="Close AI agent">
-          ✕
-        </button>
-      </div>
-
+    <div className="air-agent" role="region" aria-label="AI agent">
       <div ref={scrollRef} className="air-agent__thread air-scroll">
         {disabled ? (
           <div className="air-callout air-callout--ok">

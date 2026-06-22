@@ -12,17 +12,31 @@ import {
   dataView,
   fulfillResponse,
 } from "@/runtime/src/engine/sync-transport.ts";
-import { EmwUiRenderer, type UiNodeLike } from "@/components/emwaver/EmwUiRenderer";
-import { DeviceConsole, type ConsoleLine } from "@/components/emwaver/DeviceConsole";
-import { SerialTerminal, type SerialTerminalHandle } from "@/components/emwaver/SerialTerminal";
+import { type ConsoleLine } from "@/components/emwaver/DeviceConsole";
+import { useSerialPort, type SerialTerminalHandle } from "@/components/emwaver/air/useSerialPort";
 import { FlashModal } from "@/components/emwaver/air/FlashModal";
 import { OtaModal } from "@/components/emwaver/air/OtaModal";
 import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
-import { ScriptPicker, type ScriptPickerGroup } from "@/components/emwaver/air/ScriptPicker";
-import { ScriptEditor } from "@/components/emwaver/air/ScriptEditor";
+import { type ScriptPickerGroup } from "@/components/emwaver/air/ScriptPicker";
 import { DevicePicker } from "@/components/emwaver/air/DevicePicker";
-import { AgentPanel } from "@/components/emwaver/air/AgentPanel";
+import { SetupMenu } from "@/components/emwaver/air/SetupMenu";
+import { ViewMenu } from "@/components/emwaver/air/ViewMenu";
 import { AccountControls } from "@/components/emwaver/AccountControls";
+import {
+  WorkspaceProvider,
+  type WorkspaceContextValue,
+  type SNode,
+  type ConnState,
+} from "@/components/emwaver/air/workspace/WorkspaceContext";
+import {
+  AirWorkspace,
+  PANEL_DEFS,
+  type PanelId,
+  type WorkspaceHandle,
+} from "@/components/emwaver/air/workspace/AirWorkspace";
+import { ScriptPanel } from "@/components/emwaver/air/workspace/panels/ScriptPanel";
+import { ConsolePanel } from "@/components/emwaver/air/workspace/panels/ConsolePanel";
+import { AgentPanel } from "@/components/emwaver/air/workspace/panels/AgentPanel";
 import { useEmwaverSession } from "@/components/emwaver/useEmwaverSession";
 import {
   fetchDevices,
@@ -35,19 +49,6 @@ import {
   type ScriptInfo,
 } from "@/lib/emwaver/clientAuth";
 import { EMW_MODULE_SOURCES } from "@/lib/emwaver/emwModuleSources";
-
-type ConnState = "idle" | "connecting" | "connected" | "error";
-type SerialState = "idle" | "connecting" | "connected" | "error";
-
-// A UI node as serialized by the engine worker: functions stripped, with a
-// stable id and the list of events it handles so we can dispatch back.
-interface SNode {
-  type: string;
-  props: Record<string, unknown>;
-  children?: SNode[];
-  __id: number;
-  __events: string[];
-}
 
 export interface ScriptOption {
   name: string;
@@ -155,11 +156,29 @@ interface Channel {
   data: Uint8Array;
 }
 
+// Desktop gate for the dockable workspace. Starts false so SSR and the first
+// client render both produce the stacked fallback (no hydration mismatch), then
+// flips to the dockview workspace on mount at ≥ lg. Matches Tailwind's `lg`.
+function useIsDesktop(): boolean {
+  const [desktop, setDesktop] = React.useState(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return desktop;
+}
+
 /**
- * The full /air control panel: a fixed, non-scrolling instrument surface. The
- * three live panels — script runtime, serial terminal, relay console — render
- * together; one-shot flows (flash, provision) open as modals. All relay state
- * lives here so the console panel and the script hero share one connection.
+ * The full /air control panel: an instrument surface built on a dockable,
+ * IDE-style workspace. The live panels — script runtime, serial terminal, relay
+ * console, AI agent — can be reordered, resized, tabbed, and docked to any edge;
+ * the arrangement persists per-browser. One-shot flows (flash, provision, OTA)
+ * open as modals. All relay state lives here so every panel shares one
+ * connection; panels read it through WorkspaceProvider. Below `lg` the panels
+ * fall back to a simple vertical stack.
  */
 export function AirControlPanel({
   scripts = ENTRY_SCRIPTS,
@@ -208,17 +227,25 @@ export function AirControlPanel({
   const [root, setRoot] = React.useState<SNode | null>(null);
   const [lines, setLines] = React.useState<ConsoleLine[]>([]);
 
-  // Serial terminal + provisioning plumbing.
+  // USB serial + provisioning plumbing. The serial link is owned headlessly by
+  // useSerialPort (set up below, once appendLine/onTerminalLine exist); its
+  // imperative handle is parked in terminalRef for ProvisionModal + the relay's
+  // release-serial poll. Lines flow into the shared console stream as "usb".
   const terminalRef = React.useRef<SerialTerminalHandle>(null);
   const idCaptureRef = React.useRef<string | null>(null);
-  const [serialState, setSerialState] = React.useState<SerialState>("idle");
 
   // Modals.
   const [flashOpen, setFlashOpen] = React.useState(false);
   const [otaOpen, setOtaOpen] = React.useState(false);
   const [provisionOpen, setProvisionOpen] = React.useState(false);
-  // Slice 7 — the in-app AI agent slide-over.
-  const [agentOpen, setAgentOpen] = React.useState(false);
+
+  // Dockable workspace: the imperative handle the View menu drives (show/hide a
+  // panel, reset the layout) plus the live set of open panels for its checkmarks.
+  const isDesktop = useIsDesktop();
+  const workspaceHandleRef = React.useRef<WorkspaceHandle | null>(null);
+  const [openPanels, setOpenPanels] = React.useState<PanelId[]>(() => PANEL_DEFS.map((d) => d.id));
+  const togglePanel = React.useCallback((id: PanelId) => workspaceHandleRef.current?.toggle(id), []);
+  const resetLayout = React.useCallback(() => workspaceHandleRef.current?.reset(), []);
 
   // Running firmware version of the paired device + whether a bundled update is
   // newer. Read once on pair via `fwver` (3 bytes), compared to the firmware
@@ -357,6 +384,20 @@ export function AirControlPanel({
     const m = line.match(/^OK\s+air-[0-9a-f]{6}$/i);
     if (m) idCaptureRef.current = m[0].slice(3);
   }, []);
+
+  // Headless USB serial owner. Populates terminalRef and feeds the unified
+  // console; the Console panel drives connect/disconnect through these.
+  const {
+    state: serialState,
+    error: serialError,
+    connect: serialConnect,
+    disconnect: serialDisconnect,
+    send: sendUsb,
+  } = useSerialPort({
+    handleRef: terminalRef,
+    onLine: onTerminalLine,
+    onEmit: (kind, text) => appendLine("usb", kind, text),
+  });
 
   React.useEffect(() => { if (deviceId) saveLastDeviceId(deviceId); }, [deviceId]);
 
@@ -970,33 +1011,66 @@ export function AirControlPanel({
         : throughput >= 1000
           ? `${(throughput / 1000).toFixed(1)} kB/s`
           : `${throughput} B/s`;
-  const serialLed =
-    serialState === "error"
-      ? "air-led--err"
-      : serialState === "connected"
-        ? "air-led--cyan"
-        : serialState === "connecting"
-          ? "air-led--wait"
-          : "";
+  // Everything the dockable panels render from. Built fresh each render — the
+  // values it carries (buffer, lines, link state) change constantly anyway, and
+  // the panels need those updates; AirControlPanel still owns all the state.
+  const workspaceValue: WorkspaceContextValue = {
+    editing,
+    setEditing,
+    error,
+    root,
+    adapter,
+    selected,
+    connected,
+    pickerGroups,
+    selectedKey,
+    selectedLabel,
+    loadScript,
+    removeScript,
+    draftName,
+    buffer,
+    savedBody,
+    dirty,
+    isOwnedFile,
+    saving,
+    saveUpsell,
+    setDraftName,
+    setBuffer,
+    runBuffer,
+    saveBuffer,
+    lines,
+    paired,
+    sendRelay: sendManual,
+    loadBufferFromDebugger,
+    serialState,
+    serialError,
+    serialConnect,
+    serialDisconnect,
+    sendUsb,
+    authEnabled,
+    signedIn: Boolean(user),
+    getAgentContext,
+    agentActions,
+  };
 
   return (
     <div className="air-app air-scope">
       <div className="air-shell flex flex-col">
         {/* ── Instrument top bar ── */}
-        <header className="air-topbar flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="air-topbar flex flex-nowrap items-center gap-x-4 px-4 py-3 sm:px-6">
+          <div className="flex shrink-0 items-center gap-3">
             <a href="https://continualmi.com" className="air-logo" aria-label="Continual MI">
               <Image src="/continuous-logo.png" alt="Continual MI" width={34} height={34} className="object-contain p-1" />
             </a>
             <div className="flex flex-col">
-              <span className="air-wordmark text-sm">
+              <span className="air-wordmark text-sm whitespace-nowrap">
                 EMWAVER<span className="sep">{"//"}</span><b>AIR</b>
               </span>
-              <span className="air-eyebrow">Relay control surface</span>
+              <span className="air-eyebrow hidden xl:block">Relay control surface</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <DevicePicker
               devices={devices}
               deviceId={deviceId}
@@ -1045,43 +1119,42 @@ export function AirControlPanel({
             </span>
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <Link href="/" className="air-btn" aria-label="Back to emwaver.ai">
               ← Home
             </Link>
-            <button
-              type="button"
-              onClick={() => setOtaOpen(true)}
-              className="air-btn"
-              data-attn={updateAvailable || undefined}
-              title={
-                updateAvailable
-                  ? `Firmware update available — over-the-air update over the relay`
-                  : "Over-the-air firmware update over the relay (primary update path)"
-              }
-            >
-              {updateAvailable ? "Update ●" : "Update"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setFlashOpen(true)}
-              className="air-btn"
-              title="USB recovery flash (use OTA Update for normal updates)"
-            >
-              Flash
-            </button>
-            <button type="button" onClick={() => setProvisionOpen(true)} className="air-btn">
-              Provision
-            </button>
-            <button
-              type="button"
-              onClick={() => setAgentOpen((v) => !v)}
-              className="air-btn"
-              data-active={agentOpen || undefined}
-              title="In-app AI agent (Plus/Max) — understands your device context and can drive the Air"
-            >
-              AI agent
-            </button>
+            <SetupMenu
+              items={[
+                {
+                  key: "update",
+                  label: "Update firmware (OTA)",
+                  attn: updateAvailable,
+                  title: updateAvailable
+                    ? "Firmware update available — over-the-air update over the relay"
+                    : "Over-the-air firmware update over the relay (primary update path)",
+                  onSelect: () => setOtaOpen(true),
+                },
+                {
+                  key: "flash",
+                  label: "Flash over USB",
+                  title: "USB recovery flash (use OTA Update for normal updates)",
+                  onSelect: () => setFlashOpen(true),
+                },
+                {
+                  key: "provision",
+                  label: "Provision Wi-Fi",
+                  title: "Join Wi-Fi and register the device id (once per board)",
+                  onSelect: () => setProvisionOpen(true),
+                },
+              ]}
+            />
+            <ViewMenu
+              panels={PANEL_DEFS}
+              openIds={openPanels}
+              disabled={!isDesktop}
+              onToggle={togglePanel}
+              onReset={resetLayout}
+            />
             <AccountControls />
           </div>
         </header>
@@ -1118,135 +1191,32 @@ export function AirControlPanel({
               </ol>
             </div>
           ) : null}
-          <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12">
-            {/* Script runtime — the hero. */}
-            <section className="air-panel min-h-[340px] lg:col-span-6 lg:min-h-0">
-              <span className="air-panel__ticks" />
-              <div className="air-panel__head">
-                <span className="air-led air-led--cyan" />
-                <span className="air-panel__title">Script · {editing ? "editor" : "runtime"}</span>
-                <div className="ml-auto flex items-center gap-2">
-                  <button
-                    type="button"
-                    className="air-btn air-btn--sm"
-                    data-active={editing}
-                    onClick={() => setEditing((e) => !e)}
-                    title={editing ? "Back to the rendered output" : "Edit and save this .emw"}
-                  >
-                    {editing ? "Output" : "Edit"}
-                  </button>
-                  <ScriptPicker
-                    groups={pickerGroups}
-                    selectedKey={selectedKey}
-                    selectedLabel={selectedLabel}
-                    onSelect={loadScript}
-                    onDelete={removeScript}
-                  />
-                </div>
+          <WorkspaceProvider value={workspaceValue}>
+            {isDesktop ? (
+              // Desktop: the dockable IDE workspace fills the remaining height.
+              <div className="air-dock-host min-h-0 lg:flex-1">
+                <AirWorkspace handleRef={workspaceHandleRef} onOpenChange={setOpenPanels} />
               </div>
-              <div className="air-panel__body air-scroll">
-                {error ? (
-                  <div className="air-callout air-callout--err mb-3">
-                    <span className="font-semibold text-[color:var(--air-red)]">Error:</span> {error}
-                  </div>
-                ) : null}
-                {editing ? (
-                  <ScriptEditor
-                    name={draftName}
-                    body={buffer}
-                    dirty={dirty}
-                    canRename={isOwnedFile}
-                    saving={saving}
-                    saveLabel={isOwnedFile ? "Save" : "Save a copy"}
-                    upsell={saveUpsell}
-                    onNameChange={setDraftName}
-                    onBodyChange={setBuffer}
-                    onRun={runBuffer}
-                    onSave={() => void saveBuffer(false)}
-                    onSaveAs={() => void saveBuffer(true)}
-                    onRevert={() => setBuffer(savedBody)}
-                  />
-                ) : root ? (
-                  <EmwUiRenderer<UiNodeLike>
-                    root={root as unknown as UiNodeLike}
-                    adapter={adapter as never}
-                  />
-                ) : (
-                  <div className="grid h-full place-items-center text-center">
-                    <div className="max-w-sm">
-                      <div className="air-led air-led--wait mx-auto mb-3" />
-                      <p className="text-sm text-[color:var(--air-dim)]">
-                        Connect to the relay to run{" "}
-                        <span className="font-mono text-[color:var(--air-cyan)]">{selected}.emw</span>.
-                      </p>
-                      <p className="mt-2 text-xs leading-relaxed text-[color:var(--air-faint)]">
-                        <span className="font-mono text-[color:var(--air-cyan)]">.emw</span> scripts are
-                        JavaScript + JSX that run in your browser, render this panel, and plot the
-                        signal live. Pick one above, or{" "}
-                        <Link href="/docs/scripts" className="air-link">
-                          learn the scripting model
-                        </Link>
-                        .
-                      </p>
-                    </div>
-                  </div>
-                )}
+            ) : (
+              // < lg: a simple vertical stack of the same panels (touch-friendly).
+              <div className="flex flex-col gap-3">
+                <section className="air-panel min-h-[360px]">
+                  <span className="air-panel__ticks" />
+                  <ScriptPanel />
+                </section>
+                <section className="air-panel min-h-[320px]">
+                  <span className="air-panel__ticks" />
+                  <ConsolePanel />
+                </section>
+                <section className="air-panel min-h-[360px]">
+                  <span className="air-panel__ticks" />
+                  <AgentPanel />
+                </section>
               </div>
-            </section>
-
-            {/* Right rail: serial terminal + relay console. */}
-            <aside className="flex min-h-0 flex-col gap-3 lg:col-span-6">
-              <section className="air-panel min-h-[260px] flex-1 lg:min-h-0">
-                <span className="air-panel__ticks" />
-                <div className="air-panel__head">
-                  <span className={`air-led ${serialLed}`} />
-                  <span className="air-panel__title">Serial · USB</span>
-                  <Link href="/docs" className="air-link air-panel__sub ml-auto">
-                    USB setup →
-                  </Link>
-                  <span className="air-panel__sub">CH340K · 115200</span>
-                </div>
-                <div className="air-panel__body">
-                  <SerialTerminal ref={terminalRef} onLine={onTerminalLine} onState={setSerialState} />
-                </div>
-              </section>
-
-              <section className="air-panel min-h-[260px] flex-1 lg:min-h-0">
-                <span className="air-panel__ticks" />
-                <div className="air-panel__head">
-                  <span className={`air-led ${connected ? "air-led--on" : ""}`} />
-                  <span className="air-panel__title">Relay · console</span>
-                  <button
-                    type="button"
-                    onClick={loadBufferFromDebugger}
-                    disabled={!connected}
-                    title="Load the buffer from /api/debug/buffer into the running script"
-                    className="air-btn ml-auto text-xs disabled:opacity-40"
-                  >
-                    Load buffer
-                  </button>
-                  <Link href="/docs" className="air-link air-panel__sub">
-                    How pairing works →
-                  </Link>
-                  <span className="air-panel__sub">text protocol</span>
-                </div>
-                <div className="air-panel__body">
-                  <DeviceConsole lines={lines} canSend={connected} onSend={sendManual} />
-                </div>
-              </section>
-            </aside>
-          </div>
+            )}
+          </WorkspaceProvider>
         </main>
       </div>
-
-      <AgentPanel
-        open={agentOpen}
-        onClose={() => setAgentOpen(false)}
-        authEnabled={authEnabled}
-        signedIn={Boolean(user)}
-        getContext={getAgentContext}
-        actions={agentActions}
-      />
 
       <FlashModal open={flashOpen} onClose={() => setFlashOpen(false)} />
       <OtaModal

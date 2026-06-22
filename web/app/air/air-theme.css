@@ -402,6 +402,8 @@ body:has(.air-app) > .relative > footer { display: none; }
   border-color: transparent;
   box-shadow: 0 0 18px -6px var(--air-glow-blue);
 }
+/* Compact chip for the console panel's source filter + USB quick commands. */
+.air-chip--sm { font-size: 10px; padding: 3px 10px; letter-spacing: 0.04em; }
 
 /* ── Script picker (header dropdown) ─────────────────────────────────── */
 .air-select-wrap { position: relative; }

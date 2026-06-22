@@ -3,7 +3,7 @@
 import React from "react";
 
 import { AirModal } from "@/components/emwaver/air/AirModal";
-import type { SerialTerminalHandle } from "@/components/emwaver/SerialTerminal";
+import type { SerialTerminalHandle } from "@/components/emwaver/air/useSerialPort";
 
 type ProvState = "idle" | "working" | "done" | "error";
 

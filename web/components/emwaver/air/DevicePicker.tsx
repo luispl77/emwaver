@@ -81,6 +81,8 @@ export function DevicePicker({
           <select
             value={known ? deviceId : ""}
             disabled={disabled}
+            // Closed-state tooltip exposes the raw pairing id; option text stays name-first.
+            title={known ? deviceId : undefined}
             onChange={(e) => {
               if (e.target.value) onSelect(e.target.value);
             }}
@@ -94,9 +96,9 @@ export function DevicePicker({
                   <option value="">{deviceId ? `Manual · ${deviceId}` : "Select a device"}</option>
                 ) : null}
                 {devices.map((d) => (
-                  <option key={d.deviceId} value={d.deviceId}>
+                  <option key={d.deviceId} value={d.deviceId} title={d.name ? d.deviceId : undefined}>
                     {d.online ? "● " : "○ "}
-                    {d.name ? `${d.name} (${d.deviceId})` : d.deviceId}
+                    {d.name || d.deviceId}
                   </option>
                 ))}
               </>
