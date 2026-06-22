@@ -14,9 +14,21 @@
 import { useEffect, useState } from "react";
 
 type Phase = "probing" | "ready" | "unavailable";
+type Price = { unitAmount: number; currency: string };
+
+/** Format a Stripe amount (smallest unit + ISO currency) for display, e.g. "$29". */
+function formatPrice({ unitAmount, currency }: Price): string {
+  const formatted = new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency: currency.toUpperCase(),
+  }).format(unitAmount / 100);
+  // Drop a trailing ".00" so a round price reads "$29" rather than "$29.00".
+  return formatted.replace(/[.,]00(?=\D*$)/, "");
+}
 
 export function CarrierPurchase({ discordUrl }: { discordUrl: string }) {
   const [phase, setPhase] = useState<Phase>("probing");
+  const [price, setPrice] = useState<Price | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,8 +37,10 @@ export function CarrierPurchase({ discordUrl }: { discordUrl: string }) {
     void (async () => {
       try {
         const res = await fetch("/api/store/config", { cache: "no-store" });
-        const data = (await res.json()) as { available?: boolean };
-        if (!disposed) setPhase(res.ok && data.available ? "ready" : "unavailable");
+        const data = (await res.json()) as { available?: boolean; price?: Price | null };
+        if (disposed) return;
+        setPhase(res.ok && data.available ? "ready" : "unavailable");
+        if (data.price && typeof data.price.unitAmount === "number") setPrice(data.price);
       } catch {
         // No relay here (static marketing deploy) — fall back to coming-soon.
         if (!disposed) setPhase("unavailable");
@@ -68,6 +82,17 @@ export function CarrierPurchase({ discordUrl }: { discordUrl: string }) {
         )}
       </div>
 
+      {isLive && price && (
+        <div className="mt-4 flex items-baseline gap-2">
+          <span className="text-3xl font-semibold tracking-tight text-[color:var(--ink)]">
+            {formatPrice(price)}
+          </span>
+          <span className="text-xs text-[color:var(--ink-dim)]">
+            one-time · ships worldwide
+          </span>
+        </div>
+      )}
+
       {isLive ? (
         <button
           type="button"
@@ -75,7 +100,7 @@ export function CarrierPurchase({ discordUrl }: { discordUrl: string }) {
           disabled={busy}
           className="mt-4 w-full rounded-xl border border-[color:var(--aqua)] bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {busy ? "Starting checkout…" : "Buy now"}
+          {busy ? "Starting checkout…" : price ? `Buy now — ${formatPrice(price)}` : "Buy now"}
         </button>
       ) : (
         <button

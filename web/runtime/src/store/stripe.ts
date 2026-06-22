@@ -87,6 +87,37 @@ export async function createCarrierCheckoutSession(
   return session;
 }
 
+export type CarrierPriceInfo = {
+  /** Smallest currency unit (e.g. cents). */
+  unitAmount: number;
+  /** Lowercase ISO currency code, as Stripe returns it. */
+  currency: string;
+};
+
+// The configured Price is the source of truth for the displayed amount, but the
+// storefront probes it on every page load, so cache it briefly to avoid a Stripe
+// round-trip per view. A price change shows up within the TTL.
+let priceCache: { info: CarrierPriceInfo; at: number } | undefined;
+const PRICE_CACHE_TTL_MS = 5 * 60 * 1000;
+
+/**
+ * The Carrier's display price, read from the configured Stripe Price. Returns
+ * null when the price is missing/inactive/unpriced so the storefront can fall
+ * back gracefully instead of showing a broken amount.
+ */
+export async function getCarrierPriceInfo(): Promise<CarrierPriceInfo | null> {
+  const now = Date.now();
+  if (priceCache && now - priceCache.at < PRICE_CACHE_TTL_MS) return priceCache.info;
+  const env = getStripeServerEnv();
+  const price = await getStripe().prices.retrieve(env.carrierPriceId);
+  if (("deleted" in price && price.deleted) || !price.active || price.unit_amount == null) {
+    return null;
+  }
+  const info: CarrierPriceInfo = { unitAmount: price.unit_amount, currency: price.currency };
+  priceCache = { info, at: now };
+  return info;
+}
+
 /** Verify + parse a webhook payload. MUST receive the raw request body (the
  *  exact bytes Stripe signed) — a JSON round-trip breaks the signature. */
 export function constructWebhookEvent(rawBody: Buffer | string, signature: string): Stripe.Event {

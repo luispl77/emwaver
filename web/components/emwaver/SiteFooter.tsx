@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { societyRouteUrl } from "@/lib/emwaver/societySite";
 
 const links = [
   { href: "/pricing", label: "Pricing" },
@@ -6,6 +7,9 @@ const links = [
   { href: "/support", label: "Support" },
   { href: "/docs", label: "Docs" },
 ];
+
+// Contact is handled by the parent company on continualmi.com, not on emwaver.ai.
+const externalLinks = [{ href: societyRouteUrl("/contact"), label: "Contact" }];
 
 export function SiteFooter() {
   return (
@@ -20,6 +24,15 @@ export function SiteFooter() {
             <Link key={link.href} href={link.href} className="transition hover:text-[color:var(--ink)]">
               {link.label}
             </Link>
+          ))}
+          {externalLinks.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="transition hover:text-[color:var(--ink)]"
+            >
+              {link.label}
+            </a>
           ))}
         </nav>
       </div>

@@ -20,7 +20,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type Stripe from "stripe";
 import { getSessionUserFromCookieHeader } from "../auth/session.ts";
 import { isStripeConfigured } from "../server-env.ts";
-import { createCarrierCheckoutSession, constructWebhookEvent } from "./stripe.ts";
+import { createCarrierCheckoutSession, constructWebhookEvent, getCarrierPriceInfo } from "./stripe.ts";
 import { createPendingOrder, markOrderPaid, recordWebhookEventOnce } from "../db/orders.ts";
 
 const PRODUCT_KIND = "carrier";
@@ -78,8 +78,20 @@ function clampQuantity(value: unknown): number {
   return Math.min(MAX_QUANTITY, n);
 }
 
-function handleConfig(res: ServerResponse): void {
-  sendJson(res, 200, { available: isStripeConfigured(), productKind: PRODUCT_KIND });
+async function handleConfig(res: ServerResponse): Promise<void> {
+  const available = isStripeConfigured();
+  // Surface the live Stripe amount so the storefront shows the real price instead
+  // of a hard-coded figure that can drift. Best-effort: a Stripe hiccup just omits
+  // the price (the Buy button still works), it never fails the probe.
+  let price: { unitAmount: number; currency: string } | null = null;
+  if (available) {
+    try {
+      price = await getCarrierPriceInfo();
+    } catch (error) {
+      console.error("[emwaver store] price lookup failed", error);
+    }
+  }
+  sendJson(res, 200, { available, productKind: PRODUCT_KIND, price });
 }
 
 async function handleCheckout(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -196,7 +208,7 @@ export function handleStoreHttp(req: IncomingMessage, res: ServerResponse): bool
       sendJson(res, 405, { error: "method not allowed" });
       return true;
     }
-    handleConfig(res);
+    void handleConfig(res);
     return true;
   }
   if (path === "/api/store/checkout") {
