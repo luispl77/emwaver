@@ -141,6 +141,12 @@ body:has(.air-app) > .relative > footer { display: none; }
 
 /* ── Instrument top bar ─────────────────────────────────────────────── */
 .air-topbar {
+  /* position + z-index lift the bar above the workspace below it. The
+     backdrop-filter creates a stacking context that would otherwise trap the
+     Setup/View dropdowns inside the header, letting the later-in-DOM <main>
+     paint over them. */
+  position: relative;
+  z-index: 40;
   border-bottom: 1px solid var(--air-edge);
   background:
     linear-gradient(180deg, rgba(10, 20, 40, 0.86), rgba(6, 12, 26, 0.7));
@@ -221,6 +227,103 @@ body:has(.air-app) > .relative > footer { display: none; }
 }
 .air-panel__body { flex: 1; min-height: 0; padding: 14px; overflow: auto; }
 .air-panel__body--tight { padding: 0; }
+
+/* Panel content shell used inside every dockable panel + the mobile stack. */
+.air-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ── Dockable workspace (dockview) ───────────────────────────────────────
+   The IDE-style surface. We retheme dockview's tokens to the PCB palette and
+   restyle the tab strip so tabs read as labeled instrument modules, not the
+   default cramped chrome. */
+.air-dock-host {
+  border: 1px solid var(--air-edge);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--air-bg);
+  box-shadow: inset 0 0 24px -14px var(--air-glow-blue);
+}
+.air-dock { height: 100%; }
+.air-dock.dockview-theme-abyss {
+  --dv-tabs-and-actions-container-height: 38px;
+  --dv-tabs-and-actions-container-font-size: 11px;
+  --dv-tabs-and-actions-container-background-color: rgba(6, 12, 26, 0.92);
+  --dv-group-view-background-color: transparent;
+  --dv-activegroup-visiblepanel-tab-background-color: rgba(16, 30, 54, 0.78);
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-visiblepanel-tab-background-color: rgba(13, 24, 44, 0.5);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-tab-divider-color: var(--air-edge-soft);
+  --dv-separator-border: var(--air-edge);
+  --dv-paneview-active-outline-color: var(--air-blue);
+  --dv-tabs-container-scrollbar-color: rgba(120, 165, 255, 0.3);
+  --dv-icon-hover-background-color: rgba(120, 165, 255, 0.16);
+}
+/* Thin sash highlight + a subtle accent bar under the active tab. */
+.air-dock .dv-tabs-and-actions-container {
+  border-bottom: 1px solid var(--air-edge);
+}
+.air-dock .dv-tab {
+  padding: 0;
+  border-right: 1px solid var(--air-edge-soft);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.air-dock .dv-groupview.dv-active-group .dv-tab.dv-active-tab {
+  box-shadow: inset 0 -2px 0 0 var(--air-cyan);
+}
+.air-dock .dv-groupview.dv-inactive-group .dv-tab.dv-active-tab {
+  box-shadow: inset 0 -2px 0 0 var(--air-edge);
+}
+
+/* Custom LED tab (LedTab.tsx). */
+.air-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  min-width: 0;
+  padding: 0 11px;
+  font-family: var(--font-mono);
+}
+.air-tab .air-led { width: 7px; height: 7px; }
+.air-tab__title {
+  min-width: 0;
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+  transition: color 0.14s ease;
+}
+.air-dock .dv-active-tab .air-tab__title { color: var(--air-ink); }
+.air-dock .dv-tab:hover .air-tab__title { color: var(--air-dim); }
+.air-tab__close {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  margin-left: 2px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--air-faint);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+.air-dock .dv-active-tab .air-tab__close,
+.air-dock .dv-tab:hover .air-tab__close { opacity: 1; }
+.air-tab__close:hover { background: rgba(255, 93, 115, 0.16); color: var(--air-red); }
 
 /* ── Status LED ──────────────────────────────────────────────────────── */
 .air-led {
@@ -944,10 +1047,92 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
   color: var(--air-dim);
 }
 
+/* ── Welcome / Get-started page (dockable tab) ───────────────────────────── */
+.air-welcome__inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 6px 4px 24px;
+}
+.air-welcome__hero {
+  padding: 10px 0 22px;
+  border-bottom: 1px solid var(--air-edge-soft);
+}
+.air-welcome__title {
+  margin: 12px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--air-ink);
+}
+.air-welcome__lede {
+  margin: 8px 0 0;
+  max-width: 60ch;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--air-dim);
+}
+.air-welcome__section { padding-top: 22px; }
+.air-welcome__h2 {
+  margin: 0 0 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+}
+.air-welcome__cards {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 720px) {
+  .air-welcome__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.air-welcome__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 36px 13px 14px;
+  border: 1px solid var(--air-edge);
+  border-radius: 11px;
+  background: var(--air-panel-2);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+.air-welcome__card:hover {
+  border-color: rgba(63, 198, 240, 0.5);
+  background: var(--air-panel);
+  transform: translateY(-1px);
+}
+.air-welcome__cardtitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--air-ink);
+}
+.air-welcome__carddesc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--air-dim);
+}
+.air-welcome__cardarrow {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  color: var(--air-faint);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+.air-welcome__card:hover .air-welcome__cardarrow {
+  color: var(--air-cyan);
+  transform: translateX(2px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .air-led--on, .air-led--wait { animation: none; }
   .air-modal, .air-modal-backdrop { animation: none; }
   .air-getstarted { animation: none; }
+  .air-welcome__card, .air-welcome__cardarrow { transition: none; }
 }
 
 /* ── AI agent slide-over (Slice 7) ───────────────────────────────────────── */
