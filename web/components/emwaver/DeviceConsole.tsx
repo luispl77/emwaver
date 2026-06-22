@@ -78,7 +78,7 @@ export function DeviceConsole({
       <div
         ref={scrollRef}
         onScroll={onScroll}
-        className="air-scroll min-h-0 flex-1 rounded-[10px] border border-[color:var(--air-edge-soft)] bg-[color:var(--image-well)] p-3"
+        className="air-scroll min-h-0 flex-1"
       >
         {lines.length === 0 ? (
           <div className="text-[color:var(--air-faint)]">
