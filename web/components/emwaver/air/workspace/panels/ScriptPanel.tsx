@@ -88,6 +88,7 @@ export function ScriptPanel() {
             selectedLabel={w.selectedLabel}
             onSelect={w.loadScript}
             onDelete={w.removeScript}
+            onManage={w.openScripts}
           />
           {w.signalsEnabled && (
             <>

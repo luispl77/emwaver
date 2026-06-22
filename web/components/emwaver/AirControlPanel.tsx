@@ -17,6 +17,7 @@ import { useSerialPort, type SerialTerminalHandle } from "@/components/emwaver/a
 import { FlashModal } from "@/components/emwaver/air/FlashModal";
 import { OtaModal } from "@/components/emwaver/air/OtaModal";
 import { ProvisionModal } from "@/components/emwaver/air/ProvisionModal";
+import { ScriptsModal } from "@/components/emwaver/air/ScriptsModal";
 import { type ScriptPickerGroup } from "@/components/emwaver/air/ScriptPicker";
 import { formatBytes, type SignalPickerItem } from "@/components/emwaver/air/SignalPicker";
 import { DevicePicker } from "@/components/emwaver/air/DevicePicker";
@@ -218,6 +219,7 @@ export function AirControlPanel({
   const [flashOpen, setFlashOpen] = React.useState(false);
   const [otaOpen, setOtaOpen] = React.useState(false);
   const [provisionOpen, setProvisionOpen] = React.useState(false);
+  const [scriptsOpen, setScriptsOpen] = React.useState(false);
 
   // Dockable workspace: the imperative handle the View menu drives (show/hide a
   // panel, reset the layout) plus the live set of open panels for its checkmarks.
@@ -855,6 +857,10 @@ export function AirControlPanel({
     [activeScriptId, refreshScripts, loadScript, scripts],
   );
 
+  // Open the script library / manager modal (create, browse examples vs owned
+  // files, rename/duplicate/delete). Reachable from the picker's footer action.
+  const openScripts = React.useCallback(() => setScriptsOpen(true), []);
+
   // Debug buffer bridge: pull a buffer pushed to the dev route and load it into
   // the running script (refreshes the plot). Lets tooling inject a waveform.
   const loadBufferFromDebugger = React.useCallback(async () => {
@@ -1134,6 +1140,7 @@ export function AirControlPanel({
     selectedLabel,
     loadScript,
     removeScript,
+    openScripts,
     draftName,
     buffer,
     savedBody,
@@ -1340,6 +1347,20 @@ export function AirControlPanel({
         </main>
       </div>
 
+      <ScriptsModal
+        open={scriptsOpen}
+        onClose={() => setScriptsOpen(false)}
+        examples={scripts}
+        userScripts={userScripts}
+        activeKey={selectedKey}
+        signedIn={Boolean(user)}
+        onOpen={(key, edit) => {
+          loadScript(key);
+          if (edit) setEditing(true);
+        }}
+        onDelete={removeScript}
+        onRefresh={refreshScripts}
+      />
       <FlashModal open={flashOpen} onClose={() => setFlashOpen(false)} />
       <OtaModal
         open={otaOpen}

@@ -44,6 +44,8 @@ export interface WorkspaceContextValue {
   selectedLabel: string;
   loadScript: (key: string) => void;
   removeScript: (key: string) => void;
+  /** Open the script library / manager modal (create, browse, rename, delete). */
+  openScripts: () => void;
   // editor buffer
   draftName: string;
   buffer: string;

@@ -1023,6 +1023,62 @@ textarea.emw-control { font-family: var(--font-mono); font-size: 12px; resize: v
 .air-modal__close:hover { color: var(--air-ink); border-color: rgba(120, 165, 255, 0.5); }
 .air-modal__body { padding: 18px; overflow: auto; }
 
+/* Section label inside a modal (Scripts manager). */
+.air-modal__section-title {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+  margin-bottom: 6px;
+}
+
+/* Extra-small button variant for inline file-row actions. */
+.air-btn--xs { padding: 3px 8px; font-size: 10px; letter-spacing: 0.05em; }
+
+/* File list (Scripts manager): a stack of rows, each an open target plus a
+   trailing cluster of management actions. */
+.air-filelist { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.air-filerow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(120, 165, 255, 0.1);
+  background: var(--air-panel-2);
+  padding: 4px 6px 4px 4px;
+}
+.air-filerow[data-active="true"] { border-color: rgba(91, 157, 255, 0.4); background: rgba(91, 157, 255, 0.1); }
+.air-filerow__main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--air-dim);
+  border-radius: 6px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.air-filerow__main:hover { background: rgba(120, 165, 255, 0.08); color: var(--air-ink); }
+.air-filerow__name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--air-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.air-filerow__meta { margin-left: auto; font-size: 10px; color: var(--air-faint); white-space: nowrap; }
+.air-filerow__actions { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
+
+/* Picker footer action ("Manage scripts…"), separated from the list above. */
+.air-menu__row--footer { margin-top: 4px; border-top: 1px solid rgba(120, 165, 255, 0.1); padding-top: 4px; }
+
 @keyframes air-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes air-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
 

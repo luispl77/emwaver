@@ -30,12 +30,15 @@ export function ScriptPicker({
   selectedLabel,
   onSelect,
   onDelete,
+  onManage,
 }: {
   groups: ScriptPickerGroup[];
   selectedKey: string;
   selectedLabel: string;
   onSelect: (key: string) => void;
   onDelete?: (key: string) => void;
+  /** Optional footer action that opens the full Scripts manager. */
+  onManage?: () => void;
 }) {
   const [open, setOpen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
@@ -115,6 +118,20 @@ export function ScriptPicker({
                 })}
               </div>
             ))}
+          {onManage && (
+            <div className="air-menu__row air-menu__row--footer">
+              <button
+                type="button"
+                className="air-menu__item air-menu__item--grow"
+                onClick={() => {
+                  onManage();
+                  setOpen(false);
+                }}
+              >
+                <span>⚙ Manage scripts…</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
