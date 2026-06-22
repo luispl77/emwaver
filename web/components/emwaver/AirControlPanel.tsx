@@ -24,6 +24,7 @@ import { DevicePicker } from "@/components/emwaver/air/DevicePicker";
 import { SetupMenu } from "@/components/emwaver/air/SetupMenu";
 import { ViewMenu } from "@/components/emwaver/air/ViewMenu";
 import { SettingsModal } from "@/components/emwaver/air/SettingsModal";
+import { RadioToggle } from "@/components/emwaver/air/RadioToggle";
 import { useAirSettings } from "@/components/emwaver/air/useAirSettings";
 import { AccountControls } from "@/components/emwaver/AccountControls";
 import {
@@ -1286,6 +1287,7 @@ export function AirControlPanel({
               onToggle={togglePanel}
               onReset={resetLayout}
             />
+            <RadioToggle />
             <button
               type="button"
               className="air-btn air-btn--icon"

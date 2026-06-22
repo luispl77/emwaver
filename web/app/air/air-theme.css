@@ -1426,6 +1426,31 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
 }
 .air-btn--icon:hover:not(:disabled) { color: var(--air-ink); }
 
+/* ── Radio toggle ─────────────────────────────────────────────────────────
+   Discrete "tune in" control. When live the glyph glows cyan and pulses, with
+   the player itself hidden 1×1 off-screen (audio only). */
+.air-radio-btn.is-on {
+  color: var(--air-cyan);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--air-cyan) 70%, transparent);
+}
+.air-radio-btn.is-on svg { animation: air-radio-pulse 2.4s ease-in-out infinite; }
+@keyframes air-radio-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .air-radio-btn.is-on svg { animation: none; }
+}
+.air-radio-host {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  left: -9999px;
+  top: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
 .air-settings {
   display: flex;
   flex-direction: column;
