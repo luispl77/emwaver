@@ -90,6 +90,14 @@ export function ScriptPanel() {
             onDelete={w.removeScript}
             onManage={w.openScripts}
           />
+          <button
+            type="button"
+            className="air-btn air-btn--sm"
+            onClick={w.openScripts}
+            title="Manage scripts — create, browse examples, rename, delete"
+          >
+            ⚙ Scripts
+          </button>
           {w.signalsEnabled && (
             <>
               <button

@@ -1071,8 +1071,16 @@ textarea.emw-control { font-family: var(--font-mono); font-size: 12px; resize: v
 .air-filerow__meta { margin-left: auto; font-size: 10px; color: var(--air-faint); white-space: nowrap; }
 .air-filerow__actions { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
 
-/* Picker footer action ("Manage scripts…"), separated from the list above. */
-.air-menu__row--footer { margin-top: 4px; border-top: 1px solid rgba(120, 165, 255, 0.1); padding-top: 4px; }
+/* Picker footer action ("Manage scripts…"). Sticky so it stays visible even when
+   the menu scrolls past its max-height with many scripts. */
+.air-menu__row--footer {
+  position: sticky;
+  bottom: -6px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(120, 165, 255, 0.1);
+  padding-top: 4px;
+  background: linear-gradient(180deg, rgba(10, 20, 38, 0.6), rgba(8, 14, 30, 0.98));
+}
 
 @keyframes air-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes air-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
