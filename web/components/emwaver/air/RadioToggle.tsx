@@ -6,19 +6,27 @@ const VIDEO_ID = "hssdZht5j9I";
 const START_SECONDS = 657;
 const RADIO_SRC =
   `https://www.youtube-nocookie.com/embed/${VIDEO_ID}` +
-  `?autoplay=1&start=${START_SECONDS}&playsinline=1&rel=0&modestbranding=1&controls=0`;
+  `?autoplay=1&start=${START_SECONDS}&playsinline=1&rel=0&modestbranding=1&controls=1`;
 
 export interface RadioControls {
   on: boolean;
   toggle: () => void;
 }
 
+declare module "react" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface IframeHTMLAttributes<T> {
+    credentialless?: boolean | "";
+  }
+}
+
 /**
  * Headless "tune in" state. The actual YouTube iframe is mounted directly from
  * that state instead of through the YouTube IFrame API: /air runs with
  * COEP: require-corp, and the cross-origin API script can be blocked before it
- * gets a chance to create a player. A credentialless iframe is embeddable from
- * a cross-origin-isolated page, and unmounting it stops playback cleanly.
+ * gets a chance to create a player. A visible credentialless iframe is
+ * embeddable from a cross-origin-isolated page, gives YouTube a real media
+ * surface, and unmounting it stops playback cleanly.
  *
  * Split from its button so a single player instance can drive both the desktop
  * top-bar toggle and the mobile overflow-menu item: AirControlPanel holds this
@@ -31,25 +39,38 @@ export function useRadio(): RadioControls {
   return { on, toggle };
 }
 
-/** Invisible, real-sized player host. */
-export function RadioHost({ on }: { on: boolean }) {
-  const iframeRef = React.useCallback((node: HTMLIFrameElement | null) => {
-    // `credentialless` lets a third-party iframe load inside /air's
-    // cross-origin-isolated document without relaxing COEP for the app.
-    node?.setAttribute("credentialless", "");
-  }, []);
-
+/** Visible YouTube player host. */
+export function RadioHost({ on, onClose }: { on: boolean; onClose: () => void }) {
   if (!on) return null;
   return (
-    <iframe
-      ref={iframeRef}
-      className="air-radio-host"
-      src={RADIO_SRC}
-      title="EMWaver radio"
-      allow="autoplay; encrypted-media; picture-in-picture"
-      referrerPolicy="strict-origin-when-cross-origin"
-      aria-hidden="true"
-    />
+    <section className="air-radio-host" aria-label="Radio player">
+      <div className="air-radio-host__bar">
+        <span className="air-led air-led--cyan" />
+        <span className="air-radio-host__title">Radio</span>
+        <a
+          href={`https://www.youtube.com/watch?v=${VIDEO_ID}&t=${START_SECONDS}s`}
+          target="_blank"
+          rel="noreferrer"
+          className="air-radio-host__link"
+        >
+          YouTube
+        </a>
+        <button type="button" className="air-radio-host__close" onClick={onClose} aria-label="Close radio">
+          ×
+        </button>
+      </div>
+      <iframe
+        className="air-radio-host__iframe"
+        src={RADIO_SRC}
+        title="EMWaver radio"
+        // Must be present before iframe navigation starts; setting it from a ref
+        // is too late and Chrome shows a broken document under COEP.
+        credentialless=""
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    </section>
   );
 }
 

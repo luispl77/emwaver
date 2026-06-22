@@ -1494,9 +1494,9 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
 }
 .air-btn--icon:hover:not(:disabled) { color: var(--air-ink); }
 
-/* ── Radio toggle ─────────────────────────────────────────────────────────
-   Discrete "tune in" control. When live the glyph glows cyan and pulses, with
-   the player kept in-viewport but invisible in a corner (audio only). */
+/* ── Radio toggle/player ──────────────────────────────────────────────────
+   Discrete "tune in" control. When live the glyph glows cyan and a compact,
+   visible YouTube player docks over the instrument surface. */
 .air-radio-btn.is-on {
   color: var(--air-cyan);
   text-shadow: 0 0 8px color-mix(in srgb, var(--air-cyan) 70%, transparent);
@@ -1509,19 +1509,71 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
 @media (prefers-reduced-motion: reduce) {
   .air-radio-btn.is-on svg { animation: none; }
 }
-/* The player must stay inside the viewport: Chrome treats a cross-origin iframe
-   rendered fully off-screen as hidden and silently ignores playVideo(), so audio
-   never starts. Keep a real size (a 0/1px frame gets media-throttled), but tuck
-   it into a corner behind everything and make it invisible + click-through. */
 .air-radio-host {
   position: fixed;
-  bottom: 0;
-  right: 0;
-  width: 320px;
-  height: 180px;
-  opacity: 0;
-  pointer-events: none;
-  z-index: -1;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  width: min(420px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--air-cyan) 34%, var(--air-line));
+  background: color-mix(in srgb, var(--air-bg) 92%, transparent);
+  box-shadow: 0 18px 48px color-mix(in srgb, #000 42%, transparent);
+  backdrop-filter: blur(18px);
+}
+.air-radio-host__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 8px 6px 10px;
+  border-bottom: 1px solid var(--air-line);
+}
+.air-radio-host__title {
+  min-width: 0;
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--air-ink);
+}
+.air-radio-host__link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--air-cyan);
+}
+.air-radio-host__link:hover { color: var(--air-ink); }
+.air-radio-host__close {
+  display: inline-grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid var(--air-line);
+  background: color-mix(in srgb, var(--air-panel) 72%, transparent);
+  color: var(--air-dim);
+  font-size: 18px;
+  line-height: 1;
+}
+.air-radio-host__close:hover { color: var(--air-ink); }
+.air-radio-host__iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: #000;
+}
+@media (max-width: 640px) {
+  .air-radio-host {
+    right: 10px;
+    bottom: 10px;
+    width: calc(100vw - 20px);
+  }
 }
 
 .air-settings {
@@ -1659,4 +1711,3 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
   font-size: 11px;
   color: var(--air-faint);
 }
-
