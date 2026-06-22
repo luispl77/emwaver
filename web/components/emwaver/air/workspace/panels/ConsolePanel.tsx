@@ -79,36 +79,42 @@ export function ConsolePanel() {
           ))}
         </div>
 
-        {usbConnected ? (
+        <div className="ml-auto flex items-center gap-1.5">
+          {/* Web Serial is desktop-Chromium only; on mobile/Safari there's no USB
+              stack to drive, so the connect controls are hidden entirely. */}
+          {w.serialSupported ? (
+            usbConnected ? (
+              <button
+                type="button"
+                onClick={() => void w.serialDisconnect()}
+                className="air-btn air-btn--sm air-btn--danger"
+              >
+                Disconnect USB
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void w.serialConnect()}
+                disabled={w.serialState === "connecting"}
+                className="air-btn air-btn--sm"
+              >
+                {w.serialState === "connecting" ? "Connecting…" : "Connect USB"}
+              </button>
+            )
+          ) : null}
           <button
             type="button"
-            onClick={() => void w.serialDisconnect()}
-            className="air-btn air-btn--sm air-btn--danger ml-auto"
+            onClick={w.loadBufferFromDebugger}
+            disabled={!relayConnected}
+            title="Load the buffer from /api/debug/buffer into the running script"
+            className="air-btn air-btn--sm text-xs disabled:opacity-40"
           >
-            Disconnect USB
+            Load buffer
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void w.serialConnect()}
-            disabled={w.serialState === "connecting"}
-            className="air-btn air-btn--sm ml-auto"
-          >
-            {w.serialState === "connecting" ? "Connecting…" : "Connect USB"}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={w.loadBufferFromDebugger}
-          disabled={!relayConnected}
-          title="Load the buffer from /api/debug/buffer into the running script"
-          className="air-btn air-btn--sm text-xs disabled:opacity-40"
-        >
-          Load buffer
-        </button>
-        <Link href="/docs" className="air-link air-panel__sub">
-          How it works →
-        </Link>
+          <Link href="/docs" className="air-link air-panel__sub">
+            How it works →
+          </Link>
+        </div>
       </div>
 
       {w.serialError ? (

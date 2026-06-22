@@ -84,7 +84,10 @@ export interface WorkspaceContextValue {
   // Relay (text protocol over the wss link).
   sendRelay: (text: string) => void;
   loadBufferFromDebugger: () => void;
-  // USB serial (Web Serial).
+  // USB serial (Web Serial). `serialSupported` is false where the browser has no
+  // Web Serial API (every mobile browser, plus Safari) — the Console panel hides
+  // its USB controls there since there's nothing to connect to.
+  serialSupported: boolean;
   serialState: SerialState;
   serialError: string | null;
   serialConnect: () => void;

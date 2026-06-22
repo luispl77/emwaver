@@ -39,10 +39,7 @@ import {
   type PanelId,
   type WorkspaceHandle,
 } from "@/components/emwaver/air/workspace/AirWorkspace";
-import { ScriptPanel } from "@/components/emwaver/air/workspace/panels/ScriptPanel";
-import { ConsolePanel } from "@/components/emwaver/air/workspace/panels/ConsolePanel";
-import { AgentPanel } from "@/components/emwaver/air/workspace/panels/AgentPanel";
-import { GETSTARTED_STEPS } from "@/components/emwaver/air/workspace/panels/WelcomePanel";
+import { AirMobileWorkspace } from "@/components/emwaver/air/workspace/AirMobileWorkspace";
 import { useEmwaverSession } from "@/components/emwaver/useEmwaverSession";
 import {
   fetchDevices,
@@ -241,6 +238,13 @@ export function AirControlPanel({
   // Dockable workspace: the imperative handle the View menu drives (show/hide a
   // panel, reset the layout) plus the live set of open panels for its checkmarks.
   const isDesktop = useIsDesktop();
+  // Whether this browser exposes Web Serial at all. Resolved after mount (it's
+  // unknowable during SSR) so the Console panel can hide its USB controls where
+  // there's no serial stack — every mobile browser, and desktop Safari.
+  const [serialSupported, setSerialSupported] = React.useState(false);
+  React.useEffect(() => {
+    setSerialSupported(typeof navigator !== "undefined" && "serial" in navigator);
+  }, []);
   const workspaceHandleRef = React.useRef<WorkspaceHandle | null>(null);
   const [openPanels, setOpenPanels] = React.useState<PanelId[]>(() => PANEL_DEFS.map((d) => d.id));
   const togglePanel = React.useCallback((id: PanelId) => workspaceHandleRef.current?.toggle(id), []);
@@ -1181,6 +1185,7 @@ export function AirControlPanel({
     paired,
     sendRelay: sendManual,
     loadBufferFromDebugger,
+    serialSupported,
     serialState,
     serialError,
     serialConnect,
@@ -1312,39 +1317,7 @@ export function AirControlPanel({
         </header>
 
         {/* ── Live panels ── */}
-        <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:flex lg:flex-col lg:gap-0 lg:overflow-hidden lg:p-0">
-          {/* On desktop the get-started flow lives as a Welcome tab in the
-              workspace; below lg (no tabs) it stays a dismissible banner. */}
-          {showGetStarted && isDesktop === false ? (
-            <div className="air-getstarted mb-3 lg:mb-0">
-              <div className="air-getstarted__head">
-                <span className="air-led air-led--cyan" />
-                <span className="air-getstarted__title">Get started with EMWaver Air</span>
-                <Link href="/docs" className="air-getstarted__docs ml-auto">
-                  Read the quick start →
-                </Link>
-                <button
-                  type="button"
-                  onClick={dismissGetStarted}
-                  className="air-getstarted__close"
-                  aria-label="Dismiss get started"
-                >
-                  ✕
-                </button>
-              </div>
-              <ol className="air-getstarted__steps">
-                {GETSTARTED_STEPS.map((s) => (
-                  <li key={s.n} className="air-getstarted__step">
-                    <span className="air-getstarted__num">{s.n}</span>
-                    <div>
-                      <div className="air-getstarted__steptitle">{s.title}</div>
-                      <p className="air-getstarted__stepbody">{s.body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ) : null}
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 lg:gap-0 lg:p-0">
           <WorkspaceProvider value={workspaceValue}>
             {isDesktop === null ? (
               // Viewport not resolved yet: hold the dock's space with an empty,
@@ -1361,21 +1334,13 @@ export function AirControlPanel({
                 />
               </div>
             ) : (
-              // < lg: a simple vertical stack of the same panels (touch-friendly).
-              <div className="flex flex-col gap-3">
-                <section className="air-panel min-h-[360px]">
-                  <span className="air-panel__ticks" />
-                  <ScriptPanel />
-                </section>
-                <section className="air-panel min-h-[320px]">
-                  <span className="air-panel__ticks" />
-                  <ConsolePanel />
-                </section>
-                <section className="air-panel min-h-[360px]">
-                  <span className="air-panel__ticks" />
-                  <AgentPanel />
-                </section>
-              </div>
+              // < lg: one view at a time, switched from a segmented control. The
+              // off-screen panels stay mounted (and the engine keeps running), so
+              // this is just a viewport swap, not a stack of cards.
+              <AirMobileWorkspace
+                showWelcome={showGetStarted}
+                onDismissWelcome={dismissGetStarted}
+              />
             )}
           </WorkspaceProvider>
         </main>

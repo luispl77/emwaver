@@ -303,13 +303,94 @@ body:has(.air-app) > .relative > footer { display: none; }
   gap: 8px;
 }
 
-/* Panel content shell used inside every dockable panel + the mobile stack. */
+/* Panel content shell used inside every dockable panel + the mobile view. */
 .air-pane {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 }
+
+/* ── Mobile workspace (< lg) ─────────────────────────────────────────────
+   One view at a time, chosen from a segmented switcher. The stage holds every
+   panel; only the active one is shown (the rest stay mounted, hidden). */
+.air-mobile {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+.air-mobile__tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--air-edge);
+  border-radius: 12px;
+  background: var(--air-panel);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.air-mobile__tabs::-webkit-scrollbar { display: none; }
+.air-mobile__tab {
+  flex: 1 1 0;
+  min-width: max-content;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--air-dim);
+  background: transparent;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.air-mobile__tab[data-active="true"] {
+  color: var(--air-ink);
+  background: rgb(16 30 54 / 0.85);
+  box-shadow: inset 0 0 0 1px rgba(120, 165, 255, 0.35);
+}
+.air-mobile__dismiss {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 12px;
+  color: var(--air-faint);
+  border: 1px solid var(--air-edge-soft);
+  background: transparent;
+}
+.air-mobile__dismiss:hover { color: var(--air-ink); }
+.air-mobile__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--air-edge);
+  border-radius: 14px;
+  background: var(--air-panel);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+}
+.air-mobile__view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.air-mobile__view[hidden] { display: none; }
+/* The panel toolbars carry more controls than a phone is wide; let the head
+   scroll sideways (keeping each control at full size) instead of squishing or
+   clipping them. */
+.air-mobile__view .air-panel__head {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.air-mobile__view .air-panel__head::-webkit-scrollbar { display: none; }
+.air-mobile__view .air-panel__head > * { flex: none; }
 
 /* ── Dockable workspace (dockview) ───────────────────────────────────────
    The IDE-style surface. We retheme dockview's tokens to the PCB palette and
