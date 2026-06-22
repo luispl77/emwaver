@@ -638,19 +638,14 @@ body:has(.air-app) > .relative > footer { display: none; }
 }
 /* Overlay code field: a highlighted <pre> beneath a transparent-text
    <textarea>, both sharing identical metrics. Only this stack scrolls — the
-   toolbar above and hint below stay put — so the panel chrome never moves. */
+   toolbar above and hint below stay put — so the panel chrome never moves. No
+   card framing: the code reads directly on the panel surface (and the backdrop
+   shows through), not boxed in a bordered well. */
 .air-editor__stack {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  border: 1px solid var(--air-edge);
-  border-radius: 10px;
-  background: rgba(4, 9, 22, 0.72);
   overflow: hidden;
-}
-.air-editor__stack:focus-within {
-  border-color: rgba(91, 157, 255, 0.6);
-  box-shadow: 0 0 0 1px rgba(91, 157, 255, 0.26), inset 0 0 14px -8px var(--air-glow-blue);
 }
 /* Shared text metrics — the two layers must line up character-for-character. */
 .air-editor__hl,
@@ -660,7 +655,7 @@ body:has(.air-app) > .relative > footer { display: none; }
   margin: 0;
   width: 100%;
   height: 100%;
-  padding: 10px 12px;
+  padding: 0;
   border: 0;
   font-family: var(--font-mono);
   font-size: 12px;
