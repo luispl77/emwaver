@@ -149,6 +149,67 @@ export function getAgentSystemPrompt(): string {
   return readEnv("EMWAVER_AGENT_SYSTEM_PROMPT");
 }
 
+// ---- Stripe (Carrier store) ----
+
+/**
+ * Server-side Stripe config for the one-time EMWaver Carrier hardware sale. This
+ * is intentionally separate from the Continual subscription/credit billing that
+ * lives on the society site: a Carrier is a physical good (shipped, taxed), not
+ * a wallet grant, so it never touches core.wallet_*. The shape mirrors mdl's
+ * getStripeServerEnv() — same env names where they overlap — but carries only
+ * what a single shippable SKU needs.
+ *
+ *   STRIPE_SECRET_KEY          secret API key (sk_…)
+ *   STRIPE_WEBHOOK_SECRET      signing secret for /api/store/webhook (whsec_…)
+ *   STRIPE_CARRIER_PRICE_ID    the Carrier's one-time Price (price_…)
+ *   STRIPE_SHIPPING_COUNTRIES  optional CSV of ISO country codes we ship to
+ *   STRIPE_TAX_ENABLED         optional; default on (Stripe Tax must be live in
+ *                              the dashboard, else Checkout creation will 400)
+ */
+export type StripeServerEnv = {
+  secretKey: string;
+  webhookSecret: string;
+  carrierPriceId: string;
+  shippingCountries: string[];
+  taxEnabled: boolean;
+};
+
+// Sensible default destinations when STRIPE_SHIPPING_COUNTRIES is unset. Stripe
+// requires an explicit allow-list (no wildcard), so we ship a curated set and
+// let the env override it.
+const DEFAULT_SHIPPING_COUNTRIES = [
+  "US", "CA", "GB", "IE", "FR", "DE", "ES", "PT", "IT", "NL", "BE", "LU",
+  "AT", "CH", "DK", "SE", "NO", "FI", "PL", "CZ", "AU", "NZ", "JP",
+];
+
+function parseCountryList(raw: string): string[] {
+  const list = raw
+    .split(",")
+    .map((code) => code.trim().toUpperCase())
+    .filter((code) => /^[A-Z]{2}$/.test(code));
+  return list.length > 0 ? Array.from(new Set(list)) : DEFAULT_SHIPPING_COUNTRIES;
+}
+
+/** Whether the Carrier store has the minimum Stripe config to take payments.
+ *  The Buy button / checkout endpoint degrade to a clear 503 when this is false. */
+export function isStripeConfigured(): boolean {
+  return Boolean(
+    readEnv("STRIPE_SECRET_KEY") &&
+      readEnv("STRIPE_WEBHOOK_SECRET") &&
+      readEnv("STRIPE_CARRIER_PRICE_ID"),
+  );
+}
+
+export function getStripeServerEnv(): StripeServerEnv {
+  return {
+    secretKey: readRequiredEnv("STRIPE_SECRET_KEY"),
+    webhookSecret: readRequiredEnv("STRIPE_WEBHOOK_SECRET"),
+    carrierPriceId: readRequiredEnv("STRIPE_CARRIER_PRICE_ID"),
+    shippingCountries: parseCountryList(readEnv("STRIPE_SHIPPING_COUNTRIES")),
+    taxEnabled: parseBoolean(readEnv("STRIPE_TAX_ENABLED"), true),
+  };
+}
+
 // ---- Session ----
 
 export function getEmwaverSessionSecret(): string {

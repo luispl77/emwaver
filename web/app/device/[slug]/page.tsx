@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
 import { DeviceGallery } from "@/app/device/[slug]/DeviceGallery";
+import { CarrierPurchase } from "@/components/emwaver/CarrierPurchase";
 import {
   getHardwareCatalog,
   getHardwareDevice,
@@ -127,7 +128,9 @@ export default async function BuildDevicePage({
 
   const isFeatured = device.slug === FEATURED_BOARD_ID;
   // The carrier is a sold product (a bare expansion board), not an open design —
-  // it gets a Buy block like the Air and never exposes fabrication files.
+  // it gets a Buy block like the Air and never exposes fabrication files. Its buy
+  // card is the client CarrierPurchase component (live Stripe checkout where the
+  // relay is reachable); the Air's stays a static "coming soon" note for now.
   const isCarrier = device.slug === CARRIER_BOARD_ID;
   const buy = isFeatured
     ? {
@@ -147,27 +150,7 @@ export default async function BuildDevicePage({
           </>
         ),
       }
-    : isCarrier
-      ? {
-          title: "Buy EMWaver Carrier",
-          note: (
-            <>
-              A bare expansion board — your ESP32-S3, CC1101, and other modules are{" "}
-              <span className="font-semibold text-[color:var(--ink)]">not included</span>.
-              Pricing and checkout aren&apos;t live yet.{" "}
-              <a
-                href={NOTIFY_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
-              >
-                Join the Discord
-              </a>{" "}
-              to be notified when it goes on sale.
-            </>
-          ),
-        }
-      : null;
+    : null;
 
   const specs: { label: string; value: string }[] = [];
   if (mcuLabel) specs.push({ label: "MCU", value: mcuLabel });
@@ -213,6 +196,8 @@ export default async function BuildDevicePage({
                 {device.description}
               </p>
             </div>
+
+            {isCarrier && <CarrierPurchase discordUrl={NOTIFY_URL} />}
 
             {buy && (
               <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">

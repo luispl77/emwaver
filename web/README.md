@@ -66,6 +66,35 @@ Server modules: `runtime/src/db/core.ts` (continual-core runtime),
 | `EMWAVER_AUTH_REQUIRED` | Optional, default `false` (bench flows work without a DB) |
 | `MGPT_GENERATION_BACKEND_URL` + `MGPT_GENERATION_BACKEND_SECRET` | MGPT inference backend for the `/api/agent` AI agent (same OpenAI-compatible backend `mdl` uses). EMWaver calls it first-party with the shared secret and bills the signed-in user via `debitUsageCredits`. Agent returns 503 if unset. |
 | `EMWAVER_AGENT_SYSTEM_PROMPT` | Optional system-prompt override for the agent (keeps any proprietary prompt out of the repo) |
+| `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` + `STRIPE_CARRIER_PRICE_ID` | Carrier store (`/api/store/*`). All three are required for checkout to activate; absent, the Buy button stays "coming soon". |
+| `STRIPE_SHIPPING_COUNTRIES` | Optional CSV of ISO country codes the Carrier ships to (default: a curated set). |
+| `STRIPE_TAX_ENABLED` | Optional, default `true`. Stripe Tax must be enabled in the dashboard or Checkout creation will 400 — set `false` to skip tax. |
+
+## Carrier store (Stripe)
+
+The one EMWaver hardware SKU we can sell + ship today — the **EMWaver Carrier**
+(a bare expansion board) — checks out through Stripe. This is deliberately
+separate from the Continual subscription/credit billing on the society site: a
+board is a **physical good** (shipped, taxed), not a wallet grant, so it lives in
+its own `emwaver` schema and never touches `core.wallet_*`. The Stripe primitives
+are ported from `mdl/lib/stripe.ts`, minus subscriptions/credits.
+
+| Route | Method | Purpose |
+|-------|--------|---------|
+| `/api/store/config` | GET | `{ available }` so the static Buy button self-activates only where the relay + Stripe are configured (no secrets) |
+| `/api/store/checkout` | POST | Create a Stripe Checkout Session (`mode=payment`, shipping + tax), record a pending order, return `{ url }` |
+| `/api/store/webhook` | POST | Stripe-signed, **raw body**; on `checkout.session.completed` marks the order paid. De-duplicated via `emwaver.stripe_webhook_events` |
+
+Order data lands in `emwaver.orders` (nullable `owner_uid` — guest checkout is
+allowed; a signed-in user is recorded via `client_reference_id`). Server modules:
+`runtime/src/store/stripe.ts`, `runtime/src/store/http.ts`, `runtime/src/db/orders.ts`;
+client card: `components/emwaver/CarrierPurchase.tsx`.
+
+Dashboard setup (one-time, outside the repo): create the **EMWaver Carrier**
+Product + one-time Price, point a webhook at `/api/store/webhook` for
+`checkout.session.completed`, and enable Stripe Tax. Because `/device` is served
+from the **static** `emwaver.ai` deploy (no relay), the live Buy button only
+appears where `/api/store/*` is reachable — same self-activation rule as sign-in.
 
 > Not yet wired: the deploy/CI plumbing to make `continual-core` resolve inside
 > the `web/` Docker build context. See the platform plan.
