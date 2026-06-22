@@ -1509,17 +1509,20 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
 @media (prefers-reduced-motion: reduce) {
   .air-radio-btn.is-on svg { animation: none; }
 }
+/* The player must stay laid out at a real size *inside* the viewport: the
+   embedded YouTube iframe keeps playing only while it counts as visible to its
+   own IntersectionObserver (which is geometry-based and ignores opacity). So we
+   hide it with opacity — not display:none, off-screen, or zero size, any of
+   which would pause/throttle playback. Pushed behind everything + click-through. */
 .air-radio-host {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 60;
+  z-index: -1;
   width: min(420px, calc(100vw - 32px));
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--air-cyan) 34%, var(--air-line));
-  background: color-mix(in srgb, var(--air-bg) 92%, transparent);
-  box-shadow: 0 18px 48px color-mix(in srgb, #000 42%, transparent);
-  backdrop-filter: blur(18px);
+  opacity: 0;
+  pointer-events: none;
 }
 .air-radio-host__bar {
   display: flex;
