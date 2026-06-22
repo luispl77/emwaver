@@ -23,6 +23,8 @@ import { formatBytes, type SignalPickerItem } from "@/components/emwaver/air/Sig
 import { DevicePicker } from "@/components/emwaver/air/DevicePicker";
 import { SetupMenu } from "@/components/emwaver/air/SetupMenu";
 import { ViewMenu } from "@/components/emwaver/air/ViewMenu";
+import { SettingsModal } from "@/components/emwaver/air/SettingsModal";
+import { useAirSettings } from "@/components/emwaver/air/useAirSettings";
 import { AccountControls } from "@/components/emwaver/AccountControls";
 import {
   WorkspaceProvider,
@@ -220,6 +222,13 @@ export function AirControlPanel({
   const [otaOpen, setOtaOpen] = React.useState(false);
   const [provisionOpen, setProvisionOpen] = React.useState(false);
   const [scriptsOpen, setScriptsOpen] = React.useState(false);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
+
+  // Cosmetic, per-browser interface preferences (glass opacity, backdrop,
+  // accent, motion). `rootProps` carries them onto the .air-app root as CSS
+  // vars / data-attributes the theme reads; the Settings modal edits them.
+  const { settings, update: updateSetting, reset: resetSettings, rootProps: settingsRootProps } =
+    useAirSettings();
 
   // Dockable workspace: the imperative handle the View menu drives (show/hide a
   // panel, reset the layout) plus the live set of open panels for its checkmarks.
@@ -1176,7 +1185,7 @@ export function AirControlPanel({
   };
 
   return (
-    <div className="air-app air-scope">
+    <div className="air-app air-scope" {...settingsRootProps}>
       <div className="air-shell flex flex-col">
         {/* ── Instrument top bar ── */}
         <header className="air-topbar flex flex-nowrap items-center gap-x-4 px-4 py-1.5 sm:px-6">
@@ -1277,6 +1286,18 @@ export function AirControlPanel({
               onToggle={togglePanel}
               onReset={resetLayout}
             />
+            <button
+              type="button"
+              className="air-btn air-btn--icon"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Settings"
+              title="Interface settings"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
             <AccountControls />
           </div>
         </header>
@@ -1360,6 +1381,13 @@ export function AirControlPanel({
         }}
         onDelete={removeScript}
         onRefresh={refreshScripts}
+      />
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        settings={settings}
+        update={updateSetting}
+        reset={resetSettings}
       />
       <FlashModal open={flashOpen} onClose={() => setFlashOpen(false)} />
       <OtaModal

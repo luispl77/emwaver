@@ -68,7 +68,51 @@
   font-family: var(--font-display);
   background: var(--air-bg);
   z-index: 0;
+
+  /* Interface settings (useAirSettings). --air-ui-alpha is the glass
+     translucency multiplier the surface tokens below scale by; it defaults to 1
+     (the baseline look) and the Settings modal sets a lower value inline. The
+     surfaces are re-declared here in /-syntax rgb() so the alpha multiplies. */
+  --air-ui-alpha: 1;
+  --air-panel: linear-gradient(
+    180deg,
+    rgb(16 30 54 / calc(0.7 * var(--air-ui-alpha))),
+    rgb(9 17 34 / calc(0.72 * var(--air-ui-alpha)))
+  );
+  --air-panel-2: linear-gradient(
+    180deg,
+    rgb(13 25 46 / calc(0.6 * var(--air-ui-alpha))),
+    rgb(7 14 28 / calc(0.62 * var(--air-ui-alpha)))
+  );
 }
+
+/* Accent hue (Settings → Accent color). Remaps the primary blue + its glow so
+   buttons, LEDs, and highlights pick up the chosen color. Blue is the default
+   and needs no override. */
+.air-app[data-accent="cyan"] {
+  --air-blue: var(--air-cyan);
+  --air-glow-blue: var(--air-glow-cyan);
+}
+.air-app[data-accent="green"] {
+  --air-blue: var(--air-green);
+  --air-glow-blue: var(--air-glow-green);
+}
+.air-app[data-accent="violet"] {
+  --air-blue: var(--air-violet);
+  --air-glow-blue: rgba(157, 140, 255, 0.5);
+}
+
+/* Background visuals off (Settings → Background visuals): drop the layered
+   photo + glow (::before) and the grid + via dots (::after), leaving the flat
+   --air-bg fill behind the panels. */
+.air-app[data-backdrop="off"]::before,
+.air-app[data-backdrop="off"]::after { display: none; }
+
+/* Reduce motion (Settings → Reduce motion), independent of the OS preference. */
+.air-app[data-motion="off"] .air-led--on,
+.air-app[data-motion="off"] .air-led--wait,
+.air-app[data-motion="off"] .air-getstarted { animation: none; }
+.air-app[data-motion="off"] * { transition: none !important; }
 
 /* Kill the site's global background + footer + page scroll while on /air. */
 body:has(.air-app) { overflow: hidden; }
@@ -149,7 +193,11 @@ body:has(.air-app) > .relative > footer { display: none; }
   z-index: 40;
   border-bottom: 1px solid var(--air-edge);
   background:
-    linear-gradient(180deg, rgba(10, 20, 40, 0.86), rgba(6, 12, 26, 0.7));
+    linear-gradient(
+      180deg,
+      rgb(10 20 40 / calc(0.86 * var(--air-ui-alpha))),
+      rgb(6 12 26 / calc(0.7 * var(--air-ui-alpha)))
+    );
   backdrop-filter: blur(10px);
   box-shadow: 0 1px 0 rgba(120, 165, 255, 0.06), 0 10px 30px -20px rgba(0, 0, 0, 0.9);
 }
@@ -263,7 +311,7 @@ body:has(.air-app) > .relative > footer { display: none; }
    panels rather than being masked by a solid fill. */
 .air-dock-host {
   overflow: hidden;
-  background: rgba(6, 12, 26, 0.28);
+  background: rgb(6 12 26 / calc(0.28 * var(--air-ui-alpha)));
 }
 .air-dock { height: 100%; }
 /* dockview-react puts the theme class on its outer `.dv-shell`, not on the
@@ -274,11 +322,11 @@ body:has(.air-app) > .relative > footer { display: none; }
 .air-dock-host .dockview-theme-abyss {
   --dv-tabs-and-actions-container-height: 38px;
   --dv-tabs-and-actions-container-font-size: 11px;
-  --dv-tabs-and-actions-container-background-color: rgba(6, 12, 26, 0.92);
+  --dv-tabs-and-actions-container-background-color: rgb(6 12 26 / calc(0.92 * var(--air-ui-alpha)));
   --dv-group-view-background-color: transparent;
-  --dv-activegroup-visiblepanel-tab-background-color: rgba(16, 30, 54, 0.78);
+  --dv-activegroup-visiblepanel-tab-background-color: rgb(16 30 54 / calc(0.78 * var(--air-ui-alpha)));
   --dv-activegroup-hiddenpanel-tab-background-color: transparent;
-  --dv-inactivegroup-visiblepanel-tab-background-color: rgba(13, 24, 44, 0.5);
+  --dv-inactivegroup-visiblepanel-tab-background-color: rgb(13 24 44 / calc(0.5 * var(--air-ui-alpha)));
   --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
   --dv-tab-divider-color: var(--air-edge-soft);
   --dv-separator-border: var(--air-edge);
@@ -1363,5 +1411,154 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
   resize: none;
   font-family: inherit;
   line-height: 1.5;
+}
+
+/* ── Settings ────────────────────────────────────────────────────────────
+   Square icon-only top-bar button (the gear) + the controls inside the
+   Settings modal: one labelled row per preference. */
+.air-btn--icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--air-dim);
+}
+.air-btn--icon:hover:not(:disabled) { color: var(--air-ink); }
+
+.air-settings {
+  display: flex;
+  flex-direction: column;
+}
+.air-set-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--air-edge-soft);
+}
+.air-set-row:first-child { padding-top: 0; }
+.air-set-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.air-set-row__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--air-ink);
+}
+.air-set-row__hint {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--air-faint);
+}
+.air-set-row__control { flex: 0 0 auto; }
+
+/* Opacity slider */
+.air-set-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.air-set-slider input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 140px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--air-blue), rgba(120, 165, 255, 0.18));
+  cursor: pointer;
+}
+.air-set-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--air-ink);
+  border: 2px solid var(--air-blue);
+  box-shadow: 0 0 10px -2px var(--air-glow-blue);
+}
+.air-set-slider input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--air-ink);
+  border: 2px solid var(--air-blue);
+}
+.air-set-slider__val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--air-dim);
+  width: 38px;
+  text-align: right;
+}
+
+/* Accent swatches */
+.air-set-swatches { display: inline-flex; gap: 8px; }
+.air-set-swatch {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--air-edge);
+  background: rgba(14, 26, 48, 0.6);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.air-set-swatch__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+.air-set-swatch:hover { border-color: rgba(120, 165, 255, 0.5); }
+.air-set-swatch[data-active="true"] {
+  border-color: var(--swatch);
+  box-shadow: 0 0 0 1px var(--swatch), 0 0 14px -4px var(--swatch);
+}
+
+/* Toggle switch */
+.air-set-toggle {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--air-edge);
+  background: rgba(8, 16, 32, 0.7);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.air-set-toggle[data-on="true"] {
+  background: linear-gradient(180deg, var(--air-blue), #2f6fe0);
+  border-color: transparent;
+}
+.air-set-toggle__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--air-ink);
+  transition: transform 0.15s ease;
+}
+.air-set-toggle[data-on="true"] .air-set-toggle__knob { transform: translateX(18px); }
+
+/* Footer: scope note + reset */
+.air-set-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+}
+.air-set-foot__note {
+  font-size: 11px;
+  color: var(--air-faint);
 }
 
