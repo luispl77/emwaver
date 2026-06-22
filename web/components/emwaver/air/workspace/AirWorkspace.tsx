@@ -129,7 +129,16 @@ export function AirWorkspace({
       emitOpen();
       api.onDidLayoutChange(() => {
         if (saveTimer.current) clearTimeout(saveTimer.current);
-        saveTimer.current = setTimeout(() => saveLayout(api.toJSON()), 250);
+        saveTimer.current = setTimeout(() => {
+          // The api can be disposed (StrictMode remount / unmount) before this
+          // deferred save fires; toJSON on a disposed dockview throws.
+          if (apiRef.current !== api) return;
+          try {
+            saveLayout(api.toJSON());
+          } catch {
+            /* api disposed mid-flight — drop this save */
+          }
+        }, 250);
         emitOpen();
       });
     },
@@ -137,9 +146,11 @@ export function AirWorkspace({
   );
 
   React.useEffect(() => {
+    // DockviewReact owns the api's lifecycle and disposes it on unmount; calling
+    // dispose() here too double-disposes (→ "resource already disposed"). Only
+    // cancel our pending timer and release the ref.
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
-      apiRef.current?.dispose();
       apiRef.current = null;
     };
   }, []);
