@@ -79,9 +79,9 @@ export default function SupportPage() {
                 q: "What boards are supported?",
                 a: (
                   <>
-                    Currently supported targets include ESP32-family dev boards
-                    (ESP32, ESP32-S2, and ESP32-S3), ESP8266 dev boards, and the EMWaver Shield carrier. The EMWaver lineup of custom boards is listed
-                    in the{" "}
+                    The supported device is the EMWaver Air (ESP32-S3). The EMWaver
+                    Carrier lets you bring your own ESP32-S3. Older EMWaver designs are
+                    listed for reference in the{" "}
                     <Link href="/docs/hardware" className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]">
                       hardware docs
                     </Link>{" "}
@@ -95,7 +95,7 @@ export default function SupportPage() {
               },
               {
                 q: "Do I need to install any drivers?",
-                a: "No. USB-first boards enumerate as standard USB MIDI devices over USB-C, and ESP8266 boards use the USB-serial bridge for setup before Wi-Fi runtime. The native apps detect supported local transports without an MCU toolchain.",
+                a: "The EMWaver Air connects over USB-C through a CH340 USB-serial bridge for first-time setup and flashing; most modern systems include the driver. After provisioning, the Air dials emwaver.ai over Wi-Fi and is controlled entirely from the browser.",
               },
               {
                 q: "How do firmware updates work?",

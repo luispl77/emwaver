@@ -13,17 +13,16 @@ export default function DeviceApiDocPage() {
 
       <h2>Pins</h2>
       <p>
-        Use <code>pin(...)</code> to describe a target pin. ESP boards normally use GPIO numbers;
-        STM32F042 examples often use port/number pairs.
+        Use <code>pin(...)</code> to describe a target pin. The EMWaver Air (ESP32-S3) uses
+        GPIO numbers.
       </p>
       <pre>
         <code className="language-javascript">{`import { pin, gpio } from "emw-gpio";
 
-const espGpio4 = pin({ gpio: 4 });
-const stmA0 = pin({ port: "A", number: 0 });
-const stmB6 = pin({ port: "B", number: 6 });
+const gpio4 = pin({ gpio: 4 });
+const gpio10 = pin({ gpio: 10 });
 
-const encoded = gpio.value(stmA0); // numeric firmware pin value`}</code>
+const encoded = gpio.value(gpio4); // numeric firmware pin value`}</code>
       </pre>
 
       <h2>GPIO</h2>
@@ -165,7 +164,7 @@ Sampler.setBytes(FS.readBytes(path));`}</code>
       <h2>Device info</h2>
       <pre>
         <code className="language-javascript">{`const firmware = device.version();
-const board = device.boardType(); // e.g. "stm32f042", "esp32s2", "esp32s3"
+const board = device.boardType(); // "esp32s3"
 
 device.reset();`}</code>
       </pre>

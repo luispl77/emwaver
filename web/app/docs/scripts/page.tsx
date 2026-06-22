@@ -66,27 +66,22 @@ rerender();`}</code>
         <li><strong>Render function</strong>: one small <code>render(&lt;App /&gt;)</code> wrapper updates the native panel.</li>
       </ul>
 
-      <h2>Board-aware GPIO example</h2>
+      <h2>GPIO example</h2>
       <pre>
         <code className="language-javascript">{`import { JSX, render } from "emw-jsx";
 import { Column, Text, Button, Picker } from "emw-ui";
 import { pin, gpio } from "emw-gpio";
 
-function boardType() {
-  try { return device.boardType(); } catch (e) { return "stm32f042"; }
-}
-
-const board = boardType();
-const options = board === "esp32s3"
-  ? [{ label: "GPIO4", value: "4" }, { label: "GPIO37", value: "37" }]
-  : [{ label: "A0", value: "0" }, { label: "A1", value: "1" }];
+const options = [
+  { label: "GPIO4", value: "4" },
+  { label: "GPIO37", value: "37" },
+];
 
 let selected = options[0].value;
 let high = false;
 
 function target() {
-  const n = Number(selected);
-  return board === "esp32s3" ? pin({ gpio: n }) : pin({ port: "A", number: n });
+  return pin({ gpio: Number(selected) });
 }
 
 function toggle() {
@@ -100,7 +95,7 @@ function App() {
   return (
     <Column padding={16} spacing={12}>
       <Text font="title2" fontWeight="semibold">GPIO</Text>
-      <Text font="caption">Detected: {board}</Text>
+      <Text font="caption">Detected: ESP32-S3</Text>
       <Picker
         style="menu"
         selected={selected}
@@ -155,11 +150,10 @@ rerender();`}</code>
           </thead>
           <tbody>
             <tr><td className="px-4 py-3"><code>hello.emw</code></td><td className="px-4 py-3">JSX/import smoke test with buttons and state.</td></tr>
-            <tr><td className="px-4 py-3"><code>blink.emw</code></td><td className="px-4 py-3">Board-aware pin selection, timer-based output, GPIO module use.</td></tr>
+            <tr><td className="px-4 py-3"><code>blink.emw</code></td><td className="px-4 py-3">Pin selection, timer-based output, GPIO module use.</td></tr>
             <tr><td className="px-4 py-3"><code>sampler.emw</code></td><td className="px-4 py-3">Signal capture, plot viewport callbacks, retransmit, local save/load.</td></tr>
             <tr><td className="px-4 py-3"><code>cc1101.emw</code></td><td className="px-4 py-3">CC1101 radio register control, presets, SPI transfers, logs, grids, cards, tiles.</td></tr>
             <tr><td className="px-4 py-3"><code>rfid.emw</code></td><td className="px-4 py-3">MFRC522 probe/UID/read/write workflows over SPI and GPIO reset/IRQ pins.</td></tr>
-            <tr><td className="px-4 py-3"><code>rfm69.emw</code></td><td className="px-4 py-3">Profile-driven RFM69/RFM69HW radio control and RSSI/status UI.</td></tr>
           </tbody>
         </table>
       </div>
