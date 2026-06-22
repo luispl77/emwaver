@@ -728,6 +728,7 @@ function Trailer() {
                 src={trailer.embedUrl}
                 title={trailer.title}
                 className="h-full w-full"
+                credentialless=""
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen

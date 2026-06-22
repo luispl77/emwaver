@@ -23,13 +23,6 @@ export interface RadioControls {
   toggle: () => void;
 }
 
-declare module "react" {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  interface IframeHTMLAttributes<T> {
-    credentialless?: boolean | "";
-  }
-}
-
 /**
  * Headless "tune in" state. The actual YouTube iframe is mounted directly from
  * that state instead of through the YouTube IFrame API: /air runs with

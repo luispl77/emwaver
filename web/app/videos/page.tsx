@@ -49,6 +49,7 @@ export default function VideosPage() {
                     src={video.embedUrl}
                     title={video.title}
                     className="h-full w-full"
+                    credentialless=""
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     referrerPolicy="strict-origin-when-cross-origin"
                     allowFullScreen
