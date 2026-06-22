@@ -198,11 +198,14 @@ body:has(.air-app) > .relative > footer { display: none; }
   position: relative;
   z-index: 40;
   border-bottom: 1px solid var(--air-edge);
+  /* The top bar stays at a fixed, readable opacity. The interface opacity
+     slider (--air-ui-alpha) governs the transparency of the panes behind which
+     the backdrop reads through — not this chrome. */
   background:
     linear-gradient(
       180deg,
-      rgb(10 20 40 / calc(0.86 * var(--air-ui-alpha))),
-      rgb(6 12 26 / calc(0.7 * var(--air-ui-alpha)))
+      rgb(10 20 40 / 0.86),
+      rgb(6 12 26 / 0.7)
     );
   backdrop-filter: blur(10px);
   box-shadow: 0 1px 0 rgba(120, 165, 255, 0.06), 0 10px 30px -20px rgba(0, 0, 0, 0.9);
