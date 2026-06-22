@@ -49,22 +49,31 @@ export function DeviceConsole({
   emptyHint?: React.ReactNode;
 }) {
   const [input, setInput] = React.useState("");
+  const [autoScroll, setAutoScroll] = React.useState(true);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
-  // Stick to the bottom only while the user is already there, and scroll the
-  // console's own container — never the page (scrollIntoView would yank both).
-  const stickRef = React.useRef(true);
 
   const canSend = sendTargets.length > 0;
 
+  // Auto-scroll doubles as a "follow the bottom" indicator: scrolling up turns it
+  // off, scrolling back to the bottom turns it on, and the checkbox lets the user
+  // pin it either way. < 4px tolerance so sub-pixel rounding still counts as "at
+  // the bottom" (a looser threshold left the box unchecked after a clean scroll).
   const onScroll = () => {
     const el = scrollRef.current;
-    if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+    if (!el) return;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 4;
+    setAutoScroll((prev) => (prev === atBottom ? prev : atBottom));
   };
 
-  React.useEffect(() => {
+  // Pin to the bottom on new lines. useLayoutEffect (not useEffect) so the scroll
+  // happens after the new rows are in the DOM but before paint — the post-paint
+  // timing of useEffect, plus a stale height read, is what left it short of the
+  // bottom. Scroll the console's own container, never the page.
+  React.useLayoutEffect(() => {
+    if (!autoScroll) return;
     const el = scrollRef.current;
-    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
-  }, [lines]);
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines, autoScroll]);
 
   const submit = () => {
     const t = input.trim();
@@ -127,6 +136,18 @@ export function DeviceConsole({
           placeholder={canSend ? "type a command, e.g. gpio high 4" : "connect to send"}
           className="air-input min-w-0 flex-1"
         />
+        <label
+          className="flex shrink-0 cursor-pointer select-none items-center gap-1.5 text-[11px] text-[color:var(--air-faint)]"
+          title="Keep the console pinned to the newest line"
+        >
+          <input
+            type="checkbox"
+            checked={autoScroll}
+            onChange={(e) => setAutoScroll(e.target.checked)}
+            className="accent-[color:var(--air-blue)]"
+          />
+          Auto-scroll
+        </label>
         <button type="button" onClick={submit} disabled={!canSend} className="air-btn air-btn--sm">
           Send
         </button>
