@@ -43,12 +43,26 @@ declare module "react" {
  * hook and renders <RadioHost> once (persistently), so the iframe survives the
  * mobile menu opening and closing — the host stays mounted regardless.
  */
-export function useRadio(): RadioControls {
+export function useRadio(autoStart = false): RadioControls {
   const [state, setState] = React.useState({ on: false, startAt: 0 });
   const toggle = React.useCallback(() => {
     // Switching on tunes into a fresh random point; off just stops.
     setState((s) => (s.on ? { ...s, on: false } : { on: true, startAt: randomStart() }));
   }, []);
+
+  // Auto-tune on load when the setting is enabled. Done in an effect (not initial
+  // state) so it stays client-only — no SSR/hydration mismatch from the iframe.
+  // Fires once: re-enabling later won't yank a track the user just stopped.
+  // NB: the browser autoplay policy may still hold sound until the first click on
+  // a cold load; on engaged/return visits it starts on its own.
+  const autoTuned = React.useRef(false);
+  React.useEffect(() => {
+    if (autoStart && !autoTuned.current) {
+      autoTuned.current = true;
+      setState({ on: true, startAt: randomStart() });
+    }
+  }, [autoStart]);
+
   return { on: state.on, startAt: state.startAt, toggle };
 }
 
@@ -98,18 +112,20 @@ export function RadioGlyph() {
   );
 }
 
-/** Desktop top-bar radio button. Presentational — the player lives in useRadio. */
+/** Desktop top-bar radio button. Presentational — the player lives in useRadio.
+ *  Labelled (glyph + "Radio") so it reads as the play control, not just an icon. */
 export function RadioButton({ on, toggle }: { on: boolean; toggle: () => void }) {
   return (
     <button
       type="button"
-      className={`air-btn air-btn--icon air-radio-btn${on ? " is-on" : ""}`}
+      className={`air-btn air-radio-btn${on ? " is-on" : ""}`}
       onClick={toggle}
       aria-pressed={on}
       aria-label={on ? "Stop radio" : "Play radio"}
       title={on ? "Radio — tap to stop" : "Radio — tune into the mix"}
     >
       <RadioGlyph />
+      <span className="air-radio-btn__label">{on ? "Radio · On" : "Radio"}</span>
     </button>
   );
 }

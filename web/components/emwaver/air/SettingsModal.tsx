@@ -37,7 +37,8 @@ export function SettingsModal({
     settings.opacity === DEFAULT_SETTINGS.opacity &&
     settings.backdrop === DEFAULT_SETTINGS.backdrop &&
     settings.accent === DEFAULT_SETTINGS.accent &&
-    settings.reduceMotion === DEFAULT_SETTINGS.reduceMotion;
+    settings.reduceMotion === DEFAULT_SETTINGS.reduceMotion &&
+    settings.autoplayRadio === DEFAULT_SETTINGS.autoplayRadio;
 
   const opacityPct = Math.round(settings.opacity * 100);
 
@@ -118,6 +119,22 @@ export function SettingsModal({
             checked={settings.reduceMotion}
             onChange={(v) => update("reduceMotion", v)}
             label="Reduce motion"
+          />
+        </div>
+
+        {/* Auto-play radio */}
+        <div className="air-set-row">
+          <div className="air-set-row__text">
+            <span className="air-set-row__label">Auto-play radio on load</span>
+            <span className="air-set-row__hint">
+              Tune the ambient radio in when /air opens. Your browser may hold the
+              sound until you first interact with the page.
+            </span>
+          </div>
+          <Toggle
+            checked={settings.autoplayRadio}
+            onChange={(v) => update("autoplayRadio", v)}
+            label="Auto-play radio on load"
           />
         </div>
 

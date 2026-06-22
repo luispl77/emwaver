@@ -23,6 +23,8 @@ export interface AirSettings {
   accent: "blue" | "cyan" | "green" | "violet";
   /** Disable entrance animations + LED pulse (independent of the OS setting). */
   reduceMotion: boolean;
+  /** Tune the ambient radio in automatically on page load. */
+  autoplayRadio: boolean;
 }
 
 export const DEFAULT_SETTINGS: AirSettings = {
@@ -30,6 +32,7 @@ export const DEFAULT_SETTINGS: AirSettings = {
   backdrop: true,
   accent: "blue",
   reduceMotion: false,
+  autoplayRadio: true,
 };
 
 export const OPACITY_MIN = 0.5;
@@ -50,6 +53,8 @@ function load(): AirSettings {
       accent: isAccent(parsed.accent) ? parsed.accent : DEFAULT_SETTINGS.accent,
       reduceMotion:
         typeof parsed.reduceMotion === "boolean" ? parsed.reduceMotion : DEFAULT_SETTINGS.reduceMotion,
+      autoplayRadio:
+        typeof parsed.autoplayRadio === "boolean" ? parsed.autoplayRadio : DEFAULT_SETTINGS.autoplayRadio,
     };
   } catch {
     return DEFAULT_SETTINGS;

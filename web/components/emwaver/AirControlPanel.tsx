@@ -258,7 +258,7 @@ export function AirControlPanel({
   // The ambient "tune in" radio. One player instance drives both the desktop
   // top-bar button and the mobile menu item; its off-screen host is mounted once
   // (persistently) so opening/closing the mobile menu never stops the track.
-  const radio = useRadio();
+  const radio = useRadio(settings.autoplayRadio);
 
   // Running firmware version of the paired device + whether a bundled update is
   // newer. Read once on pair via `fwver` (3 bytes), compared to the firmware

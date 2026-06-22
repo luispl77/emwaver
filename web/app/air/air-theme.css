@@ -1495,11 +1495,23 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
 .air-btn--icon:hover:not(:disabled) { color: var(--air-ink); }
 
 /* ── Radio toggle/player ──────────────────────────────────────────────────
-   Discrete "tune in" control. When live the glyph glows cyan and a compact,
-   visible YouTube player docks over the instrument surface. */
+   Labelled "tune in" control (glyph + text) so it reads as the play button.
+   When live the glyph glows cyan and pulses; the player itself plays hidden. */
+.air-radio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  color: var(--air-dim);
+}
+.air-radio-btn__label { font-size: 11px; }
+.air-radio-btn:hover:not(:disabled) { color: var(--air-ink); }
 .air-radio-btn.is-on {
   color: var(--air-cyan);
-  text-shadow: 0 0 8px color-mix(in srgb, var(--air-cyan) 70%, transparent);
+  border-color: color-mix(in srgb, var(--air-cyan) 55%, var(--air-edge));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--air-cyan) 28%, transparent),
+    0 0 18px -6px var(--air-glow-cyan);
 }
 .air-radio-btn.is-on svg { animation: air-radio-pulse 2.4s ease-in-out infinite; }
 @keyframes air-radio-pulse {
