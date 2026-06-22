@@ -70,9 +70,9 @@ export function ConsolePanel() {
     () =>
       USB_CHIPS.map((cmd) => ({
         label: cmd,
-        onSelect: () => w.sendUsb(cmd),
+        onSelect: () => handleSend(cmd, target),
       })),
-    [w],
+    [handleSend, target],
   );
 
   return (
