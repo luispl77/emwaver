@@ -55,7 +55,9 @@ export interface WorkspaceContextValue {
   setDraftName: React.Dispatch<React.SetStateAction<string>>;
   setBuffer: React.Dispatch<React.SetStateAction<string>>;
   runBuffer: () => void;
-  saveBuffer: (forceNew: boolean) => Promise<void>;
+  /** Persist the buffer. `nameOverride` names a new file (Save as / Save a copy)
+   *  without round-tripping through async `draftName` state. */
+  saveBuffer: (forceNew: boolean, nameOverride?: string) => Promise<void>;
   // ── Saved signals (captured waveforms) ──
   // signalsEnabled is false when signed out / storage unavailable, hiding the
   // picker. saveSignal dumps the worker's live capture buffer; loadSignal pushes

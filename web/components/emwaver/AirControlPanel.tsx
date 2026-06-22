@@ -811,8 +811,8 @@ export function AirControlPanel({
   // Persist the current buffer. Saving is the Plus/Max "file storage" gate: a 402
   // shows an upsell, never an error. `forceNew` saves a copy (Save as / built-in).
   const saveBuffer = React.useCallback(
-    async (forceNew: boolean) => {
-      const name = draftName.trim() || "untitled";
+    async (forceNew: boolean, nameOverride?: string) => {
+      const name = (nameOverride ?? draftName).trim() || "untitled";
       setSaving(true);
       setSaveUpsell(null);
       setError(null);

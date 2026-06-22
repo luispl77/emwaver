@@ -93,7 +93,7 @@ export function ScriptPicker({
                           setOpen(false);
                         }}
                       >
-                        <span>{item.label}</span>
+                        <span>{item.label}.emw</span>
                         {active && <span className="air-menu__check">✓</span>}
                       </button>
                       {item.deletable && onDelete && (

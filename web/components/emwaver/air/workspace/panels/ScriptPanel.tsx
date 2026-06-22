@@ -12,11 +12,66 @@ import { useWorkspace } from "@/components/emwaver/air/workspace/WorkspaceContex
 /** Script runtime/editor panel body — the hero. Reuses ScriptEditor / EmwUiRenderer. */
 export function ScriptPanel() {
   const w = useWorkspace();
+
+  // Save naming lives here now (the inline name field is gone — it just echoed
+  // the picker). An owned file saves in place; a built-in or Save-as prompts for
+  // a name, mirroring the saved-signal flow. `saveBuffer` takes the name so the
+  // value isn't lost to async state.
+  const onSave = React.useCallback(() => {
+    if (w.isOwnedFile) {
+      void w.saveBuffer(false);
+    } else {
+      const name = window.prompt("Save a copy as", w.selected)?.trim();
+      if (name) void w.saveBuffer(true, name);
+    }
+  }, [w]);
+  const onSaveAs = React.useCallback(() => {
+    const name = window.prompt("Save as", w.draftName || w.selected)?.trim();
+    if (name) void w.saveBuffer(true, name);
+  }, [w]);
+
+  const saveLabel = w.isOwnedFile ? "Save" : "Save a copy";
+
   return (
     <div className="air-pane">
       <div className="air-panel__head">
         <span className="air-led air-led--cyan" />
         <span className="air-panel__title">Script · {w.editing ? "editor" : "runtime"}</span>
+        {/* Editor actions fill the head's free space (the tab carries the title). */}
+        {w.editing ? (
+          <div className="flex items-center gap-2">
+            <button type="button" className="air-btn air-btn--sm air-btn--primary" onClick={w.runBuffer}>
+              Run
+            </button>
+            <button
+              type="button"
+              className="air-btn air-btn--sm"
+              onClick={onSave}
+              disabled={w.saving || (!w.dirty && w.isOwnedFile)}
+            >
+              {w.saving ? "Saving…" : saveLabel}
+            </button>
+            <button
+              type="button"
+              className="air-btn air-btn--sm"
+              onClick={onSaveAs}
+              disabled={w.saving}
+              title="Save the current buffer as a new file"
+            >
+              Save as…
+            </button>
+            {w.dirty && (
+              <button
+                type="button"
+                className="air-btn air-btn--sm"
+                onClick={() => w.setBuffer(w.savedBody)}
+                title="Discard edits"
+              >
+                Revert
+              </button>
+            )}
+          </div>
+        ) : null}
         <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
@@ -55,6 +110,11 @@ export function ScriptPanel() {
           )}
         </div>
       </div>
+      {w.editing && w.saveUpsell ? (
+        <div className="air-callout air-callout--ok mx-3 mt-2 text-xs">
+          <span className="font-semibold">Saving is a Plus/Max feature.</span> {w.saveUpsell}
+        </div>
+      ) : null}
       {w.signalNotice ? (
         <div className="air-callout air-callout--err mx-3 mt-2 text-xs">{w.signalNotice}</div>
       ) : null}
@@ -65,21 +125,7 @@ export function ScriptPanel() {
           </div>
         ) : null}
         {w.editing ? (
-          <ScriptEditor
-            name={w.draftName}
-            body={w.buffer}
-            dirty={w.dirty}
-            canRename={w.isOwnedFile}
-            saving={w.saving}
-            saveLabel={w.isOwnedFile ? "Save" : "Save a copy"}
-            upsell={w.saveUpsell}
-            onNameChange={w.setDraftName}
-            onBodyChange={w.setBuffer}
-            onRun={w.runBuffer}
-            onSave={() => void w.saveBuffer(false)}
-            onSaveAs={() => void w.saveBuffer(true)}
-            onRevert={() => w.setBuffer(w.savedBody)}
-          />
+          <ScriptEditor body={w.buffer} onBodyChange={w.setBuffer} />
         ) : w.root ? (
           <EmwUiRenderer<UiNodeLike>
             root={w.root as unknown as UiNodeLike}
