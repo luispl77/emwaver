@@ -1442,7 +1442,7 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
 
 /* ── Radio toggle ─────────────────────────────────────────────────────────
    Discrete "tune in" control. When live the glyph glows cyan and pulses, with
-   the player itself hidden 1×1 off-screen (audio only). */
+   the player kept in-viewport but invisible in a corner (audio only). */
 .air-radio-btn.is-on {
   color: var(--air-cyan);
   text-shadow: 0 0 8px color-mix(in srgb, var(--air-cyan) 70%, transparent);
@@ -1455,13 +1455,19 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
 @media (prefers-reduced-motion: reduce) {
   .air-radio-btn.is-on svg { animation: none; }
 }
+/* The player must stay inside the viewport: Chrome treats a cross-origin iframe
+   rendered fully off-screen as hidden and silently ignores playVideo(), so audio
+   never starts. Keep a real size (a 0/1px frame gets media-throttled), but tuck
+   it into a corner behind everything and make it invisible + click-through. */
 .air-radio-host {
   position: fixed;
-  left: -9999px;
-  top: 0;
+  bottom: 0;
+  right: 0;
   width: 320px;
   height: 180px;
+  opacity: 0;
   pointer-events: none;
+  z-index: -1;
 }
 
 .air-settings {

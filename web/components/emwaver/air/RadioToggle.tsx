@@ -57,8 +57,8 @@ function loadYouTubeApi(): Promise<YTNamespace> {
  * built on mount so the API is ready by the time the user clicks — that keeps
  * playVideo() synchronous inside the click gesture, which the browser autoplay
  * policy requires for sound. Flipping it on drops you into a random point in
- * the mix; off pauses. The iframe stays in the DOM (off-screen, real size — a
- * zero-size frame gets media-throttled).
+ * the mix; off pauses. The iframe stays in the DOM, in-viewport but invisible
+ * at a real size — off-screen or zero-size frames get playback-blocked/throttled.
  */
 export function RadioToggle() {
   const [on, setOn] = React.useState(false);
