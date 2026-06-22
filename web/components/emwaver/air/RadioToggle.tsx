@@ -9,6 +9,11 @@ const VIDEO_ID = "hssdZht5j9I";
 const SEEK_CEILING = 0.92;
 const DEFAULT_VOLUME = 55;
 
+// YT player states we care about (https://developers.google.com/youtube/iframe_api_reference#Events).
+const PLAYING = 1;
+const PAUSED = 2;
+const ENDED = 0;
+
 // Minimal YT IFrame API surface we touch (the API is loaded at runtime, untyped).
 interface YTPlayer {
   getDuration(): number;
@@ -48,50 +53,37 @@ function loadYouTubeApi(): Promise<YTNamespace> {
 }
 
 /**
- * A discrete "tune in" toggle for the top bar. Flipping it on mounts a hidden,
- * audio-only YouTube player and drops you into a random point in the mix; off
- * just pauses. The player persists across toggles, so the only cost is paid on
- * first use. The iframe stays in the DOM (visually hidden) — browsers throttle
- * media in fully detached/zero-size frames.
+ * A discrete "tune in" toggle for the top bar. The hidden audio-only player is
+ * built on mount so the API is ready by the time the user clicks — that keeps
+ * playVideo() synchronous inside the click gesture, which the browser autoplay
+ * policy requires for sound. Flipping it on drops you into a random point in
+ * the mix; off pauses. The iframe stays in the DOM (off-screen, real size — a
+ * zero-size frame gets media-throttled).
  */
 export function RadioToggle() {
   const [on, setOn] = React.useState(false);
-  const [loading, setLoading] = React.useState(false);
+  const [ready, setReady] = React.useState(false);
   // React owns this wrapper; the player iframe is created imperatively inside a
   // child node the API replaces, so React never reconciles against it.
   const hostRef = React.useRef<HTMLDivElement>(null);
   const playerRef = React.useRef<YTPlayer | null>(null);
+  // If the user clicks before the player is ready, honor the intent on ready.
+  const wantPlayRef = React.useRef(false);
 
   const seekRandom = React.useCallback((p: YTPlayer) => {
     const dur = p.getDuration();
     if (dur > 0) p.seekTo(Math.random() * dur * SEEK_CEILING, true);
   }, []);
 
-  const toggle = React.useCallback(async () => {
-    if (on) {
-      playerRef.current?.pauseVideo();
-      setOn(false);
-      return;
-    }
-    setOn(true);
-    // Resume an existing player at a fresh random spot.
-    if (playerRef.current) {
-      seekRandom(playerRef.current);
-      playerRef.current.playVideo();
-      return;
-    }
-    // First use: load the API and build the hidden player.
-    setLoading(true);
-    try {
-      const YT = await loadYouTubeApi();
-      const host = hostRef.current;
-      if (!host) return;
+  React.useEffect(() => {
+    let cancelled = false;
+    void loadYouTubeApi().then((YT) => {
+      if (cancelled || !hostRef.current || playerRef.current) return;
       const mount = document.createElement("div");
-      host.appendChild(mount);
+      hostRef.current.appendChild(mount);
       playerRef.current = new YT.Player(mount, {
         videoId: VIDEO_ID,
         playerVars: {
-          autoplay: 1,
           controls: 0,
           disablekb: 1,
           modestbranding: 1,
@@ -100,18 +92,43 @@ export function RadioToggle() {
         },
         events: {
           onReady: (e: { target: YTPlayer }) => {
-            setLoading(false);
+            setReady(true);
             e.target.setVolume(DEFAULT_VOLUME);
-            seekRandom(e.target);
-            e.target.playVideo();
+            if (wantPlayRef.current) {
+              seekRandom(e.target);
+              e.target.playVideo();
+            }
+          },
+          // Mirror the player's actual state into the toggle so the glyph never
+          // lies (e.g. if the browser blocks playback or the track ends).
+          onStateChange: (e: { data: number }) => {
+            if (e.data === PLAYING) setOn(true);
+            else if (e.data === PAUSED || e.data === ENDED) setOn(false);
           },
         },
       });
-    } catch {
-      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [seekRandom]);
+
+  const toggle = React.useCallback(() => {
+    const p = playerRef.current;
+    if (on) {
+      wantPlayRef.current = false;
+      if (ready) p?.pauseVideo();
       setOn(false);
+      return;
     }
-  }, [on, seekRandom]);
+    // Turn on. Play synchronously inside this click gesture when possible.
+    wantPlayRef.current = true;
+    setOn(true);
+    if (ready && p) {
+      seekRandom(p);
+      p.playVideo();
+    }
+  }, [on, ready, seekRandom]);
 
   return (
     <>
@@ -121,7 +138,7 @@ export function RadioToggle() {
         onClick={toggle}
         aria-pressed={on}
         aria-label={on ? "Stop radio" : "Play radio"}
-        title={loading ? "Tuning in…" : on ? "Radio — tap to stop" : "Radio — tune into the mix"}
+        title={on ? "Radio — tap to stop" : "Radio — tune into the mix"}
       >
         {/* Broadcast / signal-waves glyph */}
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -130,7 +147,7 @@ export function RadioToggle() {
           <path d="M5.7 5.7a9 9 0 0 0 0 12.6M18.3 5.7a9 9 0 0 1 0 12.6" />
         </svg>
       </button>
-      {/* Hidden audio-only player host. Kept in the DOM (1×1, off-screen) so the
+      {/* Hidden audio-only player host. Off-screen with a real size so the
           browser does not throttle playback. */}
       <div ref={hostRef} className="air-radio-host" aria-hidden="true" />
     </>

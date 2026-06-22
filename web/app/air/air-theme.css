@@ -1443,12 +1443,11 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
 }
 .air-radio-host {
   position: fixed;
-  width: 1px;
-  height: 1px;
   left: -9999px;
   top: 0;
+  width: 320px;
+  height: 180px;
   pointer-events: none;
-  opacity: 0;
 }
 
 .air-settings {
