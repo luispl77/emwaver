@@ -35,6 +35,14 @@ export function ProvisionModal({
   const [provState, setProvState] = React.useState<ProvState>("idle");
   const [provError, setProvError] = React.useState<string | null>(null);
 
+  // The parent resolves the real relay URL (e.g. wss://emwaver.ai in prod) in a
+  // post-mount effect, so its first render still carries the loopback default.
+  // Re-seed the field whenever that resolved value changes so the prompt shows
+  // the URL the device should actually dial, not ws://127.0.0.1:3922.
+  React.useEffect(() => {
+    setRelayUrl(defaultRelayUrl);
+  }, [defaultRelayUrl]);
+
   const provision = React.useCallback(async () => {
     const handle = getTerminal();
     if (!handle || !handle.isConnected()) {
