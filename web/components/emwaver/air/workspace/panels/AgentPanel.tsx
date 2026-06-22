@@ -15,12 +15,14 @@ export function AgentPanel() {
         <span className="air-panel__title">AI agent</span>
         <span className="air-panel__sub ml-auto">Plus/Max</span>
       </div>
-      <AgentChat
-        authEnabled={w.authEnabled}
-        signedIn={w.signedIn}
-        getContext={w.getAgentContext}
-        actions={w.agentActions}
-      />
+      <div className="air-panel__body air-panel__body--tight">
+        <AgentChat
+          authEnabled={w.authEnabled}
+          signedIn={w.signedIn}
+          getContext={w.getAgentContext}
+          actions={w.agentActions}
+        />
+      </div>
     </div>
   );
 }

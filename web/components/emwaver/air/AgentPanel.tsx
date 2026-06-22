@@ -192,7 +192,10 @@ export function AgentPanel({
   const disabled = !authEnabled || !signedIn;
 
   return (
-    <div className="air-agent" role="region" aria-label="AI agent">
+    // Fills its dock panel as a normal in-flow column. (Was the Slice-7
+    // `.air-agent` fixed slide-over; now that the agent is a docked workspace
+    // panel, the fixed positioning is gone so it no longer floats as a drawer.)
+    <div className="flex h-full min-h-0 flex-col" role="region" aria-label="AI agent">
       <div ref={scrollRef} className="air-agent__thread air-scroll">
         {disabled ? (
           <div className="air-callout air-callout--ok">
