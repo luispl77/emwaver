@@ -21,8 +21,8 @@ The static export is deployed at the domain root for `emwaver.ai`. Internal link
 Node process that serves the whole static export (`out-emwaver/`, the full site —
 not just `/air`) and runs the pairing relay + `/api/*` on one origin. The deploy
 workflow is `.github/workflows/deploy-emwaver-air.yml` (`Deploy EMWaver Air`),
-which builds the image, pushes to GHCR, and updates the Container App on every
-push to `main` touching `web/**`.
+which builds the image, pushes to GHCR, and updates the Container App when run
+manually from GitHub Actions.
 
 > The legacy static-storage path (`deploy-emwaver-ai-site.yml` → Azure Storage
 > `$web`) has been retired in favour of the container so the storefront's

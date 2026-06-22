@@ -7,11 +7,6 @@ name: Deploy EMWaver Air (web + relay)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [air-platform, main]
-    paths:
-      - "web/**"
-      - ".github/workflows/deploy-emwaver-air.yml"
 
 permissions:
   contents: read
