@@ -28,11 +28,9 @@ typedef struct {
 } command_t;
 
 #define EMW_COMMAND_SOURCE_UNKNOWN 0u
-#define EMW_COMMAND_SOURCE_USB 1u
-#define EMW_COMMAND_SOURCE_BLE 2u
-#define EMW_COMMAND_SOURCE_WIFI 3u
+// Values 1u..3u and 5u are retired transports (USB MIDI, BLE, inbound Wi-Fi,
+// USB-CDC). The numbers are left as gaps so the live ones keep stable values.
 #define EMW_COMMAND_SOURCE_AIR 4u // EMWaver Air outbound-wss relay transport
-#define EMW_COMMAND_SOURCE_USB_CDC 5u // USB-CDC serial control transport (WebSerial)
 #define EMW_COMMAND_SOURCE_UART 6u // UART0 serial control transport (CH340K bridge)
 
 typedef struct {

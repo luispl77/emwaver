@@ -90,14 +90,8 @@ static void debug_transport_command(const char *mode)
 static const char *source_name(uint8_t source)
 {
     switch (source) {
-        case EMW_COMMAND_SOURCE_USB:
-            return "usb";
-        case EMW_COMMAND_SOURCE_BLE:
-            return "ble";
         case EMW_COMMAND_SOURCE_AIR:
             return "air";
-        case EMW_COMMAND_SOURCE_USB_CDC:
-            return "usb-cdc";
         case EMW_COMMAND_SOURCE_UART:
             return "uart";
         default:
