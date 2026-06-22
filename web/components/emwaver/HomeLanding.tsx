@@ -142,6 +142,7 @@ function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
               fill
               unoptimized
               priority={idx === 0}
+              loading={idx === 0 ? undefined : "eager"}
               sizes="(min-width: 1024px) 45vw, 100vw"
               className="object-contain"
             />
