@@ -320,7 +320,12 @@ body:has(.air-app) > .relative > footer { display: none; }
    panels rather than being masked by a solid fill. */
 .air-dock-host {
   overflow: hidden;
-  background: rgb(6 12 26 / calc(0.28 * var(--air-ui-alpha)));
+  /* The interface opacity slider (0.5–1) drives the pane backing here. At 100%
+     it lands on the original 0.28 tint — the default, transparent look — and
+     dragging down fades it toward fully see-through, so the control has a
+     clearly visible range instead of the imperceptible 0.28→0.14 it had when
+     scaled by a flat multiplier. */
+  background: rgb(6 12 26 / calc((var(--air-ui-alpha) - 0.5) * 0.56));
 }
 .air-dock { height: 100%; }
 /* dockview-react puts the theme class on its outer `.dv-shell`, not on the
@@ -332,11 +337,7 @@ body:has(.air-app) > .relative > footer { display: none; }
   --dv-tabs-and-actions-container-height: 38px;
   --dv-tabs-and-actions-container-font-size: 11px;
   --dv-tabs-and-actions-container-background-color: rgb(6 12 26 / calc(0.92 * var(--air-ui-alpha)));
-  /* Each pane carries an alpha-scaled tint so the interface opacity slider
-     actually governs how much backdrop reads through behind it. Transparent
-     here would leave only the host's faint 0.28 tint responding to the slider —
-     imperceptible over the dark photo, which is why the control looked dead. */
-  --dv-group-view-background-color: rgb(11 22 42 / calc(0.62 * var(--air-ui-alpha)));
+  --dv-group-view-background-color: transparent;
   --dv-activegroup-visiblepanel-tab-background-color: rgb(16 30 54 / calc(0.78 * var(--air-ui-alpha)));
   --dv-activegroup-hiddenpanel-tab-background-color: transparent;
   --dv-inactivegroup-visiblepanel-tab-background-color: rgb(13 24 44 / calc(0.5 * var(--air-ui-alpha)));
