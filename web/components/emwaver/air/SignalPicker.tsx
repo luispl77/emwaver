@@ -2,6 +2,8 @@
 
 import React from "react";
 
+import { AnchoredMenu } from "@/components/emwaver/air/AnchoredMenu";
+
 /**
  * Compact saved-signal selector for the runtime panel header (Slice 8), the
  * binary sibling of ScriptPicker. A `◈ Signals (n) ▾` button opens a scrollable
@@ -32,27 +34,13 @@ export function SignalPicker({
   onDelete?: (key: string) => void;
 }) {
   const [open, setOpen] = React.useState(false);
-  const ref = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const btnRef = React.useRef<HTMLButtonElement>(null);
+  const close = React.useCallback(() => setOpen(false), []);
 
   return (
-    <div className="air-select-wrap" ref={ref}>
+    <div className="air-select-wrap">
       <button
+        ref={btnRef}
         type="button"
         className="air-select"
         onClick={() => setOpen((o) => !o)}
@@ -66,8 +54,7 @@ export function SignalPicker({
         </span>
       </button>
 
-      {open && (
-        <div className="air-menu air-scroll" role="listbox">
+      <AnchoredMenu open={open} onClose={close} anchorRef={btnRef} className="air-menu air-scroll" role="listbox">
           {items.length === 0 ? (
             <div className="air-menu__heading">No saved signals</div>
           ) : (
@@ -112,8 +99,7 @@ export function SignalPicker({
               );
             })
           )}
-        </div>
-      )}
+      </AnchoredMenu>
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 import React from "react";
 
+import { AnchoredMenu } from "@/components/emwaver/air/AnchoredMenu";
+
 /**
  * Compact script selector for the runtime panel header: a `name.emw ▾` button
  * that opens a scrollable popover list. Near-zero footprint until opened, so it
@@ -41,27 +43,13 @@ export function ScriptPicker({
   onManage?: () => void;
 }) {
   const [open, setOpen] = React.useState(false);
-  const ref = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const btnRef = React.useRef<HTMLButtonElement>(null);
+  const close = React.useCallback(() => setOpen(false), []);
 
   return (
-    <div className="air-select-wrap" ref={ref}>
+    <div className="air-select-wrap">
       <button
+        ref={btnRef}
         type="button"
         className="air-select"
         onClick={() => setOpen((o) => !o)}
@@ -74,8 +62,7 @@ export function ScriptPicker({
         </span>
       </button>
 
-      {open && (
-        <div className="air-menu air-scroll" role="listbox">
+      <AnchoredMenu open={open} onClose={close} anchorRef={btnRef} className="air-menu air-scroll" role="listbox">
           {groups
             .filter((g) => g.items.length > 0)
             .map((group) => (
@@ -132,8 +119,7 @@ export function ScriptPicker({
               </button>
             </div>
           )}
-        </div>
-      )}
+      </AnchoredMenu>
     </div>
   );
 }
