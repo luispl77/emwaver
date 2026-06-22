@@ -19,6 +19,11 @@ export interface ConsoleLine {
 
 export type SendTarget = ConsoleLine["transport"];
 
+export interface ConsoleSuggestion {
+  label: string;
+  onSelect: () => void;
+}
+
 const TRANSPORT_COLOR: Record<ConsoleLine["transport"], string> = {
   relay: "var(--aqua)",
   usb: "var(--sky)",
@@ -38,6 +43,8 @@ export function DeviceConsole({
   onTargetChange,
   onSend,
   emptyHint,
+  suggestions,
+  onDismissSuggestions,
 }: {
   lines: ConsoleLine[];
   /** Pipes currently available to send on. Empty → the input is disabled. */
@@ -47,6 +54,8 @@ export function DeviceConsole({
   onTargetChange: (t: SendTarget) => void;
   onSend?: (text: string, target: SendTarget) => void;
   emptyHint?: React.ReactNode;
+  suggestions?: ConsoleSuggestion[];
+  onDismissSuggestions?: () => void;
 }) {
   const [input, setInput] = React.useState("");
   const [autoScroll, setAutoScroll] = React.useState(true);
@@ -106,6 +115,34 @@ export function DeviceConsole({
           ))
         )}
       </div>
+
+      {suggestions?.length ? (
+        <div className="air-console-suggestions">
+          <div className="air-console-suggestions__chips">
+            {suggestions.map((suggestion) => (
+              <button
+                key={suggestion.label}
+                type="button"
+                onClick={suggestion.onSelect}
+                className="air-chip air-chip--sm"
+              >
+                {suggestion.label}
+              </button>
+            ))}
+          </div>
+          {onDismissSuggestions ? (
+            <button
+              type="button"
+              onClick={onDismissSuggestions}
+              className="air-console-suggestions__close"
+              aria-label="Hide suggestions"
+              title="Hide suggestions"
+            >
+              ×
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="flex gap-2">
         {/* Target selector — only meaningful when more than one pipe is live. With

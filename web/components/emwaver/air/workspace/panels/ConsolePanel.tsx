@@ -27,6 +27,8 @@ export function ConsolePanel() {
   const w = useWorkspace();
   const [filter, setFilter] = React.useState<Filter>("all");
   const [target, setTarget] = React.useState<SendTarget>("relay");
+  const [showUsbSuggestions, setShowUsbSuggestions] = React.useState(false);
+  const wasUsbConnected = React.useRef(false);
 
   const relayConnected = w.connected;
   const usbConnected = w.serialState === "connected";
@@ -45,6 +47,12 @@ export function ConsolePanel() {
     if (sendTargets.length > 0 && !sendTargets.includes(target)) setTarget(sendTargets[0]);
   }, [sendTargets, target]);
 
+  React.useEffect(() => {
+    if (usbConnected && !wasUsbConnected.current) setShowUsbSuggestions(true);
+    if (!usbConnected) setShowUsbSuggestions(false);
+    wasUsbConnected.current = usbConnected;
+  }, [usbConnected]);
+
   const filtered = React.useMemo(
     () => (filter === "all" ? w.lines : w.lines.filter((l) => l.transport === filter)),
     [filter, w.lines],
@@ -55,6 +63,15 @@ export function ConsolePanel() {
       if (t === "usb") w.sendUsb(text);
       else w.sendRelay(text);
     },
+    [w],
+  );
+
+  const usbSuggestions = React.useMemo(
+    () =>
+      USB_CHIPS.map((cmd) => ({
+        label: cmd,
+        onSelect: () => w.sendUsb(cmd),
+      })),
     [w],
   );
 
@@ -123,16 +140,6 @@ export function ConsolePanel() {
         </div>
       ) : null}
 
-      {usbConnected ? (
-        <div className="flex flex-wrap gap-1.5 px-3 pt-3">
-          {USB_CHIPS.map((cmd) => (
-            <button key={cmd} type="button" onClick={() => w.sendUsb(cmd)} className="air-chip air-chip--sm">
-              {cmd}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
       <div className="air-panel__body">
         <DeviceConsole
           lines={filtered}
@@ -140,6 +147,8 @@ export function ConsolePanel() {
           target={target}
           onTargetChange={setTarget}
           onSend={handleSend}
+          suggestions={usbConnected && showUsbSuggestions ? usbSuggestions : undefined}
+          onDismissSuggestions={() => setShowUsbSuggestions(false)}
           emptyHint={
             filter === "usb"
               ? "No USB traffic yet. Connect a board over USB-C (CH340K · 115200) to see its boot log and command output."

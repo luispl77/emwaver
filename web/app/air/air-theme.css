@@ -217,6 +217,27 @@ body:has(.air-app) > .relative > footer { display: none; }
 .air-topbar .air-input,
 .air-topbar .air-select { padding-top: 5px; padding-bottom: 5px; }
 
+/* The full desktop header is dense: collapse optional chrome before controls
+   can spill into each other on laptop-width viewports. */
+@media (max-width: 1535px) {
+  .air-topbar {
+    column-gap: 12px;
+  }
+
+  .air-topbar-home,
+  .air-linkstat__metric,
+  .air-linkstat__sep,
+  .air-radio-btn__label {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .air-topbar .air-linkstat {
+    display: none;
+  }
+}
+
 .air-wordmark {
   font-family: var(--font-mono);
   font-weight: 600;
@@ -645,6 +666,44 @@ body:has(.air-app) > .relative > footer { display: none; }
 }
 /* Compact chip for the console panel's source filter + USB quick commands. */
 .air-chip--sm { font-size: 10px; padding: 3px 10px; letter-spacing: 0.04em; }
+
+.air-console-suggestions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 7px;
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 10px;
+  background: rgba(7, 14, 30, 0.42);
+}
+.air-console-suggestions__chips {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.air-console-suggestions__close {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--air-faint);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.air-console-suggestions__close:hover {
+  border-color: var(--air-edge);
+  background: rgba(120, 165, 255, 0.08);
+  color: var(--air-ink);
+}
 
 /* ── Script picker (header dropdown) ─────────────────────────────────── */
 .air-select-wrap { position: relative; }

@@ -1277,7 +1277,7 @@ export function AirControlPanel({
           </div>
 
           <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
-            <Link href="/" className="air-btn" aria-label="Back to emwaver.ai">
+            <Link href="/" className="air-btn air-topbar-home" aria-label="Back to emwaver.ai">
               ← Home
             </Link>
             <SetupMenu
