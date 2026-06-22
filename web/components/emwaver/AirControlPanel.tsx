@@ -132,12 +132,20 @@ interface Channel {
   data: Uint8Array;
 }
 
-// Desktop gate for the dockable workspace. Starts false so SSR and the first
-// client render both produce the stacked fallback (no hydration mismatch), then
-// flips to the dockview workspace on mount at ≥ lg. Matches Tailwind's `lg`.
-function useIsDesktop(): boolean {
-  const [desktop, setDesktop] = React.useState(false);
-  React.useEffect(() => {
+// useLayoutEffect runs before the browser paints (so we can pick the layout
+// without a flash), but warns under SSR where it's a no-op; fall back to
+// useEffect on the server.
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
+
+// Desktop gate for the dockable workspace. The viewport is unknowable during
+// SSR, so this starts `null` (undetermined) — callers render a neutral
+// placeholder for that tick rather than committing to the stacked fallback,
+// which would otherwise flash the old layout before the dockview workspace
+// mounts on desktop. Resolved in a layout effect so the real layout is in place
+// before the first post-hydration paint. Matches Tailwind's `lg` (≥ 1024px).
+function useIsDesktop(): boolean | null {
+  const [desktop, setDesktop] = React.useState<boolean | null>(null);
+  useIsomorphicLayoutEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
     const update = () => setDesktop(mq.matches);
     update();
@@ -226,10 +234,9 @@ export function AirControlPanel({
   const [settingsOpen, setSettingsOpen] = React.useState(false);
 
   // Cosmetic, per-browser interface preferences (glass opacity, backdrop,
-  // accent, motion). `rootProps` carries them onto the .air-app root as CSS
-  // vars / data-attributes the theme reads; the Settings modal edits them.
-  const { settings, update: updateSetting, reset: resetSettings, rootProps: settingsRootProps } =
-    useAirSettings();
+  // accent, motion). The hook applies them to <html> (where a pre-paint script
+  // also sets them, so reloads don't flash); the Settings modal edits them.
+  const { settings, update: updateSetting, reset: resetSettings } = useAirSettings();
 
   // Dockable workspace: the imperative handle the View menu drives (show/hide a
   // panel, reset the layout) plus the live set of open panels for its checkmarks.
@@ -1186,7 +1193,7 @@ export function AirControlPanel({
   };
 
   return (
-    <div className="air-app air-scope" {...settingsRootProps}>
+    <div className="air-app air-scope">
       <div className="air-shell flex flex-col">
         {/* ── Instrument top bar ── */}
         <header className="air-topbar flex flex-nowrap items-center gap-x-4 px-4 py-1.5 sm:px-6">
@@ -1308,7 +1315,7 @@ export function AirControlPanel({
         <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:flex lg:flex-col lg:gap-0 lg:overflow-hidden lg:p-0">
           {/* On desktop the get-started flow lives as a Welcome tab in the
               workspace; below lg (no tabs) it stays a dismissible banner. */}
-          {showGetStarted && !isDesktop ? (
+          {showGetStarted && isDesktop === false ? (
             <div className="air-getstarted mb-3 lg:mb-0">
               <div className="air-getstarted__head">
                 <span className="air-led air-led--cyan" />
@@ -1339,7 +1346,11 @@ export function AirControlPanel({
             </div>
           ) : null}
           <WorkspaceProvider value={workspaceValue}>
-            {isDesktop ? (
+            {isDesktop === null ? (
+              // Viewport not resolved yet: hold the dock's space with an empty,
+              // themed panel so neither layout flashes before we know which one.
+              <div className="air-dock-host min-h-0 lg:flex-1" aria-hidden />
+            ) : isDesktop ? (
               // Desktop: the dockable IDE workspace fills the remaining height.
               <div className="air-dock-host min-h-0 lg:flex-1">
                 <AirWorkspace

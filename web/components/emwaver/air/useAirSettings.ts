@@ -5,8 +5,14 @@ import React from "react";
 /**
  * User-tunable interface preferences for /air. These are purely cosmetic local
  * settings (never device or account state), persisted per-browser and applied to
- * the `.air-app` root as CSS variables / data-attributes that the theme reads
- * (see app/air/air-theme.css). The Settings modal is the only editor.
+ * the document root (`<html>`) as a CSS variable + data-attributes that the theme
+ * reads (see app/air/air-theme.css). The Settings modal is the only editor.
+ *
+ * The root (not `.air-app`) is the carrier so a pre-paint inline script in
+ * app/air/layout.tsx can apply the saved values before React hydrates — without
+ * it the default look would paint first and then snap, a visible flash. That
+ * script mirrors `load()`/`clampOpacity` and `applyToRoot` below; keep them in
+ * sync if the keys change.
  */
 export interface AirSettings {
   /** Glass translucency multiplier for panels + chrome (0.5 = airy, 1 = solid). */
@@ -59,24 +65,37 @@ function isAccent(v: unknown): v is AirSettings["accent"] {
   return v === "blue" || v === "cyan" || v === "green" || v === "violet";
 }
 
+/** Apply settings to `<html>` — the same surface the pre-paint script writes. */
+function applyToRoot(s: AirSettings): void {
+  if (typeof document === "undefined") return;
+  const el = document.documentElement;
+  el.style.setProperty("--air-ui-alpha", String(s.opacity));
+  toggleAttr(el, "data-air-accent", s.accent !== "blue" ? s.accent : null);
+  toggleAttr(el, "data-air-backdrop", s.backdrop ? null : "off");
+  toggleAttr(el, "data-air-motion", s.reduceMotion ? "off" : null);
+}
+
+function toggleAttr(el: Element, name: string, value: string | null): void {
+  if (value === null) el.removeAttribute(name);
+  else el.setAttribute(name, value);
+}
+
 export interface UseAirSettings {
   settings: AirSettings;
   update: <K extends keyof AirSettings>(key: K, value: AirSettings[K]) => void;
   reset: () => void;
-  /** Spread onto the `.air-app` root so the theme can read the live values. */
-  rootProps: {
-    style: React.CSSProperties;
-    "data-backdrop"?: "off";
-    "data-accent": AirSettings["accent"];
-    "data-motion"?: "off";
-  };
 }
 
 export function useAirSettings(): UseAirSettings {
-  // Start from defaults for a stable SSR/first paint, then hydrate from storage
-  // on mount (mirrors the other localStorage reads in AirControlPanel).
-  const [settings, setSettings] = React.useState<AirSettings>(DEFAULT_SETTINGS);
-  React.useEffect(() => setSettings(load()), []);
+  // Lazy-read storage so the first client render already holds the saved values.
+  // Nothing in the SSR markup depends on `settings` (the modal is closed), so the
+  // server's DEFAULT_SETTINGS vs. the client's stored values is not a hydration
+  // mismatch — and the pre-paint script has already styled <html> regardless.
+  const [settings, setSettings] = React.useState<AirSettings>(load);
+
+  // Keep <html> in sync with state. On mount this re-asserts what the pre-paint
+  // script already set (no visual change); on every change it applies live.
+  React.useEffect(() => applyToRoot(settings), [settings]);
 
   const persist = React.useCallback((next: AirSettings) => {
     setSettings(next);
@@ -107,15 +126,5 @@ export function useAirSettings(): UseAirSettings {
 
   const reset = React.useCallback(() => persist(DEFAULT_SETTINGS), [persist]);
 
-  const rootProps = React.useMemo(
-    () => ({
-      style: { "--air-ui-alpha": settings.opacity } as React.CSSProperties,
-      ...(settings.backdrop ? {} : { "data-backdrop": "off" as const }),
-      "data-accent": settings.accent,
-      ...(settings.reduceMotion ? { "data-motion": "off" as const } : {}),
-    }),
-    [settings],
-  );
-
-  return { settings, update, reset, rootProps };
+  return { settings, update, reset };
 }

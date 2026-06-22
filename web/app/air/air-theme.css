@@ -58,6 +58,16 @@
   color: var(--air-ink);
 }
 
+/* Interface settings (useAirSettings) live on <html> so a pre-paint script in
+   app/air/layout.tsx can apply them before the body renders (no flash on
+   reload). --air-ui-alpha is the glass translucency multiplier; it defaults
+   here on :root (inline styles from the script / React override it) and the
+   surface tokens below scale by it via /-syntax rgb(). The accent/backdrop/
+   motion data-* attributes are likewise set on <html>. */
+:root {
+  --air-ui-alpha: 1;
+}
+
 /* Page shell: fixed, full-viewport, non-scrolling instrument surface. */
 .air-app {
   position: fixed;
@@ -69,11 +79,6 @@
   background: var(--air-bg);
   z-index: 0;
 
-  /* Interface settings (useAirSettings). --air-ui-alpha is the glass
-     translucency multiplier the surface tokens below scale by; it defaults to 1
-     (the baseline look) and the Settings modal sets a lower value inline. The
-     surfaces are re-declared here in /-syntax rgb() so the alpha multiplies. */
-  --air-ui-alpha: 1;
   --air-panel: linear-gradient(
     180deg,
     rgb(16 30 54 / calc(0.7 * var(--air-ui-alpha))),
@@ -87,17 +92,18 @@
 }
 
 /* Accent hue (Settings → Accent color). Remaps the primary blue + its glow so
-   buttons, LEDs, and highlights pick up the chosen color. Blue is the default
-   and needs no override. */
-.air-app[data-accent="cyan"] {
+   buttons, LEDs, and highlights pick up the chosen color — applied to .air-scope
+   (the token home, which also covers modal portals) so it overrides the base
+   token there. Blue is the default and needs no override. */
+:root[data-air-accent="cyan"] .air-scope {
   --air-blue: var(--air-cyan);
   --air-glow-blue: var(--air-glow-cyan);
 }
-.air-app[data-accent="green"] {
+:root[data-air-accent="green"] .air-scope {
   --air-blue: var(--air-green);
   --air-glow-blue: var(--air-glow-green);
 }
-.air-app[data-accent="violet"] {
+:root[data-air-accent="violet"] .air-scope {
   --air-blue: var(--air-violet);
   --air-glow-blue: rgba(157, 140, 255, 0.5);
 }
@@ -105,14 +111,14 @@
 /* Background visuals off (Settings → Background visuals): drop the layered
    photo + glow (::before) and the grid + via dots (::after), leaving the flat
    --air-bg fill behind the panels. */
-.air-app[data-backdrop="off"]::before,
-.air-app[data-backdrop="off"]::after { display: none; }
+:root[data-air-backdrop="off"] .air-app::before,
+:root[data-air-backdrop="off"] .air-app::after { display: none; }
 
 /* Reduce motion (Settings → Reduce motion), independent of the OS preference. */
-.air-app[data-motion="off"] .air-led--on,
-.air-app[data-motion="off"] .air-led--wait,
-.air-app[data-motion="off"] .air-getstarted { animation: none; }
-.air-app[data-motion="off"] * { transition: none !important; }
+:root[data-air-motion="off"] .air-led--on,
+:root[data-air-motion="off"] .air-led--wait,
+:root[data-air-motion="off"] .air-getstarted { animation: none; }
+:root[data-air-motion="off"] .air-app * { transition: none !important; }
 
 /* Kill the site's global background + footer + page scroll while on /air. */
 body:has(.air-app) { overflow: hidden; }
