@@ -204,6 +204,148 @@ export async function deleteScript(id: string): Promise<boolean> {
   }
 }
 
+/* ── User signal storage (Slice 8) ──────────────────────────────────────────
+ * The binary sibling of the script helpers above. Captured/loaded waveforms a
+ * user has saved, gated by the same Plus/Max "file storage" feature. Listing
+ * returns metadata only (no bytes); fetchSignalBody pulls one signal's bytes on
+ * demand. Bodies cross the wire as base64 since the endpoints speak JSON. */
+
+/** Capture parameters carried alongside a signal (sampleRate, frequencyHz, …). */
+export type SignalMeta = Record<string, unknown>;
+
+/** A saved signal without its bytes — what listings return. */
+export type SignalInfo = {
+  id: string;
+  name: string;
+  meta: SignalMeta;
+  byteLength: number;
+  updatedAt: string;
+};
+
+/** Distinguishes a plan-gate refusal (402) from any other save failure. */
+export type SaveSignalResult =
+  | { ok: true; signal: SignalInfo }
+  | { ok: false; upsell: boolean; error: string };
+
+function parseSignal(raw: unknown): SignalInfo | null {
+  if (!raw || typeof raw !== "object") return null;
+  const s = raw as Partial<SignalInfo> & { byteLength?: unknown; meta?: unknown };
+  if (typeof s.id !== "string" || !s.id) return null;
+  return {
+    id: s.id,
+    name: typeof s.name === "string" ? s.name : "",
+    meta: s.meta && typeof s.meta === "object" && !Array.isArray(s.meta) ? (s.meta as SignalMeta) : {},
+    byteLength: typeof s.byteLength === "number" ? s.byteLength : 0,
+    updatedAt: typeof s.updatedAt === "string" ? s.updatedAt : "",
+  };
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+function fromBase64(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+/**
+ * The signed-in user's saved signals (metadata only). Returns null when storage
+ * is unavailable (signed out, no relay, or auth disabled) so the UI can hide the
+ * library. An empty array means "signed in, no saved signals yet".
+ */
+export async function fetchSignals(): Promise<SignalInfo[] | null> {
+  try {
+    const response = await fetch("/api/signals", { cache: "no-store" });
+    if (!response.ok) return null;
+    const json = (await response.json()) as { signals?: unknown };
+    if (!Array.isArray(json.signals)) return null;
+    return json.signals.map(parseSignal).filter((s): s is SignalInfo => s !== null);
+  } catch {
+    return null;
+  }
+}
+
+/** Fetch one saved signal's raw bytes, or null if unavailable / not found. */
+export async function fetchSignalBody(id: string): Promise<Uint8Array | null> {
+  try {
+    const response = await fetch(`/api/signals/${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (!response.ok) return null;
+    const json = (await response.json()) as { signal?: { body?: unknown } };
+    const body = json.signal?.body;
+    return typeof body === "string" ? fromBase64(body) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Create a new saved signal. Saving is the Plus/Max "file storage" feature: a
+ * 402 comes back as { ok:false, upsell:true } so the caller renders an upsell
+ * rather than an error.
+ */
+export async function createSignal(
+  name: string,
+  bytes: Uint8Array,
+  meta?: SignalMeta,
+): Promise<SaveSignalResult> {
+  return saveSignalRequest("/api/signals", "POST", { name, body: toBase64(bytes), meta });
+}
+
+/** Update an existing saved signal (name, bytes, and/or meta). Same 402 upsell. */
+export async function updateSignal(
+  id: string,
+  patch: { name?: string; bytes?: Uint8Array; meta?: SignalMeta },
+): Promise<SaveSignalResult> {
+  const body: Record<string, unknown> = {};
+  if (patch.name !== undefined) body.name = patch.name;
+  if (patch.bytes !== undefined) body.body = toBase64(patch.bytes);
+  if (patch.meta !== undefined) body.meta = patch.meta;
+  return saveSignalRequest(`/api/signals/${encodeURIComponent(id)}`, "PUT", body);
+}
+
+async function saveSignalRequest(
+  url: string,
+  method: "POST" | "PUT",
+  body: Record<string, unknown>,
+): Promise<SaveSignalResult> {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = (await response.json().catch(() => null)) as
+      | { signal?: unknown; error?: string; upsell?: boolean }
+      | null;
+    if (response.status === 402) {
+      return { ok: false, upsell: true, error: json?.error || "Saving requires Plus or Max." };
+    }
+    if (!response.ok) {
+      return { ok: false, upsell: false, error: json?.error || "Could not save signal." };
+    }
+    const signal = parseSignal(json?.signal);
+    if (!signal) return { ok: false, upsell: false, error: "Save response was missing the signal." };
+    return { ok: true, signal };
+  } catch {
+    return { ok: false, upsell: false, error: "Could not reach signal storage." };
+  }
+}
+
+/** Delete a saved signal. Returns true on success. */
+export async function deleteSignal(id: string): Promise<boolean> {
+  try {
+    const response = await fetch(`/api/signals/${encodeURIComponent(id)}`, { method: "DELETE" });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 /* ── AI agent (Slice 7) ─────────────────────────────────────────────────── */
 
 /** A chat message in the agent thread. The thread is kept as plain text turns;

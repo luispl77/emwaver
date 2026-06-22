@@ -34,6 +34,7 @@ import { join, normalize, extname } from "node:path";
 import { handleAuthHttp } from "./auth/http.ts";
 import { handleDevicesHttp } from "./devices/http.ts";
 import { handleScriptsHttp } from "./scripts/http.ts";
+import { handleSignalsHttp } from "./signals/http.ts";
 import { handleAgentHttp } from "./agent/http.ts";
 import { setPresenceProvider } from "./relay-presence.ts";
 
@@ -252,6 +253,7 @@ export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string):
     if (path.startsWith("/api/")) {
       if (handleDevicesHttp(req, res)) return;
       if (handleScriptsHttp(req, res)) return;
+      if (handleSignalsHttp(req, res)) return;
       if (handleAgentHttp(req, res)) return;
       if (handleAuthHttp(req, res)) return;
     }
