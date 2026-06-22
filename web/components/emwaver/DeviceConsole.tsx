@@ -99,21 +99,24 @@ export function DeviceConsole({
       </div>
 
       <div className="flex gap-2">
-        {/* Target selector — only meaningful when more than one pipe is live, but
-            always shown so the user can see where a command will go. */}
-        <select
-          value={target}
-          onChange={(e) => onTargetChange(e.target.value as SendTarget)}
-          disabled={!canSend}
-          title="Send target"
-          className="air-input w-[84px] shrink-0"
-        >
-          {(canSend ? sendTargets : (["relay"] as SendTarget[])).map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
+        {/* Target selector — only meaningful when more than one pipe is live. With
+            a single connected pipe the target is forced, so the picker would just
+            duplicate the connection state; hide it and let the command flow to the
+            one live pipe. */}
+        {sendTargets.length > 1 ? (
+          <select
+            value={target}
+            onChange={(e) => onTargetChange(e.target.value as SendTarget)}
+            title="Send target"
+            className="air-input w-[84px] shrink-0"
+          >
+            {sendTargets.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        ) : null}
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
