@@ -89,15 +89,32 @@ export class AppClient {
     const ws = new WebSocket(target);
     ws.binaryType = "arraybuffer";
     this.ws = ws;
+    // The browser↔relay (/app) leg is independent of the device↔relay (/device)
+    // leg: the device can be connected to the relay while this socket still fails
+    // to open (relay unreachable, TLS/proxy reject, wrong origin). The browser's
+    // `error` event carries no detail, so we settle on `close` instead — its
+    // code/reason is the only real diagnostic the platform hands us.
     return new Promise((resolve, reject) => {
+      let settled = false;
       ws.addEventListener("open", () => {
+        settled = true;
         this.log(`app connected to relay as id=${this.opts.id}`);
         resolve();
       });
-      ws.addEventListener("error", () => reject(new Error("app relay connection failed")));
       ws.addEventListener("message", (ev) => this.onMessage(ev.data));
-      ws.addEventListener("close", () => {
+      ws.addEventListener("close", (ev) => {
         this.paired = false;
+        if (!settled) {
+          // Closed before it ever opened: the /app handshake never completed.
+          settled = true;
+          const detail = ev.reason ? `: ${ev.reason}` : "";
+          reject(
+            new Error(
+              `could not open relay /app link as id=${this.opts.id} (closed before open, code ${ev.code}${detail})`,
+            ),
+          );
+          return;
+        }
         this.log("app disconnected from relay");
       });
     });

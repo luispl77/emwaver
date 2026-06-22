@@ -28,7 +28,7 @@ framing, no SysEx. The native-USB (TinyUSB) path is not used on the Air.
 ```
 version                         # firmware version
 id                              # device pairing id (air-<mac3><mac4><mac5>)
-wifi status                     # provisioned/online/connected/ip/...
+wifi status                     # wifi=… link=… relay=… ssid=… ip=… host=… (readable key=value)
 wifi provision --ssid=... --password=... [--relay=ws://host:3922]
 wifi clear                      # erase stored Wi-Fi config
 relay set --uri=ws://...        # set relay URI (NVS; takes effect on reboot)

@@ -260,25 +260,36 @@ static void wifi_clear_command(void)
 
 static void wifi_status_command(void)
 {
-    char status[160];
+    char status[200];
     const uint16_t reason = s_last_disconnect_reason;
     const char *ip = s_station_ip[0] != '\0' ? s_station_ip : "none";
+    const char *ssid = s_config.ssid[0] != '\0' ? s_config.ssid : "none";
+    const char *host = s_config.hostname[0] != '\0' ? s_config.hostname : "none";
     const bool runtime_running = sampler_is_sampling() || sampler_is_transmitting();
+#if defined(CONFIG_EMWAVER_AIR_TRANSPORT) && CONFIG_EMWAVER_AIR_TRANSPORT
+    const char *relay = air_transport_is_connected() ? "connected" : "disconnected";
+#else
+    const char *relay = "n/a";
+#endif
+    // Human-readable key=value status. Labels describe the two legs of the link:
+    //   link  — the Air's Wi-Fi station association (online once it has an IP)
+    //   relay — the outbound wss session to emwaver.ai (what pairs the browser)
+    // `reason` is the last Wi-Fi disconnect reason code (0 = none).
     snprintf(
         status,
         sizeof(status),
-        "wifi:%s:%s:%s:%s:runtime=%s:host=%s:ip=%s:reason=%u",
+        "wifi=%s link=%s relay=%s ssid=%s ip=%s host=%s runtime=%s reconnect=%s reason=%u",
         s_has_config ? "provisioned" : "unprovisioned",
         s_station_online ? "online" : "offline",
-        // No inbound LAN control session on the Air (outbound-only); always idle.
-        "idle",
-        s_reconnect_pending ? "reconnecting" : "stable",
-        runtime_running ? "running" : "idle",
-        s_config.hostname[0] != '\0' ? s_config.hostname : "none",
+        relay,
+        ssid,
         ip,
+        host,
+        runtime_running ? "running" : "idle",
+        s_reconnect_pending ? "reconnecting" : "stable",
         (unsigned)reason
     );
-    command_send_ok((const uint8_t *)status, strlen(status));
+    command_send_ok_str(status);
 }
 
 static bool load_config(wifi_transport_config_t *out)
