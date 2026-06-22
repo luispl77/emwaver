@@ -26,7 +26,7 @@ export interface ConsoleSuggestion {
 
 const TRANSPORT_COLOR: Record<ConsoleLine["transport"], string> = {
   relay: "var(--aqua)",
-  usb: "var(--sky)",
+  usb: "color-mix(in srgb, var(--sky) 84%, white)",
 };
 
 function glyph(kind: ConsoleLine["kind"]): string {
