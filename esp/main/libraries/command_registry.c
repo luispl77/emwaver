@@ -16,7 +16,7 @@
 #endif
 
 // NOTE: Keep this comfortably above the total number of registered commands
-// across modules (spi/rfm69/sampler/usb/core/etc.). We currently exceed 16.
+// across modules (spi/cc1101/sampler/gpio/core/etc.). We currently exceed 16.
 #define COMMAND_REGISTRY_MAX 96
 #define COMMAND_MAX_ARGS CLI_MAX_ARGS
 
@@ -207,8 +207,8 @@ void command_registry_handle(const command_t *cmd)
     }
 
     // Prefer composite subcommands ("<verb> <positional0>") when available.
-    // This prevents a base verb (e.g. debug "rfm69") from shadowing a subcommand
-    // (e.g. "rfm69 init") which is required for Android/iOS/CLI clients.
+    // This prevents a base verb (e.g. debug "cc1101") from shadowing a subcommand
+    // (e.g. "cc1101 init").
     command_entry_t *entry = NULL;
     if (parsed.positional_count > 0) {
         char composite[CLI_VERB_MAX + CLI_VALUE_MAX + 2];
@@ -652,7 +652,7 @@ static void invoke_handler(const command_entry_t *entry,
     }
 
     // spi xfer: name, tx, rx, cs, mode, clock, lsb. Lets the text path drive the
-    // same transfer the binary opcode does (cc1101/rfid/rfm69 over text).
+    // same transfer the binary opcode does (cc1101/rfid over text).
     if (types_match(entry,
                     (cmd_arg_type_t[]){CMD_ARG_STRING, CMD_ARG_HEX, CMD_ARG_INT, CMD_ARG_INT,
                                        CMD_ARG_INT, CMD_ARG_INT, CMD_ARG_BOOL},
