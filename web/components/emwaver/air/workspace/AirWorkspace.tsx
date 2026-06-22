@@ -46,32 +46,25 @@ const components: Record<string, React.FunctionComponent<IDockviewPanelProps>> =
 const tabComponents = { led: LedTab };
 
 /**
- * Build the default arrangement: Script hero, Console right, Agent bottom. On a
- * first run (`showWelcome`) the Get-started page opens as a tab stacked over the
- * Script panel — like VS Code's Welcome tab — and is brought to the front.
+ * Build the default arrangement: Get-started and Script side by side. Console and
+ * Agent stay closed by default (the header's View menu opens them on demand). When
+ * the Get-started tab has been dismissed (`showWelcome` false) the Script panel
+ * fills the workspace alone.
  */
 function buildDefault(api: DockviewApi, showWelcome: boolean) {
   if (showWelcome) {
     api.addPanel({ id: "welcome", component: "welcome", tabComponent: "led", title: TITLES.welcome });
+    api.addPanel({
+      id: "script",
+      component: "script",
+      tabComponent: "led",
+      title: TITLES.script,
+      position: { referencePanel: "welcome", direction: "right" },
+    });
+    api.getPanel("welcome")?.api.setActive();
+  } else {
+    api.addPanel({ id: "script", component: "script", tabComponent: "led", title: TITLES.script });
   }
-  api.addPanel({ id: "script", component: "script", tabComponent: "led", title: TITLES.script });
-  api.addPanel({
-    id: "agent",
-    component: "agent",
-    tabComponent: "led",
-    title: TITLES.agent,
-    initialHeight: 240,
-    position: { referencePanel: "script", direction: "below" },
-  });
-  api.addPanel({
-    id: "console",
-    component: "console",
-    tabComponent: "led",
-    title: TITLES.console,
-    initialWidth: 460,
-    position: { referencePanel: "script", direction: "right" },
-  });
-  if (showWelcome) api.getPanel("welcome")?.api.setActive();
 }
 
 /** Imperative handle the header's View menu drives. */

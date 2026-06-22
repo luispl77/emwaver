@@ -28,7 +28,7 @@ export interface AirSettings {
 }
 
 export const DEFAULT_SETTINGS: AirSettings = {
-  opacity: 1,
+  opacity: 0.5,
   backdrop: true,
   accent: "blue",
   reduceMotion: false,

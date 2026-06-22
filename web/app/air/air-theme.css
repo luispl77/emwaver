@@ -65,7 +65,7 @@
    surface tokens below scale by it via /-syntax rgb(). The accent/backdrop/
    motion data-* attributes are likewise set on <html>. */
 :root {
-  --air-ui-alpha: 1;
+  --air-ui-alpha: 0.5;
 }
 
 /* Page shell: fixed, full-viewport, non-scrolling instrument surface. */
