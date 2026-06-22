@@ -3,13 +3,20 @@
 import React from "react";
 
 const VIDEO_ID = "hssdZht5j9I";
-const START_SECONDS = 657;
-const RADIO_SRC =
+// Length of the mix (seconds). Tuning in mid-stream is the whole point, so each
+// time the radio is switched on we drop into a random spot rather than 0:00.
+const TRACK_SECONDS = 2095;
+// Stay clear of the final stretch so a random start never lands on the outro.
+const SEEK_CEILING = 0.92;
+const randomStart = () => Math.floor(Math.random() * TRACK_SECONDS * SEEK_CEILING);
+const radioSrc = (start: number) =>
   `https://www.youtube-nocookie.com/embed/${VIDEO_ID}` +
-  `?autoplay=1&start=${START_SECONDS}&playsinline=1&rel=0&modestbranding=1&controls=1`;
+  `?autoplay=1&start=${start}&playsinline=1&rel=0&modestbranding=1&controls=1`;
 
 export interface RadioControls {
   on: boolean;
+  /** Random second to tune into; refreshed each time the radio is switched on. */
+  startAt: number;
   toggle: () => void;
 }
 
@@ -34,13 +41,16 @@ declare module "react" {
  * mobile menu opening and closing — the host stays mounted regardless.
  */
 export function useRadio(): RadioControls {
-  const [on, setOn] = React.useState(false);
-  const toggle = React.useCallback(() => setOn((value) => !value), []);
-  return { on, toggle };
+  const [state, setState] = React.useState({ on: false, startAt: 0 });
+  const toggle = React.useCallback(() => {
+    // Switching on tunes into a fresh random point; off just stops.
+    setState((s) => (s.on ? { ...s, on: false } : { on: true, startAt: randomStart() }));
+  }, []);
+  return { on: state.on, startAt: state.startAt, toggle };
 }
 
 /** Visible YouTube player host. */
-export function RadioHost({ on, onClose }: { on: boolean; onClose: () => void }) {
+export function RadioHost({ on, startAt, onClose }: { on: boolean; startAt: number; onClose: () => void }) {
   if (!on) return null;
   return (
     <section className="air-radio-host" aria-label="Radio player">
@@ -48,7 +58,7 @@ export function RadioHost({ on, onClose }: { on: boolean; onClose: () => void })
         <span className="air-led air-led--cyan" />
         <span className="air-radio-host__title">Radio</span>
         <a
-          href={`https://www.youtube.com/watch?v=${VIDEO_ID}&t=${START_SECONDS}s`}
+          href={`https://www.youtube.com/watch?v=${VIDEO_ID}&t=${startAt}s`}
           target="_blank"
           rel="noreferrer"
           className="air-radio-host__link"
@@ -61,7 +71,7 @@ export function RadioHost({ on, onClose }: { on: boolean; onClose: () => void })
       </div>
       <iframe
         className="air-radio-host__iframe"
-        src={RADIO_SRC}
+        src={radioSrc(startAt)}
         title="EMWaver radio"
         // Must be present before iframe navigation starts; setting it from a ref
         // is too late and Chrome shows a broken document under COEP.

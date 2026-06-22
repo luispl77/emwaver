@@ -1386,7 +1386,7 @@ export function AirControlPanel({
 
       {/* Single persistent radio player host (driven by the useRadio hook above),
           shared by the desktop button and the mobile menu item. */}
-      <RadioHost on={radio.on} onClose={radio.toggle} />
+      <RadioHost on={radio.on} startAt={radio.startAt} onClose={radio.toggle} />
 
       <ScriptsModal
         open={scriptsOpen}
