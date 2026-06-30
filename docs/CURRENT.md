@@ -77,7 +77,7 @@ Key contributor docs:
 
 | Doc | Purpose |
 |-----|---------|
-| `AGENTS.md` | Repo-wide product policies and contribution guardrails |
+| `CLAUDE.md` | Repo-wide product policies and contribution guardrails |
 | `docs/CURRENT.md` | Current-state orientation |
 | `docs/PLANNING.md` | Active priorities and next steps |
 | `docs/SCHEDULE.md` | Short-term execution tracker |

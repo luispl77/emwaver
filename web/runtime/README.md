@@ -5,7 +5,7 @@ protocol, the pairing relay, and a hardware-free bench that proves a `blink.emw`
 GPIO round-trip end to end.
 
 This is the first vertical slice of the pivot described in
-[`../../AGENTS.md`](../../AGENTS.md). It deliberately reuses the firmware's
+[`../../CLAUDE.md`](../../CLAUDE.md). It deliberately reuses the firmware's
 existing frame format (the 7-bit SysEx superframe + ASCII command lane that
 `esp/main/libraries` already speaks) and only replaces the transport envelope:
 the device dials **out** to a relay instead of the browser dialing **in** to the

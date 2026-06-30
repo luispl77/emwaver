@@ -144,3 +144,5 @@ web/tsconfig.tsbuildinfo
 
 # Claude Code local agent state (memory, settings)
 .claude/
+!.claude/skills/
+!.claude/skills/**

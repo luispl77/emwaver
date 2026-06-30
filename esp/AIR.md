@@ -3,7 +3,7 @@
 The EMWaver Air (ESP32-S3-MINI-1-N8) is controlled at **runtime** exclusively
 through an **outbound** WebSocket to the emwaver.ai pairing relay — the device
 dials out, the browser dials out, the relay pairs them. There is no inbound LAN
-server and no BLE control transport on the Air. See `../AGENTS.md` and
+server and no BLE control transport on the Air. See `../CLAUDE.md` and
 `../web/runtime/` for the relay and wire protocol.
 
 ## USB serial (CH340K UART0) — debug + provisioning
@@ -123,6 +123,6 @@ The Air profile (`sdkconfig.defaults.emwaver-air`) sets:
   `CONFIG_EMWAVER_AIR_RELAY_URI`. A SoftAP captive portal is still future work.
 - `wss://` (TLS) for production; bench uses `ws://`.
 - Stream lane (sampler/retransmit) is not yet wired on the relay transport —
-  control (GPIO/blink) first, per the AGENTS.md sequencing.
+  control (GPIO/blink) first, per the CLAUDE.md sequencing.
 - OTA rollback self-test hook (`esp_ota_mark_app_valid_cancel_rollback` after the
   device reaches the relay) still to be added.

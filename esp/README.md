@@ -12,7 +12,7 @@ control transport on the Air.
 
 See **[`AIR.md`](AIR.md)** for the authoritative target description: the runtime
 relay transport, the typed-frame wire protocol, the UART text command set, and
-bench bring-up. See `../AGENTS.md` for product direction and `../web/runtime/`
+bench bring-up. See `../CLAUDE.md` for product direction and `../web/runtime/`
 for the relay and script engine.
 
 > ESP32 is a managed EMWaver board class, not a user-built firmware workflow.
