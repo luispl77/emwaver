@@ -10,7 +10,7 @@ Keep this file short and policy-oriented. Detailed notes belong in folder `READM
 - Primary contents: build-guide documentation, PCB design files, manufacturing outputs, board notes, images, and hardware documentation.
 - This repo is not the source of truth for EMWaver software or internal firmware source.
 
-## Keep in `AGENTS.md`
+## Keep in `CLAUDE.md`
 
 - Repo purpose and scope.
 - Non-negotiable contribution guardrails.
