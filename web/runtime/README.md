@@ -85,6 +85,38 @@ device-touching primitive is `__emwSendPacket(packet, timeoutMs)`, wired here to
 node tree; the bench inspects it directly, and the browser will render it with
 React. The same `blink.emw` the native apps run drives the device unchanged.
 
+## Ops: user file workspaces
+
+Signed-in users get a real per-user directory on the server holding all their
+files — `scripts/*.emw`, `signals/*.raw|.txt`, anything else — served by
+`/api/files` (`src/files/`). This replaced the Postgres blob tables
+(`emwaver.scripts` / `emwaver.signals`); legacy rows migrate into the tree
+lazily the first time each user's workspace is provisioned (`src/files/seed.ts`,
+which also seeds the bundled entry scripts and drops a `.ready` marker).
+
+- **Root:** `EMWAVER_USER_FILES_DIR` (default `<cwd>/.data/user-files`). The
+  server mkdirs it at boot and logs the resolved path. In production this must
+  be a persistent mount — on the VPS compose service:
+  `volume ./data/emwaver-user-files:/data/user-files` +
+  `EMWAVER_USER_FILES_DIR=/data/user-files`.
+- **Quotas:** free 20 MiB / 300 files; Plus/Max 512 MiB / 10,000 files;
+  per-file cap 2 MiB. Over-quota writes answer a soft `402 {upsell:true}`.
+  Test overrides: `EMWAVER_FREE_QUOTA_BYTES` / `EMWAVER_PRO_QUOTA_BYTES`.
+- **Single replica required** (already true for the relay): quota accounting is
+  an in-process cache over the directory tree.
+- **Backups:** the workspace volume is user data — back it up alongside the
+  nightly `pg_dump` (e.g. nightly `tar czf … data/emwaver-user-files` → R2,
+  ~14-day rotation). Postgres backups alone no longer cover user files.
+- **Engine bridge:** `.emw` scripts reach the workspace through the synchronous
+  `FS` module — the worker blocks on `src/engine/fs-transport.ts` (a second,
+  2 MiB SharedArrayBuffer lane) while the page runs the `/api/files` fetch.
+  Signed-out reads look empty; signed-out/over-quota writes throw a readable
+  message the scripts surface in their status line.
+- **Retiring the old tables:** once confident, sweep the remaining users
+  (`ensureWorkspace` per distinct `owner_uid` in `emwaver.scripts` ∪
+  `emwaver.signals`), take a final `pg_dump`, then drop both tables and remove
+  `src/scripts/` + `src/signals/` and the migration step in `seed.ts`.
+
 ## Next
 
 - Firmware `air_transport.c`: dial the relay with `esp_websocket_client`, feed
