@@ -42,21 +42,16 @@ import {
 } from "@/components/emwaver/air/workspace/AirWorkspace";
 import { AirMobileWorkspace } from "@/components/emwaver/air/workspace/AirMobileWorkspace";
 import { useEmwaverSession } from "@/components/emwaver/useEmwaverSession";
+import { fetchDevices, registerDevice, type DeviceInfo } from "@/lib/emwaver/clientAuth";
 import {
-  fetchDevices,
-  registerDevice,
-  fetchScripts,
-  createScript as apiCreateScript,
-  updateScript as apiUpdateScript,
-  deleteScript as apiDeleteScript,
-  fetchSignals,
-  fetchSignalBody,
-  createSignal as apiCreateSignal,
-  deleteSignal as apiDeleteSignal,
-  type DeviceInfo,
-  type ScriptInfo,
-  type SignalInfo,
-} from "@/lib/emwaver/clientAuth";
+  fetchWorkspace,
+  readWorkspaceBytes,
+  readWorkspaceText,
+  writeWorkspaceFile,
+  deleteWorkspaceFile,
+  type Workspace,
+  type WorkspaceFile,
+} from "@/lib/emwaver/clientFiles";
 import { EMW_MODULE_SOURCES } from "@/lib/emwaver/emwModuleSources";
 
 export interface ScriptOption {
@@ -191,25 +186,25 @@ export function AirControlPanel({
   const [relayUrl, setRelayUrl] = React.useState(defaultRelayUrl);
   const [deviceId, setDeviceId] = React.useState(defaultDeviceId);
   const [selected, setSelected] = React.useState(scripts[0]?.name ?? "blink");
-  // Slice 6 — user script storage + editor. `userScripts === null` means signed
-  // out / storage unavailable; the picker then shows built-ins only. When a saved
-  // file is open `activeScriptId` is its id; for a built-in it is null and
-  // `selected` names the bundled entry script. `buffer` is the live editor body
-  // that the worker actually runs; `editing` toggles the editor surface.
-  const [userScripts, setUserScripts] = React.useState<ScriptInfo[] | null>(null);
-  const [activeScriptId, setActiveScriptId] = React.useState<string | null>(null);
+  // The user's workspace: one per-user directory tree on the server holding
+  // every file type (scripts/*.emw, signals/*.raw|.txt, …). `workspace === null`
+  // means signed out / storage unavailable; the picker then shows built-ins
+  // only. When a saved file is open `activeScriptPath` is its workspace path
+  // ("scripts/blink.emw"); for a built-in it is null and `selected` names the
+  // bundled entry script. `buffer` is the live editor body that the worker
+  // actually runs; `editing` toggles the editor surface.
+  const [workspace, setWorkspace] = React.useState<Workspace | null>(null);
+  const [activeScriptPath, setActiveScriptPath] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState(false);
   const [buffer, setBuffer] = React.useState<string>(() => EMW_MODULE_SOURCES[scripts[0]?.name ?? "blink"] ?? "");
   const [draftName, setDraftName] = React.useState<string>(scripts[0]?.name ?? "blink");
   const [savedBody, setSavedBody] = React.useState<string>(() => EMW_MODULE_SOURCES[scripts[0]?.name ?? "blink"] ?? "");
   const [saving, setSaving] = React.useState(false);
   const [saveUpsell, setSaveUpsell] = React.useState<string | null>(null);
-  // Slice 8 — saved signal storage. `userSignals === null` means signed out /
-  // storage unavailable (the picker hides). `activeSignalId` marks the saved
-  // signal currently loaded into the worker's sampler buffer (picker checkmark);
-  // `signalNotice` carries a transient save result (an upsell or an error).
-  const [userSignals, setUserSignals] = React.useState<SignalInfo[] | null>(null);
-  const [activeSignalId, setActiveSignalId] = React.useState<string | null>(null);
+  // Saved signals live in the same workspace under signals/. `activeSignalPath`
+  // marks the file currently loaded into the worker's sampler buffer (picker
+  // checkmark); `signalNotice` carries a transient save result (upsell/error).
+  const [activeSignalPath, setActiveSignalPath] = React.useState<string | null>(null);
   const [savingSignal, setSavingSignal] = React.useState(false);
   const [signalNotice, setSignalNotice] = React.useState<string | null>(null);
   const [state, setState] = React.useState<ConnState>("idle");
@@ -482,53 +477,51 @@ export function AirControlPanel({
     };
   }, [authEnabled, user, refreshDevices]);
 
-  // Load the signed-in user's saved .emw files. Null when signed out / storage
-  // unavailable, which keeps the picker built-ins-only. Anonymous and free users
-  // never depend on this — running built-ins is free.
-  const refreshScripts = React.useCallback(async () => {
-    const list = await fetchScripts();
-    setUserScripts(list);
-    return list;
+  // Load the signed-in user's workspace (file metadata + quota; bodies are
+  // fetched per file on demand). Null when signed out / storage unavailable,
+  // which keeps the picker built-ins-only and hides the signal picker.
+  // Anonymous and free users never depend on this — running built-ins is free.
+  const refreshWorkspace = React.useCallback(async () => {
+    const next = await fetchWorkspace();
+    setWorkspace(next);
+    return next;
   }, []);
 
   React.useEffect(() => {
     if (!authEnabled || !user) {
-      setUserScripts(null);
+      setWorkspace(null);
       return;
     }
     let cancelled = false;
     void (async () => {
-      const list = await fetchScripts();
-      if (!cancelled) setUserScripts(list);
+      const next = await fetchWorkspace();
+      if (!cancelled) setWorkspace(next);
     })();
     return () => {
       cancelled = true;
     };
   }, [authEnabled, user]);
 
-  // Saved signals — the binary sibling of refreshScripts. Null when signed out /
-  // storage unavailable, which hides the signal picker. Metadata only; bytes are
-  // fetched per-signal on load.
-  const refreshSignals = React.useCallback(async () => {
-    const list = await fetchSignals();
-    setUserSignals(list);
-    return list;
-  }, []);
-
-  React.useEffect(() => {
-    if (!authEnabled || !user) {
-      setUserSignals(null);
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      const list = await fetchSignals();
-      if (!cancelled) setUserSignals(list);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [authEnabled, user]);
+  // Workspace views: the script picker shows scripts/*.emw, the signal picker
+  // shows signals/*.raw|.txt. Other files stay reachable via the API.
+  const workspaceScripts: WorkspaceFile[] | null = React.useMemo(
+    () =>
+      workspace === null
+        ? null
+        : workspace.files.filter((f) => f.path.startsWith("scripts/") && f.path.toLowerCase().endsWith(".emw")),
+    [workspace],
+  );
+  const workspaceSignals: WorkspaceFile[] | null = React.useMemo(
+    () =>
+      workspace === null
+        ? null
+        : workspace.files.filter(
+            (f) =>
+              f.path.startsWith("signals/") &&
+              (f.path.toLowerCase().endsWith(".raw") || f.path.toLowerCase().endsWith(".txt")),
+          ),
+    [workspace],
+  );
 
   // Poll the relay's control slot so tooling can ask the browser to release the
   // Web Serial port (it can't be grabbed by a CLI flash while we hold it).
@@ -823,35 +816,42 @@ export function AirControlPanel({
   }, [relayUrl, deviceId, selected, teardown, appendLine, pumpTx, onTxCredit, authEnabled, user, refreshDevices]);
 
   // Load a script into the editor buffer (and run it if a worker is live). `key`
-  // is either a built-in entry name or `user:<id>` for a saved file. Built-ins
-  // load their bundled source as the buffer so the editor shows real code; the
-  // name field stays read-only until the user saves a copy.
+  // is either a built-in entry name or `file:<path>` for a workspace file.
+  // Built-ins load their bundled source as the buffer so the editor shows real
+  // code; workspace listings are metadata-only, so a file's body is fetched
+  // here on demand.
   const loadScript = React.useCallback(
     (key: string) => {
       setSaveUpsell(null);
-      const userMatch = key.startsWith("user:") ? key.slice(5) : null;
-      if (userMatch) {
-        const file = (userScripts ?? []).find((s) => s.id === userMatch);
+      const install = (path: string | null, name: string, body: string) => {
+        setActiveScriptPath(path);
+        setSelected(name);
+        setDraftName(name);
+        setBuffer(body);
+        setSavedBody(body);
+        bufferRef.current = body;
+        if (workerRef.current) {
+          setRoot(null);
+          workerRef.current.postMessage({ type: "run", script: name, body });
+        }
+      };
+      const filePath = key.startsWith("file:") ? key.slice(5) : null;
+      if (filePath) {
+        const file = (workspaceScripts ?? []).find((s) => s.path === filePath);
         if (!file) return;
-        setActiveScriptId(file.id);
-        setSelected(file.name);
-        setDraftName(file.name);
-        setBuffer(file.body);
-        setSavedBody(file.body);
+        void (async () => {
+          const body = await readWorkspaceText(file.path);
+          if (body === null) {
+            setError(`could not load ${file.name}`);
+            return;
+          }
+          install(file.path, file.name.replace(/\.emw$/i, ""), body);
+        })();
       } else {
-        const src = EMW_MODULE_SOURCES[key] ?? "";
-        setActiveScriptId(null);
-        setSelected(key);
-        setDraftName(key);
-        setBuffer(src);
-        setSavedBody(src);
-      }
-      if (workerRef.current) {
-        setRoot(null);
-        workerRef.current.postMessage({ type: "run", script: key, body: bufferRef.current });
+        install(null, key, EMW_MODULE_SOURCES[key] ?? "");
       }
     },
-    [userScripts],
+    [workspaceScripts],
   );
 
   // Run the current editor buffer in the live worker (no reconnect). The buffer
@@ -863,51 +863,56 @@ export function AirControlPanel({
     workerRef.current.postMessage({ type: "run", script: selected, body: buffer });
   }, [buffer, selected]);
 
-  // Persist the current buffer. Saving is the Plus/Max "file storage" gate: a 402
-  // shows an upsell, never an error. `forceNew` saves a copy (Save as / built-in).
+  // Persist the current buffer to the workspace (create-or-overwrite at
+  // scripts/<name>.emw). Every signed-in user can write within their quota;
+  // blowing the free quota surfaces an upsell, never an error. `forceNew` saves
+  // a copy (Save as / built-in).
   const saveBuffer = React.useCallback(
     async (forceNew: boolean, nameOverride?: string) => {
-      const name = (nameOverride ?? draftName).trim() || "untitled";
+      const name = ((nameOverride ?? draftName).trim() || "untitled").replace(/\.emw$/i, "");
+      const path = `scripts/${name}.emw`;
       setSaving(true);
       setSaveUpsell(null);
       setError(null);
       try {
-        const isNew = forceNew || activeScriptId === null;
-        const result = isNew
-          ? await apiCreateScript(name, buffer)
-          : await apiUpdateScript(activeScriptId, { name, body: buffer });
+        const result = await writeWorkspaceFile(path, buffer);
         if (!result.ok) {
           if (result.upsell) {
-            setSaveUpsell("Upgrade to keep your own .emw files in the cloud. You can still run this buffer for free.");
+            setSaveUpsell(result.error);
           } else {
             setError(result.error);
           }
           return;
         }
-        setActiveScriptId(result.script.id);
-        setSelected(result.script.name);
-        setDraftName(result.script.name);
-        setSavedBody(result.script.body);
-        await refreshScripts();
+        // Saving an owned file under a new name is a rename: writing the new
+        // path leaves the old file behind, so remove it rather than forking.
+        if (!forceNew && activeScriptPath && activeScriptPath !== path) {
+          await deleteWorkspaceFile(activeScriptPath);
+        }
+        setActiveScriptPath(result.file.path);
+        setSelected(name);
+        setDraftName(name);
+        setSavedBody(buffer);
+        await refreshWorkspace();
       } finally {
         setSaving(false);
       }
     },
-    [activeScriptId, buffer, draftName, refreshScripts],
+    [activeScriptPath, buffer, draftName, refreshWorkspace],
   );
 
-  // Delete a saved user file. If it was the open file, fall back to the first
+  // Delete a workspace file. If it was the open file, fall back to the first
   // built-in so the editor never points at a removed script.
   const removeScript = React.useCallback(
     async (key: string) => {
-      const id = key.startsWith("user:") ? key.slice(5) : null;
-      if (!id) return;
-      const ok = await apiDeleteScript(id);
+      const path = key.startsWith("file:") ? key.slice(5) : null;
+      if (!path) return;
+      const ok = await deleteWorkspaceFile(path);
       if (!ok) return;
-      await refreshScripts();
-      if (activeScriptId === id) loadScript(scripts[0]?.name ?? "blink");
+      await refreshWorkspace();
+      if (activeScriptPath === path) loadScript(scripts[0]?.name ?? "blink");
     },
-    [activeScriptId, refreshScripts, loadScript, scripts],
+    [activeScriptPath, refreshWorkspace, loadScript, scripts],
   );
 
   // Open the script library / manager modal (create, browse examples vs owned
@@ -951,8 +956,9 @@ export function AirControlPanel({
     });
   }, []);
 
-  // Save the worker's current sampler buffer as a named signal. Saving is the same
-  // Plus/Max "file storage" gate as scripts: a 402 surfaces an upsell, not an error.
+  // Save the worker's current sampler buffer to the workspace as
+  // signals/<name>.raw. Same quota semantics as scripts: within-quota writes
+  // always land; a full free tier surfaces an upsell, not an error.
   const saveSignal = React.useCallback(async () => {
     setSignalNotice(null);
     let bytes: Uint8Array;
@@ -969,41 +975,38 @@ export function AirControlPanel({
     const stamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const name = window.prompt("Save signal as", `${selected}-${stamp}`)?.trim();
     if (!name) return;
+    const fileName = /\.(raw|txt)$/i.test(name) ? name : `${name}.raw`;
     setSavingSignal(true);
     try {
-      const result = await apiCreateSignal(name, bytes, { script: selected, capturedAt: new Date().toISOString() });
+      const result = await writeWorkspaceFile(`signals/${fileName}`, bytes);
       if (!result.ok) {
-        setSignalNotice(
-          result.upsell
-            ? "Upgrade to Plus or Max to save signals to the cloud."
-            : result.error,
-        );
+        setSignalNotice(result.error);
         return;
       }
-      setActiveSignalId(result.signal.id);
-      appendLine("relay", "log", `signal saved · ${result.signal.name} (${bytes.length} bytes)`);
-      await refreshSignals();
+      setActiveSignalPath(result.file.path);
+      appendLine("relay", "log", `signal saved · ${result.file.name} (${bytes.length} bytes)`);
+      await refreshWorkspace();
     } finally {
       setSavingSignal(false);
     }
-  }, [requestBuffer, selected, appendLine, refreshSignals]);
+  }, [requestBuffer, selected, appendLine, refreshWorkspace]);
 
   // Load a saved signal's bytes into the running worker and replot.
   const loadSignal = React.useCallback(
-    async (id: string) => {
+    async (path: string) => {
       const worker = workerRef.current;
       if (!worker) {
         setSignalNotice("connect and run a script first, then load a signal");
         return;
       }
       setSignalNotice(null);
-      const bytes = await fetchSignalBody(id);
+      const bytes = await readWorkspaceBytes(path);
       if (!bytes) {
         setSignalNotice("could not load that signal");
         return;
       }
       worker.postMessage({ type: "load-buffer", bytes }, [bytes.buffer]);
-      setActiveSignalId(id);
+      setActiveSignalPath(path);
       appendLine("relay", "log", `signal loaded into buffer (${bytes.length} bytes)`);
     },
     [appendLine],
@@ -1011,13 +1014,13 @@ export function AirControlPanel({
 
   // Delete a saved signal. Clears the active marker if it was the loaded one.
   const removeSignal = React.useCallback(
-    async (id: string) => {
-      const ok = await apiDeleteSignal(id);
+    async (path: string) => {
+      const ok = await deleteWorkspaceFile(path);
       if (!ok) return;
-      if (activeSignalId === id) setActiveSignalId(null);
-      await refreshSignals();
+      if (activeSignalPath === path) setActiveSignalPath(null);
+      await refreshWorkspace();
     },
-    [activeSignalId, refreshSignals],
+    [activeSignalPath, refreshWorkspace],
   );
 
   const disconnect = React.useCallback(() => {
@@ -1107,31 +1110,35 @@ export function AirControlPanel({
     [],
   );
 
-  // Picker model: built-ins (read-only) on top, the user's saved files below.
-  const selectedKey = activeScriptId ? `user:${activeScriptId}` : selected;
+  // Picker model: built-ins (read-only) on top, the user's workspace files below.
+  const selectedKey = activeScriptPath ? `file:${activeScriptPath}` : selected;
   const pickerGroups: ScriptPickerGroup[] = React.useMemo(() => {
     const groups: ScriptPickerGroup[] = [
       { heading: "Built-in", items: scripts.map((s) => ({ key: s.name, label: s.label })) },
     ];
-    if (userScripts && userScripts.length > 0) {
+    if (workspaceScripts && workspaceScripts.length > 0) {
       groups.push({
         heading: "My scripts",
-        items: userScripts.map((s) => ({ key: `user:${s.id}`, label: s.name, deletable: true })),
+        items: workspaceScripts.map((s) => ({
+          key: `file:${s.path}`,
+          label: s.name.replace(/\.emw$/i, ""),
+          deletable: true,
+        })),
       });
     }
     return groups;
-  }, [scripts, userScripts]);
-  const selectedLabel = activeScriptId
-    ? userScripts?.find((s) => s.id === activeScriptId)?.name ?? selected
+  }, [scripts, workspaceScripts]);
+  const selectedLabel = activeScriptPath
+    ? workspaceScripts?.find((s) => s.path === activeScriptPath)?.name.replace(/\.emw$/i, "") ?? selected
     : selected;
-  // Saved-signal picker items (Slice 8): id-keyed with a human byte-size sublabel.
+  // Saved-signal picker items: path-keyed with a human byte-size sublabel.
   const signalItems: SignalPickerItem[] = React.useMemo(
-    () => (userSignals ?? []).map((s) => ({ key: s.id, label: s.name, sub: formatBytes(s.byteLength) })),
-    [userSignals],
+    () => (workspaceSignals ?? []).map((s) => ({ key: s.path, label: s.name, sub: formatBytes(s.size) })),
+    [workspaceSignals],
   );
   const dirty = buffer !== savedBody;
-  // A built-in has no owned record yet, so its only save path is "Save a copy".
-  const isOwnedFile = activeScriptId !== null;
+  // A built-in has no owned file yet, so its only save path is "Save a copy".
+  const isOwnedFile = activeScriptPath !== null;
 
   const connected = state === "connected";
   // Link state: a single source of truth for the top-bar status cluster.
@@ -1206,8 +1213,8 @@ export function AirControlPanel({
     runBuffer,
     saveBuffer,
     signalItems,
-    activeSignalId,
-    signalsEnabled: userSignals !== null,
+    activeSignalId: activeSignalPath,
+    signalsEnabled: workspace !== null,
     savingSignal,
     signalNotice,
     saveSignal,
@@ -1411,7 +1418,8 @@ export function AirControlPanel({
         open={scriptsOpen}
         onClose={() => setScriptsOpen(false)}
         examples={scripts}
-        userScripts={userScripts}
+        userScripts={workspaceScripts}
+        quota={workspace?.quota ?? null}
         activeKey={selectedKey}
         signedIn={Boolean(user)}
         onOpen={(key, edit) => {
@@ -1419,7 +1427,15 @@ export function AirControlPanel({
           if (edit) setEditing(true);
         }}
         onDelete={removeScript}
-        onRefresh={refreshScripts}
+        onRenamed={(from, to) => {
+          if (activeScriptPath === from) {
+            setActiveScriptPath(to);
+            const name = (to.split("/").pop() ?? to).replace(/\.emw$/i, "");
+            setSelected(name);
+            setDraftName(name);
+          }
+        }}
+        onRefresh={refreshWorkspace}
       />
       <SettingsModal
         open={settingsOpen}

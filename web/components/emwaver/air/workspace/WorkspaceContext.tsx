@@ -62,9 +62,11 @@ export interface WorkspaceContextValue {
   saveBuffer: (forceNew: boolean, nameOverride?: string) => Promise<void>;
   // ── Saved signals (captured waveforms) ──
   // signalsEnabled is false when signed out / storage unavailable, hiding the
-  // picker. saveSignal dumps the worker's live capture buffer; loadSignal pushes
-  // a saved waveform back into the worker; signalNotice carries a transient
-  // save-result message (upsell or error).
+  // picker. Signals are workspace files under signals/ — item keys and
+  // activeSignalId carry workspace paths ("signals/gate.raw"). saveSignal dumps
+  // the worker's live capture buffer; loadSignal pushes a saved waveform back
+  // into the worker; signalNotice carries a transient save-result message
+  // (upsell or error).
   signalItems: SignalPickerItem[];
   activeSignalId: string | null;
   signalsEnabled: boolean;

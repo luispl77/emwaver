@@ -120,9 +120,7 @@ export function ScriptPanel() {
         </div>
       </div>
       {w.editing && w.saveUpsell ? (
-        <div className="air-callout air-callout--ok mx-3 mt-2 text-xs">
-          <span className="font-semibold">Saving is a Plus/Max feature.</span> {w.saveUpsell}
-        </div>
+        <div className="air-callout air-callout--ok mx-3 mt-2 text-xs">{w.saveUpsell}</div>
       ) : null}
       {w.signalNotice ? (
         <div className="air-callout air-callout--err mx-3 mt-2 text-xs">{w.signalNotice}</div>
