@@ -26,6 +26,7 @@ import {
   fulfillFsResponse,
 } from "@/runtime/src/engine/fs-transport.ts";
 import { type ConsoleLine } from "@/components/emwaver/DeviceConsole";
+import { ENGINE_WORKER_VERSION } from "@/lib/emwaver/engineWorkerVersion";
 import { useSerialPort, type SerialTerminalHandle } from "@/components/emwaver/air/useSerialPort";
 import { FlashModal } from "@/components/emwaver/air/FlashModal";
 import { OtaModal } from "@/components/emwaver/air/OtaModal";
@@ -745,7 +746,8 @@ export function AirControlPanel({
         fsCtl: fsControlView(fsSab),
         fsData: fsDataView(fsSab),
       };
-      const worker = new Worker("/engine-worker.js");
+      // ?v= busts long-lived CDN caches (Cloudflare caches .js for hours) on deploy.
+      const worker = new Worker(`/engine-worker.js?v=${ENGINE_WORKER_VERSION}`);
 
       worker.onerror = (ev: ErrorEvent) => {
         const where = ev.filename ? ` (${ev.filename}:${ev.lineno})` : "";
