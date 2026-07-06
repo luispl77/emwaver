@@ -24,6 +24,24 @@ export interface SNode {
 }
 
 /**
+ * A side-by-side script session: an additional engine worker with its own dock
+ * panel, running concurrently with the main Script panel against the same
+ * device link. Session panels register/unregister themselves on mount, so a
+ * restored dockview layout recreates its sessions (script selection persists
+ * via the panel's dockview params; the engine restarts on Run).
+ */
+export interface SessionView {
+  id: string;
+  /** Picker key of the chosen script (built-in name or `file:<path>`); null until picked. */
+  scriptKey: string | null;
+  /** Display name derived from the key, e.g. "sampler". */
+  label: string;
+  root: SNode | null;
+  error: string | null;
+  running: boolean;
+}
+
+/**
  * Everything the dockable panels need to render. AirControlPanel still owns all of
  * this state (and the relay/serial/engine plumbing); the workspace just threads it
  * to the panels via context so they render identically in the dockview workspace
@@ -95,6 +113,25 @@ export interface WorkspaceContextValue {
   serialConnect: () => void;
   serialDisconnect: () => void;
   sendUsb: (text: string) => void;
+
+  // ── Concurrent script sessions (side-by-side panels) ──
+  // Each session runs its own engine worker against the shared device link.
+  // The command lane multiplexes fine (FIFO request/response); the sampler
+  // stream lane and the retransmit ring are single-owner, arbitrated by
+  // AirControlPanel (last `sample start` owns the stream; a second concurrent
+  // retransmit is refused with a readable error).
+  sessions: SessionView[];
+  /** Idempotent: called by a session panel on mount (fresh or layout-restored). */
+  registerSession: (id: string, scriptKey: string | null) => void;
+  /** Called on panel unmount: stops the session's engine and drops its state. */
+  unregisterSession: (id: string) => void;
+  /** Pick + run a script in a session (spawns its worker on first run). */
+  runSession: (id: string, key: string) => void;
+  stopSession: (id: string) => void;
+  /** Dispatch a rendered-UI event back into a session's engine. */
+  postSessionEvent: (id: string, nodeId: number, event: string, payload: { value?: unknown } | undefined) => void;
+  /** Open a new side-by-side script panel; null where the dock isn't available (mobile). */
+  addSessionPanel: (() => void) | null;
 
   // ── AI agent ──
   authEnabled: boolean;

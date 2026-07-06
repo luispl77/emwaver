@@ -46,6 +46,7 @@ import {
   type WorkspaceContextValue,
   type SNode,
   type ConnState,
+  type SessionView,
 } from "@/components/emwaver/air/workspace/WorkspaceContext";
 import {
   AirWorkspace,
@@ -140,6 +141,26 @@ interface Channel {
   // Second, larger SAB lane for synchronous workspace-file ops (FS module).
   fsCtl: Int32Array;
   fsData: Uint8Array;
+}
+
+/**
+ * A live engine runtime: one worker plus its transport SABs. One per running
+ * script — the main Script panel is session "main"; each side-by-side session
+ * panel gets its own. They all multiplex the same AppClient (command/response
+ * is FIFO-matched per WebSocket message, so concurrent senders stay paired);
+ * the sampler stream lane and the device's single transmit ring are the only
+ * shared resources needing arbitration (see spawnEngine).
+ */
+interface EngineSession {
+  worker: Worker;
+  channel: Channel;
+}
+
+/** Human name for a script picker key: built-in name, or the file's basename. */
+function scriptKeyLabel(key: string): string {
+  return key.startsWith("file:")
+    ? (key.slice(5).split("/").pop() ?? key.slice(5)).replace(/\.emw$/i, "")
+    : key;
 }
 
 // Map a workspace fs-op result code to the transport's numeric status.
@@ -254,6 +275,9 @@ export function AirControlPanel({
   const [throughput, setThroughput] = React.useState<number | null>(null);
   const [root, setRoot] = React.useState<SNode | null>(null);
   const [lines, setLines] = React.useState<ConsoleLine[]>([]);
+  // Side-by-side script sessions (extra engine workers with their own dock
+  // panels). The views render the panels; the live runtimes live in enginesRef.
+  const [sessions, setSessions] = React.useState<SessionView[]>([]);
 
   // USB serial + provisioning plumbing. The serial link is owned headlessly by
   // useSerialPort (set up below, once appendLine/onTerminalLine exist); its
@@ -339,11 +363,20 @@ export function AirControlPanel({
   // posts dump-buffer and parks a resolver here until the bytes come back.
   const bufferWaitersRef = React.useRef<((bytes: Uint8Array) => void)[]>([]);
   const channelRef = React.useRef<Channel | null>(null);
+  // Live engine runtimes by session id ("main" + each side-by-side panel).
+  const enginesRef = React.useRef(new Map<string, EngineSession>());
+  // The device streams one capture at a time, so stream frames route to the
+  // session that most recently sent `sample start` (a later start reconfigures
+  // the device anyway — ownership following it mirrors the hardware).
+  const streamOwnerRef = React.useRef<string>("main");
   const lineId = React.useRef(0);
   // Active retransmission: credit-paced sender state. The device reports
   // cumulative `consumed` via tx-credit (0x05); we keep the device's ring topped
   // up to `ringsize` bytes in flight so the internet RTT is hidden by its runway.
+  // One transmit ring on the device → one retransmit at a time across all
+  // sessions; `sessionId` says which engine gets the tx-done.
   const txRef = React.useRef<{
+    sessionId: string;
     id: number;
     bytes: Uint8Array;
     sent: number;
@@ -415,7 +448,7 @@ export function AirControlPanel({
     const tx = txRef.current;
     if (!tx) return;
     const total = tx.bytes.length;
-    const id = tx.id;
+    const { id, sessionId } = tx;
     txRef.current = null;
     appendLine("relay", "sent", "transmit stop");
     try {
@@ -424,7 +457,10 @@ export function AirControlPanel({
       /* device may have auto-stopped already */
     }
     appendLine("relay", "log", `retransmit complete (${total} bytes)`);
-    workerRef.current?.postMessage({ type: "tx-done", id });
+    // No fallback here: if the owning session's panel was closed mid-transmit,
+    // its worker is gone and a tx-done to any other worker could complete an
+    // unrelated transmit (tx ids are per-worker counters).
+    enginesRef.current.get(sessionId)?.worker.postMessage({ type: "tx-done", id });
   }, [appendLine]);
 
   // Device-driven flow control: each tx-credit advances `consumed`; refill or,
@@ -668,15 +704,197 @@ export function AirControlPanel({
   }, [state]);
 
   const teardown = React.useCallback(() => {
-    workerRef.current?.postMessage({ type: "stop" });
-    workerRef.current?.terminate();
+    // Stop and terminate every engine — main plus side-by-side sessions. The
+    // session panels stay open in the layout; their views flip to not-running
+    // so Run can restart them on the next connection.
+    for (const engine of enginesRef.current.values()) {
+      engine.worker.postMessage({ type: "stop" });
+      engine.worker.terminate();
+    }
+    enginesRef.current.clear();
     workerRef.current = null;
     appRef.current?.close();
     appRef.current = null;
     channelRef.current = null;
+    txRef.current = null;
+    streamOwnerRef.current = "main";
+    setSessions((prev) => (prev.length ? prev.map((s) => ({ ...s, running: false, root: null })) : prev));
   }, []);
 
   React.useEffect(() => () => teardown(), [teardown]);
+
+  // Spawn an engine worker wired to the shared relay link — one per running
+  // script (the main panel and every side-by-side session use this same path).
+  // Each engine blocks on its own SABs, so concurrent scripts wait on the
+  // device independently; the shared resources are arbitrated here:
+  //   • command lane — AppClient FIFO-matches replies per WebSocket message,
+  //     so interleaved senders stay correctly paired (no queue needed);
+  //   • sampler stream — routed via streamOwnerRef (last `sample start` wins);
+  //   • transmit ring — one retransmit at a time; a second gets a readable error.
+  const spawnEngine = React.useCallback(
+    (
+      sessionId: string,
+      sinks: { onRoot: (root: SNode) => void; onError: (message: string) => void },
+    ): EngineSession => {
+      const sab = createTransportSAB();
+      const fsSab = createFsTransportSAB();
+      const channel: Channel = {
+        sab,
+        ctl: controlView(sab),
+        data: dataView(sab),
+        fsCtl: fsControlView(fsSab),
+        fsData: fsDataView(fsSab),
+      };
+      const worker = new Worker("/engine-worker.js");
+
+      worker.onerror = (ev: ErrorEvent) => {
+        const where = ev.filename ? ` (${ev.filename}:${ev.lineno})` : "";
+        const detail = ev.message || "worker crashed";
+        console.error("[engine-worker] error", ev);
+        sinks.onError(`Engine worker failed: ${detail}${where}`);
+      };
+      worker.onmessageerror = () => sinks.onError("Engine worker message could not be decoded.");
+
+      worker.onmessage = (ev: MessageEvent) => {
+        const msg = ev.data as Record<string, unknown>;
+        switch (msg.type) {
+          case "tx-text": {
+            const text = msg.text as string;
+            const client = appRef.current;
+            if (!client) {
+              // Never leave the worker blocked on Atomics.wait: no link → error.
+              fulfillResponse(channel.ctl, channel.data, STATUS_ERR, new Uint8Array());
+              return;
+            }
+            if (text.startsWith("sample start")) streamOwnerRef.current = sessionId;
+            appendLine("relay", "sent", text);
+            client.sendText(text).then(
+              (line) => {
+                const r = parseTextResponse(line);
+                fulfillResponse(channel.ctl, channel.data, r.status, r.payload);
+                appendLine("relay", "response", line);
+                // Debug buffer bridge: after a capture ends, push the buffer to
+                // the dev route (small delay lets trailing stream lanes land).
+                if (text.startsWith("sample stop")) {
+                  setTimeout(() => worker.postMessage({ type: "dump-buffer" }), 400);
+                }
+              },
+              () => {
+                fulfillResponse(channel.ctl, channel.data, STATUS_ERR, new Uint8Array());
+                appendLine("relay", "error", "timed out");
+              },
+            );
+            break;
+          }
+          case "fs-op": {
+            // The engine's synchronous FS module: run the workspace round-trip
+            // and wake the blocked worker with the result. Auth rides the
+            // session cookie on the fetch, so signed-in state is always live.
+            const op = String(msg.op);
+            const path = String(msg.path ?? "");
+            const bytes = msg.bytes instanceof Uint8Array ? msg.bytes : undefined;
+            void workspaceFsOp(op, path, bytes).then((result) => {
+              fulfillFsResponse(channel.fsCtl, channel.fsData, FS_CODE_TO_STATUS[result.code] ?? FS_IO, result.payload);
+              // A script-side write/delete changes the workspace: refresh so the
+              // pickers (e.g. saved signals) reflect it immediately.
+              if (result.code === "ok" && (op === "write" || op === "remove")) void refreshWorkspace();
+            });
+            break;
+          }
+          case "buffer": {
+            // Worker handed us its captured buffer. Hand it to any parked save
+            // request first (Slice 8), then mirror it to the relay's dev-only
+            // /debug/buffer endpoint (the static /air page has no server).
+            const bytes = msg.bytes as Uint8Array;
+            const waiters = bufferWaitersRef.current;
+            bufferWaitersRef.current = [];
+            waiters.forEach((resolve) => resolve(bytes));
+            const httpUrl = relayUrl.replace(/^ws/, "http") + "/debug/buffer";
+            fetch(httpUrl, { method: "PUT", body: bytes }).then(
+              () => appendLine("relay", "log", `buffer → debugger (${bytes.length} bytes)`),
+              () => {},
+            );
+            break;
+          }
+          case "tx-start": {
+            // Retransmission: arm the device, learn its ring (window) size, then
+            // credit-pace the waveform out. Bulk data rides tx-data (0x04); the
+            // device's tx-credit (0x05) drives onTxCredit above.
+            const id = msg.id as number;
+            const bytes = msg.bytes as Uint8Array;
+            const o = msg.opts as { pin: number; pwm?: boolean; freqHz?: number; dutyPercent?: number };
+            const client = appRef.current;
+            if (!client) {
+              worker.postMessage({ type: "tx-done", id, error: "not connected" });
+              break;
+            }
+            if (txRef.current) {
+              worker.postMessage({ type: "tx-done", id, error: "another script is retransmitting" });
+              break;
+            }
+            // Claim the ring immediately (ringsize 0 keeps pumpTx idle) so a
+            // concurrent tx-start from another session is refused while the
+            // `transmit start` round-trip is still in flight.
+            txRef.current = { sessionId, id, bytes, sent: 0, consumed: 0, ringsize: 0 };
+            const cmd =
+              `transmit start --pin=${o.pin}` +
+              (o.pwm ? " --pwm" : "") +
+              (o.freqHz ? ` --freq=${o.freqHz}` : "") +
+              (o.dutyPercent ? ` --duty=${o.dutyPercent}` : "");
+            appendLine("relay", "sent", cmd);
+            client.sendText(cmd).then(
+              (line) => {
+                appendLine("relay", "response", line);
+                const r = parseTextResponse(line);
+                // Our claim can be gone by reply time (teardown / panel
+                // closed); tx ids are per-worker counters, so match by
+                // session too before touching the shared claim.
+                const owned = txRef.current?.sessionId === sessionId && txRef.current?.id === id;
+                if (!r.ok) {
+                  appendLine("relay", "error", "transmit start rejected");
+                  if (owned) txRef.current = null;
+                  worker.postMessage({ type: "tx-done", id, error: "transmit start rejected" });
+                  return;
+                }
+                // Ring size is u32 LE (a 64 KiB ring overflows u16); fall back
+                // to u16 for older firmware, or 4096 if absent.
+                const ringsize =
+                  r.payload.length >= 4
+                    ? (r.payload[0] | (r.payload[1] << 8) | (r.payload[2] << 16) | (r.payload[3] << 24)) >>> 0
+                    : r.payload.length >= 2
+                      ? r.payload[0] | (r.payload[1] << 8)
+                      : 4096;
+                if (owned && txRef.current) txRef.current.ringsize = ringsize;
+                appendLine("relay", "log", `transmitting ${bytes.length} bytes (ring ${ringsize})`);
+                pumpTx();
+              },
+              () => {
+                appendLine("relay", "error", "transmit start timed out");
+                if (txRef.current?.sessionId === sessionId && txRef.current?.id === id) txRef.current = null;
+                worker.postMessage({ type: "tx-done", id, error: "transmit start timed out" });
+              },
+            );
+            break;
+          }
+          case "render":
+            sinks.onRoot(msg.root as SNode);
+            break;
+          case "error":
+            sinks.onError(String(msg.message));
+            break;
+          case "log":
+            appendLine("relay", "log", String(msg.line));
+            break;
+        }
+      };
+
+      worker.postMessage({ type: "init", sab, fsSab, boardType: "esp32s3" });
+      const engine: EngineSession = { worker, channel };
+      enginesRef.current.set(sessionId, engine);
+      return engine;
+    },
+    [appendLine, pumpTx, refreshWorkspace, relayUrl],
+  );
 
   const connect = React.useCallback(async () => {
     teardown();
@@ -711,161 +929,29 @@ export function AirControlPanel({
         () => setPaired(false),
       );
 
-      const sab = createTransportSAB();
-      const fsSab = createFsTransportSAB();
-      const channel: Channel = {
-        sab,
-        ctl: controlView(sab),
-        data: dataView(sab),
-        fsCtl: fsControlView(fsSab),
-        fsData: fsDataView(fsSab),
-      };
-      channelRef.current = channel;
+      // Engines from a previous connection are gone (teardown terminated
+      // them); side-by-side session panels restart via their Run buttons.
+      const main = spawnEngine("main", { onRoot: setRoot, onError: setError });
+      workerRef.current = main.worker;
+      channelRef.current = main.channel;
+      streamOwnerRef.current = "main";
 
-      const worker = new Worker("/engine-worker.js");
-      workerRef.current = worker;
-
-      worker.onerror = (ev: ErrorEvent) => {
-        const where = ev.filename ? ` (${ev.filename}:${ev.lineno})` : "";
-        const detail = ev.message || "worker crashed";
-        console.error("[engine-worker] error", ev);
-        setError(`Engine worker failed: ${detail}${where}`);
-      };
-      worker.onmessageerror = () => setError("Engine worker message could not be decoded.");
-
-      worker.onmessage = (ev: MessageEvent) => {
-        const msg = ev.data as Record<string, unknown>;
-        switch (msg.type) {
-          case "tx-text": {
-            const text = msg.text as string;
-            const ch = channelRef.current;
-            const client = appRef.current;
-            if (!ch || !client) return;
-            appendLine("relay", "sent", text);
-            client.sendText(text).then(
-              (line) => {
-                const r = parseTextResponse(line);
-                fulfillResponse(ch.ctl, ch.data, r.status, r.payload);
-                appendLine("relay", "response", line);
-                // Debug buffer bridge: after a capture ends, push the buffer to
-                // the dev route (small delay lets trailing stream lanes land).
-                if (text.startsWith("sample stop")) {
-                  setTimeout(() => workerRef.current?.postMessage({ type: "dump-buffer" }), 400);
-                }
-              },
-              () => {
-                fulfillResponse(ch.ctl, ch.data, STATUS_ERR, new Uint8Array());
-                appendLine("relay", "error", "timed out");
-              },
-            );
-            break;
-          }
-          case "fs-op": {
-            // The engine's synchronous FS module: run the workspace round-trip
-            // and wake the blocked worker with the result. Auth rides the
-            // session cookie on the fetch, so signed-in state is always live.
-            const ch = channelRef.current;
-            if (!ch) return;
-            const op = String(msg.op);
-            const path = String(msg.path ?? "");
-            const bytes = msg.bytes instanceof Uint8Array ? msg.bytes : undefined;
-            void workspaceFsOp(op, path, bytes).then((result) => {
-              fulfillFsResponse(ch.fsCtl, ch.fsData, FS_CODE_TO_STATUS[result.code] ?? FS_IO, result.payload);
-              // A script-side write/delete changes the workspace: refresh so the
-              // pickers (e.g. saved signals) reflect it immediately.
-              if (result.code === "ok" && (op === "write" || op === "remove")) void refreshWorkspace();
-            });
-            break;
-          }
-          case "buffer": {
-            // Worker handed us the captured buffer. Hand it to any parked save
-            // request first (Slice 8), then mirror it to the relay's dev-only
-            // /debug/buffer endpoint (the static /air page has no server).
-            const bytes = msg.bytes as Uint8Array;
-            const waiters = bufferWaitersRef.current;
-            bufferWaitersRef.current = [];
-            waiters.forEach((resolve) => resolve(bytes));
-            const httpUrl = relayUrl.replace(/^ws/, "http") + "/debug/buffer";
-            fetch(httpUrl, { method: "PUT", body: bytes }).then(
-              () => appendLine("relay", "log", `buffer → debugger (${bytes.length} bytes)`),
-              () => {},
-            );
-            break;
-          }
-          case "tx-start": {
-            // Retransmission: arm the device, learn its ring (window) size, then
-            // credit-pace the waveform out. Bulk data rides tx-data (0x04); the
-            // device's tx-credit (0x05) drives onTxCredit above.
-            const id = msg.id as number;
-            const bytes = msg.bytes as Uint8Array;
-            const o = msg.opts as { pin: number; pwm?: boolean; freqHz?: number; dutyPercent?: number };
-            const client = appRef.current;
-            if (!client) {
-              worker.postMessage({ type: "tx-done", id, error: "not connected" });
-              break;
-            }
-            const cmd =
-              `transmit start --pin=${o.pin}` +
-              (o.pwm ? " --pwm" : "") +
-              (o.freqHz ? ` --freq=${o.freqHz}` : "") +
-              (o.dutyPercent ? ` --duty=${o.dutyPercent}` : "");
-            appendLine("relay", "sent", cmd);
-            client.sendText(cmd).then(
-              (line) => {
-                appendLine("relay", "response", line);
-                const r = parseTextResponse(line);
-                if (!r.ok) {
-                  appendLine("relay", "error", "transmit start rejected");
-                  worker.postMessage({ type: "tx-done", id, error: "transmit start rejected" });
-                  return;
-                }
-                // Ring size is u32 LE (a 64 KiB ring overflows u16); fall back
-                // to u16 for older firmware, or 4096 if absent.
-                const ringsize =
-                  r.payload.length >= 4
-                    ? (r.payload[0] | (r.payload[1] << 8) | (r.payload[2] << 16) | (r.payload[3] << 24)) >>> 0
-                    : r.payload.length >= 2
-                      ? r.payload[0] | (r.payload[1] << 8)
-                      : 4096;
-                txRef.current = { id, bytes, sent: 0, consumed: 0, ringsize };
-                appendLine("relay", "log", `transmitting ${bytes.length} bytes (ring ${ringsize})`);
-                pumpTx();
-              },
-              () => {
-                appendLine("relay", "error", "transmit start timed out");
-                worker.postMessage({ type: "tx-done", id, error: "transmit start timed out" });
-              },
-            );
-            break;
-          }
-          case "render":
-            setRoot(msg.root as SNode);
-            break;
-          case "error":
-            setError(String(msg.message));
-            break;
-          case "log":
-            appendLine("relay", "log", String(msg.line));
-            break;
-        }
-      };
-
-      worker.postMessage({ type: "init", sab, fsSab, boardType: "esp32s3" });
       app.onStreamLane = (lane: Uint8Array) => {
         flowBytesRef.current += lane.length;
-        worker.postMessage({ type: "stream", lane: new Uint8Array(lane) });
+        const owner = enginesRef.current.get(streamOwnerRef.current)?.worker ?? workerRef.current;
+        owner?.postMessage({ type: "stream", lane: new Uint8Array(lane) });
       };
       app.onTxCredit = onTxCredit;
       app.onRtt = (ms: number) => setRttMs(ms);
       // Run the live editor buffer (a built-in's source, an edited built-in, or a
       // saved user file). `script` is kept as a label/fallback for the worker.
-      worker.postMessage({ type: "run", script: selected, body: bufferRef.current });
+      main.worker.postMessage({ type: "run", script: selected, body: bufferRef.current });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setState("error");
       teardown();
     }
-  }, [relayUrl, deviceId, selected, teardown, appendLine, pumpTx, onTxCredit, authEnabled, user, refreshDevices, refreshWorkspace]);
+  }, [relayUrl, deviceId, selected, teardown, spawnEngine, onTxCredit, authEnabled, user, refreshDevices]);
 
   // Load a script into the editor buffer (and run it if a worker is live). `key`
   // is either a built-in entry name or `file:<path>` for a workspace file.
@@ -971,10 +1057,19 @@ export function AirControlPanel({
   // files, rename/duplicate/delete). Reachable from the picker's footer action.
   const openScripts = React.useCallback(() => setScriptsOpen(true), []);
 
+  // The engine holding the live capture buffer: the sampler stream-lane owner,
+  // falling back to the main panel's worker. Save/load-signal and the debug
+  // bridge all follow the capture, so they keep working when the sampler runs
+  // in a side-by-side session panel instead of the main one.
+  const captureWorker = React.useCallback(
+    () => enginesRef.current.get(streamOwnerRef.current)?.worker ?? workerRef.current,
+    [],
+  );
+
   // Debug buffer bridge: pull a buffer pushed to the dev route and load it into
   // the running script (refreshes the plot). Lets tooling inject a waveform.
   const loadBufferFromDebugger = React.useCallback(async () => {
-    const worker = workerRef.current;
+    const worker = captureWorker();
     if (!worker) return;
     try {
       const httpUrl = relayUrl.replace(/^ws/, "http") + "/debug/buffer";
@@ -985,14 +1080,14 @@ export function AirControlPanel({
     } catch {
       appendLine("relay", "error", "load buffer failed");
     }
-  }, [appendLine, relayUrl]);
+  }, [appendLine, relayUrl, captureWorker]);
 
   // ── Saved signals (Slice 8) ──
   // Ask the worker for its current sampler buffer. Resolves with the bytes via the
   // dump-buffer/buffer round-trip; rejects if no worker is live or the dump never
   // lands. This is the save source for the live capture.
   const requestBuffer = React.useCallback((): Promise<Uint8Array> => {
-    const worker = workerRef.current;
+    const worker = captureWorker();
     if (!worker) return Promise.reject(new Error("connect and run a capture first"));
     return new Promise<Uint8Array>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -1006,7 +1101,7 @@ export function AirControlPanel({
       bufferWaitersRef.current.push(onBytes);
       worker.postMessage({ type: "dump-buffer" });
     });
-  }, []);
+  }, [captureWorker]);
 
   // Save the worker's current sampler buffer to the workspace as
   // signals/<name>.raw. Same quota semantics as scripts: within-quota writes
@@ -1043,10 +1138,11 @@ export function AirControlPanel({
     }
   }, [requestBuffer, selected, appendLine, refreshWorkspace]);
 
-  // Load a saved signal's bytes into the running worker and replot.
+  // Load a saved signal's bytes into the running worker (the one holding the
+  // capture buffer) and replot.
   const loadSignal = React.useCallback(
     async (path: string) => {
-      const worker = workerRef.current;
+      const worker = captureWorker();
       if (!worker) {
         setSignalNotice("connect and run a script first, then load a signal");
         return;
@@ -1061,7 +1157,7 @@ export function AirControlPanel({
       setActiveSignalPath(path);
       appendLine("relay", "log", `signal loaded into buffer (${bytes.length} bytes)`);
     },
-    [appendLine],
+    [appendLine, captureWorker],
   );
 
   // Delete a saved signal. Clears the active marker if it was the loaded one.
@@ -1081,6 +1177,116 @@ export function AirControlPanel({
     setPaired(false);
     setRoot(null);
   }, [teardown]);
+
+  // ── Side-by-side script sessions ──
+  // Session state lives here; the panels live in the dockview layout and drive
+  // it: mounting registers (so a restored layout recreates its sessions),
+  // closing the tab unregisters and stops the engine, the panel's picker runs.
+  const updateSession = React.useCallback((id: string, patch: Partial<SessionView>) => {
+    setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  }, []);
+
+  // Registered session ids, mirrored in a ref so async work (runSession's file
+  // fetch) can tell a since-closed panel from a live one without stale state.
+  const liveSessionIdsRef = React.useRef(new Set<string>());
+
+  const registerSession = React.useCallback((id: string, scriptKey: string | null) => {
+    liveSessionIdsRef.current.add(id);
+    setSessions((prev) =>
+      prev.some((s) => s.id === id)
+        ? prev
+        : [
+            ...prev,
+            {
+              id,
+              scriptKey,
+              label: scriptKey ? scriptKeyLabel(scriptKey) : "",
+              root: null,
+              error: null,
+              running: false,
+            },
+          ],
+    );
+  }, []);
+
+  const unregisterSession = React.useCallback((id: string) => {
+    liveSessionIdsRef.current.delete(id);
+    const engine = enginesRef.current.get(id);
+    if (engine) {
+      engine.worker.postMessage({ type: "stop" });
+      engine.worker.terminate();
+      enginesRef.current.delete(id);
+    }
+    if (streamOwnerRef.current === id) streamOwnerRef.current = "main";
+    if (txRef.current?.sessionId === id) txRef.current = null;
+    setSessions((prev) => prev.filter((s) => s.id !== id));
+  }, []);
+
+  // Pick + run a script in a session. Spawns the session's engine worker on
+  // first run (or after a reconnect — teardown terminates all engines). While
+  // disconnected this just remembers the pick so Run works after connecting.
+  const runSession = React.useCallback(
+    (id: string, key: string) => {
+      const label = scriptKeyLabel(key);
+      updateSession(id, { scriptKey: key, label, error: null });
+      if (!appRef.current) return;
+      void (async () => {
+        let body: string | undefined;
+        if (key.startsWith("file:")) {
+          const text = await readWorkspaceText(key.slice(5));
+          if (text === null) {
+            updateSession(id, { error: `could not load ${label}` });
+            return;
+          }
+          body = text;
+        } else {
+          body = EMW_MODULE_SOURCES[key];
+          if (body == null) {
+            updateSession(id, { error: `unknown script: ${key}` });
+            return;
+          }
+        }
+        // The panel can close while the file fetch was in flight — spawning
+        // now would leak an engine nothing tears down until disconnect.
+        if (!liveSessionIdsRef.current.has(id)) return;
+        let engine = enginesRef.current.get(id);
+        if (!engine) {
+          engine = spawnEngine(id, {
+            onRoot: (nextRoot) => updateSession(id, { root: nextRoot }),
+            onError: (message) => updateSession(id, { error: message }),
+          });
+        }
+        updateSession(id, { root: null, error: null, running: true });
+        engine.worker.postMessage({ type: "run", script: label, body });
+      })();
+    },
+    [spawnEngine, updateSession],
+  );
+
+  const stopSession = React.useCallback(
+    (id: string) => {
+      enginesRef.current.get(id)?.worker.postMessage({ type: "stop" });
+      updateSession(id, { running: false, root: null });
+    },
+    [updateSession],
+  );
+
+  const postSessionEvent = React.useCallback(
+    (id: string, nodeId: number, event: string, payload: { value?: unknown } | undefined) => {
+      const engine = enginesRef.current.get(id);
+      if (!engine) return;
+      const value = event === "tap" ? undefined : event === "viewport" ? payload : payload?.value;
+      engine.worker.postMessage({ type: "event", id: nodeId, event, value });
+    },
+    [],
+  );
+
+  // Session panels need the dock; below lg there's none, so the affordance
+  // disappears (null hides the Split buttons).
+  const addSessionPanel = React.useMemo(
+    () => (isDesktop ? () => workspaceHandleRef.current?.addSession() : null),
+    [isDesktop],
+  );
 
   // ── AI agent (Slice 7) ──
   // Context the agent reads: recent console lines, the open .emw script, and the
@@ -1282,6 +1488,13 @@ export function AirControlPanel({
     serialConnect,
     serialDisconnect,
     sendUsb,
+    sessions,
+    registerSession,
+    unregisterSession,
+    runSession,
+    stopSession,
+    postSessionEvent,
+    addSessionPanel,
     authEnabled,
     signedIn: Boolean(user),
     getAgentContext,

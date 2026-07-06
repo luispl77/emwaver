@@ -14,6 +14,7 @@ import { ScriptPanel } from "@/components/emwaver/air/workspace/panels/ScriptPan
 import { ConsolePanel } from "@/components/emwaver/air/workspace/panels/ConsolePanel";
 import { AgentPanel } from "@/components/emwaver/air/workspace/panels/AgentPanel";
 import { WelcomePanel } from "@/components/emwaver/air/workspace/panels/WelcomePanel";
+import { SessionPanel } from "@/components/emwaver/air/workspace/panels/SessionPanel";
 import { LedTab } from "@/components/emwaver/air/workspace/LedTab";
 import { clearLayout, loadLayout, saveLayout } from "@/components/emwaver/air/workspace/layout-storage";
 
@@ -41,6 +42,10 @@ const components: Record<string, React.FunctionComponent<IDockviewPanelProps>> =
   script: ScriptPanel,
   console: ConsolePanel,
   agent: AgentPanel,
+  // Side-by-side script sessions: dynamic panels (id `session:<sid>`), any
+  // number of them. Restored layouts recreate them — SessionPanel registers its
+  // session state on mount and keeps its script choice in the panel params.
+  session: SessionPanel,
 };
 
 const tabComponents = { led: LedTab };
@@ -72,6 +77,8 @@ export interface WorkspaceHandle {
   isOpen: (id: PanelId) => boolean;
   toggle: (id: PanelId) => void;
   reset: () => void;
+  /** Open a new side-by-side script session panel (next to the Script panel). */
+  addSession: () => void;
 }
 
 export function AirWorkspace({
@@ -107,6 +114,28 @@ export function AirWorkspace({
     apiRef.current?.addPanel({ id, component: id, tabComponent: "led", title: TITLES[id] });
   }, []);
 
+  // Session ids only need to be unique within the live layout; the counter
+  // restarts every mount, so skip ids that a restored layout already uses.
+  const sessionSeq = React.useRef(0);
+  const addSession = React.useCallback(() => {
+    const api = apiRef.current;
+    if (!api) return;
+    let sid: string;
+    do {
+      sid = `s${++sessionSeq.current}`;
+    } while (api.getPanel(`session:${sid}`));
+    api.addPanel({
+      id: `session:${sid}`,
+      component: "session",
+      tabComponent: "led",
+      title: "Script session",
+      params: { sessionId: sid },
+      ...(api.getPanel("script")
+        ? { position: { referencePanel: "script", direction: "right" as const } }
+        : {}),
+    });
+  }, []);
+
   const onReady = React.useCallback(
     (event: DockviewReadyEvent) => {
       const api = event.api;
@@ -140,6 +169,7 @@ export function AirWorkspace({
           buildDefault(api, true);
           emitOpen();
         },
+        addSession,
       };
 
       emitOpen();
@@ -158,7 +188,7 @@ export function AirWorkspace({
         emitOpen();
       });
     },
-    [handleRef, addPanel, emitOpen, shouldShowWelcome],
+    [handleRef, addPanel, addSession, emitOpen, shouldShowWelcome],
   );
 
   React.useEffect(() => {

@@ -117,6 +117,16 @@ export function ScriptPanel() {
               />
             </>
           )}
+          {w.addSessionPanel ? (
+            <button
+              type="button"
+              className="air-btn air-btn--sm"
+              onClick={w.addSessionPanel}
+              title="Open another script panel — run a second script side by side"
+            >
+              ⧉ Split
+            </button>
+          ) : null}
         </div>
       </div>
       {w.editing && w.saveUpsell ? (

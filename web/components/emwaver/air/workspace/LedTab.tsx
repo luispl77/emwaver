@@ -16,10 +16,16 @@ export function LedTab(props: IDockviewPanelHeaderProps) {
   const id = props.api.id;
   // The Console tab carries both lights — relay link + USB serial — so the
   // merged panel still shows each pipe's state at a glance from the tab.
+  // Session tabs light up only while their script is actually running.
+  const session = id.startsWith("session:")
+    ? w.sessions.find((s) => `session:${s.id}` === id)
+    : undefined;
   const leds =
     id === "console"
       ? [relayLedClass(w.connected), serialLedClass(w.serialState)]
-      : ["air-led--cyan"];
+      : id.startsWith("session:")
+        ? [session?.running ? "air-led--cyan" : ""]
+        : ["air-led--cyan"];
 
   return (
     <div className="air-tab" data-panel={id}>
