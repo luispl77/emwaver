@@ -22,6 +22,7 @@ import {
   type SessionUser,
 } from "./session.ts";
 import { ensureCoreUser, getEmwaverEntitlement, getWalletSummary } from "../db/core.ts";
+import { ensureWorkspace } from "../files/seed.ts";
 import { getPublicFirebaseConfig, isAuthRequired } from "../server-env.ts";
 
 function sendJson(res: ServerResponse, status: number, body: unknown, extraHeaders: Record<string, string> = {}): void {
@@ -108,6 +109,11 @@ async function handleFirebaseSignIn(req: IncomingMessage, res: ServerResponse): 
     name: coreUser.display_name ?? verified.displayName,
     picture: coreUser.avatar_url ?? verified.picture,
   };
+  // Provision the user's file workspace (seed defaults + migrate legacy rows)
+  // in the background; the /api/files choke point retries any failure.
+  void ensureWorkspace(coreUser.id).catch((error) => {
+    console.error("[emwaver auth] workspace provisioning failed", error);
+  });
   const token = createSessionToken(sessionUser);
   sendJson(res, 200, { user: publicUser(sessionUser) }, { "set-cookie": buildSessionCookie(token) });
 }
