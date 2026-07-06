@@ -85,6 +85,12 @@ function baseName(s) {
   return name.replace(/\.(raw|txt)$/i, '');
 }
 
+function fileLeaf(path) {
+  var s = String(path || '');
+  var idx = s.lastIndexOf('/');
+  return idx >= 0 ? s.slice(idx + 1) : s;
+}
+
 function signalsDir() {
   return FS.appDataDir() || '';
 }
@@ -144,26 +150,21 @@ function scheduleViewport(min, max) {
 
 function listFiles() {
   files = [];
-  selectedFile = selectedFile || '';
-  var root = signalsDir();
-  if (!root) return;
-  try { FS.ensureDir(root); } catch (e0) {}
-
   var out = [];
   try {
-    var entries = FS.readDir(root) || [];
+    // '' lists the whole workspace: every file, full relative paths.
+    var entries = FS.readDir('') || [];
     for (var idx = 0; idx < entries.length; idx += 1) {
-      out.push(String(entries[idx] || ''));
+      var name = String(entries[idx] || '');
+      if (name) out.push(name);
     }
   } catch (e1) {}
 
   files = out
-    .map(function (name) { return String(name || ''); })
-    .filter(function (name) { return ends(name, '.raw') || ends(name, '.txt'); })
     .filter(function (name, idx, arr) { return arr.indexOf(name) === idx; })
     .sort();
 
-  if (files.length && !selectedFile) selectedFile = files[0];
+  if (selectedFile && files.indexOf(selectedFile) < 0) selectedFile = '';
 }
 
 function refreshPlot() {
@@ -300,28 +301,25 @@ function timingsToBytes(pulsesUs, periodUs, maxBytes) {
 function loadSelected() {
   status = '';
   chartErr = '';
-  var name = String(selectedFile || '');
-  if (!name) return render();
-  var dir = signalsDir();
-  var path = dir ? FS.join(dir, name) : '';
+  var path = String(selectedFile || '');
   if (!path) return render();
 
   try {
-    if (ends(name, '.raw')) {
-      Sampler.setBytes(FS.readBytes(path));
-      saveName = baseName(name) + '.raw';
-    } else {
+    if (ends(path, '.txt')) {
       var periodUs = clamp(i(samplePeriodUsText, 10), 1, 255);
       var maxBytes = clamp(i(maxBytesText, 393216), 256, 1024 * 1024);
       var pulses = parseTimings(FS.readText(path));
       Sampler.setBytes(timingsToBytes(pulses, periodUs, maxBytes));
-      saveName = baseName(name) + '.raw';
+    } else {
+      // .raw and anything else load as raw sample bytes.
+      Sampler.setBytes(FS.readBytes(path));
     }
+    saveName = baseName(fileLeaf(path)) + '.raw';
     refreshPlot();
     var maxBits = Math.max(0, bufLen * 8);
     xMin = 0;
     xMax = maxBits > 0 ? maxBits : 10000;
-    status = 'Loaded ' + name;
+    status = 'Loaded ' + path;
   } catch (e) {
     status = String(e && e.message ? e.message : e);
   }
@@ -338,8 +336,8 @@ function saveRaw() {
     FS.ensureDir(dir);
     Sampler.saveBytesFile(path);
     listFiles();
-    selectedFile = name;
-    status = 'Saved ' + name;
+    selectedFile = path;
+    status = 'Saved ' + path;
   } catch (e) {
     status = String(e && e.message ? e.message : e);
   }
@@ -357,8 +355,8 @@ function saveTimings() {
     var periodUs = clamp(i(samplePeriodUsText, 10), 1, 255);
     FS.writeText(path, Sampler.buildSignedRawTimings({ samplePeriodUs: periodUs }));
     listFiles();
-    selectedFile = name;
-    status = 'Saved ' + name;
+    selectedFile = path;
+    status = 'Saved ' + path;
   } catch (e) {
     status = String(e && e.message ? e.message : e);
   }
@@ -367,15 +365,12 @@ function saveTimings() {
 
 function removeSelected() {
   status = '';
-  var name = String(selectedFile || '');
-  if (!name) return render();
-  var dir = signalsDir();
-  var path = dir ? FS.join(dir, name) : '';
+  var path = String(selectedFile || '');
   if (!path) return render();
   try {
     FS.remove(path);
     listFiles();
-    status = 'Deleted ' + name;
+    status = 'Deleted ' + path;
   } catch (e) {
     status = String(e && e.message ? e.message : e);
   }
@@ -387,8 +382,8 @@ function boardLabel() {
 }
 
 function fileOptions() {
-  return [{ label: 'New signal', value: '' }].concat(files.map(function (name) {
-    return { label: name, value: name };
+  return [{ label: 'New signal', value: '' }].concat(files.map(function (path) {
+    return { label: path, value: path };
   }));
 }
 
@@ -456,7 +451,7 @@ function App() {
         <Column spacing={6}>
           <Picker
             style="menu"
-            label="Signal"
+            label="File"
             selected={String(selectedFile || '')}
             options={fileOptions()}
             onChange={(value) => {
@@ -501,8 +496,10 @@ function App() {
 
       <Text fontWeight="semibold">Files</Text>
       <Row spacing={10}>
+        <Button onTap={() => { listFiles(); render(); }}>Refresh list</Button>
         <Button onTap={removeSelected}>Delete</Button>
       </Row>
+      {files.length ? null : Text({ text: 'No files yet — sign in and save a capture to list it here.', font: 'caption' })}
       <TextField value={saveName} placeholder="signal1.raw" onChange={(value) => { saveName = String(value); }} onSubmit={() => { render(); }} />
       <Row spacing={10}>
         <Button onTap={saveRaw}>Save .raw</Button>
@@ -514,10 +511,5 @@ function App() {
 
 syncPins();
 listFiles();
-
-if (selectedFile) {
-  loadSelected();
-} else {
-  refreshPlot();
-  render();
-}
+refreshPlot();
+render();

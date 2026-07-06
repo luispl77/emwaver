@@ -155,7 +155,8 @@ const path = FS.join(dir, "signal.raw");
 FS.ensureDir(dir);
 FS.writeText(FS.join(dir, "notes.txt"), "captured on bench");
 const notes = FS.readText(FS.join(dir, "notes.txt"));
-const names = FS.readDir(dir);
+const names = FS.readDir(dir); // descendant paths under dir
+const all = FS.readDir(""); // every file in your workspace
 
 Sampler.saveBytesFile(path);
 Sampler.setBytes(FS.readBytes(path));`}</code>

@@ -17,7 +17,8 @@
  *
  * Response payload encodings by op:
  *   read       raw file bytes
- *   readDir    UTF-8 JSON array of direct-child file names
+ *   readDir    UTF-8 JSON array of descendant file paths relative to the dir
+ *              ("" lists the whole workspace)
  *   write / remove / ensureDir   empty
  */
 

@@ -171,7 +171,8 @@ const EMPTY = new Uint8Array();
 
 /**
  * Perform one worker fs-op against /api/files.
- *   readDir    → payload = UTF-8 JSON array of the dir's direct-child file names
+ *   readDir    → payload = UTF-8 JSON array of descendant file paths relative to
+ *                the dir ("" / "." / "/" lists the whole workspace)
  *   read       → payload = the file's bytes
  *   write      → PUT (create-or-overwrite); empty payload
  *   remove     → DELETE; empty payload
@@ -184,10 +185,11 @@ export async function workspaceFsOp(op: string, path: string, bytes?: Uint8Array
         const response = await fetch("/api/files", { cache: "no-store" });
         if (!response.ok) return { code: httpToFsCode(response.status), payload: EMPTY };
         const json = (await response.json()) as { files?: Array<{ path?: unknown }> };
-        const prefix = path.replace(/\/+$/, "") + "/";
+        const dir = path.replace(/^\.?\/+/, "").replace(/^\.$/, "").replace(/\/+$/, "");
+        const prefix = dir ? dir + "/" : "";
         const names = (Array.isArray(json.files) ? json.files : [])
           .map((f) => (typeof f.path === "string" ? f.path : ""))
-          .filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"))
+          .filter((p) => p && p.startsWith(prefix))
           .map((p) => p.slice(prefix.length));
         return { code: "ok", payload: new TextEncoder().encode(JSON.stringify(names)) };
       }
