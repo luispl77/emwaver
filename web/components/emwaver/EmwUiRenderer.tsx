@@ -234,8 +234,16 @@ function PlotNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N> 
 
   const hasData = poly.length > 1;
 
+  // The script's height/min/maxHeight size the plot canvas, not the framed box
+  // (head + canvas + hint) — pinning the outer box to them makes the frame
+  // shorter than its content, which then overflows onto whatever follows.
+  const outerStyle = styleFromProps(props);
+  delete outerStyle.height;
+  delete outerStyle.minHeight;
+  delete outerStyle.maxHeight;
+
   return (
-    <div style={{ ...styleFromProps(props) }} className="emw-plot">
+    <div style={outerStyle} className="emw-plot">
       <div className="emw-plot__head">
         <span>{String(props.title ?? props.id ?? "Plot")}</span>
         <span>x [{Math.round(view.min)} .. {Math.round(view.max)}]</span>
@@ -243,7 +251,7 @@ function PlotNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N> 
 
       <div
         ref={ref}
-        style={{ height, width: "100%", maxWidth: "100%", overscrollBehavior: "contain", touchAction: "none" as any, position: "relative" }}
+        style={{ height, minHeight: px(props.minHeight), maxHeight: px(props.maxHeight), width: "100%", maxWidth: "100%", overscrollBehavior: "contain", touchAction: "none" as any, position: "relative" }}
         className="emw-plot__canvas select-none"
         onWheel={onWheel}
         onWheelCapture={onWheel}
