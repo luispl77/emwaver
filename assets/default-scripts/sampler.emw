@@ -237,7 +237,22 @@ function start() {
       periodUs: periodUs,
       maxBytes: maxBytes,
     });
-    recordId = session && session.id != null ? String(session.id) : null;
+    // Sampler.start is async — a device error rejects the promise after this
+    // function returns, so surface it in the status line instead of letting it
+    // escape as an unhandled worker rejection with the UI stuck on Recording.
+    if (session && typeof session.then === 'function') {
+      session.then(function (s) {
+        recordId = s && s.id != null ? String(s.id) : null;
+      }, function (e) {
+        recording = false;
+        recordId = null;
+        stopLiveTimer();
+        status = String(e && e.message ? e.message : e);
+        render();
+      });
+    } else {
+      recordId = session && session.id != null ? String(session.id) : null;
+    }
     recording = true;
     followTail = true;
     // clearBefore emptied the buffer — restart the view at the origin, keeping

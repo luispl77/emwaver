@@ -119,9 +119,24 @@ export class Engine {
 
   /** Stop all timers started by every(); call when unmounting the script. */
   stop(): void {
+    if (this.stopped) return;
     this.stopped = true;
     for (const t of this.timers) clearInterval(t);
     this.timers.clear();
+    // Release the device sampler if this script left it recording — otherwise
+    // the firmware stays sampling_active and rejects the next `sample start`
+    // (e.g. re-running the script mid-recording bricked Record until a manual
+    // Stop). Best-effort: with the sync transport this blocks ~one round trip.
+    if (this.samplerActive) {
+      this.samplerActive = false;
+      const sendText = this.opts.sendTextSync ?? this.opts.sendText;
+      try {
+        const r = sendText?.("sample stop");
+        if (r instanceof Promise) r.catch(() => {});
+      } catch {
+        // link already gone — nothing to release
+      }
+    }
   }
 
   /** Feed a raw 18-byte stream lane from the device into the Sampler buffer. */
@@ -252,6 +267,14 @@ export class Engine {
 
       if (!sendText) throw new Error("Sampler.start: no text transport configured");
       void tickUs; // the `sample start` text verb takes only --pin; period is firmware-default
+      // The firmware rejects `sample start` while a previous session is still
+      // sampling (a killed worker or closed panel can leave it that way), so
+      // clear that state first — Record must be idempotent.
+      try {
+        await sendText("sample stop");
+      } catch {
+        // ignore — starting is what matters
+      }
       const resp = await sendText(`sample start --pin=${pin}`);
       if (resp.status !== STATUS_OK) {
         this.samplerActive = false;
