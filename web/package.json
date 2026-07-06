@@ -9,9 +9,9 @@
     "build:static-sites": "node scripts/build-worker.mjs && next build && node scripts/prepare-static-site.mjs",
     "build:server": "node scripts/build-server.mjs",
     "build:container": "npm run build:static-sites && npm run build:server",
-    "preview": "npx serve out-emwaver -l 3300",
+    "preview": "npm run build:server && STATIC_DIR=out-emwaver PORT=3300 node dist/server.mjs",
     "deploy": "npm run build",
-    "start": "npx serve out-emwaver -l 3300",
+    "start": "npm run build:server && STATIC_DIR=out-emwaver PORT=3300 node dist/server.mjs",
     "lint": "eslint"
   },
   "dependencies": {

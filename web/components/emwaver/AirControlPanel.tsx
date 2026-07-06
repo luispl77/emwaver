@@ -130,6 +130,21 @@ interface Channel {
   data: Uint8Array;
 }
 
+// The engine worker's sync transport needs SharedArrayBuffer, which browsers
+// only expose on cross-origin-isolated pages. Returns a diagnosis when the
+// page isn't isolated: in dev the usual cause is a `next dev` started before
+// next.config.ts gained the COOP/COEP headers (the config is not hot-reloaded);
+// anywhere else it means the host serving /air isn't sending the headers at all
+// (e.g. a plain static file server instead of the runtime server).
+function isolationIssue(): string | null {
+  if (typeof window === "undefined") return null;
+  if (typeof SharedArrayBuffer !== "undefined" && window.crossOriginIsolated) return null;
+  const base = "This page must be cross-origin isolated (COOP/COEP headers) to run the device engine. ";
+  return process.env.NODE_ENV === "development"
+    ? base + "Restart `npm run dev` so next dev picks up the headers from next.config.ts, then hard-reload this page."
+    : base + "This host is not sending the headers — serve /air through the EMWaver runtime server (`npm run preview`), not a plain static host.";
+}
+
 // useLayoutEffect runs before the browser paints (so we can pick the layout
 // without a flash), but warns under SSR where it's a no-op; fall back to
 // useEffect on the server.
@@ -245,6 +260,12 @@ export function AirControlPanel({
   const [serialSupported, setSerialSupported] = React.useState(false);
   React.useEffect(() => {
     setSerialSupported(typeof navigator !== "undefined" && "serial" in navigator);
+  }, []);
+  // Surface a missing-isolation diagnosis immediately on mount instead of
+  // waiting for the user to hit Connect and be refused.
+  React.useEffect(() => {
+    const issue = isolationIssue();
+    if (issue) setError(issue);
   }, []);
   const workspaceHandleRef = React.useRef<WorkspaceHandle | null>(null);
   const [openPanels, setOpenPanels] = React.useState<PanelId[]>(() => PANEL_DEFS.map((d) => d.id));
@@ -642,11 +663,9 @@ export function AirControlPanel({
     setPaired(false);
     setRoot(null);
 
-    if (typeof SharedArrayBuffer === "undefined" || !window.crossOriginIsolated) {
-      setError(
-        "This page must be cross-origin isolated (COOP/COEP headers) to run the device engine. " +
-          "Restart the dev server to pick up the headers, then hard-reload.",
-      );
+    const isolation = isolationIssue();
+    if (isolation) {
+      setError(isolation);
       setState("error");
       return;
     }
