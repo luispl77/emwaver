@@ -99,21 +99,9 @@ function PlotNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N> 
     max: isFinite(xMax) && xMax > xMin ? xMax : (isFinite(xMin) ? xMin + 1 : 1),
   });
 
-  const pendingTimer = React.useRef<any>(null);
-  const ref = React.useRef<HTMLDivElement | null>(null);
-  const drag = React.useRef<{ down: boolean; x0: number; startMin: number; startMax: number }>({
-    down: false,
-    x0: 0,
-    startMin: view.min,
-    startMax: view.max,
-  });
-
-  // Keep local view in sync with host responses — but not mid-gesture or while
-  // a viewport emit is pending, or a live-follow script (which re-renders on a
-  // timer while recording) would snap the view out from under the user's hand.
+  // Keep local view in sync with host responses.
   React.useEffect(() => {
     if (!isFinite(xMin) || !isFinite(xMax) || xMax <= xMin) return;
-    if (drag.current.down || pendingTimer.current) return;
     setView({ min: xMin, max: xMax });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plot?.xMin, plot?.xMax, props.xMin, props.xMax]);
@@ -125,14 +113,23 @@ function PlotNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N> 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const pendingTimer = React.useRef<any>(null);
   function emitViewportSoon(next: { min: number; max: number }) {
     setView(next);
     if (pendingTimer.current) clearTimeout(pendingTimer.current);
     pendingTimer.current = setTimeout(() => {
       a.onEvent(n, "viewport", { min: next.min, max: next.max, bins: 400 });
       pendingTimer.current = null;
-    }, 60);
+    }, 120);
   }
+
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const drag = React.useRef<{ down: boolean; x0: number; startMin: number; startMax: number }>({
+    down: false,
+    x0: 0,
+    startMin: view.min,
+    startMax: view.max,
+  });
 
   function domainSpan(v: { min: number; max: number }) {
     return Math.max(1e-9, v.max - v.min);

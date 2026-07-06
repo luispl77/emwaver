@@ -1215,13 +1215,6 @@ export function AirControlPanel({
     liveSessionIdsRef.current.delete(id);
     const engine = enginesRef.current.get(id);
     if (engine) {
-      // terminate() below means the worker never processes the stop message,
-      // so if this session's script owned the sampler stream, release the
-      // device from here — otherwise the firmware stays sampling_active and
-      // rejects the next `sample start`.
-      if (streamOwnerRef.current === id) {
-        void appRef.current?.sendText("sample stop").catch(() => {});
-      }
       engine.worker.postMessage({ type: "stop" });
       engine.worker.terminate();
       enginesRef.current.delete(id);

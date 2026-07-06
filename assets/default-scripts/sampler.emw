@@ -52,13 +52,6 @@ var selectedFile = '';
 var saveName = 'signal1.raw';
 var __pendingViewport = null;
 var __viewportTimer = null;
-// Live view: while recording, a timer follows the newest samples so the chart
-// scrolls on its own. Panning back into history pauses the auto-follow until
-// the right edge returns to the live tail. All of this is worker-local (the
-// capture buffer already lives here) — no extra device or server traffic.
-var followTail = true;
-var liveTimer = null;
-var lastLiveBits = -1;
 
 function boardPins() {
   return BOARD_PINS;
@@ -128,7 +121,6 @@ function applyViewportRange(min, max) {
   if (hi <= lo) return;
   xMin = lo;
   xMax = hi;
-  if (recording) followTail = hi >= maxBits - Math.max(64, (hi - lo) * 0.05);
   render();
 }
 
@@ -147,39 +139,7 @@ function scheduleViewport(min, max) {
     __pendingViewport = null;
     if (!p) return;
     applyViewportRange(p.min, p.max);
-  }, 30);
-}
-
-function liveTick() {
-  if (!recording) {
-    stopLiveTimer();
-    return;
-  }
-  var len = 0;
-  try { len = Sampler.lenBytes(); } catch (e) { return; }
-  var maxBits = Math.max(0, len * 8);
-  if (maxBits === lastLiveBits) return;
-  lastLiveBits = maxBits;
-  bufLen = len;
-  if (followTail && maxBits > 0) {
-    var span = xMax - xMin;
-    if (!isFinite(span) || span < 1000) span = 10000;
-    xMax = Math.max(maxBits, span);
-    xMin = Math.max(0, xMax - span);
-  }
-  render();
-}
-
-function startLiveTimer() {
-  if (liveTimer || typeof every !== 'function') return;
-  lastLiveBits = -1;
-  liveTimer = every(150, liveTick);
-}
-
-function stopLiveTimer() {
-  if (!liveTimer) return;
-  try { liveTimer.stop(); } catch (e) {}
-  liveTimer = null;
+  }, 60);
 }
 
 function listFiles() {
@@ -237,33 +197,9 @@ function start() {
       periodUs: periodUs,
       maxBytes: maxBytes,
     });
-    // Sampler.start is async — a device error rejects the promise after this
-    // function returns, so surface it in the status line instead of letting it
-    // escape as an unhandled worker rejection with the UI stuck on Recording.
-    if (session && typeof session.then === 'function') {
-      session.then(function (s) {
-        recordId = s && s.id != null ? String(s.id) : null;
-      }, function (e) {
-        recording = false;
-        recordId = null;
-        stopLiveTimer();
-        status = String(e && e.message ? e.message : e);
-        render();
-      });
-    } else {
-      recordId = session && session.id != null ? String(session.id) : null;
-    }
+    recordId = session && session.id != null ? String(session.id) : null;
     recording = true;
-    followTail = true;
-    // clearBefore emptied the buffer — restart the view at the origin, keeping
-    // the previous window width so the trace fills it and then scrolls.
-    var span = xMax - xMin;
-    if (!isFinite(span) || span < 1000) span = 10000;
-    xMin = 0;
-    xMax = span;
-    bufLen = 0;
     status = 'Recording...';
-    startLiveTimer();
   } catch (e) {
     status = String(e && e.message ? e.message : e);
   }
@@ -276,7 +212,6 @@ function stop() {
   } catch (e) {}
   recording = false;
   recordId = null;
-  stopLiveTimer();
   refreshPlot();
   render();
 }
@@ -288,7 +223,6 @@ function retransmit() {
     try { Sampler.stop(recordId); } catch (e0) {}
     recording = false;
     recordId = null;
-    stopLiveTimer();
   }
 
   try {
@@ -324,8 +258,6 @@ function clearBuffer() {
     bufLen = 0;
     xMin = 0;
     xMax = 10000;
-    followTail = true;
-    lastLiveBits = -1;
     status = 'Cleared';
   } catch (e) {
     status = String(e && e.message ? e.message : e);
@@ -465,7 +397,6 @@ function resetView() {
   var maxBits = Math.max(0, bufLen * 8);
   xMin = 0;
   xMax = maxBits > 0 ? maxBits : 10000;
-  followTail = true;
   render();
 }
 
