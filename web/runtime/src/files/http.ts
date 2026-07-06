@@ -121,8 +121,9 @@ async function requireUser(req: IncomingMessage, res: ServerResponse): Promise<s
 }
 
 /** The entitlement only widens the quota; a DB hiccup should degrade to the
- *  free tier, not fail the write. */
+ *  free tier, not fail the write. No DATABASE_URL (local bench) = free tier. */
 async function isEntitled(uid: string): Promise<boolean> {
+  if (!(process.env.DATABASE_URL ?? "").trim()) return false;
   try {
     return (await getEmwaverEntitlement(uid)).pro;
   } catch (error) {
