@@ -352,6 +352,73 @@ function SliderNode<N extends UiNodeLike>({ n, a }: { n: N; a: RendererAdapter<N
   );
 }
 
+// Text inputs keep a local draft: scripts commonly store onChange values
+// without re-rendering (avoiding a render per keystroke), so a plain controlled
+// input would snap back to the stale tree value on every key — it feels
+// uneditable. The draft is what's shown; a worker-pushed value is adopted only
+// when it actually changes (e.g. a script-side load rewrites the name) and the
+// user isn't mid-edit.
+function TextInputNode<N extends UiNodeLike>({ n, a, multiline }: { n: N; a: RendererAdapter<N>; multiline?: boolean }) {
+  const props = a.getProps(n) || {};
+  const hasChange = a.isEnabled(n, "change");
+  const hasSubmit = a.isEnabled(n, "submit");
+  const enabled = hasChange || hasSubmit;
+  const remote = String(props.value ?? props.text ?? "");
+
+  const [draft, setDraft] = React.useState(remote);
+  const [prevRemote, setPrevRemote] = React.useState(remote);
+  const [focused, setFocused] = React.useState(false);
+  if (remote !== prevRemote) {
+    // Adjust-state-during-render: adopt the new worker value between edits.
+    setPrevRemote(remote);
+    if (!focused) setDraft(remote);
+  }
+
+  const onChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setDraft(e.target.value);
+    if (hasChange) a.onEvent(n, "change", { value: e.target.value });
+  };
+  const onFocus = () => setFocused(true);
+  const onBlur = () => setFocused(false);
+
+  return (
+    <div style={styleFromProps(props)}>
+      {props.label ? <span className="emw-label">{String(props.label)}</span> : null}
+      {multiline ? (
+        <textarea
+          disabled={!enabled}
+          value={draft}
+          className="emw-control h-40"
+          onChange={onChange}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && hasSubmit) {
+              a.onEvent(n, "submit", { value: (e.target as HTMLTextAreaElement).value });
+            }
+          }}
+        />
+      ) : (
+        <input
+          type="text"
+          disabled={!enabled}
+          value={draft}
+          placeholder={props.placeholder ? String(props.placeholder) : ""}
+          className="emw-control"
+          onChange={onChange}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && hasSubmit) {
+              a.onEvent(n, "submit", { value: (e.target as HTMLInputElement).value });
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAdapter<N>): React.ReactNode {
   if (!n) return null;
   const type = a.getType(n);
@@ -433,49 +500,11 @@ function renderNode<N extends UiNodeLike>(n: N | null | undefined, a: RendererAd
     case "slider":
       return <SliderNode n={n} a={a} />;
 
-    case "textField": {
-      const enabled = a.isEnabled(n, "change") || a.isEnabled(n, "submit");
-      const val = String(props.value ?? props.text ?? "");
-      return (
-        <div style={styleFromProps(props)}>
-          {props.label ? <span className="emw-label">{String(props.label)}</span> : null}
-          <input
-            type="text"
-            disabled={!enabled}
-            value={val}
-            placeholder={props.placeholder ? String(props.placeholder) : ""}
-            className="emw-control"
-            onChange={(e) => a.isEnabled(n, "change") && a.onEvent(n, "change", { value: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && a.isEnabled(n, "submit")) {
-                a.onEvent(n, "submit", { value: (e.target as HTMLInputElement).value });
-              }
-            }}
-          />
-        </div>
-      );
-    }
+    case "textField":
+      return <TextInputNode n={n} a={a} />;
 
-    case "textEditor": {
-      const enabled = a.isEnabled(n, "change") || a.isEnabled(n, "submit");
-      const val = String(props.value ?? props.text ?? "");
-      return (
-        <div style={styleFromProps(props)}>
-          {props.label ? <span className="emw-label">{String(props.label)}</span> : null}
-          <textarea
-            disabled={!enabled}
-            value={val}
-            className="emw-control h-40"
-            onChange={(e) => a.isEnabled(n, "change") && a.onEvent(n, "change", { value: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && a.isEnabled(n, "submit")) {
-                a.onEvent(n, "submit", { value: (e.target as HTMLTextAreaElement).value });
-              }
-            }}
-          />
-        </div>
-      );
-    }
+    case "textEditor":
+      return <TextInputNode n={n} a={a} multiline />;
 
     case "scroll": {
       const gap = px(props.spacing ?? 12) ?? "12px";

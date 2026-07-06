@@ -1,7 +1,7 @@
 'use strict';
 
 import { JSX, render as renderTree } from "emw-jsx";
-import { Button, Column, Divider, Picker, Plot, Row, Scroll, Text, TextField } from "emw-ui";
+import { Button, Column, Divider, Picker, Plot, Row, Scroll, Text, TextEditor, TextField } from "emw-ui";
 import { pin, gpio } from "emw-gpio";
 import { FS } from "emw-fs";
 import { Sampler } from "emw-sampler";
@@ -50,6 +50,10 @@ var chartErr = '';
 var files = [];
 var selectedFile = '';
 var saveName = 'signal1.raw';
+var editPath = null;
+var editName = '';
+var editText = '';
+var editIsText = false;
 var __pendingViewport = null;
 var __viewportTimer = null;
 
@@ -89,6 +93,15 @@ function fileLeaf(path) {
   var s = String(path || '');
   var idx = s.lastIndexOf('/');
   return idx >= 0 ? s.slice(idx + 1) : s;
+}
+
+function isTextPath(path) {
+  return ends(path, '.txt') || ends(path, '.emw') || ends(path, '.json') || ends(path, '.md');
+}
+
+function cleanPath(value) {
+  var s = String(value || '').trim().replace(/\\/g, '/');
+  return s.replace(/^\/+/, '').replace(/\/+$/, '');
 }
 
 function signalsDir() {
@@ -363,14 +376,72 @@ function saveTimings() {
   render();
 }
 
-function removeSelected() {
+function loadFile(path) {
+  selectedFile = String(path || '');
+  loadSelected();
+}
+
+function removeFile(path) {
   status = '';
-  var path = String(selectedFile || '');
-  if (!path) return render();
+  var p = String(path || '');
+  if (!p) return render();
   try {
-    FS.remove(path);
+    FS.remove(p);
+    if (editPath === p) closeEditor(false);
     listFiles();
-    status = 'Deleted ' + path;
+    status = 'Deleted ' + p;
+  } catch (e) {
+    status = String(e && e.message ? e.message : e);
+  }
+  render();
+}
+
+function openEditor(path) {
+  status = '';
+  editPath = String(path || '');
+  editName = editPath;
+  editIsText = isTextPath(editPath);
+  editText = '';
+  if (editIsText) {
+    try {
+      editText = FS.readText(editPath);
+    } catch (e) {
+      status = String(e && e.message ? e.message : e);
+      editPath = null;
+    }
+  }
+  render();
+}
+
+function closeEditor(rerender) {
+  editPath = null;
+  editName = '';
+  editText = '';
+  editIsText = false;
+  if (rerender !== false) render();
+}
+
+function saveEditor() {
+  status = '';
+  var from = String(editPath || '');
+  var to = cleanPath(editName);
+  if (!from) return closeEditor();
+  if (!to) {
+    status = 'Enter a file path.';
+    return render();
+  }
+  try {
+    if (editIsText) {
+      FS.writeText(to, editText);
+    } else if (to !== from) {
+      // Binary rename/move: copy then delete the original.
+      FS.writeBytes(to, FS.readBytes(from));
+    }
+    if (to !== from) FS.remove(from);
+    if (selectedFile === from) selectedFile = to;
+    listFiles();
+    status = 'Saved ' + to;
+    closeEditor(false);
   } catch (e) {
     status = String(e && e.message ? e.message : e);
   }
@@ -385,6 +456,41 @@ function fileOptions() {
   return [{ label: 'New signal', value: '' }].concat(files.map(function (path) {
     return { label: path, value: path };
   }));
+}
+
+function fileRow(path) {
+  // Loading a script/config into the sample buffer makes no sense; signals do.
+  var loadable = !(ends(path, '.emw') || ends(path, '.json') || ends(path, '.md'));
+  return Row({
+    spacing: 8,
+    children: [
+      Text({ text: path, font: 'caption' }),
+      loadable ? Button({ label: 'Load', onTap: function () { loadFile(path); } }) : null,
+      Button({ label: isTextPath(path) ? 'Edit' : 'Rename', onTap: function () { openEditor(path); } }),
+      Button({ label: 'Delete', onTap: function () { removeFile(path); } }),
+    ],
+  });
+}
+
+function editorCard() {
+  return Column({
+    spacing: 8,
+    children: [
+      Text({ text: (editIsText ? 'Edit ' : 'Rename ') + editPath, fontWeight: 'semibold' }),
+      Text({ text: 'Path', font: 'caption', fontWeight: 'medium' }),
+      TextField({ value: editName, placeholder: 'signals/signal1.raw', onChange: function (value) { editName = String(value); } }),
+      editIsText
+        ? TextEditor({ value: editText, onChange: function (value) { editText = String(value); } })
+        : Text({ text: 'Binary file — edit the path to rename or move it.', font: 'caption' }),
+      Row({
+        spacing: 10,
+        children: [
+          Button({ label: 'Save', onTap: saveEditor }),
+          Button({ label: 'Cancel', onTap: function () { closeEditor(); } }),
+        ],
+      }),
+    ],
+  });
 }
 
 function resetView() {
@@ -495,11 +601,18 @@ function App() {
       <Divider />
 
       <Text fontWeight="semibold">Files</Text>
+      {files.length
+        ? Column({ spacing: 8, children: files.map(fileRow) })
+        : Text({ text: 'No files yet — sign in and save a capture to list it here.', font: 'caption' })}
       <Row spacing={10}>
         <Button onTap={() => { listFiles(); render(); }}>Refresh list</Button>
-        <Button onTap={removeSelected}>Delete</Button>
       </Row>
-      {files.length ? null : Text({ text: 'No files yet — sign in and save a capture to list it here.', font: 'caption' })}
+
+      {editPath ? editorCard() : null}
+
+      <Divider />
+
+      <Text fontWeight="semibold">Save capture</Text>
       <TextField value={saveName} placeholder="signal1.raw" onChange={(value) => { saveName = String(value); }} onSubmit={() => { render(); }} />
       <Row spacing={10}>
         <Button onTap={saveRaw}>Save .raw</Button>

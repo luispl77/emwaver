@@ -368,6 +368,7 @@ export class Engine {
         join: (a: string, b: string) => (a ? a + "/" + b : b),
         readBytes: () => new Uint8Array(),
         readText: () => "",
+        writeBytes: () => {},
         writeText: () => {},
         remove: () => {},
       };
@@ -381,6 +382,7 @@ export class Engine {
       join: (a: string, b: string) => (a ? a + "/" + b : b),
       readBytes: (path: string) => fs.readBytes(String(path)),
       readText: (path: string) => fs.readText(String(path)),
+      writeBytes: (path: string, bytes: Uint8Array) => fs.writeBytes(String(path), bytes),
       writeText: (path: string, text: string) => fs.writeText(String(path), String(text)),
       remove: (path: string) => fs.remove(String(path)),
     };
