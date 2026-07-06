@@ -1017,13 +1017,14 @@ function formatBandwidth(khz) {
   return v.toFixed(1);
 }
 
-function loadingCard(progressValue) {
+function loadingCard() {
   if (!isLoading) return null;
   return Card({
     title: "Initializing CC1101",
     subtitle: currentCommand || "Preparing...",
     children: [
-      Progress({ value: progressValue }),
+      // Progress takes raw counts (value out of total), not a 0..1 fraction.
+      Progress({ value: loadingProgress, total: totalLoadSteps }),
       Text({ text: String(loadingProgress) + " / " + String(totalLoadSteps), font: "caption" }),
       Button({ id: "loading_cancel", label: "Cancel", onTap: function () { abortRequested = true; render(); } }),
     ],
@@ -1084,18 +1085,13 @@ function render() {
 }
 
 function App() {
-  var progressValue = totalLoadSteps > 0 ? loadingProgress / totalLoadSteps : 0;
-  if (!isFiniteNumber(progressValue)) progressValue = 0;
-  if (progressValue < 0) progressValue = 0;
-  if (progressValue > 1) progressValue = 1;
-
   return (
     <Scroll padding={16} spacing={16}>
       <Column spacing={4}>
         <Text font="title2" fontWeight="semibold">CC1101</Text>
         <Text font="caption">Quick presets + full register and RF control</Text>
       </Column>
-      {loadingCard(progressValue)}
+      {loadingCard()}
       {editCard()}
       <Column spacing={16}>
         <Column spacing={16}>
