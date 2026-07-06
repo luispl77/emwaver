@@ -53,6 +53,23 @@ export interface EngineOptions {
   onRender?: (root: UiNode) => void;
   onLog?: (line: string) => void;
   boardType?: string;
+  /**
+   * Workspace file access backing the script-visible FS module (and
+   * Sampler.saveBytesFile). Paths are workspace-relative ("signals/gate.raw").
+   * Calls are synchronous from the script's point of view — the worker host
+   * backs them with the SharedArrayBuffer fs transport while the main thread
+   * talks to /api/files. Absent (node bench, no worker fs channel) the FS
+   * binding degrades to inert stubs.
+   */
+  fs?: {
+    readDir(path: string): string[];
+    readBytes(path: string): Uint8Array;
+    readText(path: string): string;
+    writeBytes(path: string, bytes: Uint8Array): void;
+    writeText(path: string, text: string): void;
+    remove(path: string): void;
+    ensureDir(path: string): void;
+  };
 }
 interface ModuleRecord {
   exports: Record<string, unknown>;
@@ -294,8 +311,10 @@ export class Engine {
       );
     };
 
-    const saveBytesFile = (_path: string): void => {
-      throw new Error("Sampler.saveBytesFile: FS not available on web runtime");
+    const saveBytesFile = (path: string): void => {
+      const fs = this.opts.fs;
+      if (!fs) throw new Error("Sampler.saveBytesFile: FS not available on this runtime");
+      fs.writeBytes(path, new Uint8Array(this.samplerBuf));
     };
 
     const buildSignedRawTimings = (opts2: { samplePeriodUs?: number }): string => {
@@ -338,15 +357,32 @@ export class Engine {
   }
 
   private makeFsBinding(): Record<string, unknown> {
+    const fs = this.opts.fs;
+    if (!fs) {
+      // No workspace access (node bench): inert stubs. appDataDir "" makes the
+      // canonical scripts' file sections no-op cleanly.
+      return {
+        appDataDir: () => "",
+        ensureDir: () => {},
+        readDir: () => [],
+        join: (a: string, b: string) => (a ? a + "/" + b : b),
+        readBytes: () => new Uint8Array(),
+        readText: () => "",
+        writeText: () => {},
+        remove: () => {},
+      };
+    }
     return {
-      appDataDir: () => "",
-      ensureDir: () => {},
-      readDir: () => [],
+      // Scripts' app-data folder maps to the workspace signals/ directory, so
+      // sampler.emw's signalsDir() lands where the SignalPicker looks.
+      appDataDir: () => "signals",
+      ensureDir: (path: string) => fs.ensureDir(String(path)),
+      readDir: (path: string) => fs.readDir(String(path)),
       join: (a: string, b: string) => (a ? a + "/" + b : b),
-      readBytes: () => new Uint8Array(),
-      readText: () => "",
-      writeText: () => {},
-      remove: () => {},
+      readBytes: (path: string) => fs.readBytes(String(path)),
+      readText: (path: string) => fs.readText(String(path)),
+      writeText: (path: string, text: string) => fs.writeText(String(path), String(text)),
+      remove: (path: string) => fs.remove(String(path)),
     };
   }
 

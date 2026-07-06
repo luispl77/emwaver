@@ -5,12 +5,23 @@
  * the WebSocket relay and fulfills each request over the SharedArrayBuffer.
  *
  * Messages in:  init | run | event | stream | tx-done | dump-buffer | load-buffer
- * Messages out: tx-text | tx-start | render | log | buffer (debug bridge)
+ * Messages out: tx-text | tx-start | fs-op | render | log | buffer (debug bridge)
  */
 
 import { Engine, type UiNode, type DeviceResponse } from "./runtime.ts";
 import { EMW_MODULE_SOURCES } from "../../../lib/emwaver/emwModuleSources.ts";
 import { armRequest, awaitResponse, controlView, dataView } from "./sync-transport.ts";
+import {
+  FS_NOT_FOUND,
+  FS_OK,
+  FS_QUOTA,
+  FS_TOO_LARGE,
+  FS_UNAUTHORIZED,
+  armFsRequest,
+  awaitFsResponse,
+  fsControlView,
+  fsDataView,
+} from "./fs-transport.ts";
 
 type Handler = (arg?: unknown) => void;
 
@@ -33,6 +44,8 @@ interface SerializedNode {
 
 let ctl: Int32Array | null = null;
 let data: Uint8Array | null = null;
+let fsCtl: Int32Array | null = null;
+let fsData: Uint8Array | null = null;
 let engine: Engine | null = null;
 let boardType = "esp32s3";
 let handlers = new Map<number, Record<string, Handler>>();
@@ -66,6 +79,71 @@ function sendTextSync(cmd: string): DeviceResponse {
   armRequest(ctl);
   post({ type: "tx-text", text: cmd });
   return awaitResponse(ctl, data);
+}
+
+// Synchronous workspace-file transport: post the fs-op; the main thread runs
+// the /api/files fetch and writes the result back over the fs SharedArrayBuffer.
+function fsOpSync(op: string, path: string, bytes?: Uint8Array): { status: number; payload: Uint8Array } {
+  if (!fsCtl || !fsData) throw new Error("file transport not initialized");
+  armFsRequest(fsCtl);
+  if (bytes) {
+    const copy = bytes.slice();
+    post({ type: "fs-op", op, path, bytes: copy }, [copy.buffer]);
+  } else {
+    post({ type: "fs-op", op, path });
+  }
+  return awaitFsResponse(fsCtl, fsData);
+}
+
+// Map an fs-op failure to script-visible behavior. Signed-out READS look empty
+// (local hardware control stays account-free — the file list just shows
+// nothing); failed WRITES throw a readable message the canonical scripts catch
+// into their status line.
+function fsWriteError(status: number): Error {
+  if (status === FS_UNAUTHORIZED) return new Error("Sign in to save files to your workspace");
+  if (status === FS_QUOTA) return new Error("Workspace full — upgrade to Plus or Max for more space");
+  if (status === FS_TOO_LARGE) return new Error("file too large");
+  if (status === FS_NOT_FOUND) return new Error("file not found");
+  return new Error("file storage unavailable");
+}
+
+// EngineOptions.fs backed by the transport (installed only when the host
+// provided an fs SharedArrayBuffer in init).
+function makeWorkerFs() {
+  const readBytes = (path: string): Uint8Array => {
+    const r = fsOpSync("read", path);
+    if (r.status === FS_OK) return r.payload;
+    if (r.status === FS_UNAUTHORIZED) return new Uint8Array();
+    throw fsWriteError(r.status);
+  };
+  const writeBytes = (path: string, bytes: Uint8Array): void => {
+    const r = fsOpSync("write", path, bytes);
+    if (r.status !== FS_OK) throw fsWriteError(r.status);
+  };
+  return {
+    readDir: (path: string): string[] => {
+      const r = fsOpSync("readDir", path);
+      if (r.status !== FS_OK) return [];
+      try {
+        const names = JSON.parse(new TextDecoder().decode(r.payload)) as unknown;
+        return Array.isArray(names) ? names.map((n) => String(n)) : [];
+      } catch {
+        return [];
+      }
+    },
+    readBytes,
+    readText: (path: string): string => new TextDecoder().decode(readBytes(path)),
+    writeBytes,
+    writeText: (path: string, text: string): void => writeBytes(path, new TextEncoder().encode(text)),
+    remove: (path: string): void => {
+      const r = fsOpSync("remove", path);
+      if (r.status !== FS_OK && r.status !== FS_NOT_FOUND) throw fsWriteError(r.status);
+    },
+    ensureDir: (path: string): void => {
+      const r = fsOpSync("ensureDir", path);
+      if (r.status !== FS_OK && r.status !== FS_UNAUTHORIZED) throw fsWriteError(r.status);
+    },
+  };
 }
 
 // Hand a waveform buffer to the main thread for credit-paced streaming. We copy
@@ -139,6 +217,7 @@ function runScript(name: string, body?: string): void {
     },
     sendTextSync,
     startTransmit,
+    fs: fsCtl && fsData ? makeWorkerFs() : undefined,
     boardType,
     onRender: (root) => {
       handlers = new Map();
@@ -161,6 +240,10 @@ self.onmessage = (ev: MessageEvent) => {
         const sab = msg.sab as SharedArrayBuffer;
         ctl = controlView(sab);
         data = dataView(sab);
+        if (msg.fsSab instanceof SharedArrayBuffer) {
+          fsCtl = fsControlView(msg.fsSab);
+          fsData = fsDataView(msg.fsSab);
+        }
         if (typeof msg.boardType === "string") boardType = msg.boardType;
         break;
       }

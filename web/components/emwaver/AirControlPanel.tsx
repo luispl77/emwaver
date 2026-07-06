@@ -12,6 +12,19 @@ import {
   dataView,
   fulfillResponse,
 } from "@/runtime/src/engine/sync-transport.ts";
+import {
+  FS_BAD_PATH,
+  FS_IO,
+  FS_NOT_FOUND,
+  FS_OK,
+  FS_QUOTA,
+  FS_TOO_LARGE,
+  FS_UNAUTHORIZED,
+  createFsTransportSAB,
+  fsControlView,
+  fsDataView,
+  fulfillFsResponse,
+} from "@/runtime/src/engine/fs-transport.ts";
 import { type ConsoleLine } from "@/components/emwaver/DeviceConsole";
 import { useSerialPort, type SerialTerminalHandle } from "@/components/emwaver/air/useSerialPort";
 import { FlashModal } from "@/components/emwaver/air/FlashModal";
@@ -49,6 +62,7 @@ import {
   readWorkspaceText,
   writeWorkspaceFile,
   deleteWorkspaceFile,
+  workspaceFsOp,
   type Workspace,
   type WorkspaceFile,
 } from "@/lib/emwaver/clientFiles";
@@ -123,7 +137,21 @@ interface Channel {
   sab: SharedArrayBuffer;
   ctl: Int32Array;
   data: Uint8Array;
+  // Second, larger SAB lane for synchronous workspace-file ops (FS module).
+  fsCtl: Int32Array;
+  fsData: Uint8Array;
 }
+
+// Map a workspace fs-op result code to the transport's numeric status.
+const FS_CODE_TO_STATUS: Record<string, number> = {
+  ok: FS_OK,
+  "not-found": FS_NOT_FOUND,
+  unauthorized: FS_UNAUTHORIZED,
+  quota: FS_QUOTA,
+  "bad-path": FS_BAD_PATH,
+  "too-large": FS_TOO_LARGE,
+  io: FS_IO,
+};
 
 // The engine worker's sync transport needs SharedArrayBuffer, which browsers
 // only expose on cross-origin-isolated pages. Returns a diagnosis when the
@@ -684,7 +712,14 @@ export function AirControlPanel({
       );
 
       const sab = createTransportSAB();
-      const channel: Channel = { sab, ctl: controlView(sab), data: dataView(sab) };
+      const fsSab = createFsTransportSAB();
+      const channel: Channel = {
+        sab,
+        ctl: controlView(sab),
+        data: dataView(sab),
+        fsCtl: fsControlView(fsSab),
+        fsData: fsDataView(fsSab),
+      };
       channelRef.current = channel;
 
       const worker = new Worker("/engine-worker.js");
@@ -723,6 +758,23 @@ export function AirControlPanel({
                 appendLine("relay", "error", "timed out");
               },
             );
+            break;
+          }
+          case "fs-op": {
+            // The engine's synchronous FS module: run the workspace round-trip
+            // and wake the blocked worker with the result. Auth rides the
+            // session cookie on the fetch, so signed-in state is always live.
+            const ch = channelRef.current;
+            if (!ch) return;
+            const op = String(msg.op);
+            const path = String(msg.path ?? "");
+            const bytes = msg.bytes instanceof Uint8Array ? msg.bytes : undefined;
+            void workspaceFsOp(op, path, bytes).then((result) => {
+              fulfillFsResponse(ch.fsCtl, ch.fsData, FS_CODE_TO_STATUS[result.code] ?? FS_IO, result.payload);
+              // A script-side write/delete changes the workspace: refresh so the
+              // pickers (e.g. saved signals) reflect it immediately.
+              if (result.code === "ok" && (op === "write" || op === "remove")) void refreshWorkspace();
+            });
             break;
           }
           case "buffer": {
@@ -798,7 +850,7 @@ export function AirControlPanel({
         }
       };
 
-      worker.postMessage({ type: "init", sab, boardType: "esp32s3" });
+      worker.postMessage({ type: "init", sab, fsSab, boardType: "esp32s3" });
       app.onStreamLane = (lane: Uint8Array) => {
         flowBytesRef.current += lane.length;
         worker.postMessage({ type: "stream", lane: new Uint8Array(lane) });
@@ -813,7 +865,7 @@ export function AirControlPanel({
       setState("error");
       teardown();
     }
-  }, [relayUrl, deviceId, selected, teardown, appendLine, pumpTx, onTxCredit, authEnabled, user, refreshDevices]);
+  }, [relayUrl, deviceId, selected, teardown, appendLine, pumpTx, onTxCredit, authEnabled, user, refreshDevices, refreshWorkspace]);
 
   // Load a script into the editor buffer (and run it if a worker is live). `key`
   // is either a built-in entry name or `file:<path>` for a workspace file.

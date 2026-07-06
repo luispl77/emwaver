@@ -148,6 +148,80 @@ export async function deleteWorkspaceFile(path: string): Promise<boolean> {
   }
 }
 
+/* ── Engine FS bridge (worker fs-op handler) ────────────────────────────────
+ * The .emw engine worker's synchronous FS module posts fs-ops to the page;
+ * this performs the actual /api/files round-trip for one op and reports a
+ * transport-level result code the worker maps to script-visible behavior.
+ * Distinct from the UI helpers above, which collapse every failure to null —
+ * the worker needs to tell "signed out" from "missing" from "quota". */
+
+export type WorkspaceFsCode = "ok" | "not-found" | "unauthorized" | "quota" | "bad-path" | "too-large" | "io";
+export type WorkspaceFsResult = { code: WorkspaceFsCode; payload: Uint8Array };
+
+function httpToFsCode(status: number): WorkspaceFsCode {
+  if (status === 401) return "unauthorized";
+  if (status === 402) return "quota";
+  if (status === 404) return "not-found";
+  if (status === 400) return "bad-path";
+  if (status === 413) return "too-large";
+  return "io";
+}
+
+const EMPTY = new Uint8Array();
+
+/**
+ * Perform one worker fs-op against /api/files.
+ *   readDir    → payload = UTF-8 JSON array of the dir's direct-child file names
+ *   read       → payload = the file's bytes
+ *   write      → PUT (create-or-overwrite); empty payload
+ *   remove     → DELETE; empty payload
+ *   ensureDir  → no-op success (directories are implicit — writes create parents)
+ */
+export async function workspaceFsOp(op: string, path: string, bytes?: Uint8Array): Promise<WorkspaceFsResult> {
+  try {
+    switch (op) {
+      case "readDir": {
+        const response = await fetch("/api/files", { cache: "no-store" });
+        if (!response.ok) return { code: httpToFsCode(response.status), payload: EMPTY };
+        const json = (await response.json()) as { files?: Array<{ path?: unknown }> };
+        const prefix = path.replace(/\/+$/, "") + "/";
+        const names = (Array.isArray(json.files) ? json.files : [])
+          .map((f) => (typeof f.path === "string" ? f.path : ""))
+          .filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"))
+          .map((p) => p.slice(prefix.length));
+        return { code: "ok", payload: new TextEncoder().encode(JSON.stringify(names)) };
+      }
+      case "read": {
+        const response = await fetch(fileUrl(path), { cache: "no-store" });
+        if (!response.ok) return { code: httpToFsCode(response.status), payload: EMPTY };
+        const json = (await response.json()) as { file?: { body?: unknown } };
+        const body = json.file?.body;
+        return typeof body === "string"
+          ? { code: "ok", payload: fromBase64(body) }
+          : { code: "io", payload: EMPTY };
+      }
+      case "write": {
+        const response = await fetch(fileUrl(path), {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ body: toBase64(bytes ?? EMPTY) }),
+        });
+        return { code: response.ok ? "ok" : httpToFsCode(response.status), payload: EMPTY };
+      }
+      case "remove": {
+        const response = await fetch(fileUrl(path), { method: "DELETE" });
+        return { code: response.ok ? "ok" : httpToFsCode(response.status), payload: EMPTY };
+      }
+      case "ensureDir":
+        return { code: "ok", payload: EMPTY };
+      default:
+        return { code: "io", payload: EMPTY };
+    }
+  } catch {
+    return { code: "io", payload: EMPTY };
+  }
+}
+
 /** Rename/move a workspace file. Same result shape as writes (409 = name taken). */
 export async function renameWorkspaceFile(from: string, to: string): Promise<SaveFileResult> {
   try {
