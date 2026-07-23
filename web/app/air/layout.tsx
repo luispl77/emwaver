@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+import { AirShell } from "@/components/emwaver/air/AirShell";
+import "./air-theme.css";
+
 // Apply the saved /air interface settings (useAirSettings) to <html> *before*
 // the body paints, so a reload never flashes the default look before React
 // hydrates. Runs inline during HTML parsing — it must stay tiny and dependency-
@@ -11,7 +14,7 @@ export default function AirLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: PREPAINT }} />
-      {children}
+      <AirShell>{children}</AirShell>
     </>
   );
 }

@@ -50,9 +50,11 @@
   --air-glow-green: rgba(54, 230, 162, 0.5);
   --air-glow-amber: rgba(255, 178, 77, 0.5);
 
-  /* Plot trace (consumed by EmwUiRenderer's SVG) */
+  /* Plot trace (consumed by EmwUiRenderer's SVG + SignalPlot) */
   --plot-stroke: var(--air-cyan);
   --plot-text:   var(--air-faint);
+  --plot-bg:     rgba(4, 9, 22, 0.66);
+  --air-ink-muted: var(--air-dim);
 
   color-scheme: dark;
   color: var(--air-ink);
@@ -1784,4 +1786,267 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
 .air-set-foot__note {
   font-size: 11px;
   color: var(--air-faint);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Fresh purpose-built shell (AirShell) — top-bar nav + workspace panes.
+   Replaces the Dockview IDE. No dockview tokens involved.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Column shell: top bar + scrolling workspace under it. */
+.air-shell--col {
+  display: flex;
+  flex-direction: column;
+}
+.air-main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ── Nav top bar ─────────────────────────────────────────────────────── */
+.air-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  flex-wrap: wrap;
+}
+.air-nav__brand { text-decoration: none; flex: none; }
+.air-nav__links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.air-nav__link {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--air-dim);
+  text-decoration: none;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.air-nav__link:hover { color: var(--air-ink); background: rgba(120, 165, 255, 0.08); }
+.air-nav__link[data-active] {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--air-cyan), #1f9fcf);
+  box-shadow: 0 0 18px -6px var(--air-glow-cyan);
+}
+.air-nav__spacer { flex: 1 1 auto; }
+.air-nav__device { display: flex; align-items: center; gap: 8px; }
+
+@media (max-width: 720px) {
+  .air-nav { gap: 10px; }
+  .air-nav__link { padding: 6px 9px; font-size: 11px; letter-spacing: 0.04em; }
+  .air-nav__spacer { display: none; }
+}
+
+/* ── Workspace pages ─────────────────────────────────────────────────── */
+.air-workspace {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 20px 18px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.air-workspace__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.air-workspace__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--air-ink);
+}
+.air-workspace__sub {
+  margin: 4px 0 0;
+  max-width: 62ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--air-dim);
+}
+.air-workspace__stats { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.air-workspace__panel { min-height: 0; }
+
+/* Stat chips in the workspace headers. */
+.air-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 12px;
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 10px;
+  background: rgba(12, 22, 42, 0.5);
+}
+.air-stat__label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+}
+.air-stat__value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--air-cyan);
+}
+
+/* "Next phase" note. */
+.air-note {
+  border: 1px solid var(--air-edge);
+  border-left: 2px solid var(--air-blue);
+  border-radius: 10px;
+  background: rgba(91, 157, 255, 0.06);
+  padding: 11px 13px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--air-dim);
+}
+.air-note code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--air-cyan);
+  background: rgba(4, 9, 22, 0.5);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+/* ── CapturePanel ────────────────────────────────────────────────────── */
+.air-capture { display: flex; flex-direction: column; gap: 14px; }
+.air-capture__guard { display: flex; align-items: center; gap: 10px; }
+.air-capture__plot {
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 12px;
+  padding: 12px;
+  background: rgba(120, 165, 255, 0.03);
+}
+.air-capture__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--air-edge-soft);
+}
+.air-capture__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.air-capture__grow { flex: 1 1 220px; }
+.air-capture__num { width: 100px; }
+.air-capture .air-field-label { gap: 6px; }
+.air-capture .air-field-label .air-input { text-transform: none; letter-spacing: normal; }
+
+/* ── Signal Library ──────────────────────────────────────────────────── */
+.air-lib { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+.air-lib__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.air-lib__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--air-ink);
+}
+.air-lib__sub {
+  margin: 4px 0 0;
+  max-width: 64ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--air-dim);
+}
+.air-lib__quota {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--air-faint);
+  white-space: nowrap;
+}
+.air-lib__loaded { font-size: 12.5px; }
+.air-lib__list-wrap {
+  border: 1px solid var(--air-edge);
+  border-radius: 14px;
+  background: var(--air-panel-2);
+  padding: 12px;
+}
+.air-lib__empty {
+  padding: 22px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--air-faint);
+}
+.air-lib__composer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--air-edge);
+  border-radius: 14px;
+  background: var(--air-panel);
+  padding: 14px;
+}
+.air-lib__h2 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--air-dim);
+}
+.air-lib__timings {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  resize: vertical;
+  min-height: 56px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* ── Device console ──────────────────────────────────────────────────── */
+.air-device__linktext { margin-top: 10px; }
+.air-device__console {
+  height: 260px;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  background: var(--image-well);
+}
+.air-device__console-empty { color: var(--air-faint); }
+.air-device__console-empty code {
+  color: var(--air-cyan);
+  background: rgba(4, 9, 22, 0.5);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.air-device__line { white-space: pre-wrap; word-break: break-word; }
+.air-device__line--out { color: var(--air-blue); }
+.air-device__line--in { color: var(--air-ink); }
+.air-device__line--usb { color: var(--air-green); }
+.air-device__line--err { color: var(--air-red); }
+.air-device__cmd {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--air-edge-soft);
 }

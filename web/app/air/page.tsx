@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { AirControlPanel } from "@/components/emwaver/AirControlPanel";
-import "./air-theme.css";
-
-export const metadata: Metadata = {
-  title: "EMWaver Air — Control panel",
-  description: "Flash, provision, and run any .emw script against an EMWaver Air over the relay.",
-};
-
-export default function AirControlPage() {
-  return <AirControlPanel />;
+// /air lands on the Sub-GHz workspace — the primary specialist surface.
+export default function AirIndexPage() {
+  redirect("/air/subghz");
 }

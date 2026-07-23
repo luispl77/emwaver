@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.continualmi.emwaver</groupId>
+  <artifactId>emwaver-ir-service</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+
+  <name>EMWaver IR Service</name>
+  <description>Internal HTTP sidecar wrapping IrpTransmogrifier for IR render/decode.</description>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+    <!-- IrpTransmogrifier 1.2.14 is the latest release on Maven Central
+         (org.harctoolbox:IrpTransmogrifier, released 2025-01-09). It bundles the
+         default protocol database as the classpath resource /IrpProtocols.xml,
+         which IrpDatabase.newDefaultIrpDatabase() loads at startup. -->
+    <irptransmogrifier.version>1.2.14</irptransmogrifier.version>
+    <!-- org.json 20240303 is a stable published release with keySet()/getLong(). -->
+    <json.version>20240303</json.version>
+    <junit.version>5.10.2</junit.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.harctoolbox</groupId>
+      <artifactId>IrpTransmogrifier</artifactId>
+      <version>${irptransmogrifier.version}</version>
+      <!-- Pulls xalan, antlr4, and jcommander transitively; all are bundled into
+           the shaded fat jar below. -->
+    </dependency>
+
+    <dependency>
+      <groupId>org.json</groupId>
+      <artifactId>json</artifactId>
+      <version>${json.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- Fixed final name so the Dockerfile can copy a predictable jar path. -->
+    <finalName>emwaver-ir-service</finalName>
+
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.5</version>
+      </plugin>
+
+      <!-- Shade into a single runnable fat jar. The shaded jar REPLACES the main
+           artifact (shadedArtifactAttached defaults to false), so the output is
+           target/emwaver-ir-service.jar. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <transformers>
+                <!-- Merge META-INF/services entries (xalan/xerces JAXP providers,
+                     etc.) so service discovery still works in the fat jar. -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>com.continualmi.emwaver.ir.Main</mainClass>
+                </transformer>
+              </transformers>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <!-- Drop signature files and module descriptors from
+                         dependencies to avoid a broken/oversealed fat jar. -->
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                    <exclude>module-info.class</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
