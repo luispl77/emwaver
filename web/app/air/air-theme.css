@@ -2050,3 +2050,266 @@ a.air-panel__sub:hover { color: var(--air-cyan); }
   padding: 12px 14px;
   border-top: 1px solid var(--air-edge-soft);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Sub-GHz workspace — RF config, register grid, presets, tab bar.
+   (Stage 1 of the CC1101 bench; builds on the shared air-* tokens.)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.air-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px;
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 12px;
+  background: var(--air-panel-2);
+}
+.air-tabs__btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--air-dim);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 7px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.air-tabs__btn:hover { color: var(--air-ink); }
+.air-tabs__btn.is-active {
+  color: var(--air-ink);
+  background: rgba(91, 157, 255, 0.12);
+  border-color: var(--air-edge);
+}
+
+/* ── RadioConfig ─────────────────────────────────────────────────────── */
+.air-rf { display: flex; flex-direction: column; gap: 16px; }
+.air-rf__row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.air-rf__label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+}
+.air-rf__bands { display: flex; gap: 6px; flex-wrap: wrap; }
+.air-rf__band {
+  appearance: none;
+  border: 1px solid var(--air-edge);
+  background: var(--surface-3);
+  color: var(--air-dim);
+  cursor: pointer;
+}
+.air-rf__band.is-active {
+  color: var(--air-ink);
+  border-color: var(--air-blue);
+  background: rgba(91, 157, 255, 0.16);
+}
+.air-rf__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.air-rf__derived {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 10px;
+  background: var(--surface-3);
+}
+.air-rf__derived-item { display: flex; flex-direction: column; gap: 3px; }
+.air-rf__derived-k {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+}
+.air-rf__derived-v { font-family: var(--font-mono); font-size: 13px; color: var(--air-ink); }
+.air-rf__derived-v em { font-style: normal; color: var(--air-faint); font-size: 11.5px; }
+.air-rf__actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.air-rf__readback {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--air-dim);
+}
+
+/* ── RegisterGrid ────────────────────────────────────────────────────── */
+.air-reg { display: flex; flex-direction: column; gap: 14px; }
+.air-reg__toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.air-reg__ver--ok { color: var(--air-green); }
+.air-reg__ver--warn { color: var(--air-amber); }
+.air-reg__progress { display: flex; align-items: center; gap: 10px; }
+.air-reg__progress .air-meter { flex: 1; }
+.air-reg__progress-txt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--air-faint);
+  white-space: nowrap;
+}
+.air-reg__section-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+  margin-top: 4px;
+}
+.air-reg__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.air-reg__tile {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 9px;
+  background: var(--surface-3);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.air-reg__tile:hover:not(:disabled):not(.air-reg__tile--ro) {
+  border-color: var(--air-blue);
+  background: rgba(91, 157, 255, 0.1);
+}
+.air-reg__tile:disabled { cursor: default; opacity: 0.7; }
+.air-reg__tile--ro { cursor: default; }
+.air-reg__tile-k { font-size: 10.5px; font-weight: 600; color: var(--air-dim); letter-spacing: 0.02em; }
+.air-reg__tile-v { font-family: var(--font-mono); font-size: 15px; color: var(--air-ink); }
+.air-reg__tile-a { font-family: var(--font-mono); font-size: 9.5px; color: var(--air-faint); }
+.air-reg__editor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--air-edge);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.air-reg__editor-label { font-size: 12.5px; color: var(--air-ink); }
+.air-reg__editor-label em { font-style: normal; color: var(--air-faint); font-family: var(--font-mono); }
+.air-reg__editor-input { width: 72px; font-family: var(--font-mono); text-transform: uppercase; }
+
+/* ── Presets ─────────────────────────────────────────────────────────── */
+.air-preset { display: flex; flex-direction: column; gap: 14px; }
+.air-preset__group { display: flex; gap: 10px; flex-wrap: wrap; }
+.air-preset__progress { display: flex; align-items: center; gap: 10px; }
+.air-preset__progress .air-meter { flex: 1; }
+.air-preset__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--air-dim);
+}
+
+.air-subghz__stage2 { margin-top: 16px; opacity: 0.85; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Sub-GHz Stage 2 — Packet mode + raw async-serial capture/replay (R1).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* An armed/selected primary action (e.g. RX/TX currently armed). */
+.air-btn.is-active {
+  border-color: var(--air-blue);
+  box-shadow: 0 0 0 1px rgba(91, 157, 255, 0.5), 0 0 18px -6px var(--air-glow-blue);
+}
+
+/* ── Shared packet-activity log ───────────────────────────────────────── */
+.air-log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 10px;
+  background: var(--surface-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  max-height: 260px;
+  overflow: auto;
+}
+.air-log__empty { color: var(--air-faint); }
+.air-log__line { display: flex; gap: 8px; align-items: baseline; }
+.air-log__tag {
+  flex: none;
+  width: 34px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--air-faint);
+  padding-top: 1px;
+}
+.air-log__text { color: var(--air-dim); word-break: break-word; }
+.air-log__line--tx .air-log__tag { color: var(--air-blue); }
+.air-log__line--tx .air-log__text { color: var(--air-ink); }
+.air-log__line--rx .air-log__tag { color: var(--air-green); }
+.air-log__line--rx .air-log__text { color: var(--air-ink); }
+.air-log__line--err .air-log__tag,
+.air-log__line--err .air-log__text { color: var(--air-red); }
+
+/* ── PacketMode ───────────────────────────────────────────────────────── */
+.air-packet { display: flex; flex-direction: column; gap: 14px; }
+.air-packet__payload {
+  width: 100%;
+  resize: vertical;
+  min-height: 44px;
+  text-transform: uppercase;
+}
+.air-packet__meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--air-faint);
+  word-break: break-word;
+  margin-top: -8px;
+}
+.air-packet__statusrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--air-dim);
+}
+.air-packet__log { max-height: 300px; }
+
+/* ── RawCapturePanel ──────────────────────────────────────────────────── */
+.air-raw { display: flex; flex-direction: column; gap: 16px; }
+.air-raw__validate {
+  border-left: 3px solid var(--air-amber);
+  background: rgba(255, 178, 77, 0.06);
+}
+.air-raw__arm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--air-edge-soft);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.air-raw__engine {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--air-edge-soft);
+}
