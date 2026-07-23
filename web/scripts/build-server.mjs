@@ -1,7 +1,7 @@
 /*
  * Bundle the container server (static /air export server + pairing relay) into a
  * single dist/server.mjs so the runtime image only needs Node + the bundle (no
- * node_modules; `ws` is bundled in). Mirrors scripts/build-worker.mjs.
+ * node_modules; `ws` is bundled in).
  */
 import { build } from "esbuild";
 import { dirname, join } from "node:path";

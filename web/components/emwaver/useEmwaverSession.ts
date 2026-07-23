@@ -68,15 +68,6 @@ export function useEmwaverSession(): EmwaverSession {
       setError("Sign-in is not available here.");
       return;
     }
-    // Cross-origin-isolated pages (/air, COOP same-origin for SharedArrayBuffer)
-    // sever the opener of any popup they spawn, so signInWithPopup's handler can
-    // never post the result back — it hangs. Run the popup flow from a dedicated
-    // non-isolated page instead; the focus-sync above picks up the new cookie
-    // when the user returns to this tab.
-    if (typeof window !== "undefined" && window.crossOriginIsolated) {
-      window.open("/auth/sign-in/", "_blank", "noopener");
-      return;
-    }
     setError(null);
     setSigningIn(true);
     try {

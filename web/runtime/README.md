@@ -1,11 +1,14 @@
 # EMWaver runtime
 
-The link substrate for the new EMWaver Air + emwaver.ai platform: the wire
-protocol, the pairing relay, and a hardware-free bench that proves a `blink.emw`
-GPIO round-trip end to end.
+The link substrate for the EMWaver Air + emwaver.ai platform: the wire
+protocol, the pairing relay, the account/files/IR HTTP handlers, and a
+hardware-free bench that proves a GPIO round-trip end to end.
 
-This is the first vertical slice of the pivot described in
-[`../../CLAUDE.md`](../../CLAUDE.md). It deliberately reuses the firmware's
+There is no `.emw` script engine or AI agent here — both were removed when
+EMWaver became a focused IR + Sub-GHz specialist. The browser drives the device
+directly through the hardcoded Sub-GHz and Infrared workspaces.
+
+It deliberately reuses the firmware's
 existing frame format (the 7-bit SysEx superframe + ASCII command lane that
 `esp/main/libraries` already speaks) and only replaces the transport envelope:
 the device dials **out** to a relay instead of the browser dialing **in** to the
@@ -52,9 +55,6 @@ Requires Node ≥ 22 (uses native TypeScript execution and the built-in
 # Transport round-trip (relay + mock device + app, binary GPIO packets)
 node src/bench.ts
 
-# Full engine: runs the REAL blink.emw + bootstrap library against the device
-node src/engine-bench.ts
-
 # Or run the pieces separately:
 PORT=3922 node src/relay.ts                          # terminal 1: relay
 RELAY_URL=ws://127.0.0.1:3922 node src/mock-device.ts # terminal 2: software Air
@@ -70,29 +70,19 @@ RELAY_URL=ws://127.0.0.1:3922 node src/mock-device.ts # terminal 2: software Air
 | `src/relay.ts` | Pairing relay (reference implementation; prod = Durable Object) |
 | `src/mock-device.ts` | Software EMWaver Air — GPIO model, for hardware-free dev |
 | `src/app-client.ts` | App-side transport (browser + Node), `sendPacket` request/response |
-| `src/engine/transpiler.ts` | `.emw` transpiler (imports → require, JSX → `JSX.h`) |
-| `src/engine/runtime.ts` | Module system + native bridge (`__emwSendPacket` → transport) |
 | `src/bench.ts` | Transport round-trip with assertions |
-| `src/engine-bench.ts` | Runs the real `blink.emw` end to end against the device |
-
-## The engine
-
-`src/engine/` is the canonical `.emw` runtime for the browser. It mirrors the
-per-platform `ScriptEngine`: a CommonJS module system whose leaves are the
-bootstrap `.emw` modules, bottoming out at a native bridge. The single
-device-touching primitive is `__emwSendPacket(packet, timeoutMs)`, wired here to
-`AppClient.sendPacket`. The UI layer builds a plain `{ type, props, children }`
-node tree; the bench inspects it directly, and the browser will render it with
-React. The same `blink.emw` the native apps run drives the device unchanged.
+| `src/ir/` | Infrared HTTP API (IRDB browse + IrpTransmogrifier render/decode) |
+| `src/files/` | Per-user file workspace API (signal library storage) |
 
 ## Ops: user file workspaces
 
-Signed-in users get a real per-user directory on the server holding all their
-files — `scripts/*.emw`, `signals/*.raw|.txt`, anything else — served by
+Signed-in users get a real per-user directory on the server holding their
+files — `signals/*.raw|.txt` and legacy `scripts/*.emw` — served by
 `/api/files` (`src/files/`). This replaced the Postgres blob tables
 (`emwaver.scripts` / `emwaver.signals`); legacy rows migrate into the tree
 lazily the first time each user's workspace is provisioned (`src/files/seed.ts`,
-which also seeds the bundled entry scripts and drops a `.ready` marker).
+which drops a `.ready` marker). Nothing is seeded — the `.emw` script engine is
+gone; the workspace now backs the signal library.
 
 - **Root:** `EMWAVER_USER_FILES_DIR` (default `<cwd>/.data/user-files`). The
   server mkdirs it at boot and logs the resolved path. In production this must
@@ -107,11 +97,9 @@ which also seeds the bundled entry scripts and drops a `.ready` marker).
 - **Backups:** the workspace volume is user data — back it up alongside the
   nightly `pg_dump` (e.g. nightly `tar czf … data/emwaver-user-files` → R2,
   ~14-day rotation). Postgres backups alone no longer cover user files.
-- **Engine bridge:** `.emw` scripts reach the workspace through the synchronous
-  `FS` module — the worker blocks on `src/engine/fs-transport.ts` (a second,
-  2 MiB SharedArrayBuffer lane) while the page runs the `/api/files` fetch.
-  Signed-out reads look empty; signed-out/over-quota writes throw a readable
-  message the scripts surface in their status line.
+- **Access:** the workspace is reached over plain async `/api/files` fetches
+  (signal library save/load). Signed-out reads look empty; signed-out/over-quota
+  writes answer a readable message the UI surfaces.
 - **Retiring the old tables:** once confident, sweep the remaining users
   (`ensureWorkspace` per distinct `owner_uid` in `emwaver.scripts` ∪
   `emwaver.signals`), take a final `pg_dump`, then drop both tables and remove
@@ -153,6 +141,5 @@ The Infrared workspace is served by `/api/ir` (`src/ir/`), fronting two upstream
 
 - Firmware `air_transport.c`: dial the relay with `esp_websocket_client`, feed
   the same command queue the LAN transport feeds (`esp/main/libraries`).
-- React renderer + a Next.js page binding the UI node tree to `emw-ui` components.
 - Streaming lane for sampler/retransmit (deep prebuffer + RMT), after control
   parity.

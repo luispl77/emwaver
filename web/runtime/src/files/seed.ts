@@ -1,12 +1,12 @@
 /*
- * Workspace provisioning: create a user's directory the first time we see them,
- * copy in the bundled entry scripts, and migrate any legacy Postgres-stored
- * files (emwaver.scripts / emwaver.signals) into the tree. Runs lazily from the
- * /api/files choke point and fire-and-forget at sign-in, so it covers brand-new
- * users and existing users alike with one idempotent code path.
+ * Workspace provisioning: create a user's directory the first time we see them
+ * and migrate any legacy Postgres-stored files (emwaver.scripts /
+ * emwaver.signals) into the tree. Runs lazily from the /api/files choke point
+ * and fire-and-forget at sign-in, so it covers brand-new users and existing
+ * users alike with one idempotent code path.
  *
  * Layout produced:
- *   <root>/<uid>/scripts/<name>.emw       seeded defaults + migrated scripts
+ *   <root>/<uid>/scripts/<name>.emw       migrated scripts
  *   <root>/<uid>/signals/<name>.raw       migrated signal captures
  *   <root>/<uid>/signals/<name>.meta.json migrated non-empty signal meta
  *   <root>/<uid>/.ready                   marker: seeded + migrated, skip next time
@@ -20,24 +20,11 @@
  */
 import { access, mkdir, writeFile as fsWriteFile } from "node:fs/promises";
 import { join } from "node:path";
-import { EMW_MODULE_SOURCES } from "../../../lib/emwaver/emwModuleSources.ts";
 import { listScripts } from "../db/scripts.ts";
 import { getSignal, listSignals } from "../db/signals.ts";
 import { userDir, writeFile } from "./store.ts";
 
-/** Entry scripts every new workspace starts with. Filtered against the bundled
- *  sources so a listed-but-missing script (rfm69 today) can't seed an empty
- *  file. Never the emw-* engine modules — imports resolve from the bundle. */
-const SEED_ENTRY_SCRIPTS = ["blink", "gpio", "sampler", "cc1101", "rfm69", "rfid", "hello"];
-
 const READY_MARKER = ".ready";
-
-function seedSources(): Array<{ name: string; body: string }> {
-  return SEED_ENTRY_SCRIPTS.flatMap((name) => {
-    const body = EMW_MODULE_SOURCES[name];
-    return typeof body === "string" && body.length > 0 ? [{ name, body }] : [];
-  });
-}
 
 /** Reduce a legacy DB name (free-form text) to a valid path segment. */
 function sanitizeSegment(raw: string, fallback: string): string {
@@ -122,10 +109,6 @@ async function ensureWorkspaceInner(uid: string): Promise<void> {
 
   await mkdir(join(dir, "scripts"), { recursive: true });
   await mkdir(join(dir, "signals"), { recursive: true });
-
-  for (const seed of seedSources()) {
-    await writeFile(uid, `scripts/${seed.name}.emw`, Buffer.from(seed.body, "utf8"), { entitled: true, skipQuota: true });
-  }
 
   if (databaseConfigured()) {
     await migrateLegacyScripts(uid);

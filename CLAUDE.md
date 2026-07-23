@@ -9,16 +9,27 @@ emwaver.ai** platform.
 
 ## 1) Product Direction
 
-EMWaver is a closed-source, cloud-connected hardware exploration platform.
+EMWaver is a closed-source, cloud-connected **IR + Sub-GHz specialist**.
 
 - **One device:** EMWaver Air, built around the ESP32-S3-MINI-1-N8 with CC1101
   433 MHz radio, IR RX/TX, USB-C, Wi-Fi, and expansion headers.
-- **One client:** the web app at `emwaver.ai`. The browser is the runtime,
-  renderer, and control UI.
+- **One client:** the web app at `emwaver.ai`. The browser is the renderer and
+  control UI.
 - **One transport:** the Air dials an outbound secure WebSocket to `emwaver.ai`;
   the relay pairs the device with the user's browser.
-- **One script engine:** the canonical `.emw` JavaScript + JSX runtime lives in
-  `web/` and consumes scripts from `assets/default-scripts/`.
+- **Two hardcoded workspaces, no script engine:** `/air` ships purpose-built
+  **Sub-GHz** (CC1101 capture/replay, packet + raw modes, register model) and
+  **Infrared** (learn/browse/transmit remotes) workspaces plus a signal library.
+  The general-purpose `.emw` JavaScript + JSX engine, the in-app script editor,
+  and the AI agent have all been removed. The shared capture/replay engine and
+  signal DSP are plain browser TypeScript — no worker, no SharedArrayBuffer, no
+  cross-origin isolation. The old `.emw` scripts survive only as historical
+  reference in `docs/reference-scripts/`.
+- **IR backend:** infrared decode/encode is backed by an
+  IrpTransmogrifier/IRDB-derived model served through the Node IR API
+  (`web/runtime/src/ir/*`).
+- **Accounts stay:** Continual sign-in, the account/billing/credits surface, and
+  the signal library remain. The Stripe hardware store has been removed.
 - **Proprietary license:** all rights are reserved by Luís Marnoto Lopes. Do not
   add permissive license text, public contribution framing, or third-party
   license claims for EMWaver-owned code.
@@ -27,13 +38,14 @@ EMWaver is a closed-source, cloud-connected hardware exploration platform.
 
 ## 2) Active Repo Map
 
-- `web/` — emwaver.ai web app, backend, relay, script engine, UI, and deploy
-  surface.
+- `web/` — emwaver.ai web app, backend, relay, IR/Sub-GHz workspaces, UI, and
+  deploy surface.
 - `esp/` — ESP32 firmware workspace, including the EMWaver Air target.
 - `firmware/` — bundled Air firmware payloads consumed by flashing/OTA flows.
 - `hardware/` — EMWaver hardware design archive, with `hardware/emwaver-air/`
   as the active board.
-- `assets/default-scripts/` — canonical `.emw` scripts.
+- `docs/reference-scripts/` — historical `.emw` scripts kept as reference only
+  (not runtime); the functional spec the live TS workspaces were ported from.
 - `docs/` — planning and technical notes that still apply to active work.
 - `.claude/skills/deploy-emwaver-ai-site/` — workflow helper for deploying the
   public emwaver.ai site.
@@ -42,9 +54,11 @@ EMWaver is a closed-source, cloud-connected hardware exploration platform.
 
 ## 3) Architecture Guardrails
 
-- Keep active product work inside `web/`, `esp/`, `hardware/emwaver-air/`,
-  `firmware/`, and `assets/default-scripts/` unless the user explicitly asks for
-  broader cleanup.
+- Keep active product work inside `web/`, `esp/`, `hardware/emwaver-air/`, and
+  `firmware/` unless the user explicitly asks for broader cleanup.
+- There is no script engine: do not reintroduce the `.emw` runtime, an in-app
+  script editor, or the AI agent. New device capability ships as a hardcoded
+  workspace (Sub-GHz / Infrared), not as user scripts.
 - Reuse firmware command modules instead of forking hardware logic by transport.
 - Keep relay behavior stateful and separate from static-site concerns.
 - Keep the Air's real-time loops on-device. JavaScript may orchestrate but must

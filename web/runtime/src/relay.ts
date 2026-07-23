@@ -36,8 +36,6 @@ import { handleDevicesHttp } from "./devices/http.ts";
 import { handleScriptsHttp } from "./scripts/http.ts";
 import { handleSignalsHttp } from "./signals/http.ts";
 import { handleFilesHttp } from "./files/http.ts";
-import { handleAgentHttp } from "./agent/http.ts";
-import { handleStoreHttp } from "./store/http.ts";
 import { handleIrHttp } from "./ir/http.ts";
 import { setPresenceProvider } from "./relay-presence.ts";
 
@@ -53,8 +51,8 @@ interface Pair {
 let debugBuffer = new Uint8Array(0);
 const DEBUG_BUFFER_FILE = "/tmp/emw-capture.bin";
 
-// CORS + CORP so the cross-origin-isolated (COEP: require-corp) /air page can
-// fetch these from a different origin than the relay.
+// CORS + CORP so the /air page can fetch these from a different origin than the
+// relay (ordinary cross-origin fetches; the site no longer sets COOP/COEP).
 function setCors(res: ServerResponse): void {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, PUT, OPTIONS");
@@ -146,9 +144,10 @@ const MIME: Record<string, string> = {
 };
 
 // Serve the Next.js static export (out-emwaver/) from the same origin as the
-// relay. Cross-origin isolation (COOP same-origin + COEP require-corp) is set on
-// HTML documents so the /air control panel can use SharedArrayBuffer; all other
-// subresources are same-origin and therefore pass the COEP check without CORP.
+// relay, so a single Container App serves the page and the relay on one origin.
+// The site no longer uses SharedArrayBuffer, so no cross-origin isolation
+// (COOP/COEP) headers are set — which also keeps the Firebase sign-in popup able
+// to message its opener back.
 function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: string): void {
   let urlPath = decodeURIComponent((req.url ?? "/").split("?")[0]);
   // Map directory routes (trailingSlash export) to their index.html.
@@ -160,12 +159,6 @@ function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: strin
     res.end();
     return;
   }
-
-  // Only the /air control panel needs cross-origin isolation (COOP same-origin +
-  // COEP require-corp) for the SharedArrayBuffer engine worker. The rest of the
-  // site hosts the account UI, whose Firebase sign-in opens a popup that a strict
-  // COOP same-origin would sever — so those pages get same-origin-allow-popups.
-  const isAirRoute = urlPath === "/air" || urlPath.startsWith("/air/");
 
   const sendFile = (filePath: string): void => {
     readFile(filePath, (err, data) => {
@@ -182,24 +175,9 @@ function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: strin
       const ext = extname(filePath).toLowerCase();
       const headers: Record<string, string> = {
         "content-type": MIME[ext] ?? "application/octet-stream",
-        // Every same-origin asset is embeddable under the document's COEP.
-        "Cross-Origin-Resource-Policy": "same-origin",
       };
       if (ext === ".html") {
-        if (isAirRoute) {
-          headers["Cross-Origin-Opener-Policy"] = "same-origin";
-          headers["Cross-Origin-Embedder-Policy"] = "require-corp";
-        } else {
-          // Allow the Firebase sign-in popup to message its opener back.
-          headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups";
-        }
         headers["cache-control"] = "no-cache";
-      } else if (ext === ".js" || ext === ".mjs") {
-        // The engine worker (engine-worker.js) must carry COEP so its own context
-        // is cross-origin-isolated and can use SharedArrayBuffer; without it the
-        // worker throws on init and the page reports a bare "worker crashed".
-        headers["Cross-Origin-Embedder-Policy"] = "require-corp";
-        headers["cache-control"] = "public, max-age=3600";
       } else {
         headers["cache-control"] = "public, max-age=3600";
       }
@@ -258,8 +236,6 @@ export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string):
       if (handleScriptsHttp(req, res)) return;
       if (handleSignalsHttp(req, res)) return;
       if (handleFilesHttp(req, res)) return;
-      if (handleAgentHttp(req, res)) return;
-      if (handleStoreHttp(req, res)) return;
       if (handleIrHttp(req, res)) return;
       if (handleAuthHttp(req, res)) return;
     }

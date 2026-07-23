@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
 import { DeviceGallery } from "@/app/device/[slug]/DeviceGallery";
-import { CarrierPurchase } from "@/components/emwaver/CarrierPurchase";
 import {
   getHardwareCatalog,
   getHardwareDevice,
@@ -128,29 +127,29 @@ export default async function BuildDevicePage({
 
   const isFeatured = device.slug === FEATURED_BOARD_ID;
   // The carrier is a sold product (a bare expansion board), not an open design —
-  // it gets a Buy block like the Air and never exposes fabrication files. Its buy
-  // card is the client CarrierPurchase component (live Stripe checkout where the
-  // relay is reachable); the Air's stays a static "coming soon" note for now.
+  // it gets a Buy block like the Air and never exposes fabrication files. Checkout
+  // isn't wired here: both the Air and the carrier show a static "coming soon"
+  // note that points to Discord for sale notifications.
   const isCarrier = device.slug === CARRIER_BOARD_ID;
+  const buyNote = (subject: string) => (
+    <>
+      Pricing and checkout aren&apos;t live yet.{" "}
+      <a
+        href={NOTIFY_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+      >
+        Join the Discord
+      </a>{" "}
+      to be notified when the {subject} goes on sale.
+    </>
+  );
   const buy = isFeatured
-    ? {
-        title: "Buy EMWaver Air",
-        note: (
-          <>
-            Pricing and checkout aren&apos;t live yet.{" "}
-            <a
-              href={NOTIFY_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
-            >
-              Join the Discord
-            </a>{" "}
-            to be notified when the Air goes on sale.
-          </>
-        ),
-      }
-    : null;
+    ? { title: "Buy EMWaver Air", note: buyNote("Air") }
+    : isCarrier
+      ? { title: "Buy EMWaver Carrier", note: buyNote("carrier") }
+      : null;
 
   const specs: { label: string; value: string }[] = [];
   if (mcuLabel) specs.push({ label: "MCU", value: mcuLabel });
@@ -196,8 +195,6 @@ export default async function BuildDevicePage({
                 {device.description}
               </p>
             </div>
-
-            {isCarrier && <CarrierPurchase discordUrl={NOTIFY_URL} />}
 
             {buy && (
               <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">

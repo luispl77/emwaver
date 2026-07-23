@@ -1,11 +1,8 @@
 "use client";
 
 /*
- * Dedicated Google sign-in page. The /air control panel is cross-origin
- * isolated (COOP same-origin, required for its SharedArrayBuffer engine), which
- * severs any popup it opens — Firebase's popup flow can never report back
- * there. So /air sends users here: this route is served with
- * same-origin-allow-popups like the rest of the site, the popup completes, the
+ * Dedicated Google sign-in page. /air can open this in a separate tab so the
+ * Firebase popup flow has a clean place to complete: the popup finishes, the
  * relay mints the emwaver_session cookie, and the /air tab re-reads it on
  * focus. See useEmwaverSession.login.
  */
@@ -46,7 +43,7 @@ export default function SignInPage() {
         ) : (
           <>
             <p className="mt-3 text-[13px] text-[color:var(--ink-dim)]">
-              Your account syncs saved scripts, signals, and credits across EMWaver.
+              Your account syncs saved signals and credits across EMWaver.
             </p>
             <button
               type="button"

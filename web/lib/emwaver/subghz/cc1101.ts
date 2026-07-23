@@ -1,7 +1,7 @@
 /*
  * CC1101 — pure sub-GHz register/RF library.
  *
- * Ported verbatim (in behaviour) from assets/default-scripts/cc1101.emw: the
+ * Ported verbatim (in behaviour) from docs/reference-scripts/cc1101.emw: the
  * register address maps, RF math (frequency word, data rate, RX bandwidth, and
  * deviation mantissa/exponent encoders), modulation + per-band TX-power tables,
  * and the known-good preset register sequences.

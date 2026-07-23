@@ -4,7 +4,7 @@
  * signed-microsecond pulse lists.
  *
  * Ported verbatim from the legacy .emw layer so behaviour is byte-identical:
- *   - parseTimings / timingsToBytes  ← assets/default-scripts/sampler.emw
+ *   - parseTimings / timingsToBytes  ← docs/reference-scripts/sampler.emw
  *   - bytesToSignedTimings           ← runtime.ts Sampler.buildSignedRawTimings
  *
  * These same conversions turn IrpTransmogrifier-rendered IR pulses (µs on/off
