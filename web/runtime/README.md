@@ -117,6 +117,38 @@ which also seeds the bundled entry scripts and drops a `.ready` marker).
   `emwaver.signals`), take a final `pg_dump`, then drop both tables and remove
   `src/scripts/` + `src/signals/` and the migration step in `seed.ts`.
 
+## Ops: Infrared (IRDB + IrpTransmogrifier)
+
+The Infrared workspace is served by `/api/ir` (`src/ir/`), fronting two upstreams:
+
+- **IRDB over the jsDelivr CDN** (`src/ir/irdb.ts`) — the crowd-sourced remote
+  database (`probonopd/irdb`). The whole repo tree is fetched in one metadata
+  call and cached + indexed in memory (6 h TTL); each remote's CSV is fetched
+  from the raw CDN on demand and cached (6 h TTL, bounded LRU). No sidecar, no
+  auth, no DB — only the public CDN.
+    - `GET /api/ir/brands` → `{ brands: [...] }`
+    - `GET /api/ir/brands/:brand/devices` (or `GET /api/ir/devices?brand=`) →
+      `{ deviceTypes: [...] }`
+    - `GET /api/ir/codes?brand=&type=` → `{ files: [{device,subdevice,file}] }`
+    - `GET /api/ir/codes?brand=&type=&device=&sub=` →
+      `{ codes: [{functionName,protocol,device,subdevice,function}] }`
+      (`sub` defaults to `-1`, IRDB's "no subdevice")
+
+- **The IrpTransmogrifier sidecar** (Java, internal-only) at **`IR_SERVICE_URL`**
+  — the Node→sidecar base URL (e.g. `http://emwaver-ir:8080`). Renders a
+  protocol code to microsecond pulses and decodes captured pulses back. The
+  browser never reaches the sidecar. When `IR_SERVICE_URL` is unset (local
+  bench) or the sidecar is unreachable, render/decode degrade to a clear
+  `503 {error:"ir service unavailable"}` — the IRDB browse routes keep working.
+    - `POST /api/ir/render {protocol, params:{D,S,F} | device/subdevice/function}`
+      → `{protocol, frequencyHz, introUs, repeatUs, endingUs, repeatCount}`
+      (device→D, function→F, subdevice→S only when ≥ 0; a sidecar 400 for an
+      unknown protocol / bad params is surfaced as 400)
+    - `POST /api/ir/decode {frequencyHz?, timingsUs[]}` → `{protocol, params}`
+      (the sidecar always answers 200; `{protocol:null,params:{}}` = no match)
+    - `GET /api/ir/health` → `{available, ...}` (proxies `/healthz`;
+      `{available:false}` when unset/unreachable)
+
 ## Next
 
 - Firmware `air_transport.c`: dial the relay with `esp_websocket_client`, feed

@@ -38,6 +38,7 @@ import { handleSignalsHttp } from "./signals/http.ts";
 import { handleFilesHttp } from "./files/http.ts";
 import { handleAgentHttp } from "./agent/http.ts";
 import { handleStoreHttp } from "./store/http.ts";
+import { handleIrHttp } from "./ir/http.ts";
 import { setPresenceProvider } from "./relay-presence.ts";
 
 interface Pair {
@@ -259,6 +260,7 @@ export function startRelay(port = 3922, host = "127.0.0.1", staticDir?: string):
       if (handleFilesHttp(req, res)) return;
       if (handleAgentHttp(req, res)) return;
       if (handleStoreHttp(req, res)) return;
+      if (handleIrHttp(req, res)) return;
       if (handleAuthHttp(req, res)) return;
     }
     if (staticDir) {

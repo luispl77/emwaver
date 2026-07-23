@@ -149,6 +149,19 @@ export function getAgentSystemPrompt(): string {
   return readEnv("EMWAVER_AGENT_SYSTEM_PROMPT");
 }
 
+// ---- Infrared (IrpTransmogrifier sidecar) ----
+
+/**
+ * Base URL of the internal IrpTransmogrifier sidecar (the Java renderer/decoder
+ * built in Phase 1) that /api/ir/render and /api/ir/decode proxy to, e.g.
+ * `http://emwaver-ir:8080`. Internal-only; the browser never reaches it. Returns
+ * an empty string when unset — the render/decode routes then degrade to a clear
+ * 503 (the CDN-backed IRDB browse routes keep working regardless).
+ */
+export function getIrServiceUrl(): string {
+  return readEnv("IR_SERVICE_URL").replace(/\/$/, "");
+}
+
 // ---- Stripe (Carrier store) ----
 
 /**
