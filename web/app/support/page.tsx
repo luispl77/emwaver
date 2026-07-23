@@ -16,7 +16,7 @@ export default function SupportPage() {
             EMWaver Support
           </h1>
           <p className="mt-5 max-w-2xl text-[17px] leading-8 text-[color:var(--ink-dim)]">
-            Help with supported boards, installation, scripts, firmware, and more.
+            Help with supported boards, pairing, Sub-GHz and Infrared, firmware, and more.
           </p>
         </section>
 
@@ -25,7 +25,7 @@ export default function SupportPage() {
           {[
             {
               title: "Documentation",
-              body: "Install guides, hardware specs, scripting API, and board references.",
+              body: "Quick start, hardware specs, Sub-GHz and Infrared guides, and board references.",
               href: "/docs",
               cta: "Browse docs",
             },
@@ -73,7 +73,7 @@ export default function SupportPage() {
             {[
               {
                 q: "Do I need to create an account?",
-                a: "No. EMWaver is local-first and open-source. Core hardware control — plugging in a board, running scripts, and exploring signals — does not require an account, cloud activation, or a subscription. Desktop MCP is optional and local.",
+                a: "You can pair an EMWaver Air and use the Sub-GHz and Infrared workspaces from the browser. A Continual account is used for sign-in and the saved signal library.",
               },
               {
                 q: "What boards are supported?",
@@ -104,20 +104,6 @@ export default function SupportPage() {
               {
                 q: "Can I write my own firmware?",
                 a: "The firmware source is open-source and the repos are available, but the platform is designed so end users do not need to go through a compile/flash loop. If you want to hack on firmware, that path is available — just not required for normal use.",
-              },
-              {
-                q: "What does Desktop MCP do?",
-                a: (
-                  <>
-                    Desktop MCP exposes local EMWaver tools to an MCP-capable client while the
-                    desktop app is running. When you enable it, the client can inspect device state,
-                    run scripts, and call hardware tools such as SPI, GPIO, and analog reads. See{" "}
-                    <Link href="/docs/mcp" className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]">
-                      MCP docs
-                    </Link>{" "}
-                    for details.
-                  </>
-                ),
               },
               {
                 q: "Where can I get help?",

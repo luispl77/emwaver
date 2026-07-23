@@ -27,8 +27,8 @@ export default function SubGhzTutorial() {
       <h2>Steps</h2>
       <ol>
         <li>
-          <strong>Open the radio script.</strong> Run <code>cc1101.emw</code> on emwaver.ai.
-          The script renders its controls and a live signal plot.
+          <strong>Open the Sub-GHz workspace</strong> on emwaver.ai. It shows the radio
+          controls and a live signal plot.
         </li>
         <li>
           <strong>Initialize the radio.</strong> Hit <em>Initialize</em> to bring up the

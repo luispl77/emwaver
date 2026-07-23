@@ -170,7 +170,7 @@ export function DeviceConsole({
             if (e.key === "Enter") submit();
           }}
           disabled={!canSend}
-          placeholder={canSend ? "type a command, e.g. gpio high 4" : "connect to send"}
+          placeholder={canSend ? "type a command, e.g. cc1101 read 0x30" : "connect to send"}
           className="air-input min-w-0 flex-1"
         />
         <label

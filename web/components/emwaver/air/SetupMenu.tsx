@@ -7,9 +7,9 @@ import React from "react";
  *
  * Update / Flash / Provision are occasional maintenance actions, not primary
  * controls, so they collapse behind one trigger to keep the bar on a single row.
- * Connect and the AI agent stay first-class outside this menu.
+ * Connect stays first-class outside this menu.
  *
- * Mirrors ScriptPicker's popover behaviour (click-outside + Escape to close).
+ * Popover behaviour: click-outside + Escape to close.
  */
 export type SetupItem = {
   key: string;

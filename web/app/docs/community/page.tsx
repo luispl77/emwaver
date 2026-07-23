@@ -13,9 +13,9 @@ export default function DocsCommunityPage() {
 
       <h2>Join the community</h2>
       <p>
-        Discord is where support and discussion happen right now: setup help, script questions,
-        hardware bring-up, bug reports, feature requests, and direct feedback around EMWaver and
-        the wider Continual MI work.
+        Discord is where support and discussion happen right now: setup help, hardware bring-up,
+        Sub-GHz and Infrared questions, bug reports, feature requests, and direct feedback around
+        EMWaver and the wider Continual MI work.
       </p>
       <a
         href={DISCORD_INVITE_URL}
@@ -42,7 +42,7 @@ export default function DocsCommunityPage() {
             Join the Continual Society Discord
           </div>
           <div className="mt-1 text-sm text-[color:var(--ink-dim)]">
-            Get setup help, ask script and hardware questions, report bugs, and stay close to new
+            Get setup help, ask hardware and signal questions, report bugs, and stay close to new
             EMWaver updates.
           </div>
         </div>
@@ -65,19 +65,18 @@ export default function DocsCommunityPage() {
 
       <h2>What to ask there</h2>
       <ul>
-        <li>Install, local connection, and board setup issues.</li>
-        <li>Questions about scripts, device APIs, or UI widgets.</li>
-        <li>Help choosing a supported board or wiring peripherals.</li>
+        <li>Setup, pairing, and board connection issues.</li>
+        <li>Questions about the Sub-GHz and Infrared workspaces.</li>
+        <li>Help choosing a supported board or flashing an ESP32-S3.</li>
         <li>Bug reports, feature ideas, and workflow feedback.</li>
       </ul>
 
       <h2>Before you post</h2>
       <p>
-        It helps to include your board, platform, app version, and the script or hardware module
-        you are using. If your question is about writing a script, the{" "}
-        <Link href="/docs/scripts">scripting guide</Link> and{" "}
-        <Link href="/docs/scripts/device-api">device API</Link> pages are the best references to
-        check first.
+        It helps to include your board, browser, and what you were doing when something broke.
+        If your question is about capturing or replaying a signal, the{" "}
+        <Link href="/docs/tutorials">tutorials</Link> and the{" "}
+        <Link href="/docs/hardware">hardware reference</Link> are the best places to check first.
       </p>
     </>
   );

@@ -13,7 +13,6 @@ const SPECS: [string, string][] = [
   ["MCU", "ESP32-S3-MINI-1-N8 · dual-core 240 MHz · 8 MB flash · native USB"],
   ["Sub-GHz radio", "EBYTE E07-400M10S (CC1101) · 433 MHz chip antenna"],
   ["Infrared", "IR receiver + dual IR LEDs (38 kHz carrier)"],
-  ["Expansion", "8-pin MFRC522 (RC522) RFID header · 2×4 NRF24L01 header"],
   ["Link", "Wi-Fi → outbound wss relay to emwaver.ai"],
   ["Power / USB", "USB-C · 5 V → AMS1117-3.3"],
 ];
@@ -23,7 +22,7 @@ const CORE_PINS: [string, string][] = [
   ["GPIO2", "CC1101 GDO2 (radio status)"],
   ["GPIO4", "IR transmit — drives the dual IR LEDs"],
   ["GPIO5", "IR receive — demodulator input · red status LED"],
-  ["GPIO10", "SPI NSS / CS — CC1101 and module headers"],
+  ["GPIO10", "SPI NSS / CS — CC1101 radio"],
   ["GPIO11", "SPI MOSI"],
   ["GPIO12", "SPI SCK"],
   ["GPIO13", "SPI MISO"],
@@ -38,19 +37,6 @@ const CC1101_PINS: [string, string][] = [
   ["GDO0", "GPIO1"],
   ["GDO2", "GPIO2"],
   ["ANT", "433 MHz chip antenna"],
-];
-
-const RFID_HEADER: [string, string][] = [
-  ["3V3 / GND", "Power"],
-  ["SCK / MOSI / MISO", "GPIO12 / GPIO11 / GPIO13"],
-  ["NSS", "GPIO10"],
-  ["GPIO6 / GPIO7 / GPIO9", "Spare lines — RST / IRQ / aux"],
-];
-
-const NRF_HEADER: [string, string][] = [
-  ["3V3 / GND", "Power"],
-  ["SCK / MOSI / MISO", "GPIO12 / GPIO11 / GPIO13"],
-  ["GPIO14 / GPIO15 / GPIO16", "CE / CSN / IRQ (module-dependent)"],
 ];
 
 function PinTable({ left, rows }: { left: string; rows: [string, string][] }) {
@@ -85,8 +71,7 @@ export default function HardwareDocPage() {
       <h1>EMWaver Air</h1>
       <p>
         EMWaver Air is the single supported board — an all-in-one ESP32-S3 with a CC1101
-        sub-GHz radio, infrared RX/TX, and SPI/I²C/UART expansion. The pinout below is the
-        REV 1.0 design.
+        sub-GHz radio and infrared RX/TX. The pinout below is the REV 1.0 design.
       </p>
 
       <div className="not-prose my-6 overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)]">
@@ -129,21 +114,11 @@ export default function HardwareDocPage() {
 
       <h2>CC1101 sub-GHz radio</h2>
       <p>
-        The EBYTE E07-400M10S (CC1101) shares the SPI bus; GDO0 carries the async OOK data
-        the sampler reads. The on-board white LED follows GDO0, so radio activity is visible.
+        The EBYTE E07-400M10S (CC1101) sits on the SPI bus; GDO0 carries the async OOK data
+        the Sub-GHz workspace reads. The on-board white LED follows GDO0, so radio activity is
+        visible.
       </p>
       <PinTable left="CC1101" rows={CC1101_PINS} />
-
-      <h2>Expansion headers</h2>
-      <p>
-        Two module headers break out the SPI bus and spare GPIOs. The 8-pin header fits an
-        MFRC522 (RC522) RFID reader and the 2×4 header fits an NRF24L01 radio — or wire up
-        any custom SPI/I²C/UART hardware of your own.
-      </p>
-      <h3>RFID header (MFRC522 / RC522)</h3>
-      <PinTable left="Pin" rows={RFID_HEADER} />
-      <h3>NRF24L01 header (2×4)</h3>
-      <PinTable left="Pin" rows={NRF_HEADER} />
 
       <h2>USB &amp; power</h2>
       <ul>

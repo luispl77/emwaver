@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     template: "%s · EMWaver",
   },
   description:
-    "EMWaver is a cloud-connected electronics platform — capture, decode, and replay real RF, infrared, and GPIO signals from your browser. Use the EMWaver Air or any ESP32-S3 board.",
+    "EMWaver is a cloud-connected infrared and sub-GHz tool — capture, decode, and replay real 433 MHz radio and IR remotes from your browser. Use the EMWaver Air, or flash any ESP32-S3.",
   icons: {
     icon: [
       { url: "/favicon.ico" },

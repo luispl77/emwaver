@@ -14,8 +14,8 @@ import { BuilderClient } from "@/app/hardware/BuilderClient";
 // GitHub raw URL; the hero uses the bundled copy so it always renders).
 const AIR_HERO = "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg";
 
-// Bundled bare-board carrier image — the carrier sells as a bare expansion
-// board, so this is deliberately the unpopulated PCB (empty headers, no modules).
+// Bundled bare-board carrier image — the Carrier is the DIY base board you
+// populate yourself, so this is deliberately the unpopulated PCB.
 const CARRIER_BASE = "/hardware-catalog/hardware/EMWAVER_DIY_V1";
 const CARRIER_IMAGE = `${CARRIER_BASE}/IMG_0093.jpg`;
 
@@ -63,8 +63,14 @@ function AirHero({ device }: { device: HardwareDevice }) {
               href={`/device/${device.slug}`}
               className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
             >
-              Buy EMWaver Air
+              Build it yourself &rarr;
             </Link>
+            <span
+              aria-disabled="true"
+              className="inline-flex cursor-not-allowed items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-3)] px-6 py-3 text-sm font-semibold text-[color:var(--ink-dim)] opacity-80"
+            >
+              Buy — coming soon
+            </span>
             {designDate && (
               <span className="font-mono text-[11px] tabular-nums text-[color:var(--ink-dim)]">
                 designed {designDate}
@@ -92,7 +98,7 @@ function CarrierFeature({ device }: { device: HardwareDevice }) {
   return (
     <section className="border-t border-[color:var(--line)] pt-12 pb-14">
       <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--sky)]">
-        Bring your own modules
+        The DIY base board
       </div>
       <div className="mt-5 grid gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
         <div className="order-2 lg:order-1">
@@ -101,13 +107,13 @@ function CarrierFeature({ device }: { device: HardwareDevice }) {
               {device.title}
             </h2>
             <span className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--ink-dim)]">
-              Expansion board
+              DIY board
             </span>
           </div>
           <p className="max-w-xl pt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-            An EMWaver expansion board with onboard IR receiver and transmit LEDs.
-            Drop in your own ESP32-S3 and CC1101 modules — not included — and run the
-            same firmware as the Air.
+            The DIY base board for building your own EMWaver. It has an onboard IR
+            receiver and IR transmit LEDs — add your own ESP32-S3 and CC1101 to run
+            the same firmware as the Air.
           </p>
           {device.tags.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-1.5">
@@ -126,8 +132,14 @@ function CarrierFeature({ device }: { device: HardwareDevice }) {
               href={`/device/${device.slug}`}
               className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
             >
-              Buy EMWaver Carrier
+              Build it yourself &rarr;
             </Link>
+            <span
+              aria-disabled="true"
+              className="inline-flex cursor-not-allowed items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-3)] px-6 py-3 text-sm font-semibold text-[color:var(--ink-dim)] opacity-80"
+            >
+              Buy — coming soon
+            </span>
           </div>
         </div>
         <div className="order-1 lg:order-2">
@@ -135,7 +147,7 @@ function CarrierFeature({ device }: { device: HardwareDevice }) {
             <div className="relative aspect-[4/3] w-full">
               <CatalogImage
                 src={CARRIER_IMAGE}
-                alt={`${device.title} — bare expansion board`}
+                alt={`${device.title} — bare DIY base board`}
                 className="h-full w-full object-cover"
               />
             </div>
@@ -207,7 +219,7 @@ export default function DevicePage() {
         {/* ─── EMWAVER AIR (the one) ─── */}
         {air && <AirHero device={air} />}
 
-        {/* ─── EMWAVER CARRIER (bring-your-own-MCU, bare board only) ─── */}
+        {/* ─── EMWAVER CARRIER (DIY base board, bare board only) ─── */}
         {carrier && <CarrierFeature device={carrier} />}
 
         {/* ─── OLDER EMWAVER DESIGNS (the eight, collapsed) ─── */}

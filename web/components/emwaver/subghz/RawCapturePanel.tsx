@@ -11,8 +11,8 @@
  *      IOCFG0 = 0x0D (GDO0 = serial data, async modem I/O) → carrier + rate +
  *      ASK/OOK modulation/power → strobe SRX (RX) or STX (TX). All of that is the
  *      pure cc1101.ts op-list builders replayed through the Cc1101Device executor.
- *   2. In RX, GDO0 (wired to GPIO1) emits the demodulated OOK; useAir().startCapture(1)
- *      streams it into the shared capture buffer and the live SignalPlot.
+ *   2. In RX, the radio's GDO0 emits the demodulated OOK; the shared capture
+ *      streams it into the buffer and the live timing chart.
  *   3. Save the packed buffer to the signal library (.raw + signed-µs .txt) and
  *      Replay it back out on GDO0 through the credit-paced transmit path.
  *
@@ -27,7 +27,7 @@
 
 import React from "react";
 
-import { CapturePanel, type PinOption } from "@/components/emwaver/signal/CapturePanel";
+import { CapturePanel } from "@/components/emwaver/signal/CapturePanel";
 import { useAir } from "@/lib/emwaver/device/AirDeviceProvider.tsx";
 import { createCc1101Device } from "@/lib/emwaver/subghz/cc1101Device.ts";
 import {
@@ -47,16 +47,8 @@ import {
   type RadioOp,
 } from "@/lib/emwaver/subghz/cc1101.ts";
 
-/** GDO0 is wired to GPIO1 on the Air; the sampler captures / drives that pin. */
+/** The radio's GDO0 data line the device captures from / drives (hardware-fixed). */
 const GDO0_PIN = 1;
-
-const SUBGHZ_PINS: PinOption[] = [
-  { label: "GPIO1 · GDO0 (default)", value: 1 },
-  { label: "GPIO2", value: 2 },
-  { label: "GPIO3", value: 3 },
-  { label: "GPIO6", value: 6 },
-  { label: "GPIO7", value: 7 },
-];
 
 const BANDS: { label: string; band: CC1101Band; mhz: number }[] = [
   { label: "315", band: 315, mhz: 315.0 },
@@ -123,8 +115,8 @@ export function RawCapturePanel() {
           kind: "ok",
           text:
             mode === "rx"
-              ? `RX armed · ${formatFrequencyMHz(mhzNum)} MHz async OOK → GDO0 (GPIO1). Start capture below.`
-              : `TX armed · ${formatFrequencyMHz(mhzNum)} MHz async OOK ← GDO0 (GPIO1). Replay below.`,
+              ? `RX armed · ${formatFrequencyMHz(mhzNum)} MHz async OOK on GDO0. Start capture below.`
+              : `TX armed · ${formatFrequencyMHz(mhzNum)} MHz async OOK on GDO0. Replay below.`,
         });
       } catch (e) {
         setNotice({ kind: "err", text: e instanceof Error ? e.message : String(e) });
@@ -154,7 +146,7 @@ export function RawCapturePanel() {
       <div className="air-note air-raw__validate">
         <b>Raw async-RX · needs a hardware validation pass.</b> This uses only existing firmware verbs (no firmware
         change): GDO0 (IOCFG0 = 0x0D) is set to the async-serial data output, PKTCTRL0 = 0x32 puts the modem in async
-        serial / infinite-length mode, then SRX streams the demodulated OOK out of GDO0 → GPIO1 for the sampler. It is
+        serial / infinite-length mode, then SRX streams the demodulated OOK out of GDO0 for capture. It is
         register-correct but not yet bench-verified on a real Air + CC1101 — validate before relying on captures.
       </div>
 
@@ -255,21 +247,20 @@ export function RawCapturePanel() {
         </div>
       )}
 
-      {/* Shared raw capture / save / load / replay engine, wired to GDO0. */}
+      {/* Shared raw capture / save / load / replay engine, wired to the radio. */}
       <div className="air-raw__engine">
-        <div className="air-reg__section-title">Capture · Save · Replay — GDO0 (GPIO1)</div>
+        <div className="air-reg__section-title">Capture · Save · Replay</div>
         <CapturePanel
           capturePin={GDO0_PIN}
           replayPin={GDO0_PIN}
-          pinOptions={SUBGHZ_PINS}
           tickUs={10}
           replayDutyPct={100}
           defaultName="subghz-raw"
           libraryDir="signals"
         />
         <p className="air-field-cap">
-          The sampler ticks at 10 µs, so each captured sample is 10 µs (the .txt export uses this tick). Sub-GHz replay
-          is baseband on GDO0: the CC1101 makes the RF, so the transmit path runs at ~100 % duty to hold a clean level
+          The radio samples at 10 µs, so each captured sample is 10 µs (the .txt export uses this tick). Sub-GHz replay
+          is baseband: the CC1101 makes the RF, so the transmit path runs at ~100 % duty to hold a clean level
           per bit rather than chopping a carrier. Arm TX above before replaying.
         </p>
       </div>

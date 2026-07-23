@@ -98,11 +98,6 @@ export default function PrivacyPage() {
               check the macOS update feed, connect to a supported board on your local network, or open
               external community and source-code links.
             </p>
-            <p>
-              Desktop EMWaver apps may expose an optional local MCP endpoint on your own machine when
-              you enable it. That endpoint is intended for local clients and is controlled by your app
-              settings.
-            </p>
           </PolicySection>
 
           <PolicySection title="What We Do Not Do">

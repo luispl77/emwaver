@@ -33,7 +33,7 @@ const trailer = {
   embedUrl: "https://www.youtube-nocookie.com/embed/6acoNgBqpe0?rel=0",
 };
 
-const HERO_READOUT = ["433.92 MHz", "IR · 38 kHz", "GPIO / SPI / I²C", "wss · paired"];
+const HERO_READOUT = ["433.92 MHz", "IR · 38 kHz", "OOK capture", "wss · paired"];
 
 /* ──────────────────────────────────────────────────────────────
    Instrument primitives — graticule + an animated scope trace
@@ -288,9 +288,9 @@ function Hero() {
             transition={{ duration: 0.8, delay: 0.46, ease: EASE_OUT }}
             className="mt-6 max-w-xl text-[17px] leading-8 text-[color:var(--ink-dim)]"
           >
-            EMWaver Air is a cloud-connected sub-GHz, infrared, and GPIO lab on a
+            EMWaver Air is a cloud-connected sub-GHz and infrared tool on a
             single board. Power it on, open <span className="text-[color:var(--ink)]">emwaver.ai</span>,
-            and explore real hardware — on the Air, or
+            and capture, decode, and replay real 433 MHz radio and IR remotes — on the Air, or
             {" "}<span className="text-[color:var(--ink)]">any ESP32-S3 board you already own</span>.
             No app to install, no driver to hunt.
           </motion.p>
@@ -375,7 +375,7 @@ function Hero() {
    (device bar · live plot · capture controls · CLI log)
    ────────────────────────────────────────────────────────────── */
 
-type AirVariant = "capture" | "agent";
+type AirVariant = "capture";
 
 function AirButton({
   label,
@@ -398,7 +398,7 @@ function AirButton({
   );
 }
 
-function AirPanel({ variant = "capture" }: { variant?: AirVariant }) {
+function AirPanel() {
   return (
     <div className="absolute inset-0 flex flex-col bg-[color:var(--paper)]">
       {/* device / browser bar */}
@@ -439,23 +439,13 @@ function AirPanel({ variant = "capture" }: { variant?: AirVariant }) {
         </span>
       </div>
 
-      {/* CLI log */}
+      {/* readout log */}
       <div className="border-t border-[color:var(--line)] px-4 py-2.5 font-mono text-[12px] leading-5">
-        {variant === "agent" ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[color:var(--copper)]">agent ›</span>
-            <span className="text-[color:var(--ink)]">
-              decoded NEC · addr 0x00 · cmd 0x16 — that&apos;s “red”.
-            </span>
-            <span className="text-[color:var(--sky)]">writing red.emw</span>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[color:var(--aqua)]">›</span>
-            <span className="text-[color:var(--ink-dim)]">sampler.start --pin=5</span>
-            <span className="text-[color:var(--aqua)]">OK · 4096 samples → plot</span>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[color:var(--aqua)]">›</span>
+          <span className="text-[color:var(--ink-dim)]">capture 433.92 MHz · OOK</span>
+          <span className="text-[color:var(--aqua)]">4096 samples → timing chart</span>
+        </div>
       </div>
     </div>
   );
@@ -485,9 +475,9 @@ const PILLARS: Pillar[] = [
     id: "device",
     index: "01",
     eyebrow: "The device",
-    title: "One board. RF, infrared, and GPIO.",
+    title: "One board. Sub-GHz and infrared.",
     headline: "ESP32-S3 · CC1101 433 MHz · IR RX/TX.",
-    body: "A single all-in-one board: a sub-GHz radio with a 433 MHz chip antenna, an IR receiver with dual IR LEDs, and expansion headers for SPI/I²C/UART add-ons. The firmware owns the microsecond-tight timing, so your scripts never have to.",
+    body: "A single all-in-one board: a sub-GHz radio with a 433 MHz chip antenna, and an IR receiver with dual IR LEDs. The firmware owns the microsecond-tight timing, so every capture and replay lands exactly on the edge.",
     href: "/device",
     cta: "See the hardware",
     image: AIR.board,
@@ -498,11 +488,11 @@ const PILLARS: Pillar[] = [
     id: "web",
     index: "02",
     eyebrow: "Web-native",
-    title: "The browser is the runtime.",
+    title: "The browser is the control room.",
     headline: "Open emwaver.ai. Nothing to install.",
-    body: "The web app runs the canonical .emw JavaScript + JSX engine, renders each script's UI, and holds your captures. No native app, no toolchain, no driver hunt — just a tab.",
-    href: "/scripts",
-    cta: "Browse scripts",
+    body: "Two purpose-built workspaces run right in the tab — Sub-GHz for capturing and replaying 433 MHz OOK, and Infrared for learning and browsing remotes. Live timing charts, a signal library, no toolchain, no driver hunt.",
+    href: "/air",
+    cta: "Open the app",
     visual: "capture",
     accent: "var(--aqua)",
     glow: "var(--card-glow-aqua)",
@@ -553,7 +543,7 @@ function PillarContent({ pillar }: { pillar: Pillar }) {
       <div className="order-1 lg:order-2">
         <div className="relative mx-auto aspect-[16/11] w-full max-h-[46vh] max-w-[620px] overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)] lg:max-h-[60vh] lg:max-w-none">
           {pillar.visual ? (
-            <AirPanel variant={pillar.visual} />
+            <AirPanel />
           ) : (
             <motion.div
               initial={{ scale: 1.08 }}
@@ -657,7 +647,7 @@ const SPECS: [string, string][] = [
   ["MCU", "ESP32-S3 · dual-core 240 MHz · USB 2.0"],
   ["Sub-GHz", "CC1101 · 433 MHz chip antenna"],
   ["Infrared", "IR receive + dual IR-LED transmit"],
-  ["Expansion", "8-pin GPIO · 2×4 (NRF24L01 / RC522)"],
+  ["Capture", "Raw OOK + IR timing · µs-precise"],
   ["Link", "Wi-Fi → outbound wss relay"],
   ["Power", "USB-C · 5 V"],
 ];
@@ -746,11 +736,10 @@ function Trailer() {
    ────────────────────────────────────────────────────────────── */
 
 const comparisonRows: [string, string, string, string][] = [
-  ["Interface", "Full browser UI — live plots & script UI", "128×64 monochrome screen", "External serial monitor or display"],
+  ["Interface", "Full browser UI — live timing charts", "128×64 monochrome screen", "External serial monitor or display"],
   ["Sub-GHz + IR", "CC1101 433 MHz + IR RX/TX built in", "Sub-GHz + IR built in", "Add modules and wiring yourself"],
   ["Control", "Web app, cloud-paired from anywhere", "Handheld, on-device only", "USB-tethered to a host"],
-  ["Scripting", "Live .emw JavaScript — no flashing", "Apps you build and install", "Sketch compile/upload loop"],
-  ["AI assist", "Continual Plus — decode & script generation", "None", "None"],
+  ["Workflow", "Purpose-built Sub-GHz + IR workspaces", "Apps you build and install", "Sketch compile/upload loop"],
   ["Storage", "Unlimited (host + cloud)", "microSD card", "Limited board flash"],
 ];
 
@@ -835,8 +824,8 @@ function Comparison() {
 const BYO_POINTS: [string, string][] = [
   ["Any ESP32-S3", "Dev kits, custom boards, your own PCB — if it's an ESP32-S3, the EMWaver firmware runs on it."],
   ["Flash once", "Point the board at the relay, flash the firmware over USB-C, and it dials emwaver.ai like an Air."],
-  ["Same browser app", "The .emw engine, live plots, and the Continual agent work the same — your board just appears as a device."],
-  ["Wire your own radios", "Bring a CC1101, an NRF24L01, an RC522, IR LEDs — drive them from scripts over SPI/I²C/UART/GPIO."],
+  ["Same browser app", "The Sub-GHz and Infrared workspaces and the live timing charts work the same — your board just appears as a device."],
+  ["Wire a radio + IR", "Wire a CC1101 for 433 MHz and an IR LED to the standard pins, and you have the full sub-GHz + infrared tool."],
 ];
 
 function BringYourOwnBoard() {
@@ -910,9 +899,9 @@ const steps = [
   {
     step: "3",
     title: "Open emwaver.ai & pair",
-    body: "The relay links your browser to the device. Run .emw scripts and start capturing in seconds.",
-    href: "/scripts",
-    cta: "Run a script",
+    body: "The relay links your browser to the device. Open the Sub-GHz or Infrared workspace and start capturing in seconds.",
+    href: "/air",
+    cta: "Open the app",
   },
 ];
 

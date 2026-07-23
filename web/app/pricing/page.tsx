@@ -1,79 +1,59 @@
+import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
-import { societySiteUrl } from "@/lib/emwaver/societySite";
 
 export const metadata = {
   title: "Pricing — EMWaver",
   description:
-    "Continual Plus and Max unlock the AI agent on your EMWaver Air — script generation and trace interpretation — plus saved signal and script files. One subscription across the whole platform, with on-demand credits any time.",
+    "The emwaver.ai web app, your Continual account, and the signal library are free. EMWaver Air hardware is coming soon — and the full design is open, so you can build your own today.",
 };
 
-// Billing is centralized on Continual — one subscription across EMWaver, MGPT,
-// and MDL. CTAs send people to the Continual checkout.
-const SUBSCRIBE_URL = `${societySiteUrl()}/pricing`;
-const MGPT_URL = `${societySiteUrl()}/mgpt`;
-const MDL_URL = `${societySiteUrl()}/mdl`;
-
-type Plan = {
+type Card = {
   id: string;
   name: string;
   tagline: string;
   price: string;
-  weekly?: string;
-  burst?: string;
+  priceNote: string;
+  badge?: string;
   features: string[];
   cta: string;
-  href?: string;
+  href: string;
   featured?: boolean;
-  badge?: string;
 };
 
-const PLANS: Plan[] = [
+const CARDS: Card[] = [
   {
-    id: "free",
-    name: "Free",
-    tagline: "Everything you need to use your Air.",
-    price: "$0",
-    features: [
-      "Connect and control your EMWaver Air",
-      "Capture, replay & transmit on 433 MHz and IR",
-      "Full .emw script runtime in the browser",
-      "Run the canonical default scripts",
-      "No AI agent or cloud file storage",
-    ],
-    cta: "Open the app",
-    href: "/",
-  },
-  {
-    id: "plus",
-    name: "Continual Plus",
-    tagline: "For regular capture, replay, and scripting.",
-    price: "$9.99",
-    weekly: "1,000 credits weekly",
-    burst: "250 per 5 hours",
-    features: [
-      "A built-in AI agent — hardware help, learning electronics, and driving devices on your Air",
-      "Script generation from plain English",
-      "Trace interpretation — decode unknown captures",
-      "Saved signal & script files on emwaver.ai",
-      "On-demand credits available",
-    ],
-    cta: "Get Plus",
-  },
-  {
-    id: "max",
-    name: "Continual Max",
-    tagline: "For heavy, sustained use.",
-    price: "$39.99",
-    weekly: "4,000 credits weekly",
-    burst: "1,000 per 5 hours",
-    badge: "Most capacity",
+    id: "app",
+    name: "The web app",
+    tagline: "Everything you need to use EMWaver.",
+    price: "Free",
+    priceNote: "no subscription",
     featured: true,
     features: [
-      "Everything in Plus — same features",
-      "4× the weekly credits",
-      "Higher 5-hour burst limit",
+      "Connect and control an EMWaver Air — or any ESP32-S3 running the firmware",
+      "Sub-GHz workspace: capture, replay & transmit on 433 MHz",
+      "Infrared workspace: learn, browse & transmit IR remotes",
+      "Save and browse captures in your signal library",
+      "Continual sign-in and account included",
     ],
-    cta: "Get Max",
+    cta: "Open the app",
+    href: "/air",
+  },
+  {
+    id: "air",
+    name: "EMWaver Air",
+    tagline: "The finished all-in-one board.",
+    price: "Coming soon",
+    priceNote: "design files available now",
+    badge: "Hardware",
+    features: [
+      "ESP32-S3 with a CC1101 433 MHz radio and IR receiver + LEDs",
+      "Runs the same firmware and workspaces as the web app",
+      "USB-C for power, flashing, and recovery; Wi-Fi to emwaver.ai",
+      "The full design is open — schematic, PCB, Gerbers & BOM",
+      "Build your own today, or wait for a finished unit",
+    ],
+    cta: "Build your own",
+    href: "/device/emwaver-v2",
   },
 ];
 
@@ -85,46 +65,31 @@ function Check() {
   );
 }
 
-function PlanCard({ plan }: { plan: Plan }) {
+function PlanCard({ card }: { card: Card }) {
   return (
     <div
       className={
         "relative flex h-full flex-col rounded-2xl border p-6 sm:p-7 " +
-        (plan.featured
+        (card.featured
           ? "border-[color:var(--aqua)] bg-[color:var(--aqua-tint)]"
           : "border-[color:var(--line)] bg-[color:var(--surface-3)]")
       }
     >
-      {plan.badge && (
-        <span className="absolute -top-3 left-6 rounded-full border border-[color:var(--aqua)] bg-[color:var(--paper)] px-3 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--aqua)]">
-          {plan.badge}
+      {card.badge && (
+        <span className="absolute -top-3 left-6 rounded-full border border-[color:var(--line)] bg-[color:var(--paper)] px-3 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--ink-dim)]">
+          {card.badge}
         </span>
       )}
-      <div className="text-lg font-semibold text-[color:var(--ink)]">{plan.name}</div>
-      <p className="pt-1 text-sm text-[color:var(--ink-dim)]">{plan.tagline}</p>
+      <div className="text-lg font-semibold text-[color:var(--ink)]">{card.name}</div>
+      <p className="pt-1 text-sm text-[color:var(--ink-dim)]">{card.tagline}</p>
 
-      <div className="mt-5 flex items-baseline gap-1.5">
-        <span className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">{plan.price}</span>
-        <span className="text-sm text-[color:var(--ink-dim)]">/ month</span>
+      <div className="mt-5 flex items-baseline gap-2">
+        <span className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">{card.price}</span>
+        <span className="text-sm text-[color:var(--ink-dim)]">{card.priceNote}</span>
       </div>
 
-      {plan.weekly || plan.burst ? (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {plan.weekly && (
-            <span className="rounded-md border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[color:var(--ink-dim)]">
-              {plan.weekly}
-            </span>
-          )}
-          {plan.burst && (
-            <span className="rounded-md border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[color:var(--ink-dim)]">
-              {plan.burst}
-            </span>
-          )}
-        </div>
-      ) : null}
-
       <ul className="mt-6 grid gap-2.5">
-        {plan.features.map((f) => (
+        {card.features.map((f) => (
           <li key={f} className="flex gap-2.5 text-sm leading-6 text-[color:var(--ink-dim)]">
             <Check />
             {f}
@@ -132,19 +97,17 @@ function PlanCard({ plan }: { plan: Plan }) {
         ))}
       </ul>
 
-      <a
-        href={plan.href ?? SUBSCRIBE_URL}
-        target={plan.href ? undefined : "_blank"}
-        rel={plan.href ? undefined : "noreferrer"}
+      <Link
+        href={card.href}
         className={
           "mt-7 inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold transition " +
-          (plan.featured
+          (card.featured
             ? "bg-[color:var(--aqua)] text-[color:var(--paper)] hover:opacity-90"
             : "border border-[color:var(--line)] bg-[color:var(--surface)] text-[color:var(--ink)] hover:bg-[color:var(--surface-2)]")
         }
       >
-        {plan.cta}
-      </a>
+        {card.cta}
+      </Link>
     </div>
   );
 }
@@ -154,67 +117,38 @@ export default function PricingPage() {
     <div className="min-h-dvh">
       <SiteHeader />
 
-      <main className="mx-auto max-w-5xl px-5 py-16">
+      <main className="mx-auto max-w-4xl px-5 py-16">
         {/* header */}
         <section className="max-w-2xl">
           <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--aqua)]">
             Pricing
           </div>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
-            One subscription across the whole platform.
+            Free to use. Hardware coming soon.
           </h1>
           <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-            Continual Plus and Max unlock the in-app AI agent — hardware help, learning
-            electronics, decoding captures, and writing scripts — plus signal &amp; script
-            file storage on emwaver.ai. Credits work across EMWaver,{" "}
-            <a
-              href={MGPT_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
-            >
-              MGPT
-            </a>
-            , and{" "}
-            <a
-              href={MDL_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
-            >
-              MDL
-            </a>
-            .
+            The emwaver.ai web app, your Continual sign-in and account, and the signal
+            library are all free. The EMWaver Air hardware is coming soon — and the full
+            design is open, so you can build your own today.
           </p>
         </section>
 
-        {/* plans */}
-        <section className="mt-10 grid gap-5 md:grid-cols-3">
-          {PLANS.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} />
+        {/* cards */}
+        <section className="mt-10 grid gap-5 sm:grid-cols-2">
+          {CARDS.map((card) => (
+            <PlanCard key={card.id} card={card} />
           ))}
         </section>
 
-        {/* on-demand credits — compact */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">
-          <div>
-            <div className="text-sm font-semibold text-[color:var(--ink)]">On-demand credits</div>
-            <div className="mt-0.5 text-sm text-[color:var(--ink-dim)]">
-              Top up any time · 100 credits = $1 (1¢ each)
-            </div>
-          </div>
-          <a
-            href={SUBSCRIBE_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-5 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
+        <p className="mt-8 text-center text-xs text-[color:var(--ink-dim)]">
+          Want a finished unit?{" "}
+          <Link
+            href="/device"
+            className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
           >
-            Buy credits
-          </a>
-        </div>
-
-        <p className="mt-4 text-center text-xs text-[color:var(--ink-dim)]">
-          Limits reset on a rolling basis. Prices in USD.
+            See the device page
+          </Link>{" "}
+          — checkout isn&apos;t live yet.
         </p>
       </main>
     </div>

@@ -8,8 +8,8 @@
  *   - IRDB, the crowd-sourced remote database (RemoteBrowser) — browse a brand →
  *     device type → remote → buttons, and pull codes into a remote.
  *   - IrpTransmogrifier, the render/decode sidecar — a button press renders its
- *     protocol code to microsecond pulses and transmits them out the IR LED
- *     (GPIO4), gated at the render's own carrier.
+ *     protocol code to microsecond pulses and transmits them out the IR LED,
+ *     gated at the render's own carrier.
  *
  * A "remote" is a named set of buttons (IRDB codes and/or raw learned captures)
  * persisted as remotes/<name>.json in the Continual workspace. The Raw Capture
@@ -18,7 +18,7 @@
 
 import React from "react";
 
-import { CapturePanel, type PinOption } from "@/components/emwaver/signal/CapturePanel";
+import { CapturePanel } from "@/components/emwaver/signal/CapturePanel";
 import { RemoteBrowser } from "@/components/emwaver/infrared/RemoteBrowser.tsx";
 import { RemoteView } from "@/components/emwaver/infrared/RemoteView.tsx";
 import { useAir } from "@/lib/emwaver/device/AirDeviceProvider.tsx";
@@ -39,13 +39,6 @@ import {
   IR_TX_PIN,
   type IrHealth,
 } from "@/lib/emwaver/infrared/transmit.ts";
-
-const IR_PINS: PinOption[] = [
-  { label: "GPIO2 · IR-RX", value: 2 },
-  { label: "GPIO4 · IR-TX (default)", value: 4 },
-  { label: "GPIO37 · IR-TX (shield)", value: 37 },
-  { label: "GPIO1 · GDO0", value: 1 },
-];
 
 const EMPTY_REMOTE: Remote = { name: "New remote", buttons: [] };
 
@@ -150,8 +143,8 @@ export default function InfraredPage() {
         <div>
           <h1 className="air-workspace__title">Infrared</h1>
           <p className="air-workspace__sub">
-            Build remotes from the IRDB database, learn keys from real remotes, and transmit out the IR LED (GPIO
-            {IR_TX_PIN}) at each protocol&rsquo;s own carrier.
+            Build remotes from the IRDB database, learn keys from real remotes, and transmit out the IR LED at each
+            protocol&rsquo;s own carrier.
           </p>
         </div>
         <div className="air-workspace__stats">
@@ -162,10 +155,8 @@ export default function InfraredPage() {
             </span>
           </div>
           <div className="air-stat">
-            <span className="air-stat__label">TX / RX</span>
-            <span className="air-stat__value">
-              GPIO{IR_TX_PIN} / GPIO{IR_RX_PIN}
-            </span>
+            <span className="air-stat__label">Carrier</span>
+            <span className="air-stat__value">{Math.round(IR_DEFAULT_CARRIER_HZ / 1000)} kHz · {IR_DUTY_PCT}%</span>
           </div>
           <div className="air-stat">
             <span className="air-stat__label">Link</span>
@@ -278,7 +269,6 @@ export default function InfraredPage() {
               replayPin={IR_TX_PIN}
               replayFreqHz={IR_DEFAULT_CARRIER_HZ}
               replayDutyPct={IR_DUTY_PCT}
-              pinOptions={IR_PINS}
               tickUs={10}
               defaultName="ir-remote"
             />

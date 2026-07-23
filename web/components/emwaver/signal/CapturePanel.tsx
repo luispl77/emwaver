@@ -3,14 +3,15 @@
 /*
  * CapturePanel — the shared capture/replay engine UI for both /air workspaces.
  *
- * It is the one place the raw-signal loop lives: a connection guard, a pin
- * selector, Start/Stop capture into the shared device buffer with a live
- * SignalPlot, Save-to-library (a packed .raw plus a signed-µs .txt), inline
- * Load-from-library, and credit-paced Replay with a configurable carrier.
+ * It is the one place the raw-signal loop lives: a connection guard, Start/Stop
+ * capture into the shared device buffer with a live timing chart, Save-to-library
+ * (a packed .raw plus a signed-µs .txt), inline Load-from-library, and
+ * credit-paced Replay with a configurable carrier.
  *
- * Both the Sub-GHz and Infrared pages render this; props preset the capture pin,
- * the replay pin, and the replay carrier (Sub-GHz replays baseband on GDO0, IR
- * replays a gated 38 kHz / 50 % carrier), so the panel itself stays generic.
+ * Both the Sub-GHz and Infrared pages render this; props preset the (hardware-
+ * fixed) capture and replay pins and the replay carrier — Sub-GHz replays
+ * baseband on the radio, IR replays a gated 38 kHz / 50 % carrier — so the panel
+ * itself stays generic and never exposes pin numbers to the user.
  */
 
 import React from "react";
@@ -26,24 +27,17 @@ import {
   type WorkspaceFile,
 } from "@/lib/emwaver/clientFiles.ts";
 
-export interface PinOption {
-  label: string;
-  value: number;
-}
-
 export interface CapturePanelProps {
-  /** GPIO the device samples on (Sub-GHz: GDO0; IR: the IR receiver pin). */
+  /** The pin the device samples on — fixed by hardware (Sub-GHz radio / IR receiver). */
   capturePin: number;
-  /** GPIO the device transmits on for replay. */
+  /** The pin the device transmits on for replay — fixed by hardware. */
   replayPin: number;
   /** Replay carrier in Hz (IR ≈ 38000; Sub-GHz baseband leaves this undefined). */
   replayFreqHz?: number;
   /** Replay PWM duty percent (IR ≈ 50). */
   replayDutyPct?: number;
-  /** Sample tick (µs) used for .txt timing encode/decode + replay quantization. */
+  /** Sample tick (µs) used for the time axis, .txt timing encode/decode + replay quantization. */
   tickUs?: number;
-  /** Pins offered in the capture/replay pin selectors. */
-  pinOptions?: PinOption[];
   /** Workspace directory saves land in (default "signals"). */
   libraryDir?: string;
   /** Default file name stem for new saves. */
@@ -51,16 +45,6 @@ export interface CapturePanelProps {
   /** Cap on captured bytes (0 = unbounded). */
   maxCaptureBytes?: number;
 }
-
-const DEFAULT_PINS: PinOption[] = [
-  { label: "GPIO1 · GDO0", value: 1 },
-  { label: "GPIO2", value: 2 },
-  { label: "GPIO3", value: 3 },
-  { label: "GPIO4", value: 4 },
-  { label: "GPIO5", value: 5 },
-  { label: "GPIO6", value: 6 },
-  { label: "GPIO7", value: 7 },
-];
 
 /** Decode a stored signal file into a packed sample buffer. */
 async function loadSignalBytes(file: WorkspaceFile, tickUs: number): Promise<Uint8Array | null> {
@@ -80,7 +64,6 @@ export function CapturePanel({
   replayFreqHz,
   replayDutyPct,
   tickUs = 100,
-  pinOptions = DEFAULT_PINS,
   libraryDir = "signals",
   defaultName = "capture",
   maxCaptureBytes = 0,
@@ -88,8 +71,6 @@ export function CapturePanel({
   const air = useAir();
   const connected = air.status === "connected";
 
-  const [capPin, setCapPin] = React.useState(capturePin);
-  const [txPin, setTxPin] = React.useState(replayPin);
   const [freqHz, setFreqHz] = React.useState<string>(replayFreqHz ? String(replayFreqHz) : "");
   const [dutyPct, setDutyPct] = React.useState<string>(replayDutyPct ? String(replayDutyPct) : "");
   const [tick, setTick] = React.useState<string>(String(tickUs));
@@ -133,12 +114,12 @@ export function CapturePanel({
       if (air.capturing) {
         await air.stopCapture();
       } else {
-        await air.startCapture(capPin, maxCaptureBytes ? { maxBytes: maxCaptureBytes } : undefined);
+        await air.startCapture(capturePin, maxCaptureBytes ? { maxBytes: maxCaptureBytes } : undefined);
       }
     } catch (e) {
       setNotice({ kind: "err", text: e instanceof Error ? e.message : String(e) });
     }
-  }, [air, capPin, maxCaptureBytes]);
+  }, [air, capturePin, maxCaptureBytes]);
 
   // ── Replay ───────────────────────────────────────────────────────────────
   const onReplay = React.useCallback(async () => {
@@ -151,7 +132,7 @@ export function CapturePanel({
     const d = parseInt(dutyPct, 10);
     try {
       await air.replay(buffer, {
-        pin: txPin,
+        pin: replayPin,
         freqHz: Number.isFinite(f) && f > 0 ? f : undefined,
         dutyPct: Number.isFinite(d) && d > 0 ? d : undefined,
       });
@@ -159,7 +140,7 @@ export function CapturePanel({
     } catch (e) {
       setNotice({ kind: "err", text: e instanceof Error ? e.message : String(e) });
     }
-  }, [air, buffer, hasBuffer, freqHz, dutyPct, txPin]);
+  }, [air, buffer, hasBuffer, freqHz, dutyPct, replayPin]);
 
   // ── Save to library (.raw packed + .txt signed-µs) ──────────────────────────
   const onSave = React.useCallback(async () => {
@@ -226,27 +207,12 @@ export function CapturePanel({
 
       {/* Live plot */}
       <div className="air-capture__plot">
-        <SignalPlot buffer={buffer} height={240} />
+        <SignalPlot buffer={buffer} tickUs={tickNum} height={240} />
       </div>
 
       {/* Capture controls */}
       <div className="air-capture__section">
         <div className="air-capture__row">
-          <label className="air-field-label">
-            Capture pin
-            <select
-              className="air-input"
-              value={capPin}
-              disabled={air.capturing}
-              onChange={(e) => setCapPin(parseInt(e.target.value, 10))}
-            >
-              {pinOptions.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
           <button
             type="button"
             className={`air-btn ${air.capturing ? "air-btn--danger" : "air-btn--primary"}`}
@@ -315,16 +281,6 @@ export function CapturePanel({
       {/* Replay controls */}
       <div className="air-capture__section">
         <div className="air-capture__row">
-          <label className="air-field-label">
-            Replay pin
-            <select className="air-input" value={txPin} onChange={(e) => setTxPin(parseInt(e.target.value, 10))}>
-              {pinOptions.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
           <label className="air-field-label">
             Carrier (Hz)
             <input

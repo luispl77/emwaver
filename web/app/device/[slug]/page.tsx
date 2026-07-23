@@ -15,6 +15,25 @@ import {
 // channel to be notified / arrange a unit. Wire a real checkout here later.
 const NOTIFY_URL = "https://discord.gg/eHMfkp5Vjd";
 
+// Build-it-yourself design files for the two current boards. These are copied
+// into /public (the repo's hardware/ folder is outside the web build, and
+// GitHub-raw URLs aren't reliable for the proprietary repo), so the public site
+// serves them directly via plain download anchors — no checkout involved.
+const DESIGN_FILES: Record<string, { label: string; href: string }[]> = {
+  [FEATURED_BOARD_ID]: [
+    { label: "Schematic (PDF)", href: "/hardware-design/emwaver-air/Schematic_EMWAVER_AIR_2026-03-26.pdf" },
+    { label: "PCB (PDF)", href: "/hardware-design/emwaver-air/PCB_PCB_EMWAVER_AIR_2026-03-26.pdf" },
+    { label: "Gerber (ZIP)", href: "/hardware-design/emwaver-air/Gerber_EMWAVER_AIR_PCB_EMWAVER_AIR_2026-03-26.zip" },
+    { label: "BOM (CSV)", href: "/hardware-design/emwaver-air/BOM_EMWAVER_AIR_2026-03-26.csv" },
+  ],
+  [CARRIER_BOARD_ID]: [
+    { label: "Schematic (PDF)", href: "/hardware-design/emwaver-carrier/Schematic_EMWAVER_CARRIER_2026-03-26.pdf" },
+    { label: "PCB (PDF)", href: "/hardware-design/emwaver-carrier/PCB_PCB_EMWAVER_CARRIER_2026-03-26.pdf" },
+    { label: "Gerber (ZIP)", href: "/hardware-design/emwaver-carrier/Gerber_EMWAVER_CARRIER_PCB_EMWAVER_CARRIER_2026-03-26.zip" },
+    { label: "BOM (CSV)", href: "/hardware-design/emwaver-carrier/BOM_EMWAVER_CARRIER_2026-03-26.csv" },
+  ],
+};
+
 export function generateStaticParams() {
   return getHardwareCatalog().map((device) => ({ slug: device.slug }));
 }
@@ -80,6 +99,18 @@ function BuildAssetButton({ asset }: { asset: BuildAsset }) {
   );
 }
 
+function DesignFileLink({ label, href }: { label: string; href: string }) {
+  return (
+    <a
+      href={href}
+      download
+      className="rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
+    >
+      Download {label}
+    </a>
+  );
+}
+
 function getMcuLabel(device: HardwareDevice): string | null {
   const tags = device.tags.map((tag) => tag.toLowerCase());
   const requires = device.requires.map((item) => item.toLowerCase());
@@ -126,10 +157,10 @@ export default async function BuildDevicePage({
   const designDate = formatDesignDate(device.designDate);
 
   const isFeatured = device.slug === FEATURED_BOARD_ID;
-  // The carrier is a sold product (a bare expansion board), not an open design —
-  // it gets a Buy block like the Air and never exposes fabrication files. Checkout
-  // isn't wired here: both the Air and the carrier show a static "coming soon"
-  // note that points to Discord for sale notifications.
+  // The Air and the Carrier (the DIY base board) are the two current boards. Both
+  // show a "coming soon" block (checkout isn't wired — the note points to Discord
+  // for sale notifications) plus a "Build it yourself" area with their open
+  // design files, so anyone can build one now.
   const isCarrier = device.slug === CARRIER_BOARD_ID;
   const buyNote = (subject: string) => (
     <>
@@ -146,10 +177,13 @@ export default async function BuildDevicePage({
     </>
   );
   const buy = isFeatured
-    ? { title: "Buy EMWaver Air", note: buyNote("Air") }
+    ? { title: "EMWaver Air", note: buyNote("Air") }
     : isCarrier
-      ? { title: "Buy EMWaver Carrier", note: buyNote("carrier") }
+      ? { title: "EMWaver Carrier", note: buyNote("carrier") }
       : null;
+
+  // Air + Carrier ship their full design so anyone can build one.
+  const designFiles = DESIGN_FILES[device.slug] ?? null;
 
   const specs: { label: string; value: string }[] = [];
   if (mcuLabel) specs.push({ label: "MCU", value: mcuLabel });
@@ -212,11 +246,28 @@ export default async function BuildDevicePage({
                   aria-disabled="true"
                   className="mt-4 w-full cursor-not-allowed rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink-dim)] opacity-60"
                 >
-                  Buy — checkout coming soon
+                  Checkout coming soon
                 </button>
                 <p className="mt-3 text-xs leading-6 text-[color:var(--ink-dim)]">
                   {buy.note}
                 </p>
+              </div>
+            )}
+
+            {designFiles && (
+              <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">
+                <div className="text-sm font-semibold text-[color:var(--ink)]">
+                  Build it yourself
+                </div>
+                <p className="pt-2 text-sm leading-6 text-[color:var(--ink-dim)]">
+                  The full design is open. Download the fabrication files and build
+                  your own {device.title} — it runs the same firmware.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {designFiles.map((file) => (
+                    <DesignFileLink key={file.href} label={file.label} href={file.href} />
+                  ))}
+                </div>
               </div>
             )}
 

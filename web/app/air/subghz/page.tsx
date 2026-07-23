@@ -147,7 +147,7 @@ export default function SubGhzPage() {
           <div className="air-panel__head">
             <span className="air-led air-led--cyan" />
             <span className="air-panel__title">Raw Capture · Replay</span>
-            <span className="air-panel__sub">GDO0 async-serial OOK · R1</span>
+            <span className="air-panel__sub">GDO0 async-serial OOK demod</span>
           </div>
           <div className="air-panel__body">
             <RawCapturePanel />

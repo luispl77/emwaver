@@ -18,7 +18,7 @@ export default function DocsIndex() {
       <ol>
         <li>
           <strong>Get a board</strong> — the EMWaver Air (ESP32-S3 · CC1101 433 MHz ·
-          IR RX/TX · GPIO) ships pre-flashed for the all-in-one experience, or flash
+          IR RX/TX) ships pre-flashed for the all-in-one experience, or flash
           the firmware onto any ESP32-S3 you already own.{" "}
           <Link href="/device">See the device</Link>.
         </li>
@@ -33,9 +33,9 @@ export default function DocsIndex() {
           <em>connected</em>, you&apos;re live.
         </li>
         <li>
-          <strong>Run a script</strong> — open a built-in <code>.emw</code> script like{" "}
-          <code>sampler.emw</code> or <code>cc1101.emw</code>, or write your own. The web app
-          renders its UI and plots the signal live.
+          <strong>Open a workspace</strong> — pick <strong>Sub-GHz</strong> or{" "}
+          <strong>Infrared</strong>. The web app renders the controls and plots the signal
+          live.
         </li>
       </ol>
 
@@ -49,24 +49,14 @@ export default function DocsIndex() {
           <strong>Infrared</strong> — record remote codes on the IR receiver and replay
           them through the dual IR LEDs.
         </li>
-        <li>
-          <strong>Buses &amp; GPIO</strong> — drive SPI, I²C, UART, ADC, PWM, and GPIO from
-          scripts to talk to sensors, RFID modules (RC522), NRF24L01 radios, and more on
-          the expansion headers.
-        </li>
-        <li>
-          <strong>Continual agent</strong> — with Continual Plus, decode an unknown capture
-          and turn a working flow into a reusable script.{" "}
-          <Link href="/pricing">See pricing</Link>.
-        </li>
       </ul>
 
       <h2>How it works</h2>
       <p>
         The Air owns the microsecond-tight hardware loop — RMT/DMA-clocked capture and
         replay — so timing never sits on the network. Everything else lives in the browser:
-        the canonical <code>.emw</code> JavaScript + JSX engine runs the script, renders its
-        UI, and stores your captures.
+        the Sub-GHz and Infrared workspaces render the controls, plot the signal, and store
+        your captures.
       </p>
       <p>
         The link is a device-initiated outbound <code>wss</code> connection to emwaver.ai. A
@@ -107,24 +97,14 @@ export default function DocsIndex() {
 
 const NEXT_LINKS = [
   {
-    href: "/docs/scripts",
-    title: "Learn the scripting model",
-    desc: "JavaScript .emw scripts, JSX-style UI, imported device modules, and built-in examples.",
-  },
-  {
     href: "/docs/hardware",
     title: "EMWaver Air hardware",
-    desc: "Board specs, radios, expansion headers, and open design files.",
-  },
-  {
-    href: "/docs/hardware/pinout",
-    title: "Pinout reference",
-    desc: "GPIO, SPI/I²C/UART, the CC1101 radio, and the IR pins on the Air.",
+    desc: "Board specs, the CC1101 sub-GHz radio, the IR pins, and open design files.",
   },
   {
     href: "/docs/tutorials",
     title: "Step-by-step walkthroughs",
-    desc: "CC1101 433 MHz capture and replay, IR record/retransmit, and script-driven hardware tests.",
+    desc: "CC1101 433 MHz capture and replay, and IR record and retransmit.",
   },
   {
     href: "/docs/community",
