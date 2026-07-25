@@ -1,53 +1,78 @@
 # EMWaver
 
-EMWaver is a proprietary, cloud-connected **IR + Sub-GHz specialist** by
-**Continual MI**.
-
-The platform centers on one device, the **EMWaver Air**, and one web app,
-**[emwaver.ai](https://emwaver.ai)**. The Air connects over Wi-Fi to the cloud
-relay, and the browser hosts two focused, hardcoded workspaces — **Sub-GHz**
-(CC1101 433 MHz) and **Infrared** — plus a signal library and the Continual
-account surface. There is no general-purpose script engine and no AI agent.
+EMWaver is a proprietary **IR + Sub-GHz specialist** by **Continual MI**: a
+pocket-sized board that plugs into a phone, and the iOS and Android apps that
+drive it.
 
 ## How It Works
 
 ```text
-EMWaver Air (ESP32-S3, Wi-Fi)
-  -> outbound secure WebSocket
-  -> emwaver.ai relay
-  -> browser Sub-GHz / Infrared workspaces
+iPhone / Android app
+  -> USB-C, class-compliant USB-MIDI
+  -> STM32F042 board (CC1101 433 MHz + IR)
 ```
 
-- The Air dials out, so users do not need drivers, mobile apps, port forwarding,
-  or inbound network access.
-- The `/air` app is two hardcoded workspaces: **Sub-GHz** (CC1101 capture,
-  replay, packet + raw modes, register model) and **Infrared** (learn, browse,
-  and transmit remotes). IR decoding/encoding is backed by an
-  IrpTransmogrifier/IRDB-derived model exposed through the Node IR API.
-- The shared capture/replay engine and signal DSP live as plain TypeScript in
-  the browser — no `.emw` worker, no SharedArrayBuffer, no cross-origin
-  isolation.
-- Real-time capture and retransmit loops run on the Air. The web app streams
-  data and orchestrates behavior without sitting in the timing path.
+That is the whole stack. There is no relay, no WebSocket, no Wi-Fi, no cloud
+account, and no scripting language.
 
-## EMWaver Air
+**USB-MIDI is what makes this work.** A class-compliant MIDI device is
+recognised by iOS through Core MIDI with no MFi chip and no certification, and
+by Android with no driver. It is the one USB device class a phone will talk to
+freely, so a $10 board can be a first-class iPhone accessory.
 
-EMWaver Air is an all-in-one board with ESP32-S3, CC1101 433 MHz radio, IR
-receive/transmit, USB-C, Wi-Fi, and expansion headers in a phone-dockable case.
+The apps are fully local. The only network call either makes is to the IR API on
+[emwaver.ai](https://emwaver.ai), which fronts IRDB (the crowd-sourced remote
+database) and IrpTransmogrifier (which renders a protocol code into microsecond
+pulses). Everything else — remotes, captured signals, device control — stays on
+the phone.
 
-Design files for the active board live in
-[`hardware/emwaver-air/`](hardware/emwaver-air/README.md).
+## The Device
+
+One board, two jobs:
+
+- **Infrared** — browse IRDB by brand and model, press a key to transmit, or
+  learn a key off a real remote.
+- **Sub-GHz** — CC1101 on 433 MHz: raw capture and replay, the full register
+  model, and fixed-length packet mode.
+
+The shipping board merges the two existing prototypes (the Infrared Waver and
+the dual-band ISM Waver) into a single 433 MHz + IR design with no GPIO headers
+and a USB-C plug that seats directly in a phone. It is in radio certification;
+its design files are not published.
+
+Development runs on the two prototype boards, whose design files are in
+[`hardware/`](hardware/README.md).
+
+## Firmware
+
+One firmware for both boards, in [`stm/emwaver-firmware`](stm/README.md). It
+speaks a binary opcode protocol over a 48-byte SysEx mini-frame and owns the
+CC1101 register maths, so the apps issue one opcode where they used to issue
+dozens of SPI transfers. `BOARD_GET` distinguishes the boards by probing for a
+radio at boot rather than by a build flag.
+
+```sh
+cd stm/emwaver-firmware
+make        # build + report the flash budget
+make test   # host-run checks of the CC1101 RF encoders
+```
+
+Flashing goes through the STM32 ROM bootloader — there is no room on the MCU for
+a bootloader of our own — driven from [emwaver.ai/flash](https://emwaver.ai/flash)
+over WebUSB. That works in Chrome on desktop and on Android; iOS cannot access
+USB devices at all, so recovery from an iPhone is not possible.
 
 ## Repository Map
 
 | Path | Purpose |
 | --- | --- |
-| `web/` | emwaver.ai web app, backend, relay, and IR/Sub-GHz workspaces |
-| `esp/` | ESP32 firmware workspace for EMWaver Air |
-| `firmware/` | Bundled Air firmware payloads |
-| `hardware/` | Hardware design archive, including EMWaver Air |
-| `docs/reference-scripts/` | Historical `.emw` scripts (reference only, not runtime) |
-| `docs/` | Active planning and technical notes |
+| `ios/` | iOS app (SwiftUI, Core MIDI) |
+| `android/` | Android app (Java, platform MIDI APIs) |
+| `stm/` | STM32F042 firmware — the shared target for both boards |
+| `web/` | emwaver.ai: public pages, the IR API, and the WebUSB flasher |
+| `ir-service/` | IrpTransmogrifier sidecar (Java) behind the IR API |
+| `hardware/` | Hardware design archive |
+| `docs/` | Planning and technical notes |
 
 ## License
 
