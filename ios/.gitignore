@@ -1,0 +1,16 @@
+# Xcode
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad/
+*.xcuserdatad
+*.xcworkspace/xcuserdata/
+
+# SwiftPM
+.build/
+
+# Rust XCFramework outputs
+*.xcframework/
+
+# macOS
+.DS_Store
