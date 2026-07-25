@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_import_remote"
+        android:title="Import from IRDB"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_new_remote"
+        android:title="New remote"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_learn_key"
+        android:title="Learn a key"
+        app:showAsAction="never" />
+</menu>

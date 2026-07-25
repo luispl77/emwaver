@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="red">#FF0000</color>
+    <color name="green">#00FF00</color>
+    <color name="transparent">#00000000</color>
+
+    <color name="colorPrimary">#01579B</color>
+    <color name="colorPrimaryDark">#004C8C</color>
+    <color name="colorAccent">#0288D1</color>
+
+    <color name="surfaceBackground">#F5F5F5</color>
+    <color name="surfaceCard">#FFFFFF</color>
+    <color name="surfaceMuted">#E0E0E0</color>
+
+    <color name="textPrimary">#1F1F1F</color>
+    <color name="textSecondary">#4F4F4F</color>
+
+    <color name="accentBlue">#01579B</color>
+    <color name="accentBlueDark">#004C8C</color>
+
+    <color name="monitorBackground">#000000</color>
+    <color name="monitorText">#00FF00</color>
+    <color name="codeText">#003D99</color>
+    <color name="codeBlockBackground">#F0F4F8</color>
+
+    <!-- Desktop-parity buffer monitor colors (used in EMWaverFragment). -->
+    <color name="bufferMonitorCardBg">#020617</color> <!-- slate-950 -->
+    <color name="bufferMonitorInnerBg">#0F172A</color> <!-- slate-900 -->
+    <color name="bufferMonitorTimestamp">#64748B</color> <!-- slate-500 -->
+    <color name="bufferMonitorTx">#F1F5F9</color> <!-- slate-100 -->
+    <color name="bufferMonitorRx">#38BDF8</color> <!-- sky-400 -->
+</resources>

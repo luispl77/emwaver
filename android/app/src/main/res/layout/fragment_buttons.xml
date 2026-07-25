@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".ui.buttons.ButtonsFragment"
+    android:padding="8dp"
+    android:background="@color/surfaceBackground">
+
+    <TextView
+        android:id="@+id/remotes_list_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Available Remotes"
+        android:textAppearance="?attr/textAppearanceListItemSmall"
+        android:padding="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:drawableEnd="@drawable/ic_arrow_down_black"
+        android:drawablePadding="8dp"
+        android:textColor="@color/textPrimary"
+        android:drawableTint="?attr/colorOnSurface"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <androidx.cardview.widget.CardView
+        android:id="@+id/remotes_list_card"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:maxHeight="150dp"
+        app:cardElevation="2dp"
+        app:cardCornerRadius="4dp"
+        android:layout_marginTop="4dp"
+        app:cardBackgroundColor="@color/surfaceCard"
+        app:layout_constraintTop_toBottomOf="@id/remotes_list_title"
+        app:layout_constraintBottom_toTopOf="@+id/button_grid_title"
+        app:layout_constraintHeight_default="percent"
+        app:layout_constraintHeight_percent="0.25"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <ListView
+            android:id="@+id/remotes_list_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/surfaceCard"/>
+    </androidx.cardview.widget.CardView>
+
+    <TextView
+        android:id="@+id/button_grid_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Button Grid [No remote selected]"
+        android:textStyle="bold"
+        android:textSize="16sp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/accentBlue"
+        android:padding="8dp"
+        android:layout_marginTop="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:drawableEnd="@drawable/ic_arrow_down_black"
+        android:drawablePadding="8dp"
+        android:drawableTint="?attr/colorOnSurface"
+        app:layout_constraintTop_toBottomOf="@id/remotes_list_card"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <androidx.cardview.widget.CardView
+        android:id="@+id/button_grid_card"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:cardElevation="2dp"
+        app:cardCornerRadius="4dp"
+        android:layout_marginTop="4dp"
+        app:cardBackgroundColor="@color/surfaceCard"
+        app:layout_constraintTop_toBottomOf="@id/button_grid_title"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/button_grid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="16dp"
+            android:background="@color/surfaceCard"/>
+    </androidx.cardview.widget.CardView>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
