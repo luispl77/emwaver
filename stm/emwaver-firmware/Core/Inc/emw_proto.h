@@ -1,0 +1,93 @@
+#pragma once
+
+// EMWaver binary command protocol (cmd lane: 18 bytes)
+//
+// Request: [opcode, args...]
+// Response: [status, payload...]
+// - status: 0x80 = OK, 0x81 = error
+// - payload: command-specific (length is implied by the opcode and/or request)
+// - responses are returned in the cmd lane of the next outgoing frame
+//
+// The terminal is host-side: the phone apps parse a small fixed vocabulary and
+// emit the matching opcode. The firmware speaks binary only.
+
+#include <stdint.h>
+
+// Response status bytes are >= 0x80 so an "empty" cmd lane (all zeros) is unambiguous.
+#define EMW_RESP_STATUS_OK  0x80u
+#define EMW_RESP_STATUS_ERR 0x81u
+
+#define EMW_RESP_MAX_PAYLOAD 17u
+
+// ---------------------------------------------------------------------------
+// Core
+// ---------------------------------------------------------------------------
+
+#define EMW_OP_VERSION 0x01u
+#define EMW_OP_RESET   0x02u
+
+// Name (persisted in the last flash page)
+#define EMW_OP_NAME_GET 0x04u
+#define EMW_OP_NAME_SET 0x05u
+
+// Enter ROM DFU update mode. Destructive by design on the STM32F042: it erases
+// the first four flash pages so the ROM empty-check falls through to the
+// bootloader, then resets. The device stays in DFU until re-flashed.
+#define EMW_OP_ENTER_DFU 0x06u
+
+// Reads the MCU factory-programmed 96-bit unique ID.
+#define EMW_OP_HARDWARE_UID_GET 0x08u
+
+// Returns a board slug. Boards share one MCU and one firmware, so the slug is
+// decided at boot by probing for a CC1101 rather than by a build flag.
+#define EMW_OP_BOARD_GET 0x09u
+
+// ---------------------------------------------------------------------------
+// Capture / replay — both boards
+// ---------------------------------------------------------------------------
+
+// Sampler: capture a 1-bit digital trace into the stream lane.
+#define EMW_OP_SAMPLE 0x60u
+#define EMW_SAMPLE_START 0x00u // (pin, tickUs)
+#define EMW_SAMPLE_STOP  0x01u
+
+// PWM: the IR carrier generator.
+#define EMW_OP_PWM 0x70u
+#define EMW_PWM_FREQ  0x00u // (u32 Hz)
+#define EMW_PWM_WRITE 0x01u // (pin, u16 duty12, u32 Hz)
+#define EMW_PWM_STOP  0x02u // (pin)
+
+// Transmit: credit-paced replay of a captured bitstream.
+#define EMW_OP_TRANSMIT 0x80u
+#define EMW_TRANSMIT_START 0x00u // (pin, duty%, u32 freqHz, tickUs)
+#define EMW_TRANSMIT_STOP  0x01u
+
+// ---------------------------------------------------------------------------
+// CC1101 — ISM Waver only
+//
+// Replaces the generic SPI_XFER that used to live at 0x50. The register maths
+// runs on-device, so a full register sweep is one round trip instead of ~75.
+// ---------------------------------------------------------------------------
+
+#define EMW_OP_CC1101 0x50u
+
+#define EMW_CC1101_INIT       0x00u // -> partnum, version
+#define EMW_CC1101_READ       0x01u // (addr) -> value
+#define EMW_CC1101_WRITE      0x02u // (addr, value)
+#define EMW_CC1101_STROBE     0x03u // (cmd) -> status byte
+#define EMW_CC1101_READ_ALL   0x04u // -> 69 bytes over the stream lane
+#define EMW_CC1101_GET_RF     0x05u // -> decoded radio state (15 bytes)
+#define EMW_CC1101_SET_FREQ   0x06u // (u32 Hz)
+#define EMW_CC1101_SET_MOD    0x07u // (mod) 2FSK=0 GFSK=1 ASK=3 4FSK=4 MSK=7
+#define EMW_CC1101_SET_DRATE  0x08u // (u32 bps)
+#define EMW_CC1101_SET_BW     0x09u // (u32 Hz)
+#define EMW_CC1101_SET_DEV    0x0Au // (u32 Hz)
+#define EMW_CC1101_SET_POWER  0x0Bu // (index 0..7 into -30/-20/-15/-10/0/5/7/10 dBm)
+#define EMW_CC1101_PRESET     0x0Cu // (id) OOK_RX/OOK_TX/PKT_RX/PKT_TX/IDLE
+#define EMW_CC1101_PKT_SEND   0x0Du // (len, data...)
+#define EMW_CC1101_PKT_RECV   0x0Eu // -> len, rssi, lqi, payload...
+#define EMW_CC1101_GDO_ASYNC  0x0Fu // (0|1) route demodulated OOK to GDO0
+
+// EMW_CC1101_READ_ALL is larger than one response payload, so it is streamed
+// out with this marker in the first byte of the stream lane.
+#define EMW_STREAM_TAG_CC1101_SNAPSHOT 0xC1u

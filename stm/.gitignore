@@ -1,0 +1,11 @@
+# The build is `make` in emwaver-firmware/ (see its Makefile).
+emwaver-firmware/build/
+
+# STM32CubeIDE regenerates these, and the generated makefiles hardcode absolute
+# paths from whichever machine last opened the project. Not source.
+**/Debug/
+**/Release/
+
+# Eclipse / CubeIDE metadata
+**/.settings/
+**/.metadata/
