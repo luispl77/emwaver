@@ -5,12 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { societyRouteUrl } from "@/lib/emwaver/societySite";
-import { AccountControls } from "@/components/emwaver/AccountControls";
 
 const nav = [
   { href: "/device", label: "Device" },
-  { href: "/pricing", label: "Pricing" },
   { href: "/docs", label: "Documentation" },
+  { href: "/flash", label: "Flash" },
   { href: "/videos", label: "Videos" },
   { href: societyRouteUrl("/society"), label: "Community" },
 ];
@@ -85,16 +84,14 @@ export function SiteHeader() {
             })}
             </nav>
             <Link
-              href="/air"
+              href="/device"
               className="inline-flex items-center justify-center rounded-lg bg-[color:var(--aqua)] px-4 py-2 text-[13px] font-semibold text-[color:var(--paper)] transition hover:opacity-90"
             >
-              Launch app
+              Get the device
             </Link>
-            <AccountControls />
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
-            <AccountControls />
             <button
               type="button"
               className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-3 py-2 text-sm font-semibold text-[color:var(--ink)]"
@@ -142,11 +139,11 @@ export function SiteHeader() {
                 );
               })}
               <Link
-                href="/air"
+                href="/device"
                 onClick={closeMobileMenu}
                 className="rounded-xl bg-[color:var(--aqua)] px-3 py-3 text-center font-semibold text-[color:var(--paper)]"
               >
-                Launch app
+                Get the device
               </Link>
             </div>
           </nav>

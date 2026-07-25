@@ -1,279 +1,147 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
-import { CatalogImage } from "@/components/emwaver/CatalogImage";
-import {
-  getFeaturedDevice,
-  getCarrierDevice,
-  getLegacyBoards,
-  getArchiveDevices,
-  type HardwareDevice,
-} from "@/lib/emwaver/hardwareCatalog";
-import { BuilderClient } from "@/app/hardware/BuilderClient";
 
-// Known-good local hero image for the Air (the catalog `image` resolves to a
-// GitHub raw URL; the hero uses the bundled copy so it always renders).
-const AIR_HERO = "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg";
+export const metadata = {
+  title: "The EMWaver device",
+  description:
+    "One pocket-sized board: 433 MHz sub-GHz radio and infrared, in a USB-C plug that goes straight into your phone.",
+};
 
-// Bundled bare-board carrier image — the Carrier is the DIY base board you
-// populate yourself, so this is deliberately the unpopulated PCB.
-const CARRIER_BASE = "/hardware-catalog/hardware/EMWAVER_DIY_V1";
-const CARRIER_IMAGE = `${CARRIER_BASE}/IMG_0093.jpg`;
+/**
+ * One device, one page.
+ *
+ * The Air and the Carrier are gone. What is coming is a single merged board:
+ * the ISM Waver's 433 MHz radio and the Infrared Waver's IR block on one PCB,
+ * with the second antenna branch removed to make room. No GPIO headers, no
+ * Wi-Fi, no relay — a USB-C plug that seats directly in a phone.
+ *
+ * Design files are not published for this one. It is going through
+ * certification as a product to sell, not as an open build.
+ */
 
-function formatDesignDate(value: string | null): string | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-}
+const SPECS: { label: string; value: string }[] = [
+  { label: "Radio", value: "TI CC1101 — 433.05–434.79 MHz" },
+  { label: "Infrared", value: "38 kHz receiver + high-current emitter" },
+  { label: "MCU", value: "STM32F042G6U6, 48 MHz, native USB" },
+  { label: "Connection", value: "USB-C plug, class-compliant USB-MIDI" },
+  { label: "Works with", value: "iPhone and Android, no adapter, no driver" },
+  { label: "Power", value: "Bus powered — no battery to charge" },
+];
 
-function AirHero({ device }: { device: HardwareDevice }) {
-  const designDate = formatDesignDate(device.designDate);
-  return (
-    <section className="pb-14">
-      <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--aqua)]">
-        The EMWaver device
-      </div>
-      <div className="mt-5 grid gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
-        <div className="order-2 lg:order-1">
-          <div className="flex items-baseline gap-3">
-            <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
-              {device.title}
-            </h1>
-            <span className="rounded-full border border-[color:var(--line)] bg-[color:var(--aqua-tint)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--aqua)]">
-              Current
-            </span>
-          </div>
-          <p className="max-w-xl pt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-            {device.description}
-          </p>
-          {device.tags.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              {device.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-0.5 font-mono text-[11px] text-[color:var(--ink-dim)]"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link
-              href={`/device/${device.slug}`}
-              className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
-            >
-              Build it yourself &rarr;
-            </Link>
-            <span
-              aria-disabled="true"
-              className="inline-flex cursor-not-allowed items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-3)] px-6 py-3 text-sm font-semibold text-[color:var(--ink-dim)] opacity-80"
-            >
-              Buy — coming soon
-            </span>
-            {designDate && (
-              <span className="font-mono text-[11px] tabular-nums text-[color:var(--ink-dim)]">
-                designed {designDate}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="order-1 lg:order-2">
-          <div className="overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)]">
-            <div className="relative aspect-[4/3] w-full">
-              <CatalogImage
-                src={AIR_HERO}
-                alt={device.title}
-                className="h-full w-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function CarrierFeature({ device }: { device: HardwareDevice }) {
-  return (
-    <section className="border-t border-[color:var(--line)] pt-12 pb-14">
-      <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--sky)]">
-        The DIY base board
-      </div>
-      <div className="mt-5 grid gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
-        <div className="order-2 lg:order-1">
-          <div className="flex items-baseline gap-3">
-            <h2 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
-              {device.title}
-            </h2>
-            <span className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--ink-dim)]">
-              DIY board
-            </span>
-          </div>
-          <p className="max-w-xl pt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-            The DIY base board for building your own EMWaver. It has an onboard IR
-            receiver and IR transmit LEDs — add your own ESP32-S3 and CC1101 to run
-            the same firmware as the Air.
-          </p>
-          {device.tags.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              {device.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 py-0.5 font-mono text-[11px] text-[color:var(--ink-dim)]"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link
-              href={`/device/${device.slug}`}
-              className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
-            >
-              Build it yourself &rarr;
-            </Link>
-            <span
-              aria-disabled="true"
-              className="inline-flex cursor-not-allowed items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-3)] px-6 py-3 text-sm font-semibold text-[color:var(--ink-dim)] opacity-80"
-            >
-              Buy — coming soon
-            </span>
-          </div>
-        </div>
-        <div className="order-1 lg:order-2">
-          <div className="overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)]">
-            <div className="relative aspect-[4/3] w-full">
-              <CatalogImage
-                src={CARRIER_IMAGE}
-                alt={`${device.title} — bare DIY base board`}
-                className="h-full w-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function DeviceCard({ device }: { device: HardwareDevice }) {
-  const designDate = formatDesignDate(device.designDate);
-  return (
-    <div className="group relative overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] transition hover:bg-[color:var(--surface-2)]">
-      <Link
-        href={`/device/${device.slug}`}
-        aria-label={`Open ${device.title}`}
-        className="absolute inset-0 z-10"
-      />
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[color:var(--image-well)]">
-        <CatalogImage
-          src={device.image}
-          alt={device.title}
-          className="h-full w-full object-cover transition group-hover:scale-[1.02]"
-        />
-      </div>
-      <div className="relative z-10 pointer-events-none p-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="text-sm font-semibold text-[color:var(--ink)]">
-            {device.title}
-          </div>
-          {designDate && (
-            <div className="shrink-0 text-[11px] tabular-nums text-[color:var(--ink-dim)]">
-              {designDate}
-            </div>
-          )}
-        </div>
-        <div className="line-clamp-2 pt-1 text-xs text-[color:var(--ink-dim)]">
-          {device.description}
-        </div>
-        {device.tags.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {device.tags.slice(0, 4).map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-2 py-0.5 text-[10px] text-[color:var(--ink-dim)]"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+const DOES: { title: string; body: string }[] = [
+  {
+    title: "Infrared remotes",
+    body:
+      "Browse IRDB — the crowd-sourced database of real remotes — pick your brand and model, and the keys appear as a grid you can press. Or point a remote at it and learn a key directly.",
+  },
+  {
+    title: "Sub-GHz capture and replay",
+    body:
+      "Capture the raw 433 MHz waveform off the air, look at the timing, and send it back out. The full CC1101 register model is there when you want it.",
+  },
+  {
+    title: "Packet mode",
+    body: "Fixed-length packet transmit and receive, with RSSI and link quality on every frame.",
+  },
+];
 
 export default function DevicePage() {
-  const air = getFeaturedDevice();
-  const carrier = getCarrierDevice();
-  const legacy = getLegacyBoards();
-  const archive = getArchiveDevices();
-
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-screen bg-[color:var(--bg)]">
       <SiteHeader />
 
-      <main className="mx-auto max-w-6xl px-5 py-10">
-        {/* ─── EMWAVER AIR (the one) ─── */}
-        {air && <AirHero device={air} />}
+      <main className="mx-auto w-full max-w-5xl px-6 pb-24 pt-12">
+        <section className="pb-14">
+          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--aqua)]">
+            Coming soon
+          </div>
 
-        {/* ─── EMWAVER CARRIER (DIY base board, bare board only) ─── */}
-        {carrier && <CarrierFeature device={carrier} />}
+          <h1 className="mt-5 text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
+            The EMWaver device
+          </h1>
 
-        {/* ─── OLDER EMWAVER DESIGNS (the eight, collapsed) ─── */}
-        {legacy.length > 0 && (
-          <section className="border-t border-[color:var(--line)] pt-8 pb-6">
-            <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[color:var(--ink-dim)] hover:text-[color:var(--ink)] [&::-webkit-details-marker]:hidden">
-                <span className="transition group-open:rotate-90">&#9654;</span>
-                Older EMWaver designs ({legacy.length})
-              </summary>
-              <p className="max-w-2xl pt-3 text-sm leading-7 text-[color:var(--ink-dim)]">
-                Earlier EMWaver boards, kept for reference. The EMWaver Air supersedes
-                them as the single supported device, but these designs stay open —
-                browse a board for its schematic, fabrication files, and case.
-              </p>
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[color:var(--ink-soft)]">
+            One board that does two things well: <strong>433 MHz</strong> and{" "}
+            <strong>infrared</strong>. It plugs straight into your phone — no cable, no adapter, no
+            driver, no account. Small enough to forget it is in your pocket.
+          </p>
 
-              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {legacy.map((device) => (
-                  <DeviceCard key={device.slug} device={device} />
-                ))}
-              </div>
+          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-soft)]">
+            It speaks class-compliant USB-MIDI, which is the trick that makes it work on iOS at all:
+            no MFi chip, no certification, no Bluetooth pairing. iPhone and Android see it the moment
+            it is plugged in.
+          </p>
 
-              {/* Legacy STM32 board builder, nested under older designs */}
-              <div className="mt-10 border-t border-[color:var(--line)] pt-8">
-                <h3 className="text-lg font-semibold tracking-tight text-[color:var(--ink)]">
-                  Legacy board builder (STM32)
-                </h3>
-                <p className="max-w-2xl pb-6 pt-2 text-sm text-[color:var(--ink-dim)]">
-                  Configure and download fabrication files for the original
-                  host-backed EMWaver STM32 board. Choose which sections to include,
-                  preview the variant, and download matching BOM and Gerber files.
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link
+              href="/support/"
+              className="rounded-full bg-[color:var(--ink)] px-5 py-2.5 text-sm font-semibold text-[color:var(--bg)] transition hover:opacity-90"
+            >
+              Get told when it ships
+            </Link>
+            <Link
+              href="/docs/"
+              className="rounded-full border border-[color:var(--line)] px-5 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--ink)]"
+            >
+              Read the docs
+            </Link>
+          </div>
+
+          <p className="mt-6 text-sm text-[color:var(--ink-soft)]">
+            Not for sale yet. The board is headed for radio certification on the EU 433 MHz band, and
+            the apps are being finished against the existing prototypes.
+          </p>
+        </section>
+
+        <section className="border-t border-[color:var(--line)] py-14">
+          <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
+            What it does
+          </h2>
+          <div className="mt-8 grid gap-8 md:grid-cols-3">
+            {DOES.map((item) => (
+              <div key={item.title}>
+                <h3 className="text-base font-semibold text-[color:var(--ink)]">{item.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[color:var(--ink-soft)]">
+                  {item.body}
                 </p>
-                <BuilderClient />
               </div>
-            </details>
-          </section>
-        )}
+            ))}
+          </div>
+        </section>
 
-        {/* ─── PROTOTYPES & ARCHIVE (collapsed) ─── */}
-        {archive.length > 0 && (
-          <section className="border-t border-[color:var(--line)] pt-8 pb-12">
-            <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[color:var(--ink-dim)] hover:text-[color:var(--ink)] [&::-webkit-details-marker]:hidden">
-                <span className="transition group-open:rotate-90">&#9654;</span>
-                Prototypes &amp; early boards ({archive.length})
-              </summary>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {archive.map((device) => (
-                  <DeviceCard key={device.slug} device={device} />
-                ))}
+        <section className="border-t border-[color:var(--line)] py-14">
+          <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
+            Specifications
+          </h2>
+          <dl className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2">
+            {SPECS.map((spec) => (
+              <div key={spec.label} className="border-b border-[color:var(--line)] pb-4">
+                <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--ink-soft)]">
+                  {spec.label}
+                </dt>
+                <dd className="mt-1.5 text-[15px] text-[color:var(--ink)]">{spec.value}</dd>
               </div>
-            </details>
-          </section>
-        )}
+            ))}
+          </dl>
+        </section>
+
+        <section className="border-t border-[color:var(--line)] py-14">
+          <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
+            What it deliberately is not
+          </h2>
+          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-soft)]">
+            There are no GPIO headers, no Wi-Fi, no scripting language, and no cloud. Earlier EMWaver
+            boards had all of it, and that breadth is exactly what made them hard to finish and hard
+            to carry. This one is small on purpose.
+          </p>
+          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-soft)]">
+            Firmware updates run from{" "}
+            <Link href="/flash/" className="underline underline-offset-4">
+              the web flasher
+            </Link>{" "}
+            on a desktop or an Android phone.
+          </p>
+        </section>
       </main>
     </div>
   );
