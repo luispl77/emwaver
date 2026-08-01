@@ -1,13 +1,18 @@
 # EMWaver Hardware
 
-EMWaver hardware turns supported MCU boards into local, scriptable electronics
-tools. The normal path is simple: connect a supported board, let the EMWaver app
-manage firmware setup, and run scripts locally.
+This is the hardware archive: the prototype boards EMWaver was built on, and
+the design files for each.
+
+The shipping device is not here yet. It is one merged board — 433 MHz and
+infrared, on a USB-C plug — and it is in design; its working parts list and
+open questions are in [merged-board](merged-board/README.md). The boards below
+are its ancestors and the current development targets.
 
 ## Boards
 
 | Board | Controller | Best for | Radio / peripheral |
 | --- | --- | --- | --- |
+| [Merged board](merged-board/README.md) | STM32F042G6U6 | **the shipping device — in design** | CC1101 433 MHz, IR TX (RX open) |
 | [EMWaver Air](emwaver-air/README.md) | ESP32-S3-MINI-1-N8 | all-in-one wireless board | CC1101 433 MHz, IR RX/TX, expansion |
 | [EMWaver Carrier](emwaver-carrier/README.md) | ESP32-S3 DevKit carrier | modular ESP32-S3 builds | CC1101 module, IR RX/TX, expansion |
 | [EMWaver Core](emwaver-core/README.md) | STM32F042G6U6 | compact USB control | IR RX/TX, GPIO blocks |
@@ -43,6 +48,9 @@ the PCB PDF or an annotated board photo before making a cable or daughterboard.
 
 ## Firmware
 
-EMWaver hardware is designed for the cloud-connected EMWaver Air platform.
-Normal users should use the managed firmware/update flow rather than a manual
-firmware build.
+The STM32F042 boards share one firmware, in [`stm/emwaver-firmware`](../stm/README.md).
+It is flashed through the STM32 ROM bootloader from
+[emwaver.ai/flash](https://emwaver.ai/flash) over WebUSB.
+
+The ESP32-S3 boards (Air, Carrier, Shield) belong to the retired platform and
+are kept as history — they are not built or shipped.
