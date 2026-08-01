@@ -6,9 +6,11 @@ USB-C plug that seats in a phone. It merges the two existing prototypes — the
 Waver** (STM32F042 + IR receive/transmit) — into a single design by dropping
 the 315 MHz branch and putting the IR block in the space it frees.
 
-**Status: in design.** There is no schematic, layout, or Gerber for this board
-yet. This document is the parts list and the open-questions list that the EDA
-work is tracked against. Nothing here is ordered.
+**Status: in design**, with an external engineer drawing the schematic and
+layout as of 2026-08-01. The IR receiver and component positions are placed.
+This document is the costed parts list; the full specification handed to that
+engineer is **[DESIGN_BRIEF.md](DESIGN_BRIEF.md)** — block-by-block circuits,
+values, pin map, layout and certification constraints. Nothing is ordered.
 
 Design lives in EasyEDA on Luís's machine. Note that `hardware/` in this repo
 holds only *outputs* — Gerbers, PDFs, BOM and pick-and-place CSVs, case STLs —
@@ -92,17 +94,15 @@ Relative to both prototypes: no GPIO headers, no expansion connectors.
 
 ## 3) Open questions
 
-1. **Does the IR receiver ship?** The IR side is database-driven (IRDB), so a
-   receiver is not on the primary path. It is the fallback when IRDB misses —
-   air conditioners especially, which encode whole state in one frame and are
-   thinly covered — and it is the only field diagnostic when an IRDB code does
-   not actuate. If it is cut, keep the pad and route the pin as DNP so the
-   decision stays reversible without a respin.
+1. ~~Does the IR receiver ship?~~ **Resolved 2026-08-01: yes** — it is placed
+   on the layout. Which part is still open; see the table above and
+   [DESIGN_BRIEF.md §3.7](DESIGN_BRIEF.md). Recommendation is the flat
+   metal-shield Everlight IRM-H238T (C131215).
 2. **The device name.** "Merged board" is not a product name.
-3. **USB-C plug vs receptacle.** Every prototype BOM uses a *receptacle* — a
-   cable plugs into the board. The product is described as a plug that seats
-   directly in a phone. Confirm which the new design uses; the BOM line above
-   is the receptacle inherited from the Carrier.
+3. **USB-C plug vs receptacle.** The product plugs into a phone, implying a
+   male plug, and the prototype schematic block is titled "USB-C male (FS, Sink
+   mode)" — but the LCSC part it names (C168690) is described as a
+   *receptacle*. Confirm which footprint the unified board uses.
 4. **RainSun matching network.** The AN1603-433 datasheet is a one-page 2006
    marketing sheet: no mechanical drawing, no pad layout, no recommended
    matching circuit, no ground-plane guidance. Its S11 plot is RainSun's own
