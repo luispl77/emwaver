@@ -41,6 +41,12 @@ in or forget in a pocket.
 | Bands | **433 MHz only.** The 315 MHz branch and its RF switches are deleted. |
 | Expansion | none — no GPIO/SPI/UART/I2C headers of any kind |
 
+**On that last row:** this board's design principle is subtraction. No headers,
+no user scripting, no add-on boards. EMWaver's advantage is being a powerful
+radio tool that is *ultra-portable*, and extensibility costs exactly that. If a
+change does not make the device smaller or better at its two radio jobs, it is
+the kind of thing this iteration exists to remove.
+
 ## 3. Blocks
 
 ### 3.1 MCU and USB
@@ -252,14 +258,23 @@ must keep running on both prototypes, so it has not been changed yet.
    ground, no vias if avoidable.
 5. **Solid ground pour** under the RF section with generous stitching.
 6. **USB differential pair** short and matched.
-7. **Mechanical:** USB-C at one end seating in a phone; the case must clear the
-   IR emitter and the receiver window, and the boot switch must be operable.
+7. **Mechanical.** The case is a **single-piece plastic shell closed with five
+   self-tapping screws**, so the board needs five mounting holes positioned to
+   match it, and the outline has to be agreed with the case before either is
+   final. USB-C sits at one end and seats directly in a phone. The shell must
+   clear the IR emitter, give the receiver a window with line of sight, and
+   leave the boot switch operable from outside.
 8. **Decoupling at pins**, not in a row along the rail.
 
 ## 6. Certification
 
-The board is going through **RED** certification for the EU 433 MHz band. Two
-consequences:
+The board goes through **one certification round: 433 MHz radio (RED) plus
+EMC**, and is then sold globally. One round is a design constraint, not just a
+cost line — anything that splits the device into variants or adds a second radio
+band means another programme, and is a product decision rather than an
+engineering one.
+
+Two consequences for this layout:
 
 - **The antenna is part of the certified article.** Antenna type, matching
   values, ground plane and case all have to be final before the test sample is
@@ -274,7 +289,9 @@ consequences:
 2. PCB layout (PDF **and EasyEDA source**)
 3. Gerber ZIP
 4. BOM CSV and pick-and-place CSV, in the same format as the existing boards
-5. 3D/STEP export for the case
+5. 3D/STEP export — the case is drawn separately in Onshape and needs the board
+   solid, with the connector, switch, emitter, receiver and mounting holes in
+   their final positions
 
 **The source files matter.** This repo currently holds only *outputs* for every
 prior board — Gerbers, PDFs, BOMs — and no EasyEDA project for any of them,
