@@ -14,8 +14,10 @@ package com.emwaver.emwaverandroidapp.signal;
  * representation IrpTransmogrifier emits, so the IR path and the raw sub-GHz
  * path share one conversion.
  *
- * Ported from web/lib/emwaver/signal/timings.ts, which was itself ported from
- * the retired sampler.emw. Keep the three implementations in step.
+ * Kept byte-identical to the iOS Timings.swift, and those two are now the whole
+ * set: the web copy (web/lib/emwaver/signal/timings.ts) was deleted in d8d8f119
+ * when emwaver.ai shrank to public pages, the IR API and the flasher. Change
+ * Java and Swift together.
  */
 public final class Timings {
 

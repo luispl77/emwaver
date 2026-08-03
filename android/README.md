@@ -12,3 +12,25 @@ Waver Modules are pieces of hardware with 18 male headers, that connect to the G
 GPIO Waver's purpose is to enable the user to develop and interact with almost any electronics low voltage hardware, by communicating to the microcontroller thought the Android app, to various interfaces such as SPI, I2C, UART, and more.
 
 The EMWaver Android App will be able to control all of these three devices fully.
+
+## Tests
+
+JVM unit tests live in `app/src/test/java/`. They are plain JUnit 4 over pure
+logic — no instrumentation, no emulator, no device:
+
+```
+./gradlew :app:testDebugUnitTest
+```
+
+Two suites, both covering the halves of the app that have to agree with
+something outside themselves:
+
+- `UsbMidiSysexTest` — the 48-byte SysEx mini-frame codec spoken to the
+  firmware. The first three cases are behaviour ports of
+  `ios/EMWaverTests/UsbMidiSysexTests.swift`; a divergence here is a divergence
+  on the wire.
+- `signal/TimingsConformanceTest` — runs `Timings` against the shared fixture at
+  `docs/timings-vectors.json`, which the iOS suite runs against too. The Java is
+  the reference for every expected value in that file. A missing fixture fails
+  the suite rather than skipping it, so deleting it cannot turn the build green.
+

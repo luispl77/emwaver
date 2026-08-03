@@ -60,7 +60,11 @@ dependencies {
 
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
 
+    // JVM unit tests only. Gson reads docs/timings-vectors.json, the conformance
+    // fixture shared with the iOS suite; org.json is not usable here because the
+    // unit-test android.jar stubs it.
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
 }
