@@ -13,8 +13,9 @@ import Foundation
 /// representation IrpTransmogrifier emits, so the IR path and the raw sub-GHz
 /// path share one conversion.
 ///
-/// Kept byte-identical to the Android `Timings.java` and the web
-/// `lib/emwaver/signal/timings.ts`. Change all three together.
+/// Kept byte-identical to the Android `Timings.java` — change both together.
+/// `TimingsConformanceTests` pins this copy to the shared vectors in
+/// `docs/timings-vectors.json`, which Java is the reference for.
 enum Timings {
 
     /// Quantise a signed-µs pulse list into packed sample bytes at `periodUs`
