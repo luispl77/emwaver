@@ -9,10 +9,13 @@
     "unless someone changes the reference first, in which case this file is regenerated",
     "from it and both clients follow.",
     "",
-    "STATUS: UNVERIFIED. Hand-derived by reading the reference, not produced or checked",
-    "by running either implementation — the box was under a build/test hold when this",
-    "was written. Nothing here has been executed against Timings.java or Timings.swift.",
-    "First runner to go green should say so and this line comes out.",
+    "STATUS: iOS green, Android not yet run. Every value was hand-derived by reading",
+    "Timings.java under a build hold, then all 27 were executed against Timings.swift",
+    "and passed. Note what that does and does not prove: it shows Swift agrees with the",
+    "derivation, which is strong evidence the derivation is right, but the reference",
+    "itself has still only been READ. Running TimingsConformanceTest.java is what",
+    "actually closes it — until then a vector that misreads the Java would pass on iOS",
+    "and be wrong on both.",
     "",
     "There are TWO implementations, not three: Timings.java (Android) and Timings.swift",
     "(iOS). The TypeScript copy at web/lib/emwaver/signal/timings.ts was deleted in",
@@ -37,7 +40,10 @@
     "android/app/src/main/java/com/emwaver/emwaverandroidapp/signal/Timings.java",
     "ios/EMWaver/Managers/Timings.swift"
   ],
-  "verified": false,
+  "verified": {
+    "ios": "2026-08-03 — all 27 vectors green against Timings.swift (emwaver-2, swiftc + corelibs XCTest; Timings.swift imports only Foundation, so it runs without a Mac). out-of-int32-token-skipped failed on the first run and was fixed in 3f9ee7bc, which bounded Timings.parse to Int32.",
+    "android": "pending — TimingsConformanceTest.java exists but has not been reported green. This is the run that validates the reference, so it is the one that matters most."
+  },
 
   "toBytes": [
     {
@@ -204,7 +210,7 @@
       "name": "out-of-int32-token-skipped",
       "text": "9000 99999999999 -4500",
       "expectedPulsesUs": [9000, -4500],
-      "why": "EXPECTED TO FAIL ON iOS TODAY, on purpose — requested by emwaver-2, who owns the fix. Java's int is 32-bit, so Integer.parseInt throws on 99999999999 and the token is skipped exactly as if it were garbage. Swift's Int is 64-bit on every device the app runs on, so it currently keeps the value and returns three pulses. Java is the reference, so two pulses is correct and Timings.swift needs a bound. A pulse list this large is nonsense either way; what matters is that the two apps agree on rejecting it."
+      "why": "Java's int is 32-bit, so Integer.parseInt throws on 99999999999 and the token is skipped exactly as if it were garbage. Swift's Int is 64-bit on every device the app runs on, so it used to keep the value and return three pulses — this vector went in expecting to fail iOS, did, and was fixed in 3f9ee7bc by bounding Timings.parse to Int32. Both platforms now reject the token. A pulse list this large is nonsense either way; what matters is that the two apps agree on rejecting it."
     }
   ],
 
@@ -261,8 +267,10 @@
         "signal this product captures or transmits, and half-tick-rounding-boundary above pins the",
         "rounding MODE (ties away from zero), which is the part that can realistically drift.",
         "",
-        "Both the derivation and the specific numbers above are hand-worked and unverified, like",
-        "the rest of this file. Treat the 126-vs-125-byte claim as a prediction to check, not a fact."
+        "The reasoning above was independently reviewed by emwaver-2 and holds, but the specific",
+        "numbers are still hand-worked and have not been executed on either platform — this case is",
+        "deliberately not in the conformance set, so no runner touches it. Treat the 126-vs-125-byte",
+        "claim as a prediction to check, not a fact."
       ],
       "status": "Open, low priority. Fix by clamping both platforms to a sane microsecond ceiling if it is ever worth closing; otherwise leave it documented so it is not rediscovered as a mystery."
     }
