@@ -78,9 +78,15 @@ enum Timings {
     }
 
     /// Parse "9000 -4500 560 -560" into signed µs, dropping zeros.
+    ///
+    /// Tokens are bounded to `Int32` rather than Swift's native 64-bit `Int`, to
+    /// match the Java `Integer.parseInt`, which throws on anything wider and
+    /// skips the token as if it were garbage. Without the bound the two apps
+    /// disagree on input neither can use — `Int32.max` µs is over half an hour,
+    /// so no real pulse is affected. Pinned by `parse/out-of-int32-token-skipped`.
     static func parse(_ text: String) -> [Int] {
         text.split(whereSeparator: { $0 == " " || $0 == "," || $0.isNewline || $0 == "\t" })
-            .compactMap { Int($0) }
+            .compactMap { Int32($0).map(Int.init) }
             .filter { $0 != 0 }
     }
 
