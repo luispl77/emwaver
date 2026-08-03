@@ -1,0 +1,270 @@
+{
+  "_readme": [
+    "Shared conformance fixture for Timings — the packed-buffer <-> signed-microsecond",
+    "pulse-list bridge that exists once per client app.",
+    "",
+    "THE REFERENCE IS THE JAVA. Every expected value here was derived by hand from",
+    "android/app/src/main/java/com/emwaver/emwaverandroidapp/signal/Timings.java. When a",
+    "platform disagrees with a vector, the platform is wrong and the Java is right —",
+    "unless someone changes the reference first, in which case this file is regenerated",
+    "from it and both clients follow.",
+    "",
+    "STATUS: UNVERIFIED. Hand-derived by reading the reference, not produced or checked",
+    "by running either implementation — the box was under a build/test hold when this",
+    "was written. Nothing here has been executed against Timings.java or Timings.swift.",
+    "First runner to go green should say so and this line comes out.",
+    "",
+    "There are TWO implementations, not three: Timings.java (Android) and Timings.swift",
+    "(iOS). The TypeScript copy at web/lib/emwaver/signal/timings.ts was deleted in",
+    "d8d8f119 when web was reduced to marketing + IR API + flasher. Do not restore it;",
+    "the web app holds no signal code.",
+    "",
+    "Representation: positive microseconds = mark (carrier gated on), negative = space.",
+    "The packed buffer is 1 bit per sample, LSB-first, 8 samples per byte — so sample i",
+    "lives at byte i>>3, bit (i&7).",
+    "",
+    "Buffers are lowercase hex strings, two characters per byte, no prefix or separators.",
+    "\"\" is the empty buffer. Hex rather than a byte array because the buffers get long",
+    "and because one encoding cannot disagree with itself.",
+    "",
+    "Each case carries a 'why' naming the edge it pins down. A runner iterates the four",
+    "sections and asserts equality. 'knownDivergences' is NOT part of the conformance",
+    "set and must not be fed to a runner — read its entries individually."
+  ],
+
+  "reference": "android/app/src/main/java/com/emwaver/emwaverandroidapp/signal/Timings.java",
+  "implementations": [
+    "android/app/src/main/java/com/emwaver/emwaverandroidapp/signal/Timings.java",
+    "ios/EMWaver/Managers/Timings.swift"
+  ],
+  "verified": false,
+
+  "toBytes": [
+    {
+      "name": "nec-header-no-truncation",
+      "pulsesUs": [9000, -4500, 560, -560],
+      "periodUs": 500,
+      "maxBytes": 8,
+      "expectedHex": "ffff0308",
+      "why": "Baseline. Runs are 18 high, 9 low, 1 high, 1 low = 29 samples, so the buffer is 4 bytes and the last 3 bits stay 0. Pins LSB-first packing: the two high samples at 16-17 land in byte 2 as 0x03, and the lone high sample at 27 lands in byte 3 as 0x08."
+    },
+    {
+      "name": "maxbytes-truncation-drops-tail",
+      "pulsesUs": [9000, -4500, 560, -560],
+      "periodUs": 500,
+      "maxBytes": 2,
+      "expectedHex": "ffff",
+      "why": "The maxBytes path. 9000us alone is 18 samples against a 16-sample ceiling, so the sizing pass clamps total to 16 and the fill loop cuts the first run to 16. Every later pulse is dropped, not scaled."
+    },
+    {
+      "name": "maxbytes-truncation-mid-later-run",
+      "pulsesUs": [1000, -1000, 1000],
+      "periodUs": 200,
+      "maxBytes": 1,
+      "expectedHex": "1f",
+      "why": "Truncation landing inside a run that is NOT the first one. Sizing stops at 8 bits during the second pulse; the fill loop writes 5 high, clamps the second run from 5 to 3 via min(run, total - bit), then breaks before the third. Catches an implementation that clamps only the leading pulse."
+    },
+    {
+      "name": "maxbytes-zero",
+      "pulsesUs": [1000],
+      "periodUs": 500,
+      "maxBytes": 0,
+      "expectedHex": "",
+      "why": "maxBits is 0, so the sizing pass clamps on its first iteration and the fill loop breaks immediately. Must be an empty buffer, not a one-byte zero."
+    },
+    {
+      "name": "half-tick-rounding-boundary",
+      "pulsesUs": [750, -250, 249, -1250],
+      "periodUs": 500,
+      "maxBytes": 8,
+      "expectedHex": "03",
+      "why": "Rounding, four ways at once. 750/500=1.5 rounds UP to 2; 250/500=0.5 rounds UP to 1; 249/500=0.498 rounds DOWN to 0 so that pulse vanishes entirely without consuming a sample or shifting what follows; 1250/500=2.5 rounds UP to 3. Total 6 samples: 2 high, 1 low, 3 low = 0x03. Ties go away from zero on both platforms and this vector is what keeps it that way. See knownDivergences/tobytes-float-vs-double for why this cannot also catch the float/Double difference."
+    },
+    {
+      "name": "leading-space",
+      "pulsesUs": [-2000, 1000],
+      "periodUs": 500,
+      "maxBytes": 8,
+      "expectedHex": "30",
+      "why": "A buffer that starts low. 4 low samples then 2 high at indices 4 and 5 = 0x30. Pins that a leading space consumes samples rather than being skipped."
+    },
+    {
+      "name": "empty-pulse-list",
+      "pulsesUs": [],
+      "periodUs": 500,
+      "maxBytes": 8,
+      "expectedHex": "",
+      "why": "Nothing in, nothing out — a zero-length buffer, not a buffer of zeros."
+    },
+    {
+      "name": "period-clamped-to-one",
+      "pulsesUs": [3, -3],
+      "periodUs": 0,
+      "maxBytes": 4,
+      "expectedHex": "07",
+      "why": "periodUs <= 0 clamps to 1 rather than dividing by zero. 3 high samples then 3 low."
+    }
+  ],
+
+  "fromBytes": [
+    {
+      "name": "round-trip-of-nec-header",
+      "bufferHex": "ffff0308",
+      "periodUs": 500,
+      "expectedPulsesUs": [9000, -4500, 500, -2000],
+      "why": "The inverse of nec-header-no-truncation, and deliberately NOT equal to its input: 560us comes back as 500us because quantising to a 500us tick is lossy, and the final -560us comes back as -2000us because the 3 padding bits at the end of the buffer merge into the trailing run. Both apps must be lossy in exactly this way."
+    },
+    {
+      "name": "trailing-run-only",
+      "bufferHex": "00",
+      "periodUs": 500,
+      "expectedPulsesUs": [-4000],
+      "why": "A buffer with no transitions at all. The in-loop emit never fires; only the unconditional emit after the loop does. An implementation that forgets that final append returns an empty list here."
+    },
+    {
+      "name": "trailing-run-only-high-multibyte",
+      "bufferHex": "ffff",
+      "periodUs": 250,
+      "expectedPulsesUs": [4000],
+      "why": "Same trailing-run path, high instead of low, and spanning a byte boundary: 16 samples at 250us is one 4000us mark."
+    },
+    {
+      "name": "alternating-every-sample",
+      "bufferHex": "aa",
+      "periodUs": 100,
+      "expectedPulsesUs": [-100, 100, -100, 100, -100, 100, -100, 100],
+      "why": "0xAA read LSB-first starts LOW (bit 0 of 0xAA is 0), so the list opens with a space. Pins bit order — an implementation reading MSB-first returns the same magnitudes with every sign flipped, which is the single easiest way for the two apps to drift."
+    },
+    {
+      "name": "empty-buffer",
+      "bufferHex": "",
+      "periodUs": 500,
+      "expectedPulsesUs": [],
+      "why": "The empty-buffer guard, which must return before the trailing-run emit. Without the guard this reads buffer[0] and either crashes or invents a pulse."
+    },
+    {
+      "name": "period-clamped-to-one",
+      "bufferHex": "01",
+      "periodUs": 0,
+      "expectedPulsesUs": [1, -7],
+      "why": "periodUs <= 0 clamps to 1. One high sample, then the remaining 7 bits of the byte as a trailing space."
+    }
+  ],
+
+  "parse": [
+    {
+      "name": "spaces",
+      "text": "9000 -4500 560 -560",
+      "expectedPulsesUs": [9000, -4500, 560, -560],
+      "why": "The ordinary case."
+    },
+    {
+      "name": "commas-and-spaces",
+      "text": "9000,-4500, 560",
+      "expectedPulsesUs": [9000, -4500, 560],
+      "why": "Commas separate as well as spaces, and a comma followed by a space is one separator, not two."
+    },
+    {
+      "name": "mixed-whitespace-and-padding",
+      "text": "  9000\t-4500\n560  ",
+      "expectedPulsesUs": [9000, -4500, 560],
+      "why": "Tabs and newlines separate; leading and trailing whitespace produce no empty entries."
+    },
+    {
+      "name": "empty-string",
+      "text": "",
+      "expectedPulsesUs": [],
+      "why": "Empty in, empty out — not a list containing one bad token."
+    },
+    {
+      "name": "whitespace-only",
+      "text": "   ",
+      "expectedPulsesUs": [],
+      "why": "Same, via the path where splitting yields a single empty token that must be discarded."
+    },
+    {
+      "name": "zeros-dropped",
+      "text": "9000 0 -4500 0",
+      "expectedPulsesUs": [9000, -4500],
+      "why": "A zero-length pulse is meaningless, so parse drops zeros. Asymmetric with format, which prints them — see format/zero-is-printed."
+    },
+    {
+      "name": "non-numeric-skipped",
+      "text": "9000 abc -4500",
+      "expectedPulsesUs": [9000, -4500],
+      "why": "Garbage tokens are skipped, not fatal, and do not consume a position in the output."
+    },
+    {
+      "name": "leading-plus-accepted",
+      "text": "+560 -560",
+      "expectedPulsesUs": [560, -560],
+      "why": "An explicit + sign parses as positive on both platforms."
+    },
+    {
+      "name": "out-of-int32-token-skipped",
+      "text": "9000 99999999999 -4500",
+      "expectedPulsesUs": [9000, -4500],
+      "why": "EXPECTED TO FAIL ON iOS TODAY, on purpose — requested by emwaver-2, who owns the fix. Java's int is 32-bit, so Integer.parseInt throws on 99999999999 and the token is skipped exactly as if it were garbage. Swift's Int is 64-bit on every device the app runs on, so it currently keeps the value and returns three pulses. Java is the reference, so two pulses is correct and Timings.swift needs a bound. A pulse list this large is nonsense either way; what matters is that the two apps agree on rejecting it."
+    }
+  ],
+
+  "format": [
+    {
+      "name": "ordinary",
+      "pulsesUs": [9000, -4500, 560, -560],
+      "expectedText": "9000 -4500 560 -560",
+      "why": "Single space separator, no trailing space, no brackets."
+    },
+    {
+      "name": "single",
+      "pulsesUs": [560],
+      "expectedText": "560",
+      "why": "One element means no separator at all."
+    },
+    {
+      "name": "empty",
+      "pulsesUs": [],
+      "expectedText": "",
+      "why": "Empty list is the empty string, not a space and not a literal."
+    },
+    {
+      "name": "zero-is-printed",
+      "pulsesUs": [0],
+      "expectedText": "0",
+      "why": "format does NOT drop zeros even though parse does, so format-then-parse is not a round trip when zeros are present. Deliberate, and pinned here so nobody 'fixes' it into symmetry on one platform only."
+    }
+  ],
+
+  "knownDivergences": [
+    {
+      "name": "tobytes-float-vs-double",
+      "function": "toBytes",
+      "pulsesUs": [40019999],
+      "periodUs": 40000,
+      "maxBytes": 256,
+      "javaResult": "1001 samples — a 126-byte buffer, bytes 0-124 all 0xff and byte 125 = 0x01",
+      "swiftResult": "1000 samples — a 125-byte buffer, all 125 bytes 0xff",
+      "why": [
+        "Raised by emwaver-2, and real: Java divides in 32-bit float (Math.abs(us) / (float) period)",
+        "while Swift divides in Double. Here the int operand 40019999 does not fit in a float's",
+        "24-bit mantissa, so Java widens it to the nearest float — exactly 40020000.0f — and then",
+        "40020000/40000 is exactly 1000.5, which rounds up to 1001. Swift holds 40019999.0 exactly,",
+        "gets 1000.499975, and rounds down to 1000.",
+        "",
+        "WHY THIS IS NOT IN THE CONFORMANCE SET, AND WHY NO REALISTIC VECTOR CAN BE:",
+        "us and periodUs are both integers, so us/periodUs is a rational with denominator dividing",
+        "periodUs. When it is not exactly a half-integer it misses one by at least 1/(2*periodUs).",
+        "For float division to land ON the half-integer anyway, that gap must be under half an ULP,",
+        "which near a quotient q is about q * 2^-24. Setting 1/(2*periodUs) < (us/periodUs) * 2^-24",
+        "reduces to us > 2^23 — roughly 8.4 SECONDS in a single pulse. Below that the two platforms",
+        "provably agree, whatever the period. So the divergence exists but is unreachable for any",
+        "signal this product captures or transmits, and half-tick-rounding-boundary above pins the",
+        "rounding MODE (ties away from zero), which is the part that can realistically drift.",
+        "",
+        "Both the derivation and the specific numbers above are hand-worked and unverified, like",
+        "the rest of this file. Treat the 126-vs-125-byte claim as a prediction to check, not a fact."
+      ],
+      "status": "Open, low priority. Fix by clamping both platforms to a sane microsecond ceiling if it is ever worth closing; otherwise leave it documented so it is not rediscovered as a mystery."
+    }
+  ]
+}

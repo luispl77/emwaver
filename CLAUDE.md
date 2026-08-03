@@ -72,8 +72,12 @@ peripheral server.
   drift from. A new radio feature is a new opcode, not a new byte-assembly helper.
 - Both apps must stay behaviourally identical. A change to one is incomplete
   until the other matches.
-- `Timings` exists three times (Java, Swift, TypeScript) and must stay
-  byte-identical. Change all three together.
+- `Timings` exists twice — `android/…/signal/Timings.java` and
+  `ios/EMWaver/Managers/Timings.swift` — and must stay byte-identical. Change
+  both together, and hold them to the shared fixture at
+  `docs/timings-vectors.json`, where the Java is the reference. (There was a
+  third copy in `web/lib/emwaver/signal/timings.ts`; it went with the rest of
+  the web signal code in `d8d8f119` and is not coming back.)
 - Keep real-time loops on-device. The apps orchestrate; they never sit in a
   microsecond timing path.
 - Capture and replay through bounded windows. Do not load whole signals into
