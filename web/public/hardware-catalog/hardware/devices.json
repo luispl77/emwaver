@@ -1,5 +1,4 @@
 [
-  "BLE_WAVER_DONGLE",
   "DUPLEX_WAVER_MODULE",
   "EMW1",
   "EMWAVER_DIY",
@@ -7,7 +6,6 @@
   "EMWAVER_SHIELD",
   "emwaver",
   "emwaver-v2",
-  "emwaver-plus",
   "ISM_WAVER_V0",
   "ISM_WAVER_V1",
   "ISM_WAVER_V2",
@@ -20,6 +18,5 @@
   "INFRARED_WAVER",
   "ISM_WAVER",
   "RFID_WAVER",
-  "USB_WAVER",
-  "WIFI_WAVER"
+  "USB_WAVER"
 ]
