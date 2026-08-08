@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <!-- INTERNET is for the IR API on emwaver.ai, the app's only network call.
+         VIBRATE is used by the UI. Nothing else is needed: reaching the board
+         requires no runtime permission, because android.media.midi requires
+         none and USB access is granted per device through the system dialog.
+
+         Deliberately absent, and each one was removed because it was dead:
+         READ_/WRITE_EXTERNAL_STORAGE (every file operation uses getFilesDir();
+         the one external-storage call site was unreachable), and
+         FOREGROUND_SERVICE / POST_NOTIFICATIONS (the app posts no
+         notifications and never calls startForeground). Do not add a permission
+         back speculatively — a prompt for nothing teaches people to decline the
+         prompts that matter. -->
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    
+
     <!-- USB permissions -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 

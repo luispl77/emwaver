@@ -24,6 +24,8 @@ public class DeviceConnectionManager {
 
     private USBService usbService;
     private boolean isUsbServiceBound = false;
+    /** A bindService call is outstanding or live; see {@link #initialize()}. */
+    private boolean bindRequested = false;
 
     private DeviceConnectionService activeService = null;
     private DeviceConnectionService.ConnectionType activeConnectionType = DeviceConnectionService.ConnectionType.NONE;
@@ -58,13 +60,31 @@ public class DeviceConnectionManager {
         return instance;
     }
 
-    /** Initialize and bind to USB service. */
+    /**
+     * Initialize and bind to USB service. Safe to call repeatedly.
+     *
+     * The guard matters because the callers changed: this used to sit behind a
+     * permission gate that never opened, and now runs from both onCreate and
+     * every onStart. Without it each foreground return would add another
+     * bindService against the same ServiceConnection, while cleanup() unbinds
+     * exactly once — so the bind count would only ever climb and the service
+     * would outlive the activity that owns it.
+     *
+     * bindRequested rather than isUsbServiceBound: binding is asynchronous, so
+     * the bound flag is not set until onServiceConnected arrives, and two calls
+     * close together would both get past a check on it.
+     */
     public void initialize() {
+        if (bindRequested) {
+            checkForUsbDevices();
+            return;
+        }
+
         Log.d(TAG, "Initializing DeviceConnectionManager (USB MIDI only)");
 
         Intent usbIntent = new Intent(context, USBService.class);
         context.startService(usbIntent);
-        context.bindService(usbIntent, usbServiceConnection, Context.BIND_AUTO_CREATE);
+        bindRequested = context.bindService(usbIntent, usbServiceConnection, Context.BIND_AUTO_CREATE);
 
         checkForUsbDevices();
     }
@@ -120,8 +140,12 @@ public class DeviceConnectionManager {
     }
 
     public void cleanup() {
-        if (isUsbServiceBound && context != null) {
+        // Keyed on bindRequested, not isUsbServiceBound: a bind that was
+        // requested but has not yet called back still owes an unbind, and
+        // skipping it would leak the binding.
+        if (bindRequested && context != null) {
             context.unbindService(usbServiceConnection);
+            bindRequested = false;
             isUsbServiceBound = false;
         }
         usbService = null;

@@ -6,28 +6,22 @@
 
 package com.emwaver.emwaverandroidapp;
 
-import android.Manifest;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.IBinder;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
@@ -40,14 +34,10 @@ import com.emwaver.emwaverandroidapp.databinding.ActivityMainBinding;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationView;
 
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "MainActivity";
-    private static final int PERMISSION_REQUEST_CODE = 1;
 
     private AppBarConfiguration appBarConfiguration;
     private ActivityMainBinding binding;
@@ -113,39 +103,21 @@ public class MainActivity extends AppCompatActivity {
             }
         }, this, Lifecycle.State.RESUMED);
 
-        // Initialize DeviceConnectionManager
+        // Initialize DeviceConnectionManager.
+        //
+        // Unconditionally, and that is the point. Reaching the board needs no
+        // runtime permission at all: android.media.midi requires none, and USB
+        // device access is granted per device through the system's own dialog,
+        // which is a separate mechanism from this one. Startup used to sit
+        // behind a permission gate that could never open — WRITE_EXTERNAL_STORAGE
+        // cannot be granted to an app targeting API 30+, so on Android 11 and
+        // later the service was never started or bound and the app could not
+        // connect at all. Do not reintroduce a permission check here: any
+        // permission a user can decline becomes a way to lose USB.
         connectionManager = DeviceConnectionManager.getInstance(this);
-        
-        // Request ALL necessary permissions at startup
-        requestAllRequiredPermissions();
-        
-        // Services will be initialized after permissions are granted
+        initializeConnectionManager();
     }
 
-    private void requestAllRequiredPermissions() {
-        List<String> permissions = new ArrayList<>();
-        
-        // Storage permissions
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-        }
-        
-        // Notification permission for Android 13+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                permissions.add(Manifest.permission.POST_NOTIFICATIONS);
-            }
-        }
-        
-        if (!permissions.isEmpty()) {
-            Log.d(TAG, "Requesting permissions: " + permissions);
-            ActivityCompat.requestPermissions(this, permissions.toArray(new String[0]), PERMISSION_REQUEST_CODE);
-        } else {
-            // All permissions already granted, initialize connection manager
-            initializeConnectionManager();
-        }
-    }
-    
     private void initializeConnectionManager() {
         Log.d(TAG, "Initializing DeviceConnectionManager");
         connectionManager.initialize();
@@ -164,22 +136,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        
-        // Initialize connection manager if permissions are granted
-        if (hasRequiredPermissions() && connectionManager != null) {
+
+        // Same rule as onCreate: no permission gate in front of the device.
+        if (connectionManager != null) {
             connectionManager.initialize();
         }
-    }
-    
-    private boolean hasRequiredPermissions() {
-        // Keep legacy storage + notification permissions; USB permission is granted per-device.
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            return false;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
-        }
-        return true;
     }
 
     @Override
@@ -198,40 +159,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
-                                         @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PERMISSION_REQUEST_CODE) {
-            boolean allPermissionsGranted = grantResults.length > 0;
-            
-            for (int result : grantResults) {
-                if (result != PackageManager.PERMISSION_GRANTED) {
-                    allPermissionsGranted = false;
-                    break;
-                }
-            }
-            
-            if (allPermissionsGranted) {
-                Log.d(TAG, "All required permissions granted");
-                
-                // Create app directory
-                File dir = new File(Environment.getExternalStorageDirectory(), "emwaver");
-                if (!dir.exists()) {
-                    boolean dirCreated = dir.mkdirs();
-                    Log.d(TAG, "App directory created: " + dirCreated);
-                }
-                
-                // Initialize connection manager now that we have permissions
-                initializeConnectionManager();
-            } else {
-                // Notify the user that the app needs these permissions
-                Toast.makeText(this, "This app requires the requested permissions to function properly", Toast.LENGTH_LONG).show();
-                Log.e(TAG, "Some permissions were not granted");
-            }
-        }
-    }
-    
     // USB device attachment receiver
     private final BroadcastReceiver usbDeviceReceiver = new BroadcastReceiver() {
         @Override
