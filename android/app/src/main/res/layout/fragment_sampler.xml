@@ -74,6 +74,19 @@
                 android:textColor="@color/textSecondary"
                 android:textSize="12sp" />
 
+            <!-- "Pin", not "GPIO Pin": the board has no GPIO headers, and GPIO
+                 is the retired ESP32 vocabulary. The firmware really does take a
+                 pin (EMW_SAMPLE_START (pin, tickUs)) and the list is STM32 pins
+                 with their function names, so "Pin" is the accurate word.
+                 Matches iOS, which labels the same control. -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="Pin"
+                android:textColor="@color/textSecondary"
+                android:textSize="12sp" />
+
             <Spinner
                 android:id="@+id/gpioSpinner"
                 android:layout_width="match_parent"
