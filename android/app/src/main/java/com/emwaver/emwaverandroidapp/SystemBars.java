@@ -1,0 +1,109 @@
+/*
+ * EMWaver
+ * Copyright (c) 2026 Luís Marnoto
+ * All rights reserved.
+ */
+
+package com.emwaver.emwaverandroidapp;
+
+import android.view.View;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+/**
+ * Keeps content clear of the status and navigation bars.
+ *
+ * From Android 15, an app targeting SDK 35 is edge-to-edge with no opt-out: the
+ * window extends under the system bars and {@code android:statusBarColor} is
+ * ignored. This app reached targetSdk 35 without that migration, so every
+ * destination drew its first pixel underneath the status bar — which is what cut
+ * the connection card in half on Home and Sub-GHz.
+ *
+ * <h3>Why these listeners go on the leaves, not the activity root</h3>
+ *
+ * Setting a listener on a ViewGroup <b>replaces</b> its inset dispatch rather
+ * than adding to it: {@code ViewGroup.onApplyWindowInsets} is what walks the
+ * children, and it is not called once a listener is attached. A single listener
+ * on the {@code DrawerLayout} root would therefore fix the content and silently
+ * starve the drawer and the bottom bar of the insets they need. So each view
+ * that must react gets its own listener, and the groups above them are left to
+ * dispatch normally.
+ *
+ * <h3>Why this cannot double-pad</h3>
+ *
+ * The values come from the insets <i>as dispatched to that view</i>, not from
+ * the window. If something above it — AppCompat's decor ActionBar, say — has
+ * already consumed the top inset, the view is handed zero and adds nothing. The
+ * padding applied is whatever is still unconsumed at that point in the tree,
+ * which is exactly the amount that would otherwise sit under a system bar.
+ */
+public final class SystemBars {
+
+    private SystemBars() {
+    }
+
+    /**
+     * Pads {@code view} clear of the status bar and of anything intruding from
+     * the sides — the navigation bar in landscape, and a display cutout.
+     * The view's existing padding is preserved and added to, not replaced.
+     */
+    public static void padTopAndSides(View view) {
+        final int left = view.getPaddingLeft();
+        final int top = view.getPaddingTop();
+        final int right = view.getPaddingRight();
+        final int bottom = view.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+            Insets bars = barsAndCutout(windowInsets);
+            v.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom);
+            return windowInsets;
+        });
+    }
+
+    /**
+     * Pads {@code view} clear of the navigation bar. Intended for a bottom bar,
+     * whose background should keep running behind the gesture pill while its
+     * content sits above it — hence padding on the bar rather than a margin.
+     */
+    public static void padBottom(View view) {
+        final int left = view.getPaddingLeft();
+        final int top = view.getPaddingTop();
+        final int right = view.getPaddingRight();
+        final int bottom = view.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+            Insets bars = barsAndCutout(windowInsets);
+            v.setPadding(left, top, right, bottom + bars.bottom);
+            return windowInsets;
+        });
+    }
+
+    /**
+     * Pads {@code view} clear of every system bar at once, for a screen that is
+     * a single scrolling surface rather than a content area plus a bottom bar.
+     */
+    public static void padAllSides(View view) {
+        final int left = view.getPaddingLeft();
+        final int top = view.getPaddingTop();
+        final int right = view.getPaddingRight();
+        final int bottom = view.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+            Insets bars = barsAndCutout(windowInsets);
+            v.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom + bars.bottom);
+            return windowInsets;
+        });
+    }
+
+    /**
+     * The cutout is unioned in because on a landscape notch the bar insets alone
+     * do not describe the unusable strip, and content padded only for the bars
+     * still lands under it.
+     */
+    private static Insets barsAndCutout(WindowInsetsCompat windowInsets) {
+        return windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+    }
+}

@@ -39,11 +39,16 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <!-- fitsSystemWindows lets NavigationView inset its own header, which it
+         does natively. The DrawerLayout deliberately does not set it: the
+         content area is padded by SystemBars instead, and setting it here too
+         would make DrawerLayout consume the insets before either of them. -->
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/nav_view"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:layout_gravity="start"
+        android:fitsSystemWindows="true"
         app:headerLayout="@layout/nav_header_main"
         app:menu="@menu/drawer_menu" />
 

@@ -19,6 +19,9 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.settings_activity);
+        // Same edge-to-edge rule as MainActivity; a settings list is one
+        // scrolling surface, so it takes the bars on every side.
+        SystemBars.padAllSides(findViewById(R.id.settings));
         if (savedInstanceState == null) {
             getSupportFragmentManager()
                     .beginTransaction()

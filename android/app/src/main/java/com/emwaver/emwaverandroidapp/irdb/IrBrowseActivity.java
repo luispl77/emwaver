@@ -66,6 +66,9 @@ public class IrBrowseActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_irdb_list);
+        // Same edge-to-edge rule as MainActivity. Padded at the root because
+        // this screen is its own toolbar plus a list, with no bottom bar.
+        com.emwaver.emwaverandroidapp.SystemBars.padAllSides(findViewById(R.id.irdb_root));
 
         api = new IrApiClient();
         store = new RemoteStore(this);

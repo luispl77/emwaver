@@ -60,7 +60,15 @@ public class MainActivity extends AppCompatActivity {
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        
+
+        // Edge-to-edge is mandatory from targetSdk 35, so nothing keeps content
+        // out from under the system bars by itself. Applied once here rather
+        // than per fragment: all five destinations share this host, and five
+        // copies of the same padding is five things to drift.
+        SystemBars.padTopAndSides(binding.navHostFragmentActivityMain);
+        SystemBars.padBottom(binding.navViewBottom);
+
+
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment_activity_main);
         if (navHostFragment == null) {
