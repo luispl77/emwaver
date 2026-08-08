@@ -90,16 +90,18 @@ stm/emwaver-firmware/.cproject
 stm/emwaver-firmware/.project
 stm/emwaver-firmware/.settings/
 
-# STM32CubeIDE build output directories
-# We keep the firmware .elf committed: emwaver-firmware/build_android_asset.sh
-# objcopies it into android/app/src/main/assets/dfu/ir.dfu. That is now the only
-# consumer — the multi-target update_firmware_bins.sh was deleted with the esp/
-# and firmware/ trees on 2026-08-08.
-# Keep the rest of the build output ignored.
+# STM32CubeIDE build output directories.
+#
+# No build output is committed from under stm/. The flashable image lives at
+# firmware/emwaver.bin instead — see firmware/README.md for how it is regenerated.
+#
+# This block used to claim "we keep the firmware .elf committed" and carry
+# negations for it. Both were inert for months: stm/.gitignore excludes **/Release/
+# and **/Debug/, and git cannot re-include a file inside an excluded directory, so
+# the .elf was never committable and never committed. Removed rather than repaired,
+# because the artifact people actually need is the .bin and it is not under stm/.
 stm/emwaver-firmware/Debug/
 stm/emwaver-firmware/Release/
-!stm/emwaver-firmware/Release/emwaver-firmware.elf
-!stm/emwaver-firmware/Debug/emwaver-firmware.elf
 
 # Library crates don't need lockfiles
 crates/**/Cargo.lock
