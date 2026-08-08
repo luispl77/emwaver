@@ -13,6 +13,7 @@ Short-term execution tracker.
       Packet) to identical behaviour across iOS and Android.
 - [ ] Firmware opcode coverage for the five screens, within the 32 KB flash /
       6 KB RAM budget on the STM32F042.
-- [ ] emwaver.ai copy — the public pages still describe the retired ESP32-S3 Air,
-      the browser control panel, and the cloud relay. They need rewriting to the
-      shipped product before relaunch.
+- [x] emwaver.ai copy — the public pages have been rewritten from the retired
+      browser + relay architecture to the STM32 board and the two apps. The
+      hardware-catalog board data under `web/public/` is deliberately left as
+      archive; it is unreferenced and is the only copy of some of it in the tree.

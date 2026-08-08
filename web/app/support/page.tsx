@@ -73,21 +73,16 @@ export default function SupportPage() {
             {[
               {
                 q: "Do I need to create an account?",
-                a: "You can pair an EMWaver Air and use the Sub-GHz and Infrared workspaces from the browser. A Continual account is used for sign-in and the saved signal library.",
+                a: "No. There is no account and no sign-in. The apps are fully local — remotes, captured signals, and device state never leave your phone. The only network call either app makes is to the infrared database.",
               },
               {
                 q: "What boards are supported?",
                 a: (
                   <>
-                    The supported device is the EMWaver Air (ESP32-S3). The EMWaver
-                    Carrier lets you bring your own ESP32-S3. Older EMWaver designs are
-                    listed for reference in the{" "}
-                    <Link href="/docs/hardware" className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]">
-                      hardware docs
-                    </Link>{" "}
-                    and on the{" "}
+                    One board: a 433 MHz radio and infrared on a USB-C plug. It is not for
+                    sale yet — it is headed for radio certification.{" "}
                     <Link href="/device" className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]">
-                      Build page
+                      See the device
                     </Link>
                     .
                   </>
@@ -95,15 +90,21 @@ export default function SupportPage() {
               },
               {
                 q: "Do I need to install any drivers?",
-                a: "The EMWaver Air connects over USB-C through a CH340 USB-serial bridge for first-time setup and flashing; most modern systems include the driver. After provisioning, the Air dials emwaver.ai over Wi-Fi and is controlled entirely from the browser.",
+                a: "No. The board speaks class-compliant USB-MIDI, so iPhone and Android both see it the moment it is plugged in — no MFi chip, no driver, no Bluetooth pairing, no adapter.",
               },
               {
                 q: "How do firmware updates work?",
-                a: "Firmware is managed by the platform. The native apps bundle per-board firmware payloads and handle the update flow through the app interface. You should never need to build or flash firmware manually.",
-              },
-              {
-                q: "Can I write my own firmware?",
-                a: "The firmware source is open-source and the repos are available, but the platform is designed so end users do not need to go through a compile/flash loop. If you want to hack on firmware, that path is available — just not required for normal use.",
+                a: (
+                  <>
+                    Through the STM32 ROM bootloader, from{" "}
+                    <Link href="/flash/" className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]">
+                      the web flasher
+                    </Link>{" "}
+                    on a desktop or an Android phone. iOS cannot flash: there is no room on
+                    this part for a bootloader of our own, so updates go through the ROM one
+                    and are destructive.
+                  </>
+                ),
               },
               {
                 q: "Where can I get help?",

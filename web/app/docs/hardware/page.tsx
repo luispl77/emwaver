@@ -1,66 +1,22 @@
-import { CatalogImage } from "@/components/emwaver/CatalogImage";
+import Link from "next/link";
 
-const BOARD_IMAGE = "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg";
-
-const GALLERY: { src: string; alt: string }[] = [
-  { src: "/emw-board.png", alt: "EMWaver Air board render" },
-  { src: "/hardware-catalog/hardware/emwaver-v2/IMG_0069.jpg", alt: "EMWaver Air in its case" },
-  { src: "/hardware-catalog/hardware/emwaver-v2/IMG_0070.jpg", alt: "EMWaver Air case, angled" },
-  { src: "/hardware-catalog/hardware/emwaver-v2/IMG_0079.jpg", alt: "EMWaver Air held in hand" },
-];
+/**
+ * Hardware reference.
+ *
+ * The old version of this page was the EMWaver Air's spec sheet and full GPIO
+ * pinout. That board is retired, and the board replacing it is not an open
+ * build — its design files are not published, so there is no pinout to put
+ * here. What is public is the specification, which is what this page carries.
+ */
 
 const SPECS: [string, string][] = [
-  ["MCU", "ESP32-S3-MINI-1-N8 · dual-core 240 MHz · 8 MB flash · native USB"],
-  ["Sub-GHz radio", "EBYTE E07-400M10S (CC1101) · 433 MHz chip antenna"],
-  ["Infrared", "IR receiver + dual IR LEDs (38 kHz carrier)"],
-  ["Link", "Wi-Fi → outbound wss relay to emwaver.ai"],
-  ["Power / USB", "USB-C · 5 V → AMS1117-3.3"],
+  ["MCU", "STM32F042G6U6 · 48 MHz · native USB"],
+  ["Sub-GHz radio", "TI CC1101 · 433.05–434.79 MHz"],
+  ["Infrared", "38 kHz receiver + high-current emitter"],
+  ["Connection", "USB-C plug · class-compliant USB-MIDI"],
+  ["Works with", "iPhone and Android · no adapter, no driver"],
+  ["Power", "Bus powered — no battery to charge"],
 ];
-
-const CORE_PINS: [string, string][] = [
-  ["GPIO1", "CC1101 GDO0 (async radio data) · onboard white status LED"],
-  ["GPIO2", "CC1101 GDO2 (radio status)"],
-  ["GPIO4", "IR transmit — drives the dual IR LEDs"],
-  ["GPIO5", "IR receive — demodulator input · red status LED"],
-  ["GPIO10", "SPI NSS / CS — CC1101 radio"],
-  ["GPIO11", "SPI MOSI"],
-  ["GPIO12", "SPI SCK"],
-  ["GPIO13", "SPI MISO"],
-  ["GPIO19 / GPIO20", "Native USB D− / D+ (USB-C)"],
-];
-
-const CC1101_PINS: [string, string][] = [
-  ["CSN", "GPIO10 (shared SPI chip-select)"],
-  ["SCK", "GPIO12"],
-  ["MOSI", "GPIO11"],
-  ["MISO / GDO1", "GPIO13"],
-  ["GDO0", "GPIO1"],
-  ["GDO2", "GPIO2"],
-  ["ANT", "433 MHz chip antenna"],
-];
-
-function PinTable({ left, rows }: { left: string; rows: [string, string][] }) {
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th style={{ width: "38%" }}>{left}</th>
-          <th>Function</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([a, b]) => (
-          <tr key={a}>
-            <td>
-              <code>{a}</code>
-            </td>
-            <td>{b}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
 
 export default function HardwareDocPage() {
   return (
@@ -68,17 +24,13 @@ export default function HardwareDocPage() {
       <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--sky)]">
         Hardware
       </div>
-      <h1>EMWaver Air</h1>
+      <h1>The EMWaver device</h1>
       <p>
-        EMWaver Air is the single supported board — an all-in-one ESP32-S3 with a CC1101
-        sub-GHz radio and infrared RX/TX. The pinout below is the REV 1.0 design.
+        One board that does two things well: <strong>433 MHz</strong> and{" "}
+        <strong>infrared</strong>, on a USB-C plug that seats directly in a phone. It is not
+        for sale yet — it is headed for radio certification on the EU 433 MHz band.{" "}
+        <Link href="/device">See the device page</Link>.
       </p>
-
-      <div className="not-prose my-6 overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)]">
-        <div className="relative aspect-[4/3] w-full">
-          <CatalogImage src={BOARD_IMAGE} alt="EMWaver Air board" className="h-full w-full object-cover" />
-        </div>
-      </div>
 
       <h2>Specifications</h2>
       <table>
@@ -94,51 +46,27 @@ export default function HardwareDocPage() {
         </tbody>
       </table>
 
-      <h2>Gallery</h2>
-      <div className="not-prose my-4 grid grid-cols-2 gap-3">
-        {GALLERY.map((g) => (
-          <div
-            key={g.src}
-            className="overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--image-well)]"
-          >
-            <div className="relative aspect-[4/3] w-full">
-              <CatalogImage src={g.src} alt={g.alt} className="h-full w-full object-cover" />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <h2>Core pinout</h2>
-      <p>The fixed-function GPIOs used by the firmware.</p>
-      <PinTable left="GPIO" rows={CORE_PINS} />
-
-      <h2>CC1101 sub-GHz radio</h2>
+      <h2>Why USB-MIDI</h2>
       <p>
-        The EBYTE E07-400M10S (CC1101) sits on the SPI bus; GDO0 carries the async OOK data
-        the Sub-GHz workspace reads. The on-board white LED follows GDO0, so radio activity is
-        visible.
+        The board enumerates as a class-compliant USB-MIDI device. That is the whole reason
+        it works on iOS: Core MIDI accepts a class-compliant MIDI device with no MFi chip and
+        no certification, and Android needs no driver. There is no Wi-Fi, no Bluetooth, no
+        relay, and nothing to pair.
       </p>
-      <PinTable left="CC1101" rows={CC1101_PINS} />
 
-      <h2>USB &amp; power</h2>
-      <ul>
-        <li>
-          <strong>USB-C (native)</strong> — D−/D+ on GPIO19/20 for USB device emulation,
-          flashing, and recovery.
-        </li>
-        <li>
-          <strong>USB-serial</strong> — a CH340 path to the UART0 console for USB debugging.
-        </li>
-        <li>
-          <strong>Power</strong> — 5 V in, regulated to 3.3 V by an AMS1117-3.3.
-        </li>
-      </ul>
+      <h2>Pinout</h2>
+      <p>
+        Not published. Unlike the earlier EMWaver designs, this board is going through
+        certification as a product to sell rather than as an open build, so the schematic,
+        pinout, and manufacturing files are not released.
+      </p>
 
       <h2>Updates &amp; recovery</h2>
       <p>
-        The Air updates over the air (A/B partitions with rollback). USB-C is only needed
-        for first-time provisioning, factory flashing, or recovery — there is no manual
-        build/flash loop.
+        Firmware goes through the STM32 ROM DFU bootloader, from{" "}
+        <Link href="/flash/">the web flasher</Link> on a desktop or an Android phone. Updates
+        are destructive: there is no room on a 32 KB part for a bootloader of our own, which
+        is also why iOS cannot flash.
       </p>
     </>
   );

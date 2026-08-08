@@ -16,11 +16,11 @@ import Reveal from "@/components/emwaver/Reveal";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
-/* EMWaver Air imagery only — the device is the product. The phone-app shots
-   (IMG_0071/0072/0074/0075) are deliberately excluded: they tell the old
-   native-app story, not the web-native platform. */
-const AIR = {
-  phone: "/hardware-catalog/hardware/emwaver-v2/IMG_0075.jpg", // Air held, connected to a phone
+/* Device photography. These are prototype shots — the shipping board is still
+   in certification and has not been photographed, so nothing here is captioned
+   as a specific model. Replace when the merged 433 MHz + IR board exists. */
+const SHOTS = {
+  phone: "/hardware-catalog/hardware/emwaver-v2/IMG_0075.jpg", // held, connected to a phone
   board: "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg", // clean top-down PCB
   render: "/hardware-catalog/hardware/emwaver-v2/emwaver.png", // 3D render
   cased: "/hardware-catalog/hardware/emwaver-v2/IMG_0069.jpg", // finished cased unit
@@ -33,7 +33,7 @@ const trailer = {
   embedUrl: "https://www.youtube-nocookie.com/embed/6acoNgBqpe0?rel=0",
 };
 
-const HERO_READOUT = ["433.92 MHz", "IR · 38 kHz", "OOK capture", "wss · paired"];
+const HERO_READOUT = ["433.92 MHz", "IR · 38 kHz", "OOK capture", "USB-MIDI"];
 
 /* ──────────────────────────────────────────────────────────────
    Instrument primitives — graticule + an animated scope trace
@@ -103,13 +103,13 @@ function ScopeTrace() {
   );
 }
 
-/* Hero carousel — the dark EMWaver Air drawing leads, then the illustrated
-   device shots. These illustrations read better than the raw photos here. */
+/* Hero carousel — the dark board drawing leads, then the illustrated device
+   shots. These illustrations read better than the raw photos here. */
 const HERO_SLIDES: { src: string; alt: string }[] = [
-  { src: "/emw-board.png", alt: "EMWaver Air board render" },
-  { src: "/landing2-old.jpeg", alt: "EMWaver Air held in hand" },
-  { src: "/landing1-old.jpeg", alt: "EMWaver Air driven from a phone" },
-  { src: "/landing3-old.jpeg", alt: "EMWaver Air with a laptop" },
+  { src: "/emw-board.png", alt: "EMWaver board render" },
+  { src: "/landing2-old.jpeg", alt: "EMWaver board held in hand" },
+  { src: "/landing1-old.jpeg", alt: "EMWaver board driven from a phone" },
+  { src: "/landing3-old.jpeg", alt: "EMWaver board on a desk" },
 ];
 
 function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
@@ -246,7 +246,7 @@ function Hero() {
             transition={{ duration: 0.7, delay: 0.1, ease: EASE_OUT }}
             className="font-mono text-[11px] uppercase tracking-[0.32em] text-[color:var(--aqua)]"
           >
-            EMWaver Air · runs on any ESP32-S3
+            One board · 433 MHz + infrared · coming soon
           </motion.div>
 
           <h1 className="mt-5 max-w-2xl text-5xl font-semibold leading-[1.02] tracking-tight text-[color:var(--ink)] md:text-7xl">
@@ -277,7 +277,7 @@ function Hero() {
                 animate={{ y: "0%" }}
                 transition={{ duration: 0.9, delay: 0.3, ease: EASE_OUT }}
               >
-                from anywhere.
+                from your phone.
               </motion.span>
             </span>
           </h1>
@@ -288,11 +288,11 @@ function Hero() {
             transition={{ duration: 0.8, delay: 0.46, ease: EASE_OUT }}
             className="mt-6 max-w-xl text-[17px] leading-8 text-[color:var(--ink-dim)]"
           >
-            EMWaver Air is a cloud-connected sub-GHz and infrared tool on a
-            single board. Power it on, open <span className="text-[color:var(--ink)]">emwaver.ai</span>,
-            and capture, decode, and replay real 433 MHz radio and IR remotes — on the Air, or
-            {" "}<span className="text-[color:var(--ink)]">any ESP32-S3 board you already own</span>.
-            No app to install, no driver to hunt.
+            EMWaver is a sub-GHz and infrared tool on a single board that plugs
+            straight into your phone. Capture, decode, and replay real 433 MHz
+            radio and IR remotes from the{" "}
+            <span className="text-[color:var(--ink)]">iPhone and Android apps</span>.
+            No cable, no adapter, no driver, no account.
           </motion.p>
 
           <motion.div
@@ -305,13 +305,13 @@ function Hero() {
               href="/device"
               className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
             >
-              Get the Air
+              See the device
             </Link>
             <Link
-              href="/air"
+              href="/docs"
               className="inline-flex items-center justify-center rounded-xl border border-[color:var(--aqua)] bg-[color:var(--aqua-tint)] px-6 py-3 text-sm font-semibold text-[color:var(--aqua)] transition hover:bg-[color:var(--aqua-tint-2)]"
             >
-              Launch app
+              Read the docs
             </Link>
             <a
               href="#trailer"
@@ -371,13 +371,13 @@ function Hero() {
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Air interface panel — a faithful, themed stand-in for /air
-   (device bar · live plot · capture controls · CLI log)
+   App interface panel — a themed stand-in for the Sub-GHz screen
+   (app bar · live plot · capture controls · readout log)
    ────────────────────────────────────────────────────────────── */
 
-type AirVariant = "capture";
+type AppVariant = "capture";
 
-function AirButton({
+function AppButton({
   label,
   tone = "ghost",
 }: {
@@ -398,16 +398,16 @@ function AirButton({
   );
 }
 
-function AirPanel() {
+function AppPanel() {
   return (
     <div className="absolute inset-0 flex flex-col bg-[color:var(--paper)]">
-      {/* device / browser bar */}
+      {/* app bar */}
       <div className="flex items-center gap-2 border-b border-[color:var(--line)] px-4 py-2.5">
         <span className="font-mono text-[11px] tracking-wide text-[color:var(--ink-dim)]">
-          emwaver.ai/air
+          EMWaver · Sub-GHz
         </span>
         <span className="ml-auto font-mono text-[11px] text-[color:var(--ink-dim)]">
-          air-bd0598
+          USB-MIDI
         </span>
         <span className="flex items-center gap-1.5 rounded-full border border-[color:var(--line)] bg-[color:var(--aqua-tint)] px-2 py-0.5 font-mono text-[10px] text-[color:var(--aqua)]">
           <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--aqua)]" />
@@ -431,9 +431,9 @@ function AirPanel() {
 
       {/* capture controls */}
       <div className="flex items-center gap-2 border-t border-[color:var(--line)] px-4 py-3">
-        <AirButton label="● Record" tone="primary" />
-        <AirButton label="Stop" />
-        <AirButton label="↻ Retransmit" />
+        <AppButton label="● Record" tone="primary" />
+        <AppButton label="Stop" />
+        <AppButton label="↻ Retransmit" />
         <span className="ml-auto font-mono text-[10px] text-[color:var(--ink-dim)]">
           ring 65536 B
         </span>
@@ -465,7 +465,7 @@ type Pillar = {
   href: string;
   cta: string;
   image?: string;
-  visual?: AirVariant;
+  visual?: AppVariant;
   accent: string;
   glow: string;
 };
@@ -476,37 +476,37 @@ const PILLARS: Pillar[] = [
     index: "01",
     eyebrow: "The device",
     title: "One board. Sub-GHz and infrared.",
-    headline: "ESP32-S3 · CC1101 433 MHz · IR RX/TX.",
-    body: "A single all-in-one board: a sub-GHz radio with a 433 MHz chip antenna, and an IR receiver with dual IR LEDs. The firmware owns the microsecond-tight timing, so every capture and replay lands exactly on the edge.",
+    headline: "STM32F042 · CC1101 433 MHz · IR RX/TX.",
+    body: "A single board on a USB-C plug: a sub-GHz radio with a 433 MHz chip antenna, and an IR receiver with a high-current emitter. The firmware owns the microsecond-tight timing, so every capture and replay lands exactly on the edge.",
     href: "/device",
     cta: "See the hardware",
-    image: AIR.board,
+    image: SHOTS.board,
     accent: "var(--aqua)",
     glow: "var(--card-glow-aqua)",
   },
   {
-    id: "web",
+    id: "apps",
     index: "02",
-    eyebrow: "Web-native",
-    title: "The browser is the control room.",
-    headline: "Open emwaver.ai. Nothing to install.",
-    body: "Two purpose-built workspaces run right in the tab — Sub-GHz for capturing and replaying 433 MHz OOK, and Infrared for learning and browsing remotes. Live timing charts, a signal library, no toolchain, no driver hunt.",
-    href: "/air",
-    cta: "Open the app",
+    eyebrow: "Two apps",
+    title: "Your phone is the control room.",
+    headline: "iPhone and Android. No driver, no adapter.",
+    body: "Five screens on both platforms — Home, Remotes, Sampler, Sub-GHz and Packet. The board speaks class-compliant USB-MIDI, which is the trick that makes it work on iOS at all: no MFi chip, no certification, no Bluetooth pairing.",
+    href: "/docs",
+    cta: "Read the docs",
     visual: "capture",
     accent: "var(--aqua)",
     glow: "var(--card-glow-aqua)",
   },
   {
-    id: "anywhere",
+    id: "local",
     index: "03",
-    eyebrow: "Control from anywhere",
-    title: "Your Air dials home.",
-    headline: "An outbound wss relay pairs device and browser.",
-    body: "No port forwarding, no firewall holes. The Air opens a secure WebSocket to emwaver.ai and a relay pairs it to your browser — so you can capture and retransmit from across the room or across the world.",
+    eyebrow: "Nothing leaves the phone",
+    title: "Fully local. No accounts.",
+    headline: "No cloud, no relay, no sign-in.",
+    body: "Remotes, captured signals and device state stay on your phone. There is nothing to pair, nothing to provision, and no account to make — the only network call either app makes is to the infrared database.",
     href: "/docs",
     cta: "How it works",
-    image: AIR.cased,
+    image: SHOTS.cased,
     accent: "var(--sky)",
     glow: "var(--card-glow-sky)",
   },
@@ -543,7 +543,7 @@ function PillarContent({ pillar }: { pillar: Pillar }) {
       <div className="order-1 lg:order-2">
         <div className="relative mx-auto aspect-[16/11] w-full max-h-[46vh] max-w-[620px] overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)] lg:max-h-[60vh] lg:max-w-none">
           {pillar.visual ? (
-            <AirPanel />
+            <AppPanel />
           ) : (
             <motion.div
               initial={{ scale: 1.08 }}
@@ -599,7 +599,7 @@ function Showcase() {
               The platform
             </div>
             <div className="mt-2 text-sm text-[color:var(--ink-dim)]">
-              One platform, any ESP32-S3, one browser.
+              One board, two apps, nothing in the cloud.
             </div>
           </div>
         </div>
@@ -644,12 +644,12 @@ function Showcase() {
    ────────────────────────────────────────────────────────────── */
 
 const SPECS: [string, string][] = [
-  ["MCU", "ESP32-S3 · dual-core 240 MHz · USB 2.0"],
-  ["Sub-GHz", "CC1101 · 433 MHz chip antenna"],
-  ["Infrared", "IR receive + dual IR-LED transmit"],
+  ["MCU", "STM32F042G6U6 · 48 MHz · native USB"],
+  ["Sub-GHz", "CC1101 · 433.05–434.79 MHz"],
+  ["Infrared", "38 kHz receive + high-current emit"],
   ["Capture", "Raw OOK + IR timing · µs-precise"],
-  ["Link", "Wi-Fi → outbound wss relay"],
-  ["Power", "USB-C · 5 V"],
+  ["Connection", "USB-C plug · class-compliant USB-MIDI"],
+  ["Power", "Bus powered — no battery to charge"],
 ];
 
 function Specs() {
@@ -663,9 +663,10 @@ function Specs() {
           Bench-grade hardware, pocket-sized.
         </h2>
         <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-          These are the EMWaver Air&apos;s specs. The platform itself — firmware,
-          relay, and the browser app — runs on any ESP32-S3, so you can also flash
-          a board you already own and bring whatever radios and modules you wire up.
+          One board that does two things well. There are no GPIO headers, no
+          Wi-Fi and no scripting language — earlier EMWaver boards had all of it,
+          and that breadth is exactly what made them hard to finish and hard to
+          carry. This one is small on purpose.
         </p>
       </Reveal>
       <Reveal delay={0.08} className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--line)] sm:grid-cols-2 lg:grid-cols-3">
@@ -696,12 +697,12 @@ function Trailer() {
               Trailer
             </div>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-              See the EMWaver Air in motion.
+              See EMWaver in motion.
             </h2>
             <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-              The fastest way to understand EMWaver: a cloud-connected signal lab
-              that captures, decodes, and replays real RF and infrared from a
-              single board you drive in the browser.
+              The fastest way to understand EMWaver: a pocket signal lab that
+              captures, decodes, and replays real RF and infrared from a single
+              board you drive from your phone.
             </p>
             <a
               href={trailer.href}
@@ -732,15 +733,15 @@ function Trailer() {
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Comparison — EMWaver Air vs Flipper Zero vs Arduino
+   Comparison — EMWaver vs Flipper Zero vs Arduino
    ────────────────────────────────────────────────────────────── */
 
 const comparisonRows: [string, string, string, string][] = [
-  ["Interface", "Full browser UI — live timing charts", "128×64 monochrome screen", "External serial monitor or display"],
+  ["Interface", "Your phone's screen — live timing charts", "128×64 monochrome screen", "External serial monitor or display"],
   ["Sub-GHz + IR", "CC1101 433 MHz + IR RX/TX built in", "Sub-GHz + IR built in", "Add modules and wiring yourself"],
-  ["Control", "Web app, cloud-paired from anywhere", "Handheld, on-device only", "USB-tethered to a host"],
-  ["Workflow", "Purpose-built Sub-GHz + IR workspaces", "Apps you build and install", "Sketch compile/upload loop"],
-  ["Storage", "Unlimited (host + cloud)", "microSD card", "Limited board flash"],
+  ["Control", "Native iPhone and Android apps", "Handheld, on-device only", "USB-tethered to a host"],
+  ["Workflow", "Purpose-built Sub-GHz + IR screens", "Apps you build and install", "Sketch compile/upload loop"],
+  ["Carry", "USB-C plug — pocket-sized, bus powered", "Handheld with a battery to charge", "Board, cables and a host"],
 ];
 
 function Comparison() {
@@ -751,13 +752,12 @@ function Comparison() {
           Different from handhelds and dev boards
         </div>
         <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-          EMWaver Air vs Flipper Zero vs Arduino
+          EMWaver vs Flipper Zero vs Arduino
         </h2>
         <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-          The Air is a Flipper-class explorer that trades the cramped handheld and
-          the firmware-flash loop for a real browser UI and a cloud-paired link.
-          Don&apos;t want the dedicated board? The same platform runs on any
-          ESP32-S3 you already own.
+          EMWaver is a Flipper-class explorer that trades the cramped handheld
+          and the firmware-flash loop for the screen already in your pocket. It
+          does two things — 433 MHz and infrared — and it does them well.
         </p>
       </Reveal>
 
@@ -769,7 +769,7 @@ function Comparison() {
               <h3 className="font-semibold text-[color:var(--ink)]">{feature}</h3>
               <dl className="mt-3 grid gap-2 text-sm leading-6">
                 <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--aqua)]">EMWaver Air</dt>
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--aqua)]">EMWaver</dt>
                   <dd className="text-[color:var(--aqua)]">{air}</dd>
                 </div>
                 <div>
@@ -796,7 +796,7 @@ function Comparison() {
           <thead className="bg-[color:var(--table-header-bg)]">
             <tr>
               <th className="rounded-tl-xl px-4 py-3 font-semibold text-[color:var(--ink)]" />
-              <th className="px-4 py-3 font-semibold text-[color:var(--aqua)]">EMWaver Air</th>
+              <th className="px-4 py-3 font-semibold text-[color:var(--aqua)]">EMWaver</th>
               <th className="px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Flipper Zero</th>
               <th className="rounded-tr-xl px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Arduino</th>
             </tr>
@@ -818,90 +818,30 @@ function Comparison() {
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Bring your own board — the platform isn't locked to the Air
-   ────────────────────────────────────────────────────────────── */
-
-const BYO_POINTS: [string, string][] = [
-  ["Any ESP32-S3", "Dev kits, custom boards, your own PCB — if it's an ESP32-S3, the EMWaver firmware runs on it."],
-  ["Flash once", "Point the board at the relay, flash the firmware over USB-C, and it dials emwaver.ai like an Air."],
-  ["Same browser app", "The Sub-GHz and Infrared workspaces and the live timing charts work the same — your board just appears as a device."],
-  ["Wire a radio + IR", "Wire a CC1101 for 433 MHz and an IR LED to the standard pins, and you have the full sub-GHz + infrared tool."],
-];
-
-function BringYourOwnBoard() {
-  return (
-    <section className="relative overflow-hidden px-5 py-20">
-      <div
-        className="pointer-events-none absolute inset-0 opacity-80"
-        style={{
-          background:
-            "radial-gradient(820px 460px at 80% 10%, var(--sky-tint), transparent 62%)",
-        }}
-      />
-      <div className="relative mx-auto max-w-6xl">
-        <Reveal className="max-w-3xl">
-          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--sky)]">
-            Bring your own board
-          </div>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-            The Air is the easy path — not the only one.
-          </h2>
-          <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-            EMWaver is a platform, not just a board. The firmware, the wss relay,
-            and the browser app all run on <span className="text-[color:var(--ink)]">any ESP32-S3</span> —
-            so you can buy a finished Air for the all-in-one experience, or flash a
-            dev kit or your own design and get the same cloud-paired signal lab.
-          </p>
-        </Reveal>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {BYO_POINTS.map(([title, body], i) => (
-            <Reveal key={title} delay={i * 0.06}>
-              <div className="h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-5">
-                <div className="text-base font-semibold text-[color:var(--ink)]">{title}</div>
-                <p className="mt-2 text-sm leading-6 text-[color:var(--ink-dim)]">{body}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-        <Reveal delay={0.1}>
-          <Link
-            href="/docs"
-            className="group mt-8 inline-flex items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-          >
-            Flash your own board
-            <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
-          </Link>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-/* ──────────────────────────────────────────────────────────────
    Get started + closing CTA
    ────────────────────────────────────────────────────────────── */
 
 const steps = [
   {
     step: "1",
-    title: "Get a board",
-    body: "Buy a finished EMWaver Air, build it yourself, or flash the firmware onto any ESP32-S3 you already own.",
+    title: "Get the device",
+    body: "One board that does 433 MHz and infrared, on a USB-C plug. Not for sale yet — it is headed for radio certification on the EU 433 MHz band.",
     href: "/device",
-    cta: "Build / buy / flash",
+    cta: "See the device",
   },
   {
     step: "2",
-    title: "Power on & join Wi-Fi",
-    body: "First boot opens a captive portal. Pick your network from any phone — no app, no cable.",
+    title: "Plug it into your phone",
+    body: "It seats directly in a USB-C phone and comes up as a class-compliant MIDI device. No adapter, no driver, no pairing, no account.",
     href: "/docs",
     cta: "Setup guide",
   },
   {
     step: "3",
-    title: "Open emwaver.ai & pair",
-    body: "The relay links your browser to the device. Open the Sub-GHz or Infrared workspace and start capturing in seconds.",
-    href: "/air",
-    cta: "Open the app",
+    title: "Open the app",
+    body: "Five screens on iPhone and Android — Home, Remotes, Sampler, Sub-GHz and Packet. Start capturing in seconds.",
+    href: "/docs",
+    cta: "Read the docs",
   },
 ];
 
@@ -950,24 +890,24 @@ function ClosingCTA() {
       />
       <Reveal className="relative mx-auto max-w-3xl text-center">
         <h2 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
-          Meet the EMWaver Air.
+          Meet EMWaver.
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-[15px] leading-7 text-[color:var(--ink-dim)] sm:text-base">
-          One board, one browser. Capture, decode, and replay real signals — open
-          hardware, cloud-paired, and ready in minutes.
+          One board, one phone. Capture, decode, and replay real signals — 433 MHz
+          and infrared, fully local, ready in seconds.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="/device"
             className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-7 py-3.5 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
           >
-            Get the Air
+            See the device
           </Link>
           <Link
-            href="/air"
+            href="/docs"
             className="inline-flex items-center justify-center rounded-xl border border-[color:var(--aqua)] bg-[color:var(--aqua-tint)] px-7 py-3.5 text-sm font-semibold text-[color:var(--aqua)] transition hover:bg-[color:var(--aqua-tint-2)]"
           >
-            Launch app
+            Read the docs
           </Link>
         </div>
       </Reveal>
@@ -990,7 +930,6 @@ export default function HomeLanding() {
         <Specs />
         <Trailer />
         <Comparison />
-        <BringYourOwnBoard />
         <GetStarted />
         <ClosingCTA />
       </main>

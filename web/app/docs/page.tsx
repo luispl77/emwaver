@@ -8,67 +8,68 @@ export default function DocsIndex() {
       </div>
       <h1>Start with the device, not the toolchain.</h1>
       <p>
-        EMWaver Air is a cloud-connected signal lab. Power it on, open{" "}
-        <strong>emwaver.ai</strong> in your browser, and start capturing, decoding, and
-        replaying real RF and infrared — no app to install, no firmware to build, no
-        drivers to hunt.
+        EMWaver is a pocket signal lab. Plug the board into your phone, open the app, and
+        start capturing, decoding, and replaying real RF and infrared — no adapter, no
+        driver, no account.
       </p>
 
       <h2>Quick start</h2>
       <ol>
         <li>
-          <strong>Get a board</strong> — the EMWaver Air (ESP32-S3 · CC1101 433 MHz ·
-          IR RX/TX) ships pre-flashed for the all-in-one experience, or flash
-          the firmware onto any ESP32-S3 you already own.{" "}
+          <strong>Get the device</strong> — one board (STM32F042 · CC1101 433 MHz · IR
+          RX/TX) on a USB-C plug.{" "}
           <Link href="/device">See the device</Link>.
         </li>
         <li>
-          <strong>Power on &amp; join Wi-Fi</strong> — on first boot the Air opens a SoftAP
-          captive portal. Connect from any phone or laptop and pick your network — no app,
-          no cable.
+          <strong>Plug it into your phone</strong> — it seats directly in a USB-C phone and
+          comes up as a class-compliant MIDI device. Nothing to pair and nothing to
+          provision.
         </li>
         <li>
-          <strong>Open emwaver.ai &amp; pair</strong> — the Air dials a secure WebSocket to
-          emwaver.ai and a relay pairs it to your browser. When it shows{" "}
-          <em>connected</em>, you&apos;re live.
+          <strong>Open the app</strong> — iPhone or Android. The Home screen shows the
+          connection, the board, and the firmware version.
         </li>
         <li>
-          <strong>Open a workspace</strong> — pick <strong>Sub-GHz</strong> or{" "}
-          <strong>Infrared</strong>. The web app renders the controls and plots the signal
-          live.
+          <strong>Pick a screen</strong> — <strong>Remotes</strong>,{" "}
+          <strong>Sampler</strong>, <strong>Sub-GHz</strong>, or <strong>Packet</strong>.
         </li>
       </ol>
 
       <h2>What you can do</h2>
       <ul>
         <li>
+          <strong>Remotes</strong> — browse IRDB, pick your brand and model, and press the
+          keys. Or point a remote at the receiver and learn a key directly.
+        </li>
+        <li>
           <strong>Sub-GHz</strong> — capture, inspect, and retransmit 433 MHz OOK signals
           through the on-board CC1101 radio.
         </li>
         <li>
-          <strong>Infrared</strong> — record remote codes on the IR receiver and replay
-          them through the dual IR LEDs.
+          <strong>Packet</strong> — fixed-length packet transmit and receive, with RSSI and
+          link quality on every frame.
         </li>
       </ul>
 
       <h2>How it works</h2>
       <p>
-        The Air owns the microsecond-tight hardware loop — RMT/DMA-clocked capture and
-        replay — so timing never sits on the network. Everything else lives in the browser:
-        the Sub-GHz and Infrared workspaces render the controls, plot the signal, and store
-        your captures.
+        The board owns the microsecond-tight hardware loop, so timing never sits on a link.
+        The apps orchestrate: they send opcodes and render what comes back. The CC1101
+        register maths lives in firmware precisely so the two apps cannot drift apart.
       </p>
       <p>
-        The link is a device-initiated outbound <code>wss</code> connection to emwaver.ai. A
-        relay pairs your Air to your browser, so there are no inbound ports, no port
-        forwarding, and you can reach the device from across the room or across the world.
+        The transport is class-compliant <strong>USB-MIDI</strong>, which is what makes this
+        work on iOS at all — Core MIDI accepts it with no MFi chip and no certification, and
+        Android needs no driver. Remotes, captured signals, and device state stay on your
+        phone; the only network call either app makes is to the infrared database.
       </p>
 
       <h2>Updates</h2>
       <p>
-        The Air updates over the air — A/B partitions with rollback — so there is no manual
-        firmware build or flash loop. USB-C is used only for first-time provisioning,
-        factory flashing, and recovery.
+        Firmware updates run through the STM32 ROM DFU bootloader, from{" "}
+        <Link href="/flash/">the web flasher</Link> on a desktop or an Android phone.
+        Updates are destructive — there is no room on this part for a bootloader of our own,
+        which is also why iOS cannot flash.
       </p>
 
       <h2>What to read next</h2>

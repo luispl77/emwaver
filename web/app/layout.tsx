@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     template: "%s · EMWaver",
   },
   description:
-    "EMWaver is a cloud-connected infrared and sub-GHz tool — capture, decode, and replay real 433 MHz radio and IR remotes from your browser. Use the EMWaver Air, or flash any ESP32-S3.",
+    "EMWaver is a pocket infrared and sub-GHz tool — capture, decode, and replay real 433 MHz radio and IR remotes from the iPhone and Android apps. One board, on a USB-C plug.",
   icons: {
     icon: [
       { url: "/favicon.ico" },
