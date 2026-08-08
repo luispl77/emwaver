@@ -32,10 +32,6 @@
         <item>30/32 + carrier sense above threshold</item>
     </string-array>
     <string name="device_status">Hold the flash button on the IR Waver and connect the device.\nOnce completed, grant permission to access de STM32 BOOTLOADER device.</string>
-    <string-array name="modulation_formats">
-        <item>FSK</item>
-        <item>ASK/OOK</item>
-    </string-array>
     <string-array name="cc1101_modulation_formats">
         <item>2-FSK</item>
         <item>GFSK</item>
@@ -52,21 +48,6 @@
         <item>5 dBm</item>
         <item>7 dBm</item>
         <item>10 dBm</item>
-    </string-array>
-    <string-array name="pin_options">
-        <item>Pin: GPIO0</item>
-        <item>Pin: GPIO2</item>
-        <item>Pin: GPIO4</item>
-        <item>Pin: GPIO5</item>
-        <item>Pin: GPIO12</item>
-        <item>Pin: GPIO13</item>
-        <item>Pin: GPIO14</item>
-        <item>Pin: GPIO15</item>
-    </string-array>
-
-    <string-array name="auth_modes">
-        <item>Key A</item>
-        <item>Key B</item>
     </string-array>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
