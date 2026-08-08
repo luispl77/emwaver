@@ -24,10 +24,6 @@
 !.env.example
 .local-secrets/
 
-# ESP-IDF managed components (generated)
-managed_components/
-adapter/managed_components/
-
 # Editors / IDEs
 *.iml
 node_modules/
@@ -58,13 +54,6 @@ cmake-build-*/
 
 # Android JNI outputs (generated)
 android/app/src/main/jniLibs/
-
-# ESP-IDF build output (generated)
-/build/
-/esp/build/
-tools/emwaver-esp-helper/build/
-tools/emwaver-esp-helper/dist/
-macos/EMWaver/Tools/emwaver-esp-helper/
 
 # Backup files
 *.bak
@@ -102,13 +91,15 @@ stm/emwaver-firmware/.project
 stm/emwaver-firmware/.settings/
 
 # STM32CubeIDE build output directories
-# We keep the firmware .elf committed (used as an input to produce the bundled .bin payloads).
+# We keep the firmware .elf committed: emwaver-firmware/build_android_asset.sh
+# objcopies it into android/app/src/main/assets/dfu/ir.dfu. That is now the only
+# consumer — the multi-target update_firmware_bins.sh was deleted with the esp/
+# and firmware/ trees on 2026-08-08.
 # Keep the rest of the build output ignored.
 stm/emwaver-firmware/Debug/
 stm/emwaver-firmware/Release/
 !stm/emwaver-firmware/Release/emwaver-firmware.elf
 !stm/emwaver-firmware/Debug/emwaver-firmware.elf
-
 
 # Library crates don't need lockfiles
 crates/**/Cargo.lock

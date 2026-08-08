@@ -47,16 +47,17 @@ This folder does **not** own host app, desktop MCP, or product runtime logic; it
 - U4 (1×8) exposes `VCC`, `PB6`, `BOOT0`, `MISO`, `MOSI`, `NSS1`, `SCL`, `PB7` and aligns with common RC522-style 1×8 module headers.
 
 **Important dev workflow:** app updaters flash a **`.bin`**, not firmware `.elf` directly.
-After building `stm/emwaver-firmware/Release/emwaver-firmware.elf`, update bundled `emwaver.bin` copies with:
-- `stm/update_firmware_bins.sh` (optionally pass an `.elf` path).
+The one script that produces a consumed artifact is
+`emwaver-firmware/build_android_asset.sh`, which objcopies the Release `.elf` and
+copies it to `android/app/src/main/assets/dfu/ir.dfu`. iOS has no counterpart:
+updates go through ROM DFU, which iOS cannot drive (section 11).
 
 ---
 
 ## 2) Current structure
 
-- `emwaver-firmware/` — active STM32CubeIDE firmware project.
-- `build_android_assets.sh` — top-level helper intended to build/copy Android DFU assets (currently references legacy folders; see notes).
-- `update_firmware_bins.sh` — converts a built `.elf` into `.bin` and copies to platform bundle locations.
+- `emwaver-firmware/` — active STM32CubeIDE firmware project, and the only firmware
+  project there is. The per-board `emwaver-{ism,gpio,ir,rfid}-firmware/` layout is gone.
 - `.gitignore` — keeps generated build metadata while preserving canonical build dirs and `.elf` artifact in-repo.
 
 Inside `emwaver-firmware/`:
@@ -414,9 +415,14 @@ architecture — see section 10.
   of the ~8 KB a self-update path needs. Until that is resolved (a larger-flash
   MCU on the merged board, or external staging flash), every update goes through
   destructive ROM DFU, which does not work on iOS.
-- `stm/build_android_assets.sh` and `stm/update_firmware_bins.sh` still reference
-  the retired multi-board firmware layout and the deleted desktop app trees.
-  They are stale; the build is `make` (section 9).
+- `stm/build_android_assets.sh` and `stm/update_firmware_bins.sh` were **deleted**
+  rather than repaired. The first fanned out over four `emwaver-*-firmware/`
+  directories that no longer exist, so it failed on its first line. The second
+  copied a `.bin` to `firmware/`, `windows/` and `apple/` — all three now gone —
+  and it ran `mkdir -p` on each, so running it would have recreated deleted trees
+  rather than failing. Nothing consumed the `emwaver.bin` it produced. The build
+  is `make` (section 9); the one consumed artifact comes from
+  `emwaver-firmware/build_android_asset.sh`.
 
 ---
 

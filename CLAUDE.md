@@ -56,10 +56,13 @@ peripheral server.
   and `/api/ir/decode`.
 - `hardware/` — hardware design archive.
 - `docs/reference-scripts/` — historical `.emw` scripts, reference only.
-- `esp/`, `firmware/` — the retired ESP32-S3 Air workspace and its prebuilt
-  binaries. Kept as history; not built, not shipped, not part of the product.
-  Do not add to them.
 - `.claude/skills/deploy-emwaver-ai-site/` — deploy helper for emwaver.ai.
+
+The `esp/` and `firmware/` trees — the ESP32-S3 Air workspace and its prebuilt
+binaries — were **deleted from the working tree** on 2026-08-08. They are in git
+history and that is where they stay: do not restore them, and do not rewrite
+history to purge them either. "Kept as history" is a reason to leave something in
+the log, never a reason to leave it in the tree.
 
 ---
 
