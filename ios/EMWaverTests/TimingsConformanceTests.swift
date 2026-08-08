@@ -78,6 +78,48 @@ final class TimingsConformanceTests: XCTestCase {
 
     private enum FixtureError: Error { case missing }
 
+    /// How many vectors each conformance section must contain — pinned exactly,
+    /// never as a lower bound.
+    ///
+    /// The original guard was `XCTAssertFalse(vectors.isEmpty)`, which let 13 of
+    /// the 27 vectors be deleted from the fixture while the suite still reported
+    /// `Executed 11 tests, with 0 failures`. A section quietly losing vectors is
+    /// precisely the drift this suite exists to catch, so "not empty" was never
+    /// enough: the fixture is shared with Android, and a suite that cannot tell
+    /// 27 vectors from 14 cannot back the claim that both platforms ran the same
+    /// ones.
+    ///
+    /// Adding or removing a vector therefore means updating the count **in both
+    /// suites** — here and in the Android `TimingsConformanceTest.java`. That
+    /// friction is the point; it is what keeps the two provably over one fixture.
+    private enum ExpectedCount {
+        static let toBytes = 8
+        static let fromBytes = 6
+        static let parse = 9
+        static let format = 4
+    }
+
+    /// Asserts a section's vector count, with the both-suites reminder attached
+    /// to the failure rather than left in a comment somebody has to go and find.
+    private func assertCount<Vector>(
+        _ vectors: [Vector],
+        _ expected: Int,
+        _ section: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertEqual(
+            vectors.count, expected,
+            "`\(section)` has \(vectors.count) vectors, expected \(expected).\n"
+                + "  If you added or removed one, update the count in BOTH suites — "
+                + "ios/EMWaverTests/TimingsConformanceTests.swift and the Android "
+                + "TimingsConformanceTest.java. If you did not, the shared fixture "
+                + "docs/timings-vectors.json has lost vectors and this suite is no "
+                + "longer testing what it reports.",
+            file: file, line: line
+        )
+    }
+
     private func loadVectors(file: StaticString = #filePath, line: UInt = #line) throws -> Vectors {
         let url = Self.fixtureURL
         guard FileManager.default.fileExists(atPath: url.path) else {
@@ -101,7 +143,7 @@ final class TimingsConformanceTests: XCTestCase {
 
     func testToBytesMatchesVectors() throws {
         let vectors = try XCTUnwrap(try loadVectors().toBytes, "fixture has no `toBytes` section")
-        XCTAssertFalse(vectors.isEmpty, "`toBytes` section is empty")
+        assertCount(vectors, ExpectedCount.toBytes, "toBytes")
 
         for vector in vectors {
             let expected = try XCTUnwrap(
@@ -124,7 +166,7 @@ final class TimingsConformanceTests: XCTestCase {
 
     func testFromBytesMatchesVectors() throws {
         let vectors = try XCTUnwrap(try loadVectors().fromBytes, "fixture has no `fromBytes` section")
-        XCTAssertFalse(vectors.isEmpty, "`fromBytes` section is empty")
+        assertCount(vectors, ExpectedCount.fromBytes, "fromBytes")
 
         for vector in vectors {
             let buffer = try XCTUnwrap(
@@ -143,7 +185,7 @@ final class TimingsConformanceTests: XCTestCase {
 
     func testParseMatchesVectors() throws {
         let vectors = try XCTUnwrap(try loadVectors().parse, "fixture has no `parse` section")
-        XCTAssertFalse(vectors.isEmpty, "`parse` section is empty")
+        assertCount(vectors, ExpectedCount.parse, "parse")
 
         for vector in vectors {
             let actual = Timings.parse(vector.text)
@@ -159,7 +201,7 @@ final class TimingsConformanceTests: XCTestCase {
 
     func testFormatMatchesVectors() throws {
         let vectors = try XCTUnwrap(try loadVectors().format, "fixture has no `format` section")
-        XCTAssertFalse(vectors.isEmpty, "`format` section is empty")
+        assertCount(vectors, ExpectedCount.format, "format")
 
         for vector in vectors {
             let actual = Timings.format(vector.pulsesUs)
