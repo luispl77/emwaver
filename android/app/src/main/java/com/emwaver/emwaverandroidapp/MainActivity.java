@@ -247,10 +247,26 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
 
-        // Register USB device attachment receiver
+        // Register USB device attachment receiver.
+        //
+        // Exempt from the Android 13 flag requirement as it stands, because the
+        // filter is exclusively ACTION_USB_DEVICE_ATTACHED — a protected system
+        // broadcast. This is not what crashed USBService. Stated explicitly all
+        // the same, because the exemption lasts only as long as the filter stays
+        // exclusively system actions: adding one custom action here would turn
+        // this into the same fatal at the next onResume.
+        //
+        // EXPORTED, not NOT_EXPORTED, and deliberately different from the
+        // USBService receiver. NOT_EXPORTED drops broadcasts from senders that
+        // are part of the framework but do not run under the system UID, so it
+        // would risk silently losing hotplug detection on some devices — a
+        // regression nothing in our test path can catch. It costs no security
+        // here: the action is a protected broadcast, so only the system can send
+        // it and no third-party app can forge one.
         IntentFilter usbFilter = new IntentFilter();
         usbFilter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
-        registerReceiver(usbDeviceReceiver, usbFilter);
+        ContextCompat.registerReceiver(this, usbDeviceReceiver, usbFilter,
+                ContextCompat.RECEIVER_EXPORTED);
     }
     
     @Override

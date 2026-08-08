@@ -30,6 +30,7 @@ import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -556,9 +557,20 @@ public class USBService extends Service implements DeviceConnectionService {
         midiThread.start();
         midiHandler = new Handler(midiThread.getLooper());
 
-        // Register USB permission receiver
+        // Register USB permission receiver.
+        //
+        // NOT_EXPORTED is required, not merely preferred: ACTION_CONNECT_USB is
+        // our own action, so from Android 13 a receiver for it must state its
+        // export flag or the registration throws SecurityException — which, in
+        // onCreate, kills the service and the process with it. It is also the
+        // correct flag on the merits. The only legitimate sender is the system
+        // delivering our own PendingIntent from requestPermission(), which
+        // carries this app's identity, so nothing outside the app ever needs to
+        // reach this receiver. EXPORTED would let any app on the device forge a
+        // permission-granted broadcast and drive our USB connect path.
         IntentFilter filter = new IntentFilter(ACTION_CONNECT_USB);
-        registerReceiver(usbPermissionReceiver, filter);
+        ContextCompat.registerReceiver(this, usbPermissionReceiver, filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
