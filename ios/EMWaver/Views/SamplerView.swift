@@ -395,7 +395,7 @@ struct SamplerView: View {
             .padding(.horizontal, 8)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("GPIO Pin")
+                Text("Pin")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
 
