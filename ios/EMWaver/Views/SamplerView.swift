@@ -236,6 +236,16 @@ struct SamplerView: View {
         "B7 (UART RX / I2C SDA)"
     ]
 
+    /// Sampler tick in microseconds — the wire value carried by EMW_SAMPLE_START
+    /// and EMW_TRANSMIT_START. Must equal SamplerFragment's `final int tickUs = 5`
+    /// on Android: a capture taken by one app at a different tick replays wrong on
+    /// the other, and the timings are the thing both apps are pinned to.
+    private static let tickUs: UInt8 = 5
+
+    /// Retransmit is limited to A0–A3, matching Android's guard. The higher pins
+    /// in `pins` are capture-only.
+    private static let maxTransmitPin: UInt8 = 3
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -674,14 +684,18 @@ struct SamplerView: View {
     private func startRecording() {
         guard let pin = selectedPinNumber() else { return }
         bleManager.setInvertRx(invertCaptureDuringRecording)
-        let command = Data("sample start --pin=\(pin)".utf8)
-        bleManager.sendPacket(command)
+        let usb = bleManager
+        Task.detached {
+            try? EmwDevice(usb: usb).sampleStart(pin: pin, tickUs: SamplerView.tickUs)
+        }
         isRecording = true
     }
 
     private func stopRecording() {
-        let command = Data("sample stop".utf8)
-        bleManager.sendPacket(command)
+        let usb = bleManager
+        Task.detached {
+            try? EmwDevice(usb: usb).sampleStop()
+        }
         bleManager.setInvertRx(false)
         isRecording = false
         viewModel.markBufferDirty()
@@ -689,7 +703,15 @@ struct SamplerView: View {
 
     private func retransmitSignal() {
         guard !bleManager.getBuffer().isEmpty, let pin = selectedPinNumber() else { return }
-        var commandString = "transmit start --pin=\(pin)"
+        guard pin <= SamplerView.maxTransmitPin else {
+            showToast("STM32 retransmit supports A0–A3 only")
+            return
+        }
+
+        // With PWM off the carrier is silent and the line is driven fully on, which
+        // is how Android sends it: duty 100, frequency 0.
+        var carrierHz: UInt32 = 0
+        var dutyPercent: UInt8 = 100
         if pwmEnabled {
             let freqHz = parsePwmInt(pwmFreqText) ?? pwmFreqHz
             if freqHz < 1 {
@@ -697,13 +719,20 @@ struct SamplerView: View {
                 return
             }
             pwmFreqHz = freqHz
-            let dutyPercent = (pwmDutyPercent == 50) ? 50 : 100
-            pwmDutyPercent = dutyPercent
-            commandString += " --pwm --freq=\(freqHz) --duty=\(dutyPercent)"
+            let duty = (pwmDutyPercent == 50) ? 50 : 100
+            pwmDutyPercent = duty
+            carrierHz = UInt32(freqHz)
+            dutyPercent = UInt8(duty)
         }
-        let command = Data(commandString.utf8)
-        bleManager.sendPacket(command)
-        bleManager.transmitBuffer()
+
+        let usb = bleManager
+        Task.detached {
+            try? EmwDevice(usb: usb).transmitStart(pin: pin,
+                                                   dutyPercent: dutyPercent,
+                                                   carrierHz: carrierHz,
+                                                   tickUs: SamplerView.tickUs)
+            usb.transmitBuffer()
+        }
     }
 
     private func getTimings() {
