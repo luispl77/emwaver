@@ -242,7 +242,6 @@ public class MainActivity extends AppCompatActivity {
         }
     };
     
-    // Check if Bluetooth is enabled when resumed
     @Override
     protected void onResume() {
         super.onResume();

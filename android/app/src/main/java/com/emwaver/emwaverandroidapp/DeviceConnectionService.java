@@ -7,7 +7,7 @@
 package com.emwaver.emwaverandroidapp;
 
 /**
- * Common interface for device connection services (BLE and USB).
+ * Common interface for device connection services.
  * This interface provides a unified API for communicating with EMWaver devices
  * regardless of the connection type.
  */
@@ -17,7 +17,6 @@ public interface DeviceConnectionService {
      * Connection type enumeration
      */
     enum ConnectionType {
-        BLE,
         USB,
         NONE
     }
