@@ -257,12 +257,21 @@ public class MainActivity extends AppCompatActivity {
         // this into the same fatal at the next onResume.
         //
         // EXPORTED, not NOT_EXPORTED, and deliberately different from the
-        // USBService receiver. NOT_EXPORTED drops broadcasts from senders that
-        // are part of the framework but do not run under the system UID, so it
-        // would risk silently losing hotplug detection on some devices — a
-        // regression nothing in our test path can catch. It costs no security
-        // here: the action is a protected broadcast, so only the system can send
-        // it and no third-party app can forge one.
+        // USBService receiver. The argument is the asymmetry, not the delivery
+        // internals: the failure that matters here is a *missed* broadcast,
+        // which is silent, looks exactly like the hardware not working, and
+        // cannot be caught by any test we have. EXPORTED is the more permissive
+        // setting, so whatever the exact semantics, it cannot cause a missed
+        // delivery; NOT_EXPORTED might. The permissiveness is free, because
+        // ACTION_USB_DEVICE_ATTACHED is a protected broadcast that no
+        // third-party app is allowed to send.
+        //
+        // (Whether NOT_EXPORTED would in fact drop this broadcast is unsettled —
+        // the documentation says receivers flagged NOT_EXPORTED miss senders
+        // that are in the framework but not under the system UID, while reading
+        // the framework suggests system-sent broadcasts do reach non-exported
+        // receivers. Nobody here has tested it. The choice above does not
+        // depend on which is true.)
         IntentFilter usbFilter = new IntentFilter();
         usbFilter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
         ContextCompat.registerReceiver(this, usbDeviceReceiver, usbFilter,
