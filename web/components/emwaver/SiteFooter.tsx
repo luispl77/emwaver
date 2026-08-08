@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { societyRouteUrl } from "@/lib/emwaver/societySite";
 
+// No Pricing entry: the store went with the rest of the accounts/billing surface,
+// and /pricing has no route — it was a 404 in the footer of every page.
 const links = [
-  { href: "/pricing", label: "Pricing" },
+  { href: "/device", label: "Device" },
   { href: "/privacy", label: "Privacy" },
   { href: "/support", label: "Support" },
   { href: "/docs", label: "Docs" },

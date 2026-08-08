@@ -11,7 +11,7 @@ const VIDEOS = [
   {
     title: "EMWaver Trailer",
     eyebrow: "Launch intro",
-    summary: "The fastest introduction to EMWaver Air as a cloud-connected signal lab.",
+    summary: "The launch trailer. Shows an earlier board — the product is now one STM32 board driven from the phone apps.",
     href: "https://www.youtube.com/watch?v=6acoNgBqpe0",
     embedUrl: "https://www.youtube-nocookie.com/embed/6acoNgBqpe0?rel=0",
   },
@@ -19,7 +19,7 @@ const VIDEOS = [
 
 export const metadata = {
   title: "Videos — EMWaver",
-  description: "The EMWaver Air launch trailer and a platform walkthrough.",
+  description: "The EMWaver launch trailer and a platform walkthrough.",
 };
 
 export default function VideosPage() {
@@ -36,7 +36,9 @@ export default function VideosPage() {
             EMWaver on video
           </h1>
           <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-            The launch trailer and a walkthrough of the EMWaver Air platform.
+            The launch trailer and a platform walkthrough. Both were filmed against an
+            earlier board and an earlier architecture — they are kept as a record, not as
+            current documentation.
           </p>
         </section>
 

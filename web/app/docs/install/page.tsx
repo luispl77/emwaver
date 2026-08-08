@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// There is nothing to install — EMWaver Air is web-native. Just open emwaver.ai.
+// Nothing to install from here — the clients are the iOS and Android apps.
 // Stray links land on the docs overview, which carries the quick start.
 export default function InstallDocPage() {
   redirect("/docs");

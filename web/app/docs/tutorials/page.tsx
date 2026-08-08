@@ -4,7 +4,7 @@ const TUTORIALS = [
   {
     href: "/docs/tutorials/flashing",
     title: "Flash or recover over Web Serial",
-    desc: "Reflash or recover an EMWaver Air from a Chromium browser over USB — no drivers, no toolchain.",
+    desc: "Reflash or recover the board from a Chromium browser over USB — no drivers, no toolchain.",
   },
   {
     href: "/docs/tutorials/433-mhz",
@@ -21,9 +21,9 @@ export default function TutorialsIndex() {
       </div>
       <h1>Hands-on walkthroughs</h1>
       <p>
-        Short, practical guides for the EMWaver Air. Everything runs in the browser once
-        your Air is paired — these cover the two things you might still reach for a cable or
-        the radio to do.
+        Short, practical guides. Day-to-day work happens in the phone apps — these cover
+        firmware recovery, which runs from a desktop browser, and a worked example of
+        capturing and replaying a signal.
       </p>
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-[color:var(--line)]">
