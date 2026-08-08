@@ -33,13 +33,13 @@ struct WelcomeView: View {
                         .font(.title3)
                         .multilineTextAlignment(.center)
                     
-                    Text("You'll need an EMWaver hardware device that connects via USB.")
+                    Text("You'll need an EMWaver hardware device - a pocket-sized board that plugs straight into your phone's USB-C port. No pairing, no drivers, no accounts.")
                         .font(.body)
                         .multilineTextAlignment(.center)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     
-                    Text("Features CC1101 for sub-GHz RF, infrared, and 16 GPIO pins.")
+                    Text("It does two things well: 433 MHz sub-GHz radio, and infrared receive and transmit.")
                         .font(.body)
                         .multilineTextAlignment(.center)
                         .foregroundColor(.secondary)
