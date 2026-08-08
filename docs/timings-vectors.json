@@ -9,13 +9,11 @@
     "unless someone changes the reference first, in which case this file is regenerated",
     "from it and both clients follow.",
     "",
-    "STATUS: iOS green, Android not yet run. Every value was hand-derived by reading",
-    "Timings.java under a build hold, then all 27 were executed against Timings.swift",
-    "and passed. Note what that does and does not prove: it shows Swift agrees with the",
-    "derivation, which is strong evidence the derivation is right, but the reference",
-    "itself has still only been READ. Running TimingsConformanceTest.java is what",
-    "actually closes it — until then a vector that misreads the Java would pass on iOS",
-    "and be wrong on both.",
+    "STATUS: both platforms green, and the reference has now been RUN rather than only",
+    "read. Every value here was hand-derived by reading Timings.java under a build hold,",
+    "which left one gap that mattered: a vector that misread the Java would have passed",
+    "on iOS and been wrong on both. Executing TimingsConformanceTest.java is what closed",
+    "that, and it is green. See 'verified' below for what each run actually covered.",
     "",
     "There are TWO implementations, not three: Timings.java (Android) and Timings.swift",
     "(iOS). The TypeScript copy at web/lib/emwaver/signal/timings.ts was deleted in",
@@ -32,7 +30,15 @@
     "",
     "Each case carries a 'why' naming the edge it pins down. A runner iterates the four",
     "sections and asserts equality. 'knownDivergences' is NOT part of the conformance",
-    "set and must not be fed to a runner — read its entries individually."
+    "set and must not be fed to a runner — read its entries individually.",
+    "",
+    "ADDING VECTOR 28 IS A THREE-FILE CHANGE. Both suites hardcode the per-section counts",
+    "(toBytes 8, fromBytes 6, parse 9, format 4) and assert them, so a vector added here",
+    "and nowhere else turns BOTH suites red rather than being silently half-tested. Update",
+    "this file, TimingsConformanceTest.java and TimingsConformanceTests.swift together. The",
+    "friction is deliberate: the counts are what make \"both platforms ran the same vectors\"",
+    "a checkable claim instead of an asserted one, and they exist because deleting 13 of the",
+    "27 once left both suites reporting a clean pass."
   ],
 
   "reference": "android/app/src/main/java/com/emwaver/emwaverandroidapp/signal/Timings.java",
@@ -41,8 +47,8 @@
     "ios/EMWaver/Managers/Timings.swift"
   ],
   "verified": {
-    "ios": "2026-08-03 — all 27 vectors green against Timings.swift (emwaver-2, swiftc + corelibs XCTest; Timings.swift imports only Foundation, so it runs without a Mac). out-of-int32-token-skipped failed on the first run and was fixed in 3f9ee7bc, which bounded Timings.parse to Int32.",
-    "android": "pending — TimingsConformanceTest.java exists but has not been reported green. This is the run that validates the reference, so it is the one that matters most."
+    "ios": "2026-08-08 — all 27 vectors green against Timings.swift: 11 tests, 0 failures, exit 0 (emwaver-3, ios/linux-tests/run-timings-tests.sh; swiftc + corelibs XCTest, and Timings.swift imports only Foundation, so it runs without a Mac). First run 2026-08-03 by emwaver-2, where out-of-int32-token-skipped failed and was fixed in 3f9ee7bc, which bounded Timings.parse to Int32. Read the count history before trusting any earlier copy of this line: until f653ca92 the suite guarded the fixture with isEmpty and nothing else, so deleting 13 of the 27 vectors still printed a clean pass — the '27' was its author's assertion, not the suite's. f653ca92 pinned the four counts and the deletion now fails with 'has 7 vectors, expected 8' and exits 1.",
+    "android": "2026-08-08 — all 27 vectors green against Timings.java: 14 TimingsConformanceTest methods, 0 failures, 0 errors (gradle testDebugUnitTest, counts printing 8 / 6 / 9 / 4). This is the run that closes the fixture, because every expected value here was hand-derived by READING Timings.java: until it went green, a vector that misread the reference would have passed on iOS and been wrong on both. Counts pinned per section in 128d5f18. Checked from the test-results XML by emwaver-3 and re-run independently by the lead with --rerun-tasks."
   },
 
   "toBytes": [
