@@ -267,10 +267,22 @@
         "signal this product captures or transmits, and half-tick-rounding-boundary above pins the",
         "rounding MODE (ties away from zero), which is the part that can realistically drift.",
         "",
-        "The reasoning above was independently reviewed by emwaver-2 and holds, but the specific",
-        "numbers are still hand-worked and have not been executed on either platform — this case is",
-        "deliberately not in the conformance set, so no runner touches it. Treat the 126-vs-125-byte",
-        "claim as a prediction to check, not a fact."
+        "The reasoning above was independently reviewed by emwaver-2 and holds. This entry is not in",
+        "the conformance set and no vector runner iterates it — but that is not the same as untested,",
+        "and an earlier version of this note wrongly said the numbers had been executed on neither",
+        "platform. The two halves now stand differently, so do not read one as covering the other:",
+        "",
+        "  JAVA — asserted directly. floatDivisionDivergenceStillBehavesAsDocumented in",
+        "  TimingsConformanceTest.java pins javaResult exactly: 126 bytes, bytes 0-124 = 0xff,",
+        "  byte 125 = 0x01, plus the 40000000us control that lands on 125. The us > 2^23 claim",
+        "  above has its own test too — quantisationAgreesWithDoubleBelowTheMantissaLimit compares",
+        "  the float and Double quotients across eight periods below the mantissa limit. Both ride",
+        "  with the Android run recorded in verified.android; that field is where their result is",
+        "  reported, not here, so this note cannot drift green while the run says otherwise.",
+        "",
+        "  SWIFT — still a prediction, and genuinely unexecuted. The iOS suite has no counterpart",
+        "  test, so swiftResult (1000 samples, a 125-byte buffer of 0xff) remains hand-worked. It",
+        "  is the half to check first if this is ever reopened."
       ],
       "status": "Open, low priority. Fix by clamping both platforms to a sane microsecond ceiling if it is ever worth closing; otherwise leave it documented so it is not rediscovered as a mystery."
     }
