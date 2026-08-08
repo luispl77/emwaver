@@ -1,52 +1,49 @@
 # EMWaver Planning
 
-This is the durable working tracker for current EMWaver priorities. `SCHEDULE.md` is the short-term execution tracker.
+The durable working tracker for current EMWaver priorities. `SCHEDULE.md` is the
+short-term execution tracker.
 
 ## Current Focus
 
-- **Open-source readiness:** make the active native-app + desktop MCP architecture easy to understand for users and contributors.
-- **Mobile-first product:** iOS and Android are primary. The phone is the portable local hardware lab.
-- **Desktop apps:** macOS and Windows are active native apps for development, bench testing, firmware setup, long runs, advanced workflows, and the local MCP bridge.
-- **Linux native app:** Linux is being rebuilt as a native Rust + GTK4/libadwaita app and now carries the desktop MCP source slice; GTK-host validation remains pending.
-- **Script + UI model:** EMWaver scripts are `.emw` files. Scripts may use JSX-style syntax to define native UI panels for modules.
-- **Strategic migration under design:** the forward plan is to centralize `.emw` runtime/UI rendering in one web engine on `emwaver.ai`, with native apps becoming thin hardware bridge/flashing/transport shells. See `docs/WEB_RUNTIME_BRIDGE_MIGRATION_PLAN.html`.
-- **Desktop MCP tools:** script lifecycle, device status, and hardware primitives (`spi_transfer`, `gpio_read`, `gpio_write`, `analog_read`) live on the local desktop MCP surface.
-- **Multi-transport:** USB, BLE, and Wi-Fi remain first-class depending on board capability. Wi-Fi supports LAN/VPN-style remote hardware control for supported boards.
-- **Hardware family:** nine hardware designs are imported under `hardware/`, covering compact USB-C control, radio, infrared, GPIO, RFID, and ESP32-S3 wireless workflows.
+- **Two apps, one behaviour.** iOS and Android are the product. They must stay
+  behaviourally identical; a change to one is incomplete until the other
+  matches.
+- **Capability in firmware.** New radio features are new opcodes on the
+  STM32F042, not byte-assembly helpers duplicated into two apps.
+- **Held relaunch.** `emwaver.ai` stays held from public relaunch until the apps
+  are ready. The site is public pages, the IR API, and the `/flash` WebUSB
+  recovery tool — stateless, no accounts.
+- **One board, one certification.** The shipping design merges the two
+  prototypes into a single 433 MHz + IR board, certified in one programme.
 
 ## Active Work
 
 | Priority | Area | Status | Notes |
 | --- | --- | --- | --- |
-| `P0` | Cross-platform CC1101 validation | `done` | `cc1101.emw` reads/writes registers across Windows, macOS, Android, and iOS (2026-05-24). |
-| `P0` | MCP hardware primitive tools | `done/source` | Desktop MCP source now exposes `spi_transfer`, GPIO, and analog tools backed by native app/device transports on macOS, Windows, and Linux. Real-hardware validation remains part of the hardware test suite. |
-| `P0` | Script-defined native UI | `active` | JavaScript scripts can define instant native panels with JSX-style syntax. Keep docs clear that JSX is syntax inside JS, not a separate product surface. |
-| `P0` | Web runtime + bridge migration | `design` | Centralize duplicated script renderer/runtime complexity in one web engine while shrinking native apps to transport/flashing bridges. First proof should be sampler capture/retransmit over local websocket. |
-| `P0` | Mobile UI polish | `active` | Improve iOS and Android script/device flows for phone-first use. |
-| `P1` | ESP32 Wi-Fi transport | `hardware validation pending` | Validate same-LAN and LAN/VPN-style control on real ESP32-S3 hardware. |
-| `P1` | Native Linux app | `in progress` | Port the native-app model to Rust + GTK4/libadwaita with USB/BLE/Wi-Fi. See `linux/README.md`. |
-| `P1` | Device simulator | `active` | Shared fixture across native platforms for protocol and UI testing. |
-| `P1` | Hardware media/assets | `planned` | Keep canonical board/module images and manufacturing files under `hardware/<board>/`. |
-| `P2` | Multi-device automation bench | `planned` | Two or more simultaneous boards with isolated device/script buffers. |
+| `P0` | iOS app — five screens | `active` | Home, Remotes, Sampler, Sub-GHz, Packet over Core MIDI. |
+| `P0` | Android app — five screens | `active` | Same five screens over `android.media.midi`. Parity with iOS is the bar. |
+| `P0` | `Timings` cross-platform conformance | `done` | Both copies pinned to `docs/timings-vectors.json`, counts included. Java is the reference. iOS runs on Linux via `ios/linux-tests/`. |
+| `P1` | STM32F042 firmware | `active` | 32 KB flash / 6 KB RAM, both near full. Check the budget `make` prints after every build. |
+| `P1` | Board bring-up | `active` | Merged 433 MHz + IR design; hardware archive under `hardware/`. |
+| `P1` | emwaver.ai — IR API | `active` | IRDB + IrpTransmogrifier behind `/api/ir/render` and `/api/ir/decode`. |
 
 ## Next Up
 
-1. Run preview release workflows for signed Android APK, macOS DMG, and Windows installer/ZIP; verify all `emwaver-preview` release assets before opening the repo.
-2. Rebuild the hardware validation suite around native apps, real hardware scripts, MCP primitive tools, and simulator fixtures.
-3. Capture concise CC1101 validation evidence for iOS, Android, macOS, and Windows.
-4. Validate the Linux desktop MCP slice on a GTK4/libadwaita host.
-5. Continue Linux native app runtime, packaging, and Wi-Fi provisioning parity.
+1. Finish screen parity between the two apps.
+2. Firmware opcode coverage for the five screens, inside the flash/RAM budget.
+3. Keep `emwaver.ai` accurate to the shipped product before relaunch — the
+   public pages still describe the retired browser + relay architecture.
 
 ## Blockers / Risks
 
-- Linux desktop MCP still needs app-level validation on a GTK4/libadwaita host.
-- Wi-Fi transport still needs concise real-hardware validation notes.
-- Hardware media can drift between website and `hardware/`; prefer canonical assets in board folders.
-- Windows builds require a Windows workstation/toolchain even though Windows is an active platform.
-- Linux fragmentation means the first native Linux target should stay focused and staged.
+- Flash and RAM on the STM32F042 are both close to full; new opcodes compete for
+  the same budget.
+- The two apps are separate codebases in different languages, so parity is
+  maintained by discipline and shared fixtures rather than by shared code.
+- Public site copy predates the 2026-07-25 pivot and would misdescribe the
+  product if the site were relaunched as-is.
 
 ## Notes
 
 - Keep this file concise and current.
-- Move historical planning to `docs/archive/` instead of letting stale docs remain in active paths.
 - User-facing docs should point to https://emwaver.ai/docs/.

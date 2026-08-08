@@ -1,79 +1,95 @@
 # EMWaver — Current State
 
-This is the contributor orientation doc for the repository as it exists today.
+Contributor orientation for the repository as it exists today.
 
 ## What EMWaver Is
 
-EMWaver is a proprietary, cloud-connected hardware exploration platform by Continual MI. It centers on the EMWaver Air device, the emwaver.ai web app, managed firmware, JavaScript scripts, script-defined UI panels, and a cloud relay that pairs devices with browsers.
-
-Core idea:
+EMWaver is a proprietary IR + Sub-GHz specialist by Continual MI: a pocket-sized
+board on a USB-C plug, plus the two native phone apps that drive it.
 
 ```text
-native app -> local script runtime -> USB/BLE/Wi-Fi transport -> supported board firmware -> electronics
+iOS / Android app  ->  USB-MIDI over USB-C  ->  STM32F042 firmware  ->  CC1101 433 MHz + IR
 ```
 
-Scripts are EMWaver script files (`.emw`). They can use JSX-style syntax inside JavaScript to define native UI panels for connected modules.
-
-Desktop apps expose the running script engine and hardware tools through a local MCP server. Mobile apps keep local script import and app-local execution without hosting an MCP endpoint.
+- **One device.** An STM32F042G6U6 board with a CC1101 433 MHz radio and IR
+  receive/transmit. The shipping board merges the two prototypes (Infrared
+  Waver, dual-band ISM Waver) into one design: 433 MHz only, IR in the freed
+  space, no GPIO headers.
+- **Two clients.** The iOS app and the Android app *are* the product. There is
+  no desktop app and no browser control panel.
+- **One transport.** Class-compliant USB-MIDI. This is the whole reason the
+  product works: iOS accepts a class-compliant MIDI device through Core MIDI
+  with no MFi chip and no certification, and Android needs no driver. No Wi-Fi,
+  no Bluetooth, no relay, no pairing.
+- **Five screens, both platforms.** Home (connection, board, firmware version,
+  terminal), Remotes, Sampler, Sub-GHz, Packet.
+- **Fully local, no accounts.** The only network call either app makes is to the
+  IR API on emwaver.ai.
 
 ## Supported Platforms
 
 | Platform | Surface | Status |
 |----------|---------|--------|
-| iOS / iPadOS | Native SwiftUI app | Active; available on the App Store |
-| Android | Native Kotlin app | Active; Google Play internal testing and direct APK |
-| macOS | Native SwiftUI app | Active; DMG distribution |
-| Windows | Native Windows app | Active; installer/ZIP distribution |
-| Linux | Native Rust + GTK4/libadwaita app | In progress |
+| iOS / iPadOS | Native SwiftUI app, Core MIDI | Active; held from release until the apps are ready |
+| Android | Native Java app, `android.media.midi` | Active; held from release until the apps are ready |
 
-Mobile is the primary product surface. Desktop apps remain important for development, firmware setup, long bench runs, multi-device testing, and advanced workflows.
-
-## Current Architecture
-
-- Native apps own discovery, connection state, script execution, rendered script UI, console output, and firmware/update flows.
-- Desktop apps additionally expose a local, user-controlled MCP server so MCP clients can call tools such as `list_scripts`, `run_script`, `device_state`, `spi_transfer`, `gpio_read`, `gpio_write`, and `analog_read`.
-- USB is first-class for direct board control.
-- BLE supports cable-free mobile sessions where supported by the board.
-- Wi-Fi supports LAN/VPN-style network control for boards designed around it.
-- STM32, ESP32-family, and Arduino-compatible firmware targets are part of the platform direction.
-- Hardware designs live under `hardware/` and are indexed by `hardware/README.md`.
+There are no macOS, Windows, or Linux apps. Mobile is the only client surface.
 
 ## Architecture Boundaries
 
-The active architecture is native apps plus the desktop MCP bridge. Browser daemons, hosted relays, and app-side model runtimes are not part of the current local-control path.
+Device capability belongs in **firmware**, not in the apps. The CC1101 register
+maths lives on the device precisely so the two apps do not each carry a copy to
+drift from — a new radio feature is a new opcode, not a new byte-assembly
+helper. The apps orchestrate; they never sit in a microsecond timing path.
+
+Both apps must stay behaviourally identical. A change to one is incomplete until
+the other matches.
+
+`Timings` exists twice — `android/…/signal/Timings.java` and
+`ios/EMWaver/Managers/Timings.swift` — and must stay byte-identical. Change both
+together and hold them to the shared fixture at `docs/timings-vectors.json`,
+where the Java is the reference.
+
+### Removed, and not coming back
+
+The `.emw` script engine, the AI agent, the Stripe store, the WebSocket relay
+and pairing, Continual sign-in, the browser `/air` workspaces, the ESP32-S3 Air
+as the product board, RFID, and general-purpose GPIO/ADC/UART/I2C device
+commands. New capability ships as a hardcoded screen in the two apps and a
+dedicated opcode in firmware — never as user scripts, and never as another
+peripheral server.
+
+The `esp/` and `firmware/` trees were deleted from the working tree on
+2026-08-08. They remain in git history, and that is where they stay.
 
 ## Repo Layout
 
 ```text
 emwaver/
-├── android/          Native Android app
-├── ios/              Native iOS/iPadOS app
-├── macos/            Native macOS app
-├── windows/          Native Windows app
-├── linux/            Native Linux app workspace, in progress
-├── apple/            Shared Swift package used by iOS and macOS
-├── stm/              STM32 firmware workspace
-├── esp/              ESP32 firmware workspace
-├── arduino/          Arduino-compatible USB Serial firmware sketches
-├── firmware/         Bundled firmware payloads per board
-├── hardware/         Open hardware designs
-├── assets/           Default scripts and shared JS libraries
-├── simulator/        Shared simulator fixtures and adapters
-├── crates/           Rust firmware/update helper crates
-├── tools/            Build and firmware support tooling
-├── web/              Public website source
+├── android/          Native Android app (Java, android.media.midi)
+├── ios/              Native iOS/iPadOS app (SwiftUI, Core MIDI)
+├── stm/              STM32F042 firmware workspace
+├── web/              emwaver.ai: public pages, IR API, /flash WebUSB tool
+├── ir-service/       IrpTransmogrifier sidecar (Java) behind the IR API
+├── hardware/         Hardware design archive
+├── scripts/          Repo tooling
+├── videos/           Product video assets
 └── docs/             Contributor and planning docs
 ```
 
+## Firmware Constraints
+
+The target is the STM32F042G6U6 only: **32 KB flash, 6 KB RAM**, both close to
+full. `make` prints the budget after every build — treat a regression as a
+defect. Integer maths only; there is no FPU. Updates go through the ROM DFU
+bootloader and are destructive, which is why iOS cannot flash.
+
 ## Documentation Routing
 
-User documentation lives on the website:
+User documentation lives on the website: https://emwaver.ai/docs/
 
-- https://emwaver.ai/docs/
-
-Contributor docs in this repo should stay close to the subsystem they describe. Prefer the local folder README for implementation details.
-
-Key contributor docs:
+Contributor docs stay close to the subsystem they describe; prefer the local
+folder README for implementation details.
 
 | Doc | Purpose |
 |-----|---------|
@@ -81,10 +97,6 @@ Key contributor docs:
 | `docs/CURRENT.md` | Current-state orientation |
 | `docs/PLANNING.md` | Active priorities and next steps |
 | `docs/SCHEDULE.md` | Short-term execution tracker |
-| `docs/RELEASES.md` | Release workflows and public preview assets |
-| `docs/MCP_CONTRACT.md` | Desktop MCP tool contract |
-| `docs/WEB_RUNTIME_BRIDGE_MIGRATION_PLAN.html` | Planned migration to one web script runtime/renderer plus thin native bridge apps |
-| `docs/LINUX_MACOS_PARITY_AUDIT.md` | Current macOS-vs-Linux native parity checklist |
-| `docs/SIMULATOR.md` | Shared simulator direction |
-| `docs/parity/` | Cross-platform parity contracts |
-| `docs/archive/` | Historical plans and superseded implementation notes |
+| `docs/RELEASES.md` | Release state |
+| `docs/timings-vectors.json` | Shared Timings conformance fixture (Java is the reference) |
+| `docs/reference-scripts/` | Historical `.emw` scripts — reference only, deliberately preserved |

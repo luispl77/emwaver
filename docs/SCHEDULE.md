@@ -4,7 +4,15 @@ Short-term execution tracker.
 
 ## Current
 
-- [x] CC1101 validation — `cc1101.emw` register read/write confirmed on iOS, Android, macOS, and Windows (2026-05-24).
-- [ ] ESP32 Wi-Fi transport — run **013_ESP32_WIFI_LAN_SCRIPT_EXECUTION** on real ESP32-S3 hardware: provision over USB/BLE, verify same-LAN mDNS/direct-IP script execution from native apps, second-client busy handling, Wi-Fi drop recovery, USB/BLE recovery, and representative GPIO/ADC/SPI/PWM/sampler coverage.
-- [ ] ESP32 Wi-Fi remote-by-IP — run **014_ESP32_WIFI_REMOTE_BY_IP_EXECUTION** on real ESP32-S3 hardware through a user-owned routed path such as VPN/Tailscale/SSH tunnel.
-- [ ] Native Linux app — validate the GTK4/libadwaita MCP slice on Linux and continue runtime/packaging parity.
+- [x] `Timings` conformance — Java and Swift pinned to the shared fixture
+      `docs/timings-vectors.json`, with exact per-section vector counts
+      (`toBytes` 8, `fromBytes` 6, `parse` 9, `format` 4).
+- [x] iOS conformance runnable without a Mac — `ios/linux-tests/run-timings-tests.sh`
+      builds `Timings.swift` against swift-corelibs and runs the suite on Linux.
+- [ ] Screen parity — bring the five screens (Home, Remotes, Sampler, Sub-GHz,
+      Packet) to identical behaviour across iOS and Android.
+- [ ] Firmware opcode coverage for the five screens, within the 32 KB flash /
+      6 KB RAM budget on the STM32F042.
+- [ ] emwaver.ai copy — the public pages still describe the retired ESP32-S3 Air,
+      the browser control panel, and the cloud relay. They need rewriting to the
+      shipped product before relaunch.
