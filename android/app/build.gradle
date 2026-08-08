@@ -33,6 +33,20 @@ android {
         viewBinding true
         buildConfig true
     }
+
+    testOptions {
+        unitTests.all {
+            // The conformance suite iterates the shared fixture inside a handful
+            // of test methods, so a per-method result cannot tell 27 vectors from
+            // one. The suite names each vector on stdout as it passes; this is
+            // what puts those names in the runner output where they can be read.
+            testLogging {
+                events 'passed', 'skipped', 'failed'
+                showStandardStreams = true
+                exceptionFormat = 'full'
+            }
+        }
+    }
 }
 
 // No generated assets. The script engine is gone, so there are no .emw files to

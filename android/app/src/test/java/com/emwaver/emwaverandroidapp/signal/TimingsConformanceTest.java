@@ -43,6 +43,13 @@ public class TimingsConformanceTest {
 
     private static final String FIXTURE_PATH = "docs/timings-vectors.json";
 
+    /**
+     * The fixture actually read, remembered so the runner output can name it.
+     * A conformance run that does not say which file it conformed to is a run
+     * you have to take on trust.
+     */
+    private static volatile String resolvedFixture = "(not yet resolved)";
+
     // --- Fixture loading ---
 
     /**
@@ -70,6 +77,7 @@ public class TimingsConformanceTest {
                     + ". It is shared with the iOS suite and this Java is its reference; "
                     + "do not weaken this test to a skip.");
         }
+        resolvedFixture = fixture.getPath();
         try (Reader reader = Files.newBufferedReader(fixture.toPath(), StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         } catch (IOException e) {
@@ -78,12 +86,39 @@ public class TimingsConformanceTest {
         }
     }
 
-    private static JsonArray section(String name) {
+    /**
+     * The section's vectors, with its size pinned.
+     *
+     * The count is asserted rather than merely read because the sentence this
+     * suite exists to justify — {@code verified.android: "all 27 vectors green"}
+     * in the fixture — is a claim about a number. Without this, deleting vectors
+     * leaves the suite green and quietly makes that sentence false: an emptied
+     * section is the one shape a non-empty check catches, and a shortened one is
+     * not. Adding a vector is therefore a two-line change, on purpose; the count
+     * here and the section it describes are meant to move together.
+     */
+    private static JsonArray section(String name, int expected) {
         JsonObject root = loadFixture();
         assertTrue("fixture has no `" + name + "` section", root.has(name));
         JsonArray vectors = root.getAsJsonArray(name);
         assertFalse("`" + name + "` section is empty", vectors.isEmpty());
+        assertEquals("`" + name + "` should hold " + expected + " vectors — the conformance set "
+                + "is pinned, so a change here is a deliberate fixture edit that must be "
+                + "reflected on both platforms and in `verified`, not a silent shrink",
+                expected, vectors.size());
+        System.out.println(name + ": " + vectors.size() + " vector(s) from " + resolvedFixture);
         return vectors;
+    }
+
+    /**
+     * Names a vector on stdout once it has passed. The conformance methods each
+     * iterate a whole section, so the runner's per-method result says nothing
+     * about how many vectors were behind it — an emptied section would still
+     * read as one green test. Naming them is what makes the count checkable by
+     * whoever reads the output instead of taking it on faith.
+     */
+    private static void passed(String section, JsonObject vector) {
+        System.out.println("  ok  " + section + "/" + name(vector));
     }
 
     private static int[] ints(JsonObject vector, String key) {
@@ -130,7 +165,7 @@ public class TimingsConformanceTest {
 
     @Test
     public void toBytesMatchesVectors() {
-        for (JsonElement element : section("toBytes")) {
+        for (JsonElement element : section("toBytes", 8)) {
             JsonObject vector = element.getAsJsonObject();
             byte[] expected = bytes(vector, "expectedHex");
             byte[] actual = Timings.toBytes(
@@ -144,37 +179,41 @@ public class TimingsConformanceTest {
             assertArrayEquals("[" + name(vector) + "] toBytes disagreed with the fixture — got "
                     + describe(actual) + ", expected " + describe(expected),
                     expected, actual);
+            passed("toBytes", vector);
         }
     }
 
     @Test
     public void fromBytesMatchesVectors() {
-        for (JsonElement element : section("fromBytes")) {
+        for (JsonElement element : section("fromBytes", 6)) {
             JsonObject vector = element.getAsJsonObject();
             assertArrayEquals("[" + name(vector) + "] fromBytes disagreed with the fixture",
                     ints(vector, "expectedPulsesUs"),
                     Timings.fromBytes(bytes(vector, "bufferHex"), vector.get("periodUs").getAsInt()));
+            passed("fromBytes", vector);
         }
     }
 
     @Test
     public void parseMatchesVectors() {
-        for (JsonElement element : section("parse")) {
+        for (JsonElement element : section("parse", 9)) {
             JsonObject vector = element.getAsJsonObject();
             String text = vector.get("text").getAsString();
             assertArrayEquals("[" + name(vector) + "] parse disagreed with the fixture on \""
                     + text + "\"",
                     ints(vector, "expectedPulsesUs"), Timings.parse(text));
+            passed("parse", vector);
         }
     }
 
     @Test
     public void formatMatchesVectors() {
-        for (JsonElement element : section("format")) {
+        for (JsonElement element : section("format", 4)) {
             JsonObject vector = element.getAsJsonObject();
             assertEquals("[" + name(vector) + "] format disagreed with the fixture",
                     vector.get("expectedText").getAsString(),
                     Timings.format(ints(vector, "pulsesUs")));
+            passed("format", vector);
         }
     }
 
