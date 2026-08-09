@@ -34,11 +34,12 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.emwaver.emwaverandroidapp.DeviceConnectionManager;
 import com.emwaver.emwaverandroidapp.DeviceConnectionService;
+import com.emwaver.emwaverandroidapp.EmwDevice;
 import com.emwaver.emwaverandroidapp.R;
 import com.emwaver.emwaverandroidapp.databinding.FragmentPacketModeBinding;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Locale;
 
 public class PacketModeFragment extends Fragment {
 
@@ -440,77 +441,107 @@ public class PacketModeFragment extends Fragment {
         }
     }
 
-    private byte[] sendCommandString(String command, int timeoutMs) {
+    /**
+     * The device has no command parser. Every call below is one binary opcode on
+     * {@link EmwDevice}; the ASCII helpers this replaced ("cc1101 strobe --cmd=…")
+     * spoke the retired ESP32-era protocol, so packet mode never reached the
+     * radio at all.
+     */
+    private EmwDevice device() {
         if (connectionManager == null) {
             return null;
         }
         DeviceConnectionService service = connectionManager.getActiveService();
-        if (service == null || !service.checkConnection()) {
-            return null;
-        }
-        String framed = command != null ? command : "";
-        if (!framed.endsWith("\n")) {
-            framed += "\n";
-        }
-        return service.sendCommand(framed.getBytes(StandardCharsets.UTF_8), timeoutMs);
-    }
-
-    private static boolean isAckOk(byte[] response) {
-        return response != null && response.length == 1 && (response[0] & 0xFF) == 0x00;
+        return service != null ? new EmwDevice(service) : null;
     }
 
     private void spiStrobe(byte commandStrobe) {
-        sendCommandString(String.format("cc1101 strobe --cmd=0x%02X", commandStrobe & 0xFF), 1000);
+        EmwDevice dev = device();
+        if (dev == null) return;
+        try {
+            dev.cc1101Strobe(commandStrobe & 0xFF);
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "strobe failed: " + e.getMessage());
+        }
     }
 
     private void writeReg(byte addr, byte data) {
-        sendCommandString(
-                String.format("cc1101 write --reg=0x%02X --val=0x%02X", addr & 0xFF, data & 0xFF),
-                1000
-        );
+        EmwDevice dev = device();
+        if (dev == null) return;
+        try {
+            dev.cc1101Write(addr & 0xFF, data & 0xFF);
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "register write failed: " + e.getMessage());
+        }
     }
 
     private byte readReg(byte addr) {
-        byte[] response = sendCommandString(
-                String.format("cc1101 read --reg=0x%02X", addr & 0xFF),
-                1000
-        );
-        if (response == null || response.length < 1) {
+        EmwDevice dev = device();
+        if (dev == null) return 0;
+        try {
+            return (byte) dev.cc1101Read(addr & 0xFF);
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "register read failed: " + e.getMessage());
             return 0;
         }
-        return response[0];
     }
 
-    private void writeBurstReg(byte addr, byte[] data, int len) {
-        if (data == null || data.length == 0 || len <= 0) {
+    private boolean setModulationAndPower(byte modulation, int dbm) {
+        EmwDevice dev = device();
+        if (dev == null) return false;
+        int index = -1;
+        for (int i = 0; i < EmwDevice.POWER_LEVELS_DBM.length; i++) {
+            if (EmwDevice.POWER_LEVELS_DBM[i] == dbm) {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0) {
+            Log.w(TAG, "no PATABLE entry for " + dbm + " dBm");
+            return false;
+        }
+        try {
+            dev.cc1101SetModulation(modulation & 0xFF);
+            dev.cc1101SetPowerIndex(index);
+            return true;
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "modulation/power failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * One opcode. The firmware's {@code cc1101_pkt_send} does SIDLE, SFTX, sets
+     * PKTLEN to the payload length, bursts the FIFO and strobes STX, then waits
+     * for the radio to return to IDLE — so none of that is repeated here. The
+     * old {@code t} dwell existed because the app could not tell when the
+     * transmission had drained; the firmware now waits, so it is unused.
+     */
+    private void sendData(byte[] txBuffer, int size, int t) {
+        if (txBuffer == null || size <= 0) {
             return;
         }
-        int toSend = Math.min(data.length, len);
-        StringBuilder hex = new StringBuilder();
-        for (int i = 0; i < toSend; i++) {
-            if (i > 0) {
-                hex.append(',');
-            }
-            hex.append(String.format("0x%02X", data[i] & 0xFF));
+        EmwDevice dev = device();
+        if (dev == null) return;
+        byte[] payload = size != txBuffer.length ? Arrays.copyOf(txBuffer, size) : txBuffer;
+        try {
+            dev.cc1101PacketSend(payload);
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "packet send failed: " + e.getMessage());
         }
-        sendCommandString(
-                String.format("cc1101 write_burst --reg=0x%02X --data=%s", addr & 0xFF, hex),
-                1000
-        );
     }
 
-    private byte[] readBurstReg(byte addr, int len) {
-        if (len <= 0) {
-            return new byte[0];
-        }
-        byte[] response = sendCommandString(
-                String.format("cc1101 read_burst --reg=0x%02X --len=%d", addr & 0xFF, len),
-                1000
-        );
-        if (response == null || response.length != len) {
+    /** One opcode; the firmware handles RX overflow and re-arms RX afterwards. */
+    private byte[] receiveData() {
+        EmwDevice dev = device();
+        if (dev == null) return null;
+        try {
+            EmwDevice.Packet packet = dev.cc1101PacketReceive();
+            return packet != null ? packet.data : null;
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "packet receive failed: " + e.getMessage());
             return null;
         }
-        return response;
     }
 
     private void setGDOMode(byte gdo2, byte gdo1, byte gdo0) {
@@ -519,59 +550,25 @@ public class PacketModeFragment extends Fragment {
         writeReg(CC1101_IOCFG0, gdo0);
     }
 
-    private boolean setModulationAndPower(byte modulation, int dbm) {
-        byte[] response = sendCommandString(
-                String.format("cc1101 set_mod_power --mod=%d --dbm=%d", modulation & 0xFF, dbm),
-                1000
-        );
-        return isAckOk(response);
-    }
+    private void sendInit() {
+        EmwDevice dev = device();
+        if (dev == null) return;
 
-    private void sendData(byte[] txBuffer, int size, int t) {
-        if (txBuffer == null || size <= 0) {
+        // PRESET_PKT_TX is the firmware's fixed-length packet baseline, and it is
+        // precisely what the three retired strings did between them: SRES, the
+        // default register table, SIDLE/SFTX/SFRX, PKTCTRL1, PKTCTRL0 fixed-length
+        // and PKTLEN. Doing it on the device is the point — the register table is
+        // not something the two apps should each carry a copy of.
+        //
+        // It also sets 433.92 MHz, 100 kbps, ASK and +10 dBm. The first, third and
+        // fourth are what we want; 100 kbps is NOT, so the overrides below have to
+        // come after the preset, never before it. Tesla is 2500 bps.
+        try {
+            dev.cc1101Preset(EmwDevice.PRESET_PKT_TX);
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "packet preset failed: " + e.getMessage());
             return;
         }
-
-        // Packet mode: PKTLEN must match the payload length (fixed length mode).
-        writeReg(CC1101_PKTCTRL0, PKTCTRL0_PACKET_MODE);
-        writeReg(CC1101_PKTLEN, (byte) (size & 0xFF));
-
-        spiStrobe(CC1101_SIDLE);
-        spiStrobe(CC1101_SFTX);
-
-        byte[] payload = txBuffer;
-        if (size != txBuffer.length) {
-            payload = Arrays.copyOf(txBuffer, size);
-        }
-        writeBurstReg(CC1101_TXFIFO, payload, size);
-
-        spiStrobe(CC1101_STX);
-        try {
-            Thread.sleep(t);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-        spiStrobe(CC1101_SIDLE);
-        spiStrobe(CC1101_SFTX);
-    }
-
-    private byte[] receiveData() {
-        byte sizeReading = readReg(CC1101_RXBYTES);
-        if ((sizeReading & BYTES_IN_RXFIFO) > 0) {
-            byte[] rxBuffer = readBurstReg(CC1101_RXFIFO, sizeReading & 0xFF);
-            spiStrobe(CC1101_SFRX);
-            spiStrobe(CC1101_SRX);
-            return rxBuffer;
-        }
-        spiStrobe(CC1101_SFRX);
-        spiStrobe(CC1101_SRX);
-        return null;
-    }
-
-    private void sendInit() {
-        sendCommandString("cc1101 init", 1500);
-        spiStrobe(CC1101_SRES);
-        sendCommandString("cc1101 apply_defaults", 1500);
 
         writeReg(CC1101_PKTCTRL0, PKTCTRL0_PACKET_MODE);
         // PKTLEN is only used in fixed-length packet mode. Set a sane default here so register reads
@@ -607,60 +604,45 @@ public class PacketModeFragment extends Fragment {
     }
 
     private boolean setFrequencyMHz(double frequencyMHz) {
-        long word = Math.round(frequencyMHz * 1e6 * Math.pow(2, 16) / CC1101_F_XTAL_HZ);
-        byte freq2 = (byte) ((word >> 16) & 0xFF);
-        byte freq1 = (byte) ((word >> 8) & 0xFF);
-        byte freq0 = (byte) (word & 0xFF);
-
-        writeReg(CC1101_FREQ2, freq2);
-        writeReg(CC1101_FREQ1, freq1);
-        writeReg(CC1101_FREQ0, freq0);
-
-        spiStrobe(CC1101_SIDLE);
-        spiStrobe(CC1101_SCAL);
-        return true;
+        EmwDevice dev = device();
+        if (dev == null) return false;
+        try {
+            // The firmware owns the FREQ2/1/0 word and strobes SIDLE + SCAL itself
+            // after a carrier change, so neither is repeated here.
+            dev.cc1101SetFrequencyHz(Math.round(frequencyMHz * 1e6));
+            return true;
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "set frequency failed: " + e.getMessage());
+            return false;
+        }
     }
 
     private boolean setDataRate(int bitRate) {
-        final double fOsc = 26_000_000.0;
-        final int drateMMax = 255;
-        final int drateEMax = 15;
-
-        double target = bitRate * Math.pow(2, 28) / fOsc;
-        double minDifference = Double.MAX_VALUE;
-        int bestM = 0;
-        int bestE = 0;
-
-        for (int e = 0; e <= drateEMax; e++) {
-            for (int m = 0; m <= drateMMax; m++) {
-                double currentValue = (256 + m) * Math.pow(2, e);
-                double difference = Math.abs(currentValue - target);
-                if (difference < minDifference) {
-                    minDifference = difference;
-                    bestM = m;
-                    bestE = e;
-                }
-            }
+        EmwDevice dev = device();
+        if (dev == null) return false;
+        try {
+            // Firmware solves DRATE_E/DRATE_M. The old app-side search wrote MDMCFG4
+            // as a two-byte burst and read it back to confirm; there is no burst
+            // opcode on this transport, and the mantissa/exponent maths is exactly
+            // the register work that belongs on the device.
+            dev.cc1101SetDataRate(bitRate);
+            return true;
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "set data rate failed: " + e.getMessage());
+            return false;
         }
-
-        byte mdmcfg4Current = readReg(CC1101_MDMCFG4);
-        int bandwidthPart = mdmcfg4Current & 0xF0;
-        int combinedE = bandwidthPart | (bestE & 0x0F);
-
-        byte[] mdmcfg = {(byte) combinedE, (byte) bestM};
-        writeBurstReg(CC1101_MDMCFG4, mdmcfg, 2);
-
-        byte[] confirmValue = readBurstReg(CC1101_MDMCFG4, 2);
-        return confirmValue != null && Arrays.equals(confirmValue, mdmcfg);
     }
 
     private boolean setModulation(byte modulation) {
-        byte currentValue = readReg(CC1101_MDMCFG2);
-        byte mask = 0b01110000;
-        currentValue &= ~mask;
-        currentValue |= (byte) ((modulation << 4) & mask);
-        writeReg(CC1101_MDMCFG2, currentValue);
-        return readReg(CC1101_MDMCFG2) == currentValue;
+        EmwDevice dev = device();
+        if (dev == null) return false;
+        try {
+            dev.cc1101SetModulation(modulation & 0xFF);
+            return true;
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "set modulation failed: " + e.getMessage());
+            return false;
+        }
     }
 
     private boolean setManchesterEncoding(boolean manchester){
@@ -706,29 +688,15 @@ public class PacketModeFragment extends Fragment {
     }
 
     private boolean setDeviation(int deviation) {
-        final double fOsc = 26_000_000.0;
-        final int deviationMMax = 7;
-        final int deviationEMax = 7;
-        double target = deviation * Math.pow(2, 17) / fOsc;
-
-        double minDifference = Double.MAX_VALUE;
-        int bestM = 0;
-        int bestE = 0;
-        for (int e = 0; e <= deviationEMax; e++) {
-            for (int m = 0; m <= deviationMMax; m++) {
-                double currentValue = (8 + m) * Math.pow(2, e);
-                double difference = Math.abs(currentValue - target);
-                if (difference < minDifference) {
-                    minDifference = difference;
-                    bestM = m;
-                    bestE = e;
-                }
-            }
+        EmwDevice dev = device();
+        if (dev == null) return false;
+        try {
+            dev.cc1101SetDeviationHz(deviation);
+            return true;
+        } catch (EmwDevice.DeviceException e) {
+            Log.w(TAG, "set deviation failed: " + e.getMessage());
+            return false;
         }
-
-        byte deviatn = (byte) (((bestE & 0x07) << 4) | (bestM & 0x07));
-        writeReg(CC1101_DEVIATN, deviatn);
-        return readReg(CC1101_DEVIATN) == deviatn;
     }
 
     private byte[] convertHexStringToByteArray(String hexString) {
