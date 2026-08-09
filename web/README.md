@@ -17,16 +17,28 @@ The static export is deployed at the domain root for `emwaver.ai`. Internal link
 
 ## Deployment
 
-`emwaver.ai` is served from the **Hetzner VPS** (`continualmi-prod-hel1`, compose
-service `emwaver` at `/opt/continualmi/`): a single Node process that serves the
-whole static export (`out-emwaver/`, the full site — not just `/air`) and runs
-the pairing relay + `/api/*` on one origin, behind Caddy + Cloudflare. The Azure
-Container App path was retired 2026-07-06.
+`emwaver.ai` is served from the **Hetzner VPS** (`continualmi-prod-hel1`) by a
+single Node process — the static export (`out-emwaver/`) plus `/api/ir/*` on one
+origin, behind Caddy + Cloudflare.
 
-Build the image with `.github/workflows/build-emwaver-web.yml` (manual dispatch;
-pushes `ghcr.io/continualmi/emwaver-web:<sha>`), then on the box pin that tag in
-`docker-compose.yml` and `docker compose --profile app pull emwaver && docker
-compose --profile app up -d emwaver`. Never build images on the VPS.
+**Dockerless since 2026-08-09.** One command from the dev box:
+
+```sh
+scripts/deploy/deploy-release.sh
+```
+
+It builds pushed `origin/main` in a dedicated worktree, rsyncs the release,
+atomically flips `/opt/continualmi/emwaver-releases/current`, restarts
+`emwaver.service` (port 3002), health-checks, and rolls back on failure. About
+**24 s** for a content change; the whole runtime is one 16 KB esbuild bundle with
+no `node_modules`. Rollback is repointing the symlink and restarting.
+
+The old path — `.github/workflows/build-emwaver-web.yml` → GHCR → `docker compose
+pull` — is **dormant**. The image was 515 MB, and this box cannot push to GHCR, so
+every deploy shipped that over ssh. Full detail, including the ufw rule that Caddy
+needs to reach a host process, is in the `deploy-emwaver-ai-site` skill.
+
+The Azure Container App path was retired 2026-07-06.
 
 Download buttons point to GitHub Release assets under `releases/latest/download` instead of serving binary installers from the static site. GitHub resolves this against the release marked **Latest**, not merely the newest tag; public release tags should use bare SemVer such as `1.0.2`.
 
