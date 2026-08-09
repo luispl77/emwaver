@@ -6,7 +6,10 @@
 
 package com.emwaver.emwaverandroidapp;
 
+import android.app.Activity;
+import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -41,7 +44,60 @@ import androidx.core.view.WindowInsetsCompat;
  */
 public final class SystemBars {
 
+    private static final String TAG = "SystemBarsInsets";
+
+    /**
+     * The top inset as most recently <i>dispatched</i> to the view passed to
+     * {@link #padTopAndSides(View)}. {@code -1} until the first dispatch.
+     *
+     * <p>Only read by {@link #logInsetDiagnosis(Activity, View)}. It exists because
+     * the difference between this and the window's own insets is the whole bug:
+     * see that method.
+     */
+    private static volatile int lastDispatchedTop = -1;
+
     private SystemBars() {
+    }
+
+    /**
+     * DIAGNOSTIC — delete once the status bar overlap is fixed and confirmed.
+     *
+     * <p>Prints the three numbers that decide the fix, because the cause cannot be
+     * read off the source: AppCompat's {@code ActionBarOverlayLayout} consumes the
+     * insets unconditionally on every version we can use, so what reaches our views
+     * is a runtime fact rather than a code path.
+     *
+     * <ul>
+     *   <li><b>dispatchedTop</b> — what {@link #padTopAndSides(View)} was handed.
+     *       Expected 0; that is why it pads nothing.
+     *   <li><b>rootTop</b> — the window's real status bar inset, which is not
+     *       subject to consumption. Expected the true bar height.
+     *   <li><b>actionBarTopMargin</b> — the margin AppCompat put on its own
+     *       ActionBar container, taken from the <i>legacy</i>
+     *       {@code getSystemWindowInsetTop()}. <b>This is the deciding number.</b>
+     *       If it is 0 while rootTop is not, the legacy path is returning nothing
+     *       under mandatory edge-to-edge, and the ActionBar is sitting under the
+     *       status bar along with everything else.
+     * </ul>
+     */
+    public static void logInsetDiagnosis(Activity activity, View paddedView) {
+        WindowInsetsCompat root = ViewCompat.getRootWindowInsets(paddedView);
+        int rootTop = root == null ? -1 : root.getInsets(
+                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()).top;
+
+        int actionBarTopMargin = -1;
+        View actionBarContainer = activity.findViewById(androidx.appcompat.R.id.action_bar_container);
+        if (actionBarContainer != null
+                && actionBarContainer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            actionBarTopMargin =
+                    ((ViewGroup.MarginLayoutParams) actionBarContainer.getLayoutParams()).topMargin;
+        }
+
+        Log.i(TAG, "dispatchedTop=" + lastDispatchedTop
+                + " rootTop=" + rootTop
+                + " actionBarTopMargin=" + actionBarTopMargin
+                + " actionBarContainerPresent=" + (actionBarContainer != null)
+                + " paddedViewPaddingTop=" + paddedView.getPaddingTop());
     }
 
     /**
@@ -57,6 +113,7 @@ public final class SystemBars {
 
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
             Insets bars = barsAndCutout(windowInsets);
+            lastDispatchedTop = bars.top; // diagnostic only — see logInsetDiagnosis
             v.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom);
             return windowInsets;
         });

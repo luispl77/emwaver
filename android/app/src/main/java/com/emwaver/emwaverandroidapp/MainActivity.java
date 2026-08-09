@@ -58,6 +58,14 @@ public class MainActivity extends AppCompatActivity {
         SystemBars.padTopAndSides(binding.navHostFragmentActivityMain);
         SystemBars.padBottom(binding.navViewBottom);
 
+        // DIAGNOSTIC — delete with SystemBars.logInsetDiagnosis once the overlap is
+        // fixed and confirmed on a device. Posted rather than called inline so it
+        // runs after the first inset dispatch and after the ActionBar container has
+        // its margins; read it with:
+        //   adb logcat -s SystemBarsInsets
+        binding.navHostFragmentActivityMain.post(() ->
+                SystemBars.logInsetDiagnosis(this, binding.navHostFragmentActivityMain));
+
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment_activity_main);
