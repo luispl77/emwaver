@@ -19,7 +19,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 text-sm text-[color:var(--ink-dim)] md:flex-row md:items-center md:justify-between">
         <div>
           <div className="font-semibold text-[color:var(--ink)]">EMWaver</div>
-          <div className="mt-1 text-xs">A Continual MI cloud-connected electronics platform.</div>
+          <div className="mt-1 text-xs">Infrared and sub-GHz, from your phone. A Continual MI product.</div>
         </div>
         <nav className="flex flex-wrap gap-4">
           {links.map((link) => (

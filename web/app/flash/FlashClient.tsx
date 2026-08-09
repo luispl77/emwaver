@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import {
   DfuError,
   flashFirmware,
@@ -18,17 +19,10 @@ type Shipped = {
   sha256: string;
   /**
    * The commit the image was COMMITTED IN — not the one it was built from,
-   * which necessarily precedes it (firmware/README.md). Labelled that way on
-   * the page so the two are never conflated.
+   * which necessarily precedes it (firmware/README.md). Labelled that way
+   * wherever it is shown so the two are never conflated.
    */
   committedIn: string | null;
-};
-
-type Firmware = {
-  name: string;
-  bytes: Uint8Array;
-  /** True for the build we serve, false for a file the user picked. */
-  shipped: boolean;
 };
 
 /**
@@ -38,6 +32,9 @@ type Firmware = {
  */
 const FIRMWARE_URL = "/firmware/emwaver.bin";
 const MANIFEST_URL = "/firmware/emwaver.json";
+
+const SUPPLY_FAILED =
+  "This site could not supply its firmware image. You can still flash a build of your own.";
 
 async function sha256Hex(bytes: Uint8Array): Promise<string | null> {
   if (!globalThis.crypto?.subtle) return null;
@@ -49,19 +46,45 @@ async function sha256Hex(bytes: Uint8Array): Promise<string | null> {
     .join("");
 }
 
+/** A collapsed answer — true, occasionally vital, needed by almost nobody. */
+function Aside({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group border-b border-[color:var(--line)] py-3">
+      <summary className="cursor-pointer list-none text-sm font-medium text-[color:var(--ink)] transition hover:opacity-80">
+        <span className="mr-2 inline-block text-[color:var(--ink-dim)] transition group-open:rotate-90">
+          ›
+        </span>
+        {title}
+      </summary>
+      <div className="mt-3 space-y-3 pl-5 text-sm leading-relaxed text-[color:var(--ink-dim)]">
+        {children}
+      </div>
+    </details>
+  );
+}
+
 export function FlashClient() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState<FlashProgress | null>(null);
-  const [firmware, setFirmware] = useState<Firmware | null>(null);
   const [shipped, setShipped] = useState<Shipped | null>(null);
-  const [shippedError, setShippedError] = useState<string | null>(null);
+  const [shippedError, setShippedError] = useState(false);
+  const [custom, setCustom] = useState<{ name: string; bytes: Uint8Array } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const supported = typeof window !== "undefined" && isWebUsbAvailable();
+  // WebUSB support is a client-only fact. Computing it during render made the
+  // server emit one tree and the browser hydrate a different one — React #418,
+  // which is what left the page throwing in the console. useSyncExternalStore
+  // is the primitive for exactly this: the server snapshot is null ("not known
+  // yet"), so SSR and the first client paint agree, and the real value arrives
+  // without a setState-in-effect cascade.
+  const supported = useSyncExternalStore<boolean | null>(
+    () => () => {},          // support does not change for the life of the page
+    () => isWebUsbAvailable(),
+    () => null,
+  );
+  const busy = phase === "flashing";
 
-  // Load the manifest up front so the page can name what it is about to flash
-  // before the user commits to anything.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -71,11 +94,7 @@ export function FlashClient() {
         const data = (await response.json()) as Shipped;
         if (!cancelled) setShipped(data);
       } catch {
-        if (!cancelled) {
-          setShippedError(
-            "This site could not supply its firmware image. You can still flash a build of your own below.",
-          );
-        }
+        if (!cancelled) setShippedError(true);
       }
     })();
     return () => {
@@ -83,56 +102,31 @@ export function FlashClient() {
     };
   }, []);
 
-  const onUseShipped = useCallback(async () => {
-    setPhase("idle");
-    setMessage("");
-    setProgress(null);
-    try {
-      const response = await fetch(FIRMWARE_URL, { cache: "no-cache" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const bytes = new Uint8Array(await response.arrayBuffer());
+  /** Fetch the served build and check it against its published hash. */
+  const loadShipped = useCallback(async (): Promise<Uint8Array> => {
+    const response = await fetch(FIRMWARE_URL, { cache: "no-cache" });
+    if (!response.ok) throw new DfuError(SUPPLY_FAILED);
+    const bytes = new Uint8Array(await response.arrayBuffer());
 
-      // Check what actually arrived against what the manifest says. This is the
-      // part that makes the flash checkable rather than hopeful — a truncated or
-      // wrong file is caught here instead of on the board.
-      if (shipped?.sha256) {
-        const actual = await sha256Hex(bytes);
-        if (actual && actual !== shipped.sha256) {
-          throw new Error(
-            "The firmware this site served does not match its published SHA-256, so it was not used. Reload, or flash a build of your own.",
-          );
-        }
+    // Catch a truncated or substituted file here rather than on the board.
+    if (shipped?.sha256) {
+      const actual = await sha256Hex(bytes);
+      if (actual && actual !== shipped.sha256) {
+        throw new DfuError(
+          "The firmware this site served does not match its published SHA-256, so it was not used. Reload, or flash a build of your own.",
+        );
       }
-
-      setFirmware({ name: "emwaver.bin", bytes, shipped: true });
-    } catch (error) {
-      setPhase("error");
-      setMessage(
-        error instanceof Error && error.message.startsWith("The firmware")
-          ? error.message
-          : "This site could not supply its firmware image. You can still flash a build of your own below.",
-      );
     }
+    return bytes;
   }, [shipped]);
 
-  const onPickFile = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const buffer = await file.arrayBuffer();
-    setFirmware({ name: file.name, bytes: new Uint8Array(buffer), shipped: false });
-    setPhase("idle");
-    setMessage("");
-    setProgress(null);
-  }, []);
-
-  const onFlash = useCallback(async () => {
-    if (!firmware) return;
-
+  const run = useCallback(async (getBytes: () => Promise<Uint8Array>) => {
     setPhase("flashing");
     setMessage("");
     setProgress(null);
 
     try {
+      const bytes = await getBytes();
       const device = await requestDfuDevice();
 
       if (!isInDfuMode(device)) {
@@ -141,7 +135,7 @@ export function FlashClient() {
         );
       }
 
-      const result = await flashFirmware(device, firmware.bytes, setProgress);
+      const result = await flashFirmware(device, bytes, setProgress);
       setPhase("done");
       setMessage(
         result.verified
@@ -156,7 +150,17 @@ export function FlashClient() {
         setMessage(error instanceof Error ? error.message : String(error));
       }
     }
-  }, [firmware]);
+  }, []);
+
+  const onPickFile = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const buffer = await file.arrayBuffer();
+    setCustom({ name: file.name, bytes: new Uint8Array(buffer) });
+    setPhase("idle");
+    setMessage("");
+    setProgress(null);
+  }, []);
 
   const percent = progress && progress.total > 0
     ? Math.round((progress.written / progress.total) * 100)
@@ -164,147 +168,41 @@ export function FlashClient() {
 
   return (
     <div className="mt-10">
-      {!supported && (
-        <div className="rounded-lg border border-[color:var(--line)] bg-[color:var(--bg-soft)] p-5">
-          <p className="text-[15px] font-semibold text-[color:var(--ink)]">
-            This browser cannot talk to USB devices.
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-[color:var(--ink-soft)]">
-            Flashing needs WebUSB, which means Chrome or Edge — on a desktop, or on an Android
-            phone. Safari and iOS do not expose USB devices to web pages at all, so an iPhone cannot
-            perform this step. If you only have an iPhone, borrow a laptop or an Android phone; it
-            is a one-off.
-          </p>
-        </div>
+      {/* The action. One button, and what it will write. */}
+      <button
+        type="button"
+        onClick={() => run(loadShipped)}
+        disabled={supported === false || shippedError || busy}
+        className="w-full rounded-2xl bg-[color:var(--ink)] px-6 py-5 text-left transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <span className="block text-lg font-semibold text-[color:var(--paper)]">
+          {busy ? "Flashing…" : "Flash this board"}
+        </span>
+        <span className="mt-1 block font-mono text-xs text-[color:var(--paper)] opacity-70">
+          {shippedError
+            ? "firmware unavailable"
+            : shipped
+              ? `emwaver.bin · ${(shipped.bytes / 1024).toFixed(1)} KB${shipped.committedIn ? ` · ${shipped.committedIn}` : ""}`
+              : "loading…"}
+        </span>
+      </button>
+
+      {supported === false && (
+        <p className="mt-3 text-sm leading-relaxed text-[color:var(--ink-dim)]">
+          Needs Chrome or Edge, on a desktop or an Android phone. An iPhone cannot do this — Safari
+          and iOS do not give web pages access to USB.
+        </p>
       )}
 
-      <ol className="mt-2 space-y-8">
-        <li>
-          <h3 className="text-base font-semibold text-[color:var(--ink)]">
-            1. Put the board in Update Mode
-          </h3>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--ink-soft)]">
-            In the app, open the terminal on the Home screen and run <code>dfu</code>. The board
-            erases the start of its flash and restarts into the STM32 ROM bootloader. If the board is
-            already bricked and the app cannot see it, hold BOOT0 while plugging it in instead.
-          </p>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--ink-soft)]">
-            Either way the board will now appear as <code>0483:DF11</code> and stay in Update Mode
-            until it is flashed. On Windows you may need to bind the WinUSB driver to it once with
-            Zadig — the ROM bootloader&rsquo;s descriptors are fixed and cannot advertise WinUSB for
-            themselves.
-          </p>
-        </li>
+      {shippedError && (
+        <p className="mt-3 text-sm leading-relaxed text-[color:var(--ink-dim)]">{SUPPLY_FAILED}</p>
+      )}
 
-        <li>
-          <h3 className="text-base font-semibold text-[color:var(--ink)]">
-            2. Choose the firmware
-          </h3>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--ink-soft)]">
-            Written to <code>0x08000000</code>. Most people want the build below.
-          </p>
-
-          <div className="mt-4 rounded-lg border border-[color:var(--line)] bg-[color:var(--bg-soft)] p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-[15px] font-semibold text-[color:var(--ink)]">
-                The build this site ships
-              </span>
-              {shipped && (
-                <span className="font-mono text-xs text-[color:var(--ink-soft)]">
-                  {(shipped.bytes / 1024).toFixed(1)} KB
-                  {shipped.committedIn ? ` · committed in ${shipped.committedIn}` : ""}
-                </span>
-              )}
-            </div>
-
-            {shipped && (
-              <p className="mt-2 break-all font-mono text-xs leading-relaxed text-[color:var(--ink-soft)]">
-                SHA-256 {shipped.sha256}
-              </p>
-            )}
-
-            {shippedError ? (
-              <p className="mt-3 text-sm leading-relaxed text-[color:var(--ink-soft)]">
-                {shippedError}
-              </p>
-            ) : (
-              <p className="mt-3 text-sm leading-relaxed text-[color:var(--ink-soft)]">
-                Checked against that hash after it downloads, so a truncated or substituted file is
-                caught here rather than on the board.
-              </p>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={onUseShipped}
-                disabled={!!shippedError}
-                className="rounded-full bg-[color:var(--ink)] px-5 py-2.5 text-sm font-semibold text-[color:var(--bg)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Use this build
-              </button>
-              {firmware?.shipped && (
-                <span className="font-mono text-sm text-[color:var(--ink-soft)]">
-                  Selected — {(firmware.bytes.byteLength / 1024).toFixed(1)} KB
-                </span>
-              )}
-            </div>
-          </div>
-
-          <details className="mt-4">
-            <summary className="cursor-pointer text-sm text-[color:var(--ink-soft)]">
-              Flash a custom build
-            </summary>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--ink-soft)]">
-              A <code>.bin</code> you built yourself from <code>stm/emwaver-firmware</code> — for
-              testing firmware that has not shipped yet.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".bin"
-                onChange={onPickFile}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInput.current?.click()}
-                className="rounded-full border border-[color:var(--line)] px-5 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--ink)]"
-              >
-                Choose firmware file
-              </button>
-              {firmware && !firmware.shipped && (
-                <span className="font-mono text-sm text-[color:var(--ink-soft)]">
-                  {firmware.name} — {(firmware.bytes.byteLength / 1024).toFixed(1)} KB
-                </span>
-              )}
-            </div>
-          </details>
-        </li>
-
-        <li>
-          <h3 className="text-base font-semibold text-[color:var(--ink)]">3. Flash</h3>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--ink-soft)]">
-            The browser will ask which USB device to use. Pick the one named STM32 BOOTLOADER.
-          </p>
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={onFlash}
-              disabled={!supported || !firmware || phase === "flashing"}
-              className="rounded-full bg-[color:var(--ink)] px-5 py-2.5 text-sm font-semibold text-[color:var(--bg)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {phase === "flashing" ? "Flashing…" : "Flash the board"}
-            </button>
-          </div>
-        </li>
-      </ol>
-
-      {progress && phase === "flashing" && (
-        <div className="mt-8">
+      {/* Progress and outcome stay loud — this part was already working. */}
+      {progress && busy && (
+        <div className="mt-6">
           <div className="flex items-baseline justify-between">
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--ink-soft)]">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--ink-dim)]">
               {progress.message ?? progress.phase}
             </span>
             <span className="font-mono text-sm text-[color:var(--ink)]">{percent}%</span>
@@ -320,15 +218,87 @@ export function FlashClient() {
 
       {message && (
         <div
-          className={`mt-8 rounded-lg border p-5 ${
+          className={`mt-6 rounded-lg border p-5 ${
             phase === "error"
               ? "border-red-500/40 bg-red-500/5"
-              : "border-[color:var(--line)] bg-[color:var(--bg-soft)]"
+              : "border-[color:var(--line)] bg-[color:var(--surface)]"
           }`}
         >
           <p className="text-[15px] leading-relaxed text-[color:var(--ink)]">{message}</p>
         </div>
       )}
+
+      {/* Everything else, out of the way until it is wanted. */}
+      <div className="mt-10">
+        <Aside title="Board not showing up?">
+          <p>
+            It has to be in Update Mode. In the app, open the terminal on the Home screen and run{" "}
+            <code>dfu</code>.
+          </p>
+          <p>
+            If the board is already dead and the app cannot see it, hold BOOT0 while plugging it in.
+            Either way it appears as <code>0483:DF11</code> and stays there until it is flashed.
+          </p>
+        </Aside>
+
+        <Aside title="On Windows">
+          <p>
+            You may need to bind the WinUSB driver to the board once, with Zadig. The ROM
+            bootloader&rsquo;s descriptors are fixed and cannot advertise WinUSB for themselves.
+          </p>
+        </Aside>
+
+        <Aside title="Flash a custom build">
+          <p>
+            A <code>.bin</code> you built from <code>stm/emwaver-firmware</code> — for firmware that
+            has not shipped yet. Written to <code>0x08000000</code>, same as the button above.
+          </p>
+          <input ref={fileInput} type="file" accept=".bin" onChange={onPickFile} className="hidden" />
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              className="rounded-full border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--ink)]"
+            >
+              Choose file
+            </button>
+            {custom && (
+              <button
+                type="button"
+                onClick={() => run(async () => custom.bytes)}
+                disabled={supported === false || busy}
+                className="rounded-full bg-[color:var(--ink)] px-4 py-2 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Flash {custom.name}
+              </button>
+            )}
+          </div>
+        </Aside>
+
+        <Aside title="Verify the download">
+          <p>
+            The button above re-hashes the firmware after it downloads and refuses to write it if it
+            does not match. You can check the same value yourself:
+          </p>
+          {shipped ? (
+            <p className="break-all font-mono text-xs">SHA-256 {shipped.sha256}</p>
+          ) : (
+            <p>The manifest did not load, so there is no hash to show.</p>
+          )}
+          <p>
+            {shipped?.committedIn ? (
+              <>
+                The image in this deploy was committed in <code>{shipped.committedIn}</code> — which
+                is not the commit it was built from; that one necessarily precedes it.{" "}
+              </>
+            ) : null}
+            <Link href="/docs/tutorials/flashing/" className="underline underline-offset-4">
+              The flashing tutorial
+            </Link>{" "}
+            covers the rest.
+          </p>
+        </Aside>
+      </div>
     </div>
   );
 }

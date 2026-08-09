@@ -47,7 +47,7 @@ const DOES: { title: string; body: string }[] = [
 
 export default function DevicePage() {
   return (
-    <div className="min-h-screen bg-[color:var(--bg)]">
+    <div className="min-h-screen bg-[color:var(--paper)]">
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-5xl px-6 pb-24 pt-12">
@@ -60,13 +60,13 @@ export default function DevicePage() {
             The EMWaver device
           </h1>
 
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[color:var(--ink-soft)]">
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[color:var(--ink-dim)]">
             One board that does two things well: <strong>433 MHz</strong> and{" "}
             <strong>infrared</strong>. It plugs straight into your phone — no cable, no adapter, no
             driver, no account. Small enough to forget it is in your pocket.
           </p>
 
-          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-soft)]">
+          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-dim)]">
             It speaks class-compliant USB-MIDI, which is the trick that makes it work on iOS at all:
             no MFi chip, no certification, no Bluetooth pairing. iPhone and Android see it the moment
             it is plugged in.
@@ -75,7 +75,7 @@ export default function DevicePage() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/support/"
-              className="rounded-full bg-[color:var(--ink)] px-5 py-2.5 text-sm font-semibold text-[color:var(--bg)] transition hover:opacity-90"
+              className="rounded-full bg-[color:var(--ink)] px-5 py-2.5 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
             >
               Get told when it ships
             </Link>
@@ -87,7 +87,7 @@ export default function DevicePage() {
             </Link>
           </div>
 
-          <p className="mt-6 text-sm text-[color:var(--ink-soft)]">
+          <p className="mt-6 text-sm text-[color:var(--ink-dim)]">
             Not for sale yet. The board is headed for radio certification on the EU 433 MHz band, and
             the apps are being finished against the existing prototypes.
           </p>
@@ -101,7 +101,7 @@ export default function DevicePage() {
             {DOES.map((item) => (
               <div key={item.title}>
                 <h3 className="text-base font-semibold text-[color:var(--ink)]">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[color:var(--ink-soft)]">
+                <p className="mt-2 text-sm leading-relaxed text-[color:var(--ink-dim)]">
                   {item.body}
                 </p>
               </div>
@@ -116,7 +116,7 @@ export default function DevicePage() {
           <dl className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2">
             {SPECS.map((spec) => (
               <div key={spec.label} className="border-b border-[color:var(--line)] pb-4">
-                <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--ink-soft)]">
+                <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--ink-dim)]">
                   {spec.label}
                 </dt>
                 <dd className="mt-1.5 text-[15px] text-[color:var(--ink)]">{spec.value}</dd>
@@ -129,12 +129,12 @@ export default function DevicePage() {
           <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
             What it deliberately is not
           </h2>
-          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-soft)]">
+          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-dim)]">
             There are no GPIO headers, no Wi-Fi, no scripting language, and no cloud. Earlier EMWaver
             boards had all of it, and that breadth is exactly what made them hard to finish and hard
             to carry. This one is small on purpose.
           </p>
-          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-soft)]">
+          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-dim)]">
             Firmware updates run from{" "}
             <Link href="/flash/" className="underline underline-offset-4">
               the web flasher

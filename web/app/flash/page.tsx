@@ -23,7 +23,7 @@ export const metadata = {
  */
 export default function FlashPage() {
   return (
-    <div className="min-h-screen bg-[color:var(--bg)]">
+    <div className="min-h-screen bg-[color:var(--paper)]">
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-3xl px-6 pb-24 pt-12">
@@ -35,14 +35,9 @@ export default function FlashPage() {
           Flash an EMWaver board
         </h1>
 
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[color:var(--ink-soft)]">
-          This writes firmware straight to the board through the STM32 ROM bootloader. Use it to
-          update, or to bring back a board that will not start.
-        </p>
-
-        <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-soft)]">
-          It runs in Chrome or Edge, on a desktop or on an Android phone. Nothing is uploaded — the
-          firmware file is read in your browser and pushed over USB from there.
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[color:var(--ink-dim)]">
+          Update a board, or bring back one that will not start. Nothing is uploaded — the firmware
+          is written from your browser straight over USB.
         </p>
 
         <FlashClient />
