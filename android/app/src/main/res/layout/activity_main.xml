@@ -14,6 +14,24 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <!-- Replaces AppCompat's decor ActionBar, which consumed the window insets
+             and then mis-offset the content beneath it. As a normal child of this
+             layout the Toolbar takes its own status bar padding from SystemBars and
+             the NavHost simply starts below it, with no arithmetic to get wrong.
+             Background and theme overlay reproduce what
+             Theme.MaterialComponents.DayNight.DarkActionBar was drawing. -->
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize"
+            android:background="?attr/colorPrimarySurface"
+            android:elevation="4dp"
+            android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/nav_host_fragment_activity_main"
             android:name="androidx.navigation.fragment.NavHostFragment"
@@ -22,7 +40,7 @@
             app:defaultNavHost="true"
             app:navGraph="@navigation/mobile_navigation"
             tools:layout="@layout/fragment_emwaver"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/toolbar"
             app:layout_constraintBottom_toTopOf="@id/nav_view_bottom"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

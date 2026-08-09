@@ -20,6 +20,30 @@
         <item name="android:colorBackground">@color/surfaceBackground</item>
         <item name="android:colorForeground">@color/textPrimary</item>
         <item name="android:listDivider">@color/surfaceMuted</item>
+
+        <!-- No decor ActionBar. AppCompat's ActionBarOverlayLayout consumes the
+             window insets unconditionally (identical bytecode in appcompat 1.6.1,
+             1.7.0 and 1.7.1) and then offsets its own bar by margin + height while
+             offsetting the content by height alone. Under mandatory edge-to-edge
+             that margin is the status bar, so every fragment sat exactly that far
+             too high and the ActionBar sliced the first line of content in half.
+
+             These two items ARE the whole of Theme.MaterialComponents.*.NoActionBar
+             — checked against the material 1.11.0 AAR, which declares nothing else
+             in it. Setting them here rather than changing the parent keeps the
+             ActionBar styles available to Theme.Irwaver.Settings below, which still
+             wants one. MainActivity supplies its own MaterialToolbar instead. -->
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
         <!-- Customize your theme here. -->
+    </style>
+
+    <!-- SettingsActivity still uses the decor ActionBar for its title and up
+         button. It therefore still has the overlap described above; migrating it
+         to a Toolbar is a separate change, deliberately not bundled with the fix
+         for the five main screens. -->
+    <style name="Theme.Irwaver.Settings" parent="Theme.Irwaver">
+        <item name="windowActionBar">true</item>
+        <item name="windowNoTitle">false</item>
     </style>
 </resources>

@@ -51,20 +51,25 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Edge-to-edge is mandatory from targetSdk 35, so nothing keeps content
-        // out from under the system bars by itself. Applied once here rather
-        // than per fragment: all five destinations share this host, and five
-        // copies of the same padding is five things to drift.
-        SystemBars.padTopAndSides(binding.navHostFragmentActivityMain);
+        // Edge-to-edge is mandatory from targetSdk 35, so nothing keeps content out
+        // from under the system bars by itself. Applied once here rather than per
+        // fragment: all five destinations share this host, and five copies of the
+        // same padding is five things to drift.
+        //
+        // The Toolbar replaced the decor ActionBar and is now the topmost content,
+        // so it takes the status bar. The NavHost sits below it and takes the sides
+        // ONLY: with nothing consuming the insets any more it is handed the same
+        // full set, and taking the top again would offset the content twice.
+        setSupportActionBar(binding.toolbar);
+        SystemBars.padTopAndSides(binding.toolbar);
+        SystemBars.padSides(binding.navHostFragmentActivityMain);
         SystemBars.padBottom(binding.navViewBottom);
 
-        // DIAGNOSTIC — delete with SystemBars.logInsetDiagnosis once the overlap is
-        // fixed and confirmed on a device. Posted rather than called inline so it
-        // runs after the first inset dispatch and after the ActionBar container has
-        // its margins; read it with:
+        // DIAGNOSTIC — delete with SystemBars.logInsetDiagnosis once Luís confirms
+        // this on the phone. Posted so it runs after the first inset dispatch.
+        // Expect dispatchedTop=96 (was 0) and actionBarContainerPresent=false.
         //   adb logcat -s SystemBarsInsets
-        binding.navHostFragmentActivityMain.post(() ->
-                SystemBars.logInsetDiagnosis(this, binding.navHostFragmentActivityMain));
+        binding.toolbar.post(() -> SystemBars.logInsetDiagnosis(this, binding.toolbar));
 
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()

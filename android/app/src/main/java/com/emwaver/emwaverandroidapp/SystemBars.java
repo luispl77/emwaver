@@ -120,6 +120,28 @@ public final class SystemBars {
     }
 
     /**
+     * Pads {@code view} clear of anything intruding from the sides only, leaving
+     * the top alone.
+     *
+     * <p>For a view that sits <i>below</i> something already padded for the status
+     * bar — the NavHost under the Toolbar. Taking the top inset again here would
+     * push the content down by the status bar height a second time, which is the
+     * double-padding the leaf-listener design otherwise avoids by construction.
+     */
+    public static void padSides(View view) {
+        final int left = view.getPaddingLeft();
+        final int top = view.getPaddingTop();
+        final int right = view.getPaddingRight();
+        final int bottom = view.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+            Insets bars = barsAndCutout(windowInsets);
+            v.setPadding(left + bars.left, top, right + bars.right, bottom);
+            return windowInsets;
+        });
+    }
+
+    /**
      * Pads {@code view} clear of the navigation bar. Intended for a bottom bar,
      * whose background should keep running behind the gesture pill while its
      * content sits above it — hence padding on the bar rather than a margin.
