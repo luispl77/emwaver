@@ -5,12 +5,17 @@ in this repo you can put on a board without a toolchain.
 
 | | |
 | --- | --- |
-| Built from | commit `32296a9d` |
-| Built on | 2026-08-08, `arm-none-eabi-gcc` 14.2.1 (15:14.2.rel1-1) |
-| Size | 26452 bytes |
-| SHA-256 | `c5c1198e8a721d06d38002c311f5519abbe77a602b6a84db7a62408d971c7dac` |
-| Flash | 26452 / 32768 bytes (80.7%), 6316 free |
+| Built from | commit `8e66b273` |
+| Built on | 2026-08-09, `arm-none-eabi-gcc` 14.2.1 (15:14.2.rel1-1) |
+| Size | 26548 bytes |
+| SHA-256 | `511038062f9e7a33488ee1727fd8478f587e42d98465ab35021bbf493b8b1dfe` |
+| Flash | 26548 / 32768 bytes (81.0%), 6220 free |
 | RAM | 4904 / 6144 bytes (79.8%), 1240 free |
+
+**This image includes `EMW_CC1101_GDO0_DRIVE` (0x10).** The Sub-GHz screen's GDO0
+high/low buttons call it, so a board flashed with the previous image answers them
+with an error and the buttons appear dead. That is what stale looks like from the
+outside: not a crash, just a control that does nothing.
 
 Flash it at **`0x08000000`**, either through the `/flash` WebUSB tool on
 emwaver.ai or with any DFU utility. Updates go through the ROM DFU bootloader
