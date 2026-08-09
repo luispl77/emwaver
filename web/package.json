@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3300 --webpack",
+    "prebuild": "node scripts/copy-firmware.mjs",
     "build": "next build",
-    "build:static-sites": "next build && node scripts/prepare-static-site.mjs",
+    "build:static-sites": "npm run build && node scripts/prepare-static-site.mjs",
     "build:server": "node scripts/build-server.mjs",
     "build:container": "npm run build:static-sites && npm run build:server",
     "preview": "npm run build:server && STATIC_DIR=out-emwaver PORT=3300 node dist/server.mjs",

@@ -127,6 +127,11 @@ web/.next/
 web/out/
 web/out-emwaver/
 
+# STM32 image copied into the web export at build time by web/scripts/copy-firmware.mjs.
+# firmware/emwaver.bin is the only committed copy — a second committed blob is a
+# stale image nothing can diff. See firmware/README.md.
+web/public/firmware/
+
 # Playwright artifacts
 .playwright-cli/
 output/playwright/
