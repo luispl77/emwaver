@@ -50,17 +50,27 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="8dp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Chip:"
-                        android:textSize="14sp" />
+                    <!-- No chip picker: there is one radio and it is the CC1101.
+                         A one-item chooser is worse than no chooser. -->
 
-                    <Spinner
-                        android:id="@+id/chipSpinner"
+                    <!-- The two presets that matter, always one tap away. Each is
+                         a single EMW_CC1101_PRESET opcode: the firmware's
+                         apply_ook_43392() is 433.92 MHz ASK/OOK at 100 kbps and
+                         +10 dBm, then SRX or STX. The frequency is part of the
+                         preset, so the app sends no frequency of its own. -->
+                    <Button
+                        android:id="@+id/initRxButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:text="Init RX (433.92 ASK)"
                         android:layout_marginBottom="8dp" />
+
+                    <Button
+                        android:id="@+id/initTxButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Init TX (433.92 ASK)"
+                        android:layout_marginBottom="12dp" />
 
                     <Button
                         android:id="@+id/loadButton"

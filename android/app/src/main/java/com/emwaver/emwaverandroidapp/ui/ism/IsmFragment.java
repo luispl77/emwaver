@@ -79,15 +79,13 @@ public class IsmFragment extends Fragment {
     private int totalLoadSteps = 0;
     private int completedSteps = 0;
     private boolean suppressRfControlCallbacks = false;
+    /** Adapters are chip-independent now; this only stops rebuilding them. */
+    private boolean rfControlAdaptersApplied = false;
     private int rfControlSuppressDepth = 0;
-    private RadioChip rfControlsChip = RadioChip.UNKNOWN;
-
-    private enum RadioChip {
-        UNKNOWN,
-        CC1101
-    }
-
-    private RadioChip selectedChip = RadioChip.UNKNOWN;
+    // No RadioChip state. There is one radio, it is always the CC1101, and the
+    // picker that used to select it is gone. What remained behind that picker
+    // was a tri-state (UNKNOWN until chosen) that gated most of this screen —
+    // on a fresh install nothing worked until you picked the only option.
 
     private static final class RegisterSpec {
         final String name;
@@ -239,7 +237,6 @@ public class IsmFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         applyBottomNavPadding(view);
-        rfControlsChip = RadioChip.UNKNOWN;
         rfControlSuppressDepth = 0;
         suppressRfControlCallbacks = false;
 
@@ -249,7 +246,6 @@ public class IsmFragment extends Fragment {
         binding.rfParametersProgressBar.setVisibility(View.GONE);
         binding.rfParametersContainer.setVisibility(View.VISIBLE);
         
-        setupChipSpinner();
 
         // Set up spinners
         setupSpinners();
@@ -408,7 +404,7 @@ public class IsmFragment extends Fragment {
         binding.modulationFormatSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (suppressRfControlCallbacks || selectedChip == RadioChip.UNKNOWN) return;
+                if (suppressRfControlCallbacks) return;
                 // Only act on user-driven changes (avoid programmatic adapter/selection updates).
                 if (parent != null && !parent.isPressed()) return;
                 if (!ensureConnected()) return;
@@ -426,7 +422,7 @@ public class IsmFragment extends Fragment {
         binding.txPowerSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (suppressRfControlCallbacks || selectedChip == RadioChip.UNKNOWN) return;
+                if (suppressRfControlCallbacks) return;
                 // Only act on user-driven changes (avoid programmatic adapter/selection updates).
                 if (parent != null && !parent.isPressed()) return;
                 if (!ensureConnected()) return;
@@ -512,6 +508,8 @@ public class IsmFragment extends Fragment {
 
     private void setupClickListeners() {
         binding.loadButton.setOnClickListener(v -> refreshData(true));
+        binding.initRxButton.setOnClickListener(v -> applyOokPreset(EmwDevice.PRESET_OOK_RX, "RX"));
+        binding.initTxButton.setOnClickListener(v -> applyOokPreset(EmwDevice.PRESET_OOK_TX, "TX"));
 
         binding.frequencyTextView.setOnClickListener(v -> {
             if (!ensureConnected()) return;
@@ -523,7 +521,7 @@ public class IsmFragment extends Fragment {
         });
         binding.bandwidthTextView.setOnClickListener(v -> {
              if (!ensureConnected()) return;
-            boolean allowDecimal = selectedChip == RadioChip.CC1101;
+            boolean allowDecimal = true; // CC1101 frequencies are decimal MHz
             showNumberEditDialog("Bandwidth (kHz)", binding.bandwidthTextView.getText().toString(), allowDecimal, this::updateBandwidth);
         });
         binding.deviationTextView.setOnClickListener(v -> {
@@ -565,9 +563,6 @@ public class IsmFragment extends Fragment {
         if (viewModel == null) {
             return;
         }
-        if (selectedChip == RadioChip.UNKNOWN) {
-            return;
-        }
         if (Boolean.TRUE.equals(viewModel.hasLoaded().getValue())) {
             Map<String, String> cachedRegisters = viewModel.getRegisterValues().getValue();
             if (cachedRegisters != null) {
@@ -594,7 +589,7 @@ public class IsmFragment extends Fragment {
     }
 
     private void applyRfParameters(IsmViewModel.RfParameters params) {
-        if (selectedChip == RadioChip.UNKNOWN || params == null || binding == null) {
+        if (params == null || binding == null) {
             return;
         }
         binding.frequencyTextView.setText(String.format(Locale.US, "%.6f", params.getFrequencyMHz()));
@@ -682,7 +677,7 @@ public class IsmFragment extends Fragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
-        String chipName = selectedChip == RadioChip.CC1101 ? "CC1101" : "Radio";
+        String chipName = "CC1101";
         builder.setTitle("Initializing " + chipName);
         builder.setView(container);
         builder.setNegativeButton("Cancel", null);
@@ -720,12 +715,8 @@ public class IsmFragment extends Fragment {
 
     private int calculateTotalLoadSteps() {
         int steps = getConfigRegisters().size() + getStatusRegisters().size();
-        if (selectedChip == RadioChip.CC1101) {
-            steps += CC1101_PA_TABLE_SIZE;
-        }
-        if (selectedChip == RadioChip.CC1101) {
-            steps += RF_PARAMETER_STEPS;
-        }
+        steps += CC1101_PA_TABLE_SIZE;
+        steps += RF_PARAMETER_STEPS;
         return steps;
     }
 
@@ -787,12 +778,6 @@ public class IsmFragment extends Fragment {
             return;
         }
 
-        if (selectedChip == RadioChip.UNKNOWN) {
-            showToast("Select a radio chip first");
-            showContent();
-            return;
-        }
-
         if (!isConnected()) {
             handler.post(this::showDisconnectedState);
             return;
@@ -818,7 +803,7 @@ public class IsmFragment extends Fragment {
 
         // Ensure radio is initialized before any operations (and show command in the dialog while doing so).
         if (!ensureCc1101Open()) {
-            Log.e("IsmFragment", "Failed to initialize radio: " + selectedChip);
+            Log.e("IsmFragment", "Failed to initialize the CC1101");
             this.commandObserver = null;
             handler.post(this::showDisconnectedState);
             return;
@@ -850,13 +835,11 @@ public class IsmFragment extends Fragment {
     }
 
     private List<RegisterSpec> getConfigRegisters() {
-        if (selectedChip == RadioChip.CC1101) return CC1101_CONFIG_REGISTERS;
-        return java.util.Collections.emptyList();
+        return CC1101_CONFIG_REGISTERS;
     }
 
     private List<RegisterSpec> getStatusRegisters() {
-        if (selectedChip == RadioChip.CC1101) return CC1101_STATUS_REGISTERS;
-        return java.util.Collections.emptyList();
+        return CC1101_STATUS_REGISTERS;
     }
 
     private void buildRegisterViews() {
@@ -874,25 +857,6 @@ public class IsmFragment extends Fragment {
         TextView previousTextView = binding.registersTitle;
         int marginInPixels = (int) (8 * getResources().getDisplayMetrics().density);
 
-        if (selectedChip == RadioChip.UNKNOWN) {
-            TextView hint = new TextView(requireContext());
-            hint.setId(View.generateViewId());
-            hint.setText("Select a chip, then tap “Initialize & Read”.");
-            ConstraintLayout.LayoutParams layoutParams = new ConstraintLayout.LayoutParams(
-                    ConstraintLayout.LayoutParams.WRAP_CONTENT,
-                    ConstraintLayout.LayoutParams.WRAP_CONTENT
-            );
-            layoutParams.topMargin = marginInPixels;
-            hint.setLayoutParams(layoutParams);
-            registersContainer.addView(hint);
-
-            ConstraintSet constraintSet = new ConstraintSet();
-            constraintSet.clone(registersContainer);
-            constraintSet.connect(hint.getId(), ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START);
-            constraintSet.connect(hint.getId(), ConstraintSet.TOP, binding.registersTitle.getId(), ConstraintSet.BOTTOM);
-            constraintSet.applyTo(registersContainer);
-            return;
-        }
 
         for (int i = 0; i < getConfigRegisters().size(); i++) {
             final RegisterSpec spec = getConfigRegisters().get(i);
@@ -988,87 +952,85 @@ public class IsmFragment extends Fragment {
             previousTextView = registerAddressTextView;
         }
 
-        if (selectedChip == RadioChip.CC1101) {
-            for (int i = 0; i < CC1101_PA_TABLE_SIZE; i++) {
-                final int index = i;
-                final String registerName = "PA_TABLE" + index;
+        for (int i = 0; i < CC1101_PA_TABLE_SIZE; i++) {
+            final int index = i;
+            final String registerName = "PA_TABLE" + index;
 
-                TextView registerAddressTextView = new TextView(requireContext());
-                registerAddressTextView.setId(View.generateViewId());
-                registerAddressTextView.setText(registerName);
-                ConstraintLayout.LayoutParams layoutParams = new ConstraintLayout.LayoutParams(
-                        ConstraintLayout.LayoutParams.WRAP_CONTENT,
-                        ConstraintLayout.LayoutParams.WRAP_CONTENT
-                );
-                layoutParams.topMargin = marginInPixels;
-                registerAddressTextView.setLayoutParams(layoutParams);
+            TextView registerAddressTextView = new TextView(requireContext());
+            registerAddressTextView.setId(View.generateViewId());
+            registerAddressTextView.setText(registerName);
+            ConstraintLayout.LayoutParams layoutParams = new ConstraintLayout.LayoutParams(
+                    ConstraintLayout.LayoutParams.WRAP_CONTENT,
+                    ConstraintLayout.LayoutParams.WRAP_CONTENT
+            );
+            layoutParams.topMargin = marginInPixels;
+            registerAddressTextView.setLayoutParams(layoutParams);
 
-                TextView registerValueTextView = new TextView(requireContext());
-                registerValueTextView.setId(View.generateViewId());
-                registerValueTextView.setText("--");
-                registerValueTextView.setClickable(true);
-                Drawable paBackground = ContextCompat.getDrawable(requireContext(), android.R.drawable.list_selector_background);
-                if (paBackground != null) {
-                    registerValueTextView.setBackground(paBackground);
-                }
-                registerValueTextView.setOnClickListener(v -> showEditDialog(registerName, registerValueTextView.getText().toString(), newValue -> {
-                    if (!ensureConnected()) return;
-                    try {
-                        byte value = (byte) Integer.parseInt(newValue, 16);
-                        byte[] table = cc1101ReadBurstReg(CC1101_PATABLE_ADDR, CC1101_PA_TABLE_SIZE);
-                        if (table.length < CC1101_PA_TABLE_SIZE) {
-                            showToast("Failed to read PA table");
-                            return;
-                        }
-                        table[index] = value;
-                        if (!cc1101WriteBurstReg(CC1101_PATABLE_ADDR, table)) {
-                            showToast("Failed to write PA table");
-                            return;
-                        }
-                        byte[] verify = cc1101ReadBurstReg(CC1101_PATABLE_ADDR, CC1101_PA_TABLE_SIZE);
-                        if (verify.length >= CC1101_PA_TABLE_SIZE) {
-                            for (int j = 0; j < CC1101_PA_TABLE_SIZE; j++) {
-                                final String key = "PA_TABLE" + j;
-                                final String formatted = String.format(Locale.US, "%02X", verify[j] & 0xFF);
-                                TextView tv = registerTextViews.get(key);
-                                if (tv != null) {
-                                    tv.setText(formatted);
-                                }
-                                if (viewModel != null) {
-                                    viewModel.postRegisterValue(key, formatted);
-                                }
-                            }
-                        } else {
-                            String formatted = String.format(Locale.US, "%02X", value & 0xFF);
-                            registerValueTextView.setText(formatted);
-                            if (viewModel != null) {
-                                viewModel.postRegisterValue(registerName, formatted);
-                            }
-                        }
-                    } catch (NumberFormatException e) {
-                        showToast("Invalid hexadecimal value");
-                    } catch (Exception e) {
-                        Log.e("ismFragment", "Failed to update PA table", e);
-                        showToast("Failed to update PA table");
-                    }
-                }));
-
-                registerTextViews.put(registerName, registerValueTextView);
-
-                registersContainer.addView(registerAddressTextView);
-                registersContainer.addView(registerValueTextView);
-
-                ConstraintSet constraintSet = new ConstraintSet();
-                constraintSet.clone(registersContainer);
-                constraintSet.connect(registerAddressTextView.getId(), ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START);
-                constraintSet.connect(registerAddressTextView.getId(), ConstraintSet.TOP, previousTextView.getId(), ConstraintSet.BOTTOM);
-                constraintSet.connect(registerValueTextView.getId(), ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END);
-                constraintSet.connect(registerValueTextView.getId(), ConstraintSet.TOP, registerAddressTextView.getId(), ConstraintSet.TOP);
-                constraintSet.connect(registerValueTextView.getId(), ConstraintSet.BOTTOM, registerAddressTextView.getId(), ConstraintSet.BOTTOM);
-                constraintSet.applyTo(registersContainer);
-
-                previousTextView = registerAddressTextView;
+            TextView registerValueTextView = new TextView(requireContext());
+            registerValueTextView.setId(View.generateViewId());
+            registerValueTextView.setText("--");
+            registerValueTextView.setClickable(true);
+            Drawable paBackground = ContextCompat.getDrawable(requireContext(), android.R.drawable.list_selector_background);
+            if (paBackground != null) {
+                registerValueTextView.setBackground(paBackground);
             }
+            registerValueTextView.setOnClickListener(v -> showEditDialog(registerName, registerValueTextView.getText().toString(), newValue -> {
+                if (!ensureConnected()) return;
+                try {
+                    byte value = (byte) Integer.parseInt(newValue, 16);
+                    byte[] table = cc1101ReadBurstReg(CC1101_PATABLE_ADDR, CC1101_PA_TABLE_SIZE);
+                    if (table.length < CC1101_PA_TABLE_SIZE) {
+                        showToast("Failed to read PA table");
+                        return;
+                    }
+                    table[index] = value;
+                    if (!cc1101WriteBurstReg(CC1101_PATABLE_ADDR, table)) {
+                        showToast("Failed to write PA table");
+                        return;
+                    }
+                    byte[] verify = cc1101ReadBurstReg(CC1101_PATABLE_ADDR, CC1101_PA_TABLE_SIZE);
+                    if (verify.length >= CC1101_PA_TABLE_SIZE) {
+                        for (int j = 0; j < CC1101_PA_TABLE_SIZE; j++) {
+                            final String key = "PA_TABLE" + j;
+                            final String formatted = String.format(Locale.US, "%02X", verify[j] & 0xFF);
+                            TextView tv = registerTextViews.get(key);
+                            if (tv != null) {
+                                tv.setText(formatted);
+                            }
+                            if (viewModel != null) {
+                                viewModel.postRegisterValue(key, formatted);
+                            }
+                        }
+                    } else {
+                        String formatted = String.format(Locale.US, "%02X", value & 0xFF);
+                        registerValueTextView.setText(formatted);
+                        if (viewModel != null) {
+                            viewModel.postRegisterValue(registerName, formatted);
+                        }
+                    }
+                } catch (NumberFormatException e) {
+                    showToast("Invalid hexadecimal value");
+                } catch (Exception e) {
+                    Log.e("ismFragment", "Failed to update PA table", e);
+                    showToast("Failed to update PA table");
+                }
+            }));
+
+            registerTextViews.put(registerName, registerValueTextView);
+
+            registersContainer.addView(registerAddressTextView);
+            registersContainer.addView(registerValueTextView);
+
+            ConstraintSet constraintSet = new ConstraintSet();
+            constraintSet.clone(registersContainer);
+            constraintSet.connect(registerAddressTextView.getId(), ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START);
+            constraintSet.connect(registerAddressTextView.getId(), ConstraintSet.TOP, previousTextView.getId(), ConstraintSet.BOTTOM);
+            constraintSet.connect(registerValueTextView.getId(), ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END);
+            constraintSet.connect(registerValueTextView.getId(), ConstraintSet.TOP, registerAddressTextView.getId(), ConstraintSet.TOP);
+            constraintSet.connect(registerValueTextView.getId(), ConstraintSet.BOTTOM, registerAddressTextView.getId(), ConstraintSet.BOTTOM);
+            constraintSet.applyTo(registersContainer);
+
+            previousTextView = registerAddressTextView;
         }
     }
 
@@ -1120,38 +1082,35 @@ public class IsmFragment extends Fragment {
                 incrementProgress();
             }
 
-            if (selectedChip == RadioChip.CC1101) {
-                byte[] paTableValues = cc1101ReadBurstReg(CC1101_PATABLE_ADDR, CC1101_PA_TABLE_SIZE);
-                for (int i = 0; i < paTableValues.length && i < CC1101_PA_TABLE_SIZE; i++) {
-                    if (loadingCancelled || Thread.currentThread().isInterrupted()) {
-                        return false;
-                    }
-                    final String registerName = "PA_TABLE" + i;
-                    final String hexValue = String.format(Locale.US, "%02X", paTableValues[i] & 0xFF);
-                    TextView textView = registerTextViews.get(registerName);
-                    if (textView != null) {
-                        handler.post(() -> {
-                            if (binding != null) {
-                                textView.setText(hexValue);
-                            }
-                        });
-                    }
-                    if (viewModel != null) {
-                        viewModel.postRegisterValue(registerName, hexValue);
-                    }
-                    incrementProgress();
+            byte[] paTableValues = cc1101ReadBurstReg(CC1101_PATABLE_ADDR, CC1101_PA_TABLE_SIZE);
+            for (int i = 0; i < paTableValues.length && i < CC1101_PA_TABLE_SIZE; i++) {
+                if (loadingCancelled || Thread.currentThread().isInterrupted()) {
+                    return false;
                 }
+                final String registerName = "PA_TABLE" + i;
+                final String hexValue = String.format(Locale.US, "%02X", paTableValues[i] & 0xFF);
+                TextView textView = registerTextViews.get(registerName);
+                if (textView != null) {
+                    handler.post(() -> {
+                        if (binding != null) {
+                            textView.setText(hexValue);
+                        }
+                    });
+                }
+                if (viewModel != null) {
+                    viewModel.postRegisterValue(registerName, hexValue);
+                }
+                incrementProgress();
             }
             return true;
         } catch (Exception e) {
-            Log.e("ismFragment", "Error reading registers for " + selectedChip, e);
+            Log.e("ismFragment", "Error reading CC1101 registers", e);
             handler.post(() -> showToast("Error reading registers. Check connection."));
             return false;
         }
     }
 
     private boolean loadRfParametersData() {
-        if (selectedChip == RadioChip.UNKNOWN) return true;
         if (!isConnected()) return false;
 
         try {
@@ -1476,9 +1435,6 @@ public class IsmFragment extends Fragment {
     }
 
     private byte[] cc1101ReadBurstReg(byte addr, int len) {
-        if (selectedChip != RadioChip.CC1101) {
-            return new byte[0];
-        }
         int want = Math.max(0, Math.min(63, len));
         byte[] out = new byte[want];
         for (int i = 0; i < want; i++) {
@@ -1488,8 +1444,8 @@ public class IsmFragment extends Fragment {
     }
 
     private boolean cc1101WriteBurstReg(byte addr, byte[] data) {
-        if (selectedChip != RadioChip.CC1101 || data == null) {
-            return selectedChip == RadioChip.CC1101;
+        if (data == null) {
+            return true;
         }
         for (int i = 0; i < data.length; i++) {
             writeReg((byte) ((addr & 0x3F) + i), data[i]);
@@ -1520,7 +1476,7 @@ public class IsmFragment extends Fragment {
     /** One GET_RF round trip, cached for the handful of getters below. */
     private EmwDevice.RadioState readRadioState() {
         EmwDevice dev = device();
-        if (dev == null || selectedChip != RadioChip.CC1101) {
+        if (dev == null) {
             return null;
         }
         try {
@@ -1537,9 +1493,44 @@ public class IsmFragment extends Fragment {
         return state != null ? state.frequencyHz / 1e6 : 0.0;
     }
 
+    /**
+     * The two presets from the old cc1101.emw, one tap each.
+     *
+     * A single EMW_CC1101_PRESET opcode and nothing else — deliberately. The
+     * firmware's apply_ook_43392() already is the whole recipe the script's
+     * applyCommonAsk43392_100k() performed: reset, defaults, PKTCTRL0 async
+     * serial, GDO config, 433.92 MHz, 100 kbps, ASK/OOK, +10 dBm, then SRX or
+     * STX. So the app sends no frequency and no register writes of its own; the
+     * carrier is part of the preset. Sending a frequency alongside it would
+     * either be overwritten or silently contradict the preset, and per CLAUDE.md
+     * the register maths belongs on the device so the two apps cannot drift.
+     *
+     * The script's gpio.mode() calls around these have no equivalent and need
+     * none: they were ESP32 wiring, and the firmware points GDO0 at the modem
+     * itself via IOCFG0.
+     */
+    private void applyOokPreset(int presetId, String label) {
+        if (!ensureConnected()) return;
+        EmwDevice dev = device();
+        if (dev == null) {
+            showToast("Not connected");
+            return;
+        }
+        try {
+            dev.cc1101Preset(presetId);
+        } catch (EmwDevice.DeviceException e) {
+            Log.e("IsmFragment", "Failed to apply OOK " + label + " preset", e);
+            showToast("Init " + label + " failed");
+            return;
+        }
+        showToast("Init " + label + ": 433.92 MHz ASK/OOK, 100 kbps");
+        // The preset rewrote the registers, so anything on screen is now stale.
+        reloadCardViews();
+    }
+
     private boolean cc1101SetFrequencyMHz(double frequencyMHz) {
         EmwDevice dev = device();
-        if (dev == null || selectedChip != RadioChip.CC1101) return false;
+        if (dev == null) return false;
         try {
             notifyCommandObserver(String.format(Locale.US, "cc1101 freq %.5f", frequencyMHz));
             dev.cc1101SetFrequencyHz(Math.round(frequencyMHz * 1e6));
@@ -1556,7 +1547,7 @@ public class IsmFragment extends Fragment {
 
     private boolean cc1101SetDataRate(int bitRate) {
         EmwDevice dev = device();
-        if (dev == null || selectedChip != RadioChip.CC1101 || bitRate <= 0) return false;
+        if (dev == null || bitRate <= 0) return false;
         try {
             notifyCommandObserver("cc1101 drate " + bitRate);
             dev.cc1101SetDataRate(bitRate);
@@ -1573,7 +1564,7 @@ public class IsmFragment extends Fragment {
 
     private boolean cc1101SetBandwidth(double bandwidthKHz) {
         EmwDevice dev = device();
-        if (dev == null || selectedChip != RadioChip.CC1101 || bandwidthKHz <= 0) return false;
+        if (dev == null || bandwidthKHz <= 0) return false;
         try {
             notifyCommandObserver(String.format(Locale.US, "cc1101 bw %.0f", bandwidthKHz * 1000));
             dev.cc1101SetBandwidthHz(Math.round(bandwidthKHz * 1000));
@@ -1590,7 +1581,7 @@ public class IsmFragment extends Fragment {
 
     private boolean cc1101SetDeviation(int deviationHz) {
         EmwDevice dev = device();
-        if (dev == null || selectedChip != RadioChip.CC1101 || deviationHz <= 0) return false;
+        if (dev == null || deviationHz <= 0) return false;
         try {
             notifyCommandObserver("cc1101 dev " + deviationHz);
             dev.cc1101SetDeviationHz(deviationHz);
@@ -1612,7 +1603,7 @@ public class IsmFragment extends Fragment {
 
     private boolean cc1101SetModulationAndPower(int modulation, int dbm) {
         EmwDevice dev = device();
-        if (dev == null || selectedChip != RadioChip.CC1101) return false;
+        if (dev == null) return false;
 
         int powerIndex = -1;
         for (int i = 0; i < CC1101_POWER_LEVELS_DBM.length; i++) {
@@ -1677,70 +1668,14 @@ public class IsmFragment extends Fragment {
         Log.d("ismFragment", "UI updated to disconnected state.");
     }
 
-    private void setupChipSpinner() {
-        if (binding == null) {
-            return;
-        }
-
-        if (selectedChip == RadioChip.UNKNOWN) {
-            android.content.SharedPreferences preferences =
-                    androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext());
-            String saved = preferences.getString("ism_selected_chip", "");
-            if ("CC1101".equalsIgnoreCase(saved)) selectedChip = RadioChip.CC1101;
-        }
-
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                requireContext(),
-                android.R.layout.simple_spinner_item,
-                new String[]{"Select chip…", "CC1101"}
-        );
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.chipSpinner.setAdapter(adapter);
-
-        int initialSelection;
-        if (selectedChip == RadioChip.CC1101) initialSelection = 1;
-        else initialSelection = 0;
-        binding.chipSpinner.setSelection(initialSelection, false);
-
-        binding.chipSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                RadioChip newChip;
-                if (position == 1) newChip = RadioChip.CC1101;
-                else newChip = RadioChip.UNKNOWN;
-                if (newChip == selectedChip) {
-                    return;
-                }
-                selectedChip = newChip;
-                android.content.SharedPreferences preferences =
-                        androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext());
-                preferences.edit().putString(
-                        "ism_selected_chip",
-                        selectedChip == RadioChip.CC1101 ? "CC1101" : ""
-                ).apply();
-                if (viewModel != null) {
-                    viewModel.clearRegisterValues();
-                    viewModel.clearRfParameters();
-                    viewModel.resetLoadingState();
-                }
-                buildRegisterViews();
-                showContent();
-            }
-
-            @Override
-            public void onNothingSelected(android.widget.AdapterView<?> parent) {
-            }
-        });
-    }
-
     private void updateChipDependentVisibility() {
         if (binding == null) return;
-        binding.rfm69ParametersContainer.setVisibility(selectedChip == RadioChip.CC1101 ? View.VISIBLE : View.GONE);
-        binding.cc1101HintTextView.setVisibility(selectedChip == RadioChip.CC1101 ? View.VISIBLE : View.GONE);
-        binding.loadButton.setEnabled(selectedChip == RadioChip.CC1101);
-        if (rfControlsChip != selectedChip) {
+        binding.rfm69ParametersContainer.setVisibility(View.VISIBLE);
+        binding.cc1101HintTextView.setVisibility(View.VISIBLE);
+        binding.loadButton.setEnabled(true);
+        if (!rfControlAdaptersApplied) {
             applyRfControlAdaptersForChip();
-            rfControlsChip = selectedChip;
+            rfControlAdaptersApplied = true;
         }
     }
 

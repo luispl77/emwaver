@@ -165,6 +165,29 @@ struct ISMView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
 
+                // The two presets that matter, always one tap away. Each is a
+                // single EMW_CC1101_PRESET opcode: the firmware's
+                // apply_ook_43392() is 433.92 MHz ASK/OOK at 100 kbps and
+                // +10 dBm, then SRX or STX. The frequency is part of the preset,
+                // so the app sends none of its own.
+                Button {
+                    Task { await applyOokPreset(EmwDevice.presetOokRx, label: "RX") }
+                } label: {
+                    Text("Init RX (433.92 ASK)")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .disabled(!bleManager.isConnected)
+
+                Button {
+                    Task { await applyOokPreset(EmwDevice.presetOokTx, label: "TX") }
+                } label: {
+                    Text("Init TX (433.92 ASK)")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .disabled(!bleManager.isConnected)
+
                 Button(action: loadAll) {
                     Text("Initialize & Read")
                         .frame(maxWidth: .infinity)
@@ -537,6 +560,34 @@ struct ISMView: View {
                             deviation: state.deviationHz,
                             modulation: Int(state.modulation),
                             txPower: state.powerDbm)
+    }
+
+    /// The two presets from the old cc1101.emw, one tap each.
+    ///
+    /// One opcode and nothing else, deliberately: the firmware's
+    /// apply_ook_43392() already performs the whole recipe the script's
+    /// applyCommonAsk43392_100k() did — reset, defaults, PKTCTRL0 async serial,
+    /// GDO config, 433.92 MHz, 100 kbps, ASK/OOK, +10 dBm, then SRX or STX. The
+    /// carrier is part of the preset, so this sends no frequency of its own, and
+    /// per CLAUDE.md the register maths stays on the device where the two apps
+    /// cannot drift from it. The script's gpio.mode() calls were ESP32 wiring
+    /// and have no equivalent here; the firmware points GDO0 at the modem.
+    private func applyOokPreset(_ preset: UInt8, label: String) async {
+        do {
+            let service = try await ensureCc1101ServiceAsync()
+            try service.applyPreset(preset)
+            await MainActor.run {
+                statusMessage = "Init \(label): 433.92 MHz ASK/OOK, 100 kbps"
+            }
+        } catch {
+            await MainActor.run { statusMessage = "Init \(label) failed: \(error.localizedDescription)" }
+            return
+        }
+        // The preset rewrote the registers, so anything on screen is now stale.
+        // MainActor.run because this function is not main-actor isolated — the
+        // same reason ensureCc1101ServiceAsync wraps its own body — and loadAll
+        // mutates @State.
+        await MainActor.run { loadAll() }
     }
 
     private func setModulationAndPower(modulation: Int, power: Int) async {
