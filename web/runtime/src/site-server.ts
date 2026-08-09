@@ -21,7 +21,7 @@
 
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http";
 import { readFile, stat } from "node:fs";
-import { join, normalize, extname } from "node:path";
+import { join, normalize, extname, resolve } from "node:path";
 import { handleIrHttp } from "./ir/http.ts";
 
 const MIME: Record<string, string> = {
@@ -52,8 +52,16 @@ function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: strin
   // Map directory routes (trailingSlash export) to their index.html.
   if (urlPath.endsWith("/")) urlPath += "index.html";
   // Resolve safely inside staticDir; reject path traversal.
-  const resolved = normalize(join(staticDir, urlPath));
-  if (!resolved.startsWith(staticDir)) {
+  //
+  // `root` must be absolute before the containment check, because join() strips
+  // a leading "./": with the documented default of "./static", join() returns
+  // "static/index.html", which does not start with "./static" and 403s every
+  // single request. The container always passed an absolute STATIC_DIR, so that
+  // default was documented and never once executed until the dockerless move on
+  // 2026-08-09 ran it for the first time.
+  const root = resolve(staticDir);
+  const resolved = normalize(join(root, urlPath));
+  if (!resolved.startsWith(root)) {
     res.writeHead(403);
     res.end();
     return;
