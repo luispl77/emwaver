@@ -6,6 +6,12 @@
     android:layout_height="match_parent"
     android:background="@color/surfaceBackground">
 
+    <!-- No bottom padding for the navigation bar here, and none in the fragment
+         either. The NavHost in activity_main.xml is already constrained to the
+         top of nav_view_bottom, so this layout's height stops at the bar. Adding
+         a bar's height on top of that subtracts it twice, which is what left the
+         two cards short of the bottom until 2026-08-09. -->
+
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline"
         android:layout_width="wrap_content"

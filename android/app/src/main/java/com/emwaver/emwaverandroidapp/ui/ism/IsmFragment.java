@@ -46,7 +46,6 @@ import androidx.core.view.MenuProvider;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.emwaver.emwaverandroidapp.R;
 import com.emwaver.emwaverandroidapp.databinding.FragmentIsmBinding;
 import com.emwaver.emwaverandroidapp.DeviceConnectionManager;
@@ -236,7 +235,6 @@ public class IsmFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        applyBottomNavPadding(view);
         rfControlSuppressDepth = 0;
         suppressRfControlCallbacks = false;
 
@@ -256,29 +254,6 @@ public class IsmFragment extends Fragment {
         restoreCachedStateIfAvailable();
         setupClickListeners();
         updateChipDependentVisibility();
-    }
-
-    private void applyBottomNavPadding(@NonNull View root) {
-        root.post(() -> {
-            if (!isAdded()) {
-                return;
-            }
-
-            BottomNavigationView bottomNav = requireActivity().findViewById(R.id.nav_view_bottom);
-            if (bottomNav == null) {
-                return;
-            }
-
-            int bottomNavHeight = bottomNav.getHeight();
-            if (bottomNavHeight <= 0) {
-                bottomNav.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-                bottomNavHeight = bottomNav.getMeasuredHeight();
-            }
-
-            if (bottomNavHeight > 0 && root.getPaddingBottom() != bottomNavHeight) {
-                root.setPadding(root.getPaddingLeft(), root.getPaddingTop(), root.getPaddingRight(), bottomNavHeight);
-            }
-        });
     }
 
     private class Cc1101ModulationAdapter extends ArrayAdapter<String> {
