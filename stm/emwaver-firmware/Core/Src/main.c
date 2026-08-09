@@ -468,6 +468,31 @@ static void gpio_force_push_pull_output(GPIO_TypeDef *port, uint16_t pin_mask)
     configurePin(port, pin_mask, GPIO_MODE_OUTPUT_PP, GPIO_NOPULL, 0);
 }
 
+// GDO0 is PA2, and it is a two-driver net: the CC1101 drives it in async RX
+// (serial data out), the MCU drives it in async TX (serial data in, carrier
+// gated by the level). Whichever end is not driving has to be off the net, so
+// the direction is switched here with the mode that decides it rather than left
+// to whatever the pin happened to be last. The `.emw` reference script did the
+// same thing from the host side; on this board it belongs on the device.
+#define GDO0_PORT GPIOA
+#define GDO0_PIN  GPIO_PIN_2
+
+static void gdo0_mcu_drives(bool drive)
+{
+    if (drive) {
+        gpio_force_push_pull_output(GDO0_PORT, GDO0_PIN);
+        HAL_GPIO_WritePin(GDO0_PORT, GDO0_PIN, GPIO_PIN_RESET); // carrier off
+    } else {
+        configurePin(GDO0_PORT, GDO0_PIN, GPIO_MODE_INPUT, GPIO_NOPULL, 0);
+    }
+}
+
+// True when PA2 is currently a general-purpose output (MODER bits == 0b01).
+static bool gdo0_is_mcu_output(void)
+{
+    return ((GDO0_PORT->MODER >> (2u * 2u)) & 0x3u) == 0x1u;
+}
+
 static void setDutyCycle_TIM2(uint32_t channel, uint8_t percentage)
 {
     if (percentage < 1) percentage = 1;
@@ -1184,11 +1209,18 @@ int main(void)
                   }
 
                   case EMW_CC1101_PRESET: {
-                      if (cc1101_preset(midi_packet[2])) {
-                          command_send_ok(NULL, 0);
-                      } else {
+                      uint8_t preset_id = midi_packet[2];
+                      if (!cc1101_preset(preset_id)) {
                           command_send_err(NULL);
+                          break;
                       }
+                      // Hand PA2 to whichever end of the GDO0 net now owns it.
+                      if (preset_id == CC1101_PRESET_OOK_RX) {
+                          gdo0_mcu_drives(false);
+                      } else if (preset_id == CC1101_PRESET_OOK_TX) {
+                          gdo0_mcu_drives(true);
+                      }
+                      command_send_ok(NULL, 0);
                       break;
                   }
 
@@ -1222,7 +1254,27 @@ int main(void)
                   }
 
                   case EMW_CC1101_GDO_ASYNC: {
-                      cc1101_gdo_async(midi_packet[2] != 0u);
+                      bool on = midi_packet[2] != 0u;
+                      cc1101_gdo_async(on);
+                      // Routing the demodulator onto GDO0 makes the CC1101 the
+                      // driver, so the MCU has to let go of PA2 first.
+                      if (on) {
+                          gdo0_mcu_drives(false);
+                      }
+                      command_send_ok(NULL, 0);
+                      break;
+                  }
+
+                  case EMW_CC1101_GDO0_DRIVE: {
+                      // Refusing is deliberate: forcing PA2 to an output here
+                      // would put two push-pull drivers on the net whenever the
+                      // modem is in async RX. Init TX is what grants the pin.
+                      if (!gdo0_is_mcu_output()) {
+                          command_send_err(NULL);
+                          break;
+                      }
+                      HAL_GPIO_WritePin(GDO0_PORT, GDO0_PIN,
+                                        midi_packet[2] != 0u ? GPIO_PIN_SET : GPIO_PIN_RESET);
                       command_send_ok(NULL, 0);
                       break;
                   }

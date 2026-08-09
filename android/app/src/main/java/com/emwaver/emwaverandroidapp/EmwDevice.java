@@ -47,6 +47,7 @@ public final class EmwDevice {
     public static final int CC_PKT_SEND = 0x0D;
     public static final int CC_PKT_RECV = 0x0E;
     public static final int CC_GDO_ASYNC = 0x0F;
+    public static final int CC_GDO0_DRIVE = 0x10;
 
     // ---- Capture / replay ----------------------------------------------
     public static final int OP_SAMPLE = 0x60;
@@ -302,6 +303,17 @@ public final class EmwDevice {
     /** Route the demodulated OOK bitstream to GDO0 so the sampler can read it. */
     public void cc1101GdoAsync(boolean on) throws DeviceException {
         call(frame(OP_CC1101, CC_GDO_ASYNC, on ? 1 : 0), 0);
+    }
+
+    /**
+     * Drive GDO0 (PA2) high or low — manual OOK keying, so high is carrier on.
+     *
+     * <p>Only valid once the OOK TX preset has handed the pin to the MCU. In RX
+     * the CC1101 is driving that net, and the firmware answers with an error
+     * rather than fighting it, so a failure here means "Init TX first".
+     */
+    public void cc1101Gdo0Drive(boolean high) throws DeviceException {
+        call(frame(OP_CC1101, CC_GDO0_DRIVE, high ? 1 : 0), 0);
     }
 
     /** Decoded radio state, as returned by GET_RF. */

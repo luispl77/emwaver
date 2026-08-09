@@ -40,6 +40,7 @@ struct EmwTerminal {
     cc1101 dev <hz>             set deviation
     cc1101 power <dbm>          -30 -20 -15 -10 0 5 7 10
     cc1101 async <on|off>       route demodulated OOK to GDO0
+    cc1101 gdo0 <high|low>      key GDO0 by hand (after preset ook_tx)
 
     preset <ook_rx|ook_tx|pkt_rx|pkt_tx|idle>
     sample start [pin] [tickUs] / sample stop
@@ -98,7 +99,7 @@ struct EmwTerminal {
 
     private func cc1101(_ parts: [String]) throws -> String {
         guard parts.count >= 2 else {
-            return "usage: cc1101 <init|read|write|strobe|rf|freq|mod|drate|bw|dev|power|async>"
+            return "usage: cc1101 <init|read|write|strobe|rf|freq|mod|drate|bw|dev|power|async|gdo0>"
         }
         switch parts[1].lowercased() {
         case "init":
@@ -150,6 +151,10 @@ struct EmwTerminal {
         case "async":
             try require(parts, 3, "cc1101 async <on|off>")
             try device.cc1101GdoAsync(try onOff(parts[2]))
+            return "ok"
+        case "gdo0":
+            try require(parts, 3, "cc1101 gdo0 <high|low>")
+            try device.cc1101Gdo0Drive(try highLow(parts[2]))
             return "ok"
         default:
             return "unknown cc1101 subcommand: \(parts[1])"
@@ -227,6 +232,15 @@ struct EmwTerminal {
         case "4fsk": return EmwDevice.mod4FSK
         case "msk": return EmwDevice.modMSK
         default: throw BadInput(message: "unknown modulation: \(token)")
+        }
+    }
+
+    /// Pin levels read as high/low rather than on/off, so the error says so.
+    private func highLow(_ token: String) throws -> Bool {
+        switch token.lowercased() {
+        case "high", "1": return true
+        case "low", "0": return false
+        default: throw BadInput(message: "expected high or low, got: \(token)")
         }
     }
 

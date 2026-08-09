@@ -237,6 +237,7 @@ Every subcommand returns `ERR` on a board where no CC1101 answered at boot.
 | `0x0D` | `PKT_SEND` | `len, data…` | — |
 | `0x0E` | `PKT_RECV` | — | `len, rssi, lqi, payload…` |
 | `0x0F` | `GDO_ASYNC` | `0\|1` | — |
+| `0x10` | `GDO0_DRIVE` | `0\|1` | — |
 
 `SET_POWER` indexes `{-30, -20, -15, -10, 0, 5, 7, 10}` dBm; firmware picks the PA
 table for whichever band the radio is currently tuned to.
@@ -244,6 +245,24 @@ table for whichever band the radio is currently tuned to.
 `PRESET` ids: `0` OOK_RX, `1` OOK_TX, `2` PKT_RX, `3` PKT_TX, `4` IDLE. The OOK
 presets configure 433.92 MHz ASK/OOK at 100 kbps with asynchronous serial on
 GDO0 — the raw capture/replay path the sampler reads.
+
+### Who drives GDO0
+
+GDO0 is PA2 and both ends of that net can drive it: in async RX the CC1101 puts
+demodulated data out on it, in async TX the CC1101 reads it and the carrier is
+gated by its level. So the MCU pin direction is not cosmetic, and the firmware
+owns it rather than the apps:
+
+- `PRESET OOK_RX` puts PA2 back to an input — the modem is driving.
+- `PRESET OOK_TX` makes PA2 a push-pull output and drives it low, carrier off.
+- `GDO_ASYNC 1` also releases PA2, for the same reason.
+
+`GDO0_DRIVE` then only writes a level, and **errors** if PA2 is not currently an
+MCU output. That refusal is the point: forcing the pin would put two push-pull
+drivers on one wire whenever the radio happens to be in RX. Manual OOK keying is
+therefore always `PRESET OOK_TX` first, then `GDO0_DRIVE 1` / `GDO0_DRIVE 0` —
+which is what `cc1101.emw`'s `initTxAsk433()` + `toggleCarrier()` did host-side
+on the ESP32.
 
 `GET_RF` response layout:
 

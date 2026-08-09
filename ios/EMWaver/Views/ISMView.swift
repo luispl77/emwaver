@@ -173,7 +173,7 @@ struct ISMView: View {
                 Button {
                     Task { await applyOokPreset(EmwDevice.presetOokRx, label: "RX") }
                 } label: {
-                    Text("Init RX (433.92 ASK)")
+                    Text("Init RX (433.92 ASK) + read all")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -182,14 +182,42 @@ struct ISMView: View {
                 Button {
                     Task { await applyOokPreset(EmwDevice.presetOokTx, label: "TX") }
                 } label: {
-                    Text("Init TX (433.92 ASK)")
+                    Text("Init TX (433.92 ASK) + read all")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .disabled(!bleManager.isConnected)
 
+                // Manual OOK keying. GDO0 is PA2 and the direction is the
+                // firmware's: Init TX hands the pin to the MCU, Init RX gives it
+                // back to the modem. Pressing these in RX gets an error from the
+                // device rather than a driver fight.
+                HStack(spacing: 8) {
+                    Button {
+                        Task { await driveGdo0(false) }
+                    } label: {
+                        Text("GDO0 low")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(!bleManager.isConnected)
+
+                    Button {
+                        Task { await driveGdo0(true) }
+                    } label: {
+                        Text("GDO0 high")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(!bleManager.isConnected)
+                }
+
+                Text("GDO0 (PA2) keys the carrier by hand after Init TX — high transmits, low is off.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+
                 Button(action: loadAll) {
-                    Text("Initialize & Read")
+                    Text("Read all registers")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -570,8 +598,15 @@ struct ISMView: View {
     /// GDO config, 433.92 MHz, 100 kbps, ASK/OOK, +10 dBm, then SRX or STX. The
     /// carrier is part of the preset, so this sends no frequency of its own, and
     /// per CLAUDE.md the register maths stays on the device where the two apps
-    /// cannot drift from it. The script's gpio.mode() calls were ESP32 wiring
-    /// and have no equivalent here; the firmware points GDO0 at the modem.
+    /// cannot drift from it.
+    ///
+    /// The script's gpio.mode() calls around these were dismissed here as ESP32
+    /// wiring covered by IOCFG0. That was wrong, and it is corrected in firmware
+    /// rather than here: IOCFG0 is the CC1101's end of the GDO0 net and says
+    /// nothing about PA2's direction on the MCU. The script switched the host pin
+    /// to input for RX and to a driven output for TX because both ends can drive
+    /// that wire. EMW_CC1101_PRESET now does that on the device, which is also
+    /// what makes the manual keying below safe.
     private func applyOokPreset(_ preset: UInt8, label: String) async {
         do {
             let service = try await ensureCc1101ServiceAsync()
@@ -588,6 +623,26 @@ struct ISMView: View {
         // same reason ensureCc1101ServiceAsync wraps its own body — and loadAll
         // mutates @State.
         await MainActor.run { loadAll() }
+    }
+
+    /// Key the carrier by hand, the old script's toggleCarrier() as two explicit
+    /// buttons rather than one stateful toggle: nothing reads the pin back, so a
+    /// toggle would go on lying about the level after a reconnect.
+    ///
+    /// The level is all the app sends. Whether the MCU may drive PA2 at all is
+    /// the firmware's business — Init TX grants it, Init RX takes it back — and
+    /// pressing this in RX comes back as a device error, which is the honest
+    /// answer rather than two drivers fighting over one wire.
+    private func driveGdo0(_ high: Bool) async {
+        do {
+            let service = try await ensureCc1101ServiceAsync()
+            try service.gdo0Drive(high)
+            await MainActor.run {
+                statusMessage = high ? "GDO0 high — carrier on" : "GDO0 low — carrier off"
+            }
+        } catch {
+            await MainActor.run { statusMessage = "GDO0 refused — run Init TX first" }
+        }
     }
 
     private func setModulationAndPower(modulation: Int, power: Int) async {

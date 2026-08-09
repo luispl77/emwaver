@@ -87,6 +87,13 @@
 #define EMW_CC1101_PKT_SEND   0x0Du // (len, data...)
 #define EMW_CC1101_PKT_RECV   0x0Eu // -> len, rssi, lqi, payload...
 #define EMW_CC1101_GDO_ASYNC  0x0Fu // (0|1) route demodulated OOK to GDO0
+#define EMW_CC1101_GDO0_DRIVE 0x10u // (0|1) drive GDO0 low/high — manual OOK keying
+
+// GDO0 (PA2) is a shared net, and which end drives it depends on the mode: in
+// async RX the CC1101 drives it as serial data out, in async TX the MCU drives
+// it as serial data in and the carrier is gated by its level. The direction is
+// therefore owned by the preset, and GDO0_DRIVE only writes a level — it errors
+// rather than seizing a pin the modem may be driving.
 
 // EMW_CC1101_READ_ALL is larger than one response payload, so it is streamed
 // out with this marker in the first byte of the stream lane.

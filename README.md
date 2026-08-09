@@ -32,8 +32,8 @@ One board, two jobs:
 
 - **Infrared** — browse IRDB by brand and model, press a key to transmit, or
   learn a key off a real remote.
-- **Sub-GHz** — CC1101 on 433 MHz: raw capture and replay, the full register
-  model, and fixed-length packet mode.
+- **Sub-GHz** — CC1101 on 433 MHz: raw capture and replay, manual carrier
+  keying, the full register model, and fixed-length packet mode.
 
 The shipping board merges the two existing prototypes (the Infrared Waver and
 the dual-band ISM Waver) into a single 433 MHz + IR design with no GPIO headers

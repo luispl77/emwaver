@@ -510,6 +510,8 @@ public class IsmFragment extends Fragment {
         binding.loadButton.setOnClickListener(v -> refreshData(true));
         binding.initRxButton.setOnClickListener(v -> applyOokPreset(EmwDevice.PRESET_OOK_RX, "RX"));
         binding.initTxButton.setOnClickListener(v -> applyOokPreset(EmwDevice.PRESET_OOK_TX, "TX"));
+        binding.gdo0LowButton.setOnClickListener(v -> driveGdo0(false));
+        binding.gdo0HighButton.setOnClickListener(v -> driveGdo0(true));
 
         binding.frequencyTextView.setOnClickListener(v -> {
             if (!ensureConnected()) return;
@@ -1505,9 +1507,13 @@ public class IsmFragment extends Fragment {
      * either be overwritten or silently contradict the preset, and per CLAUDE.md
      * the register maths belongs on the device so the two apps cannot drift.
      *
-     * The script's gpio.mode() calls around these have no equivalent and need
-     * none: they were ESP32 wiring, and the firmware points GDO0 at the modem
-     * itself via IOCFG0.
+     * The script's gpio.mode() calls around these were dismissed here as ESP32
+     * wiring covered by IOCFG0. That was wrong, and it is corrected in firmware
+     * rather than here: IOCFG0 is the CC1101's end of the GDO0 net and says
+     * nothing about PA2's direction on the MCU. The script switched the host pin
+     * to input for RX and to a driven output for TX because both ends can drive
+     * that wire. EMW_CC1101_PRESET now does that on the device, which is also
+     * what makes the manual keying below safe.
      */
     private void applyOokPreset(int presetId, String label) {
         if (!ensureConnected()) return;
@@ -1526,6 +1532,33 @@ public class IsmFragment extends Fragment {
         showToast("Init " + label + ": 433.92 MHz ASK/OOK, 100 kbps");
         // The preset rewrote the registers, so anything on screen is now stale.
         reloadCardViews();
+    }
+
+    /**
+     * Key the carrier by hand, the old script's toggleCarrier() as two explicit
+     * buttons rather than one stateful toggle: nothing reads the pin back, so a
+     * toggle would go on lying about the level after a reconnect.
+     *
+     * The level is all the app sends. Whether the MCU may drive PA2 at all is
+     * the firmware's business — Init TX grants it, Init RX takes it back — and
+     * pressing this in RX comes back as a device error, which is the honest
+     * answer rather than two drivers fighting over one wire.
+     */
+    private void driveGdo0(boolean high) {
+        if (!ensureConnected()) return;
+        EmwDevice dev = device();
+        if (dev == null) {
+            showToast("Not connected");
+            return;
+        }
+        try {
+            dev.cc1101Gdo0Drive(high);
+        } catch (EmwDevice.DeviceException e) {
+            Log.e("IsmFragment", "Failed to drive GDO0 " + (high ? "high" : "low"), e);
+            showToast("GDO0 refused — run Init TX first");
+            return;
+        }
+        showToast(high ? "GDO0 high — carrier on" : "GDO0 low — carrier off");
     }
 
     private boolean cc1101SetFrequencyMHz(double frequencyMHz) {

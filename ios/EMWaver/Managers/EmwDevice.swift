@@ -47,6 +47,7 @@ final class EmwDevice {
     static let ccPktSend: UInt8 = 0x0D
     static let ccPktRecv: UInt8 = 0x0E
     static let ccGdoAsync: UInt8 = 0x0F
+    static let ccGdo0Drive: UInt8 = 0x10
 
     // MARK: - Capture / replay
 
@@ -304,6 +305,15 @@ final class EmwDevice {
     /// Route the demodulated OOK bitstream to GDO0 so the sampler can read it.
     func cc1101GdoAsync(_ on: Bool) throws {
         try call([EmwDevice.opCC1101, EmwDevice.ccGdoAsync, on ? 1 : 0])
+    }
+
+    /// Drive GDO0 (PA2) high or low — manual OOK keying, so high is carrier on.
+    ///
+    /// Only valid once the OOK TX preset has handed the pin to the MCU. In RX
+    /// the CC1101 is driving that net, and the firmware answers with an error
+    /// rather than fighting it, so a failure here means "Init TX first".
+    func cc1101Gdo0Drive(_ high: Bool) throws {
+        try call([EmwDevice.opCC1101, EmwDevice.ccGdo0Drive, high ? 1 : 0])
     }
 
     func cc1101RadioState() throws -> RadioState {

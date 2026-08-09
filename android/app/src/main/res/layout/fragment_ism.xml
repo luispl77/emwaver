@@ -62,21 +62,55 @@
                         android:id="@+id/initRxButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Init RX (433.92 ASK)"
+                        android:text="Init RX (433.92 ASK) + read all"
                         android:layout_marginBottom="8dp" />
 
                     <Button
                         android:id="@+id/initTxButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Init TX (433.92 ASK)"
+                        android:text="Init TX (433.92 ASK) + read all"
+                        android:layout_marginBottom="12dp" />
+
+                    <!-- Manual OOK keying. GDO0 is PA2 and the direction is the
+                         firmware's: Init TX hands the pin to the MCU, Init RX
+                         gives it back to the modem. Pressing these in RX gets an
+                         error from the device rather than a driver fight. -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="4dp">
+
+                        <Button
+                            android:id="@+id/gdo0LowButton"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="4dp"
+                            android:text="GDO0 low" />
+
+                        <Button
+                            android:id="@+id/gdo0HighButton"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:text="GDO0 high" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="GDO0 (PA2) keys the carrier by hand after Init TX — high transmits, low is off."
+                        android:textSize="12sp"
                         android:layout_marginBottom="12dp" />
 
                     <Button
                         android:id="@+id/loadButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Initialize &amp; Read"
+                        android:text="Read all registers"
                         android:layout_marginBottom="12dp" />
 
                     <TextView

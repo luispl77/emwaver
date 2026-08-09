@@ -46,6 +46,7 @@ public final class EmwTerminal {
           + "cc1101 dev <hz>             set deviation\n"
           + "cc1101 power <dbm>          -30 -20 -15 -10 0 5 7 10\n"
           + "cc1101 async <on|off>       route demodulated OOK to GDO0\n"
+          + "cc1101 gdo0 <high|low>      key GDO0 by hand (after preset ook_tx)\n"
           + "\n"
           + "preset <ook_rx|ook_tx|pkt_rx|pkt_tx|idle>\n"
           + "sample start [pin] [tickUs] / sample stop\n"
@@ -106,7 +107,7 @@ public final class EmwTerminal {
 
     private String cc1101(String[] parts) throws EmwDevice.DeviceException {
         if (parts.length < 2) {
-            return "usage: cc1101 <init|read|write|strobe|rf|freq|mod|drate|bw|dev|power|async>";
+            return "usage: cc1101 <init|read|write|strobe|rf|freq|mod|drate|bw|dev|power|async|gdo0>";
         }
         String sub = parts[1].toLowerCase(Locale.US);
         switch (sub) {
@@ -171,6 +172,11 @@ public final class EmwTerminal {
             case "async": {
                 requireArgs(parts, 3, "cc1101 async <on|off>");
                 device.cc1101GdoAsync(parseOnOff(parts[2]));
+                return "ok";
+            }
+            case "gdo0": {
+                requireArgs(parts, 3, "cc1101 gdo0 <high|low>");
+                device.cc1101Gdo0Drive(parseHighLow(parts[2]));
                 return "ok";
             }
             default:
@@ -266,6 +272,14 @@ public final class EmwTerminal {
             case "msk": return EmwDevice.MOD_MSK;
             default: throw new IllegalArgumentException("unknown modulation: " + token);
         }
+    }
+
+    /** Pin levels read as high/low rather than on/off, so the error says so. */
+    static boolean parseHighLow(String token) {
+        String t = token.trim().toLowerCase(Locale.US);
+        if ("high".equals(t) || "1".equals(t)) return true;
+        if ("low".equals(t) || "0".equals(t)) return false;
+        throw new IllegalArgumentException("expected high or low, got: " + token);
     }
 
     static boolean parseOnOff(String token) {

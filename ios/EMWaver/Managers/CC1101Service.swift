@@ -137,6 +137,12 @@ final class CC1101Service {
         try mapErrors { try device.cc1101GdoAsync(on) }
     }
 
+    /// Drive GDO0 (PA2) high or low — manual OOK keying, so high is carrier on.
+    /// Rejected by the device unless the OOK TX preset has handed over the pin.
+    func gdo0Drive(_ high: Bool) throws {
+        try mapErrors { try device.cc1101Gdo0Drive(high) }
+    }
+
     // MARK: - Error mapping
 
     private func mapErrors<T>(_ body: () throws -> T) throws -> T {
