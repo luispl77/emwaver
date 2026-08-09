@@ -20,6 +20,18 @@
         <item name="android:colorBackground">@color/surfaceBackground</item>
         <item name="android:colorForeground">@color/textPrimary</item>
         <item name="android:listDivider">@color/surfaceMuted</item>
+
+        <!-- MUST match values/themes.xml. This is the definition that actually runs
+             on Luís's phone, which is in dark mode: adding these two items to the
+             default file alone left the decor ActionBar in place at night, so
+             setSupportActionBar threw "This Activity already has an action bar
+             supplied by the window decor" and the app died at boot.
+
+             Theme.Irwaver is defined TWICE. Any item that changes behaviour rather
+             than colour has to change in both files, or it silently applies to one
+             configuration only. See values/themes.xml for why these two exist. -->
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
         <!-- Customize your theme here. -->
     </style>
 </resources>
