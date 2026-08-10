@@ -106,9 +106,9 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
                         android:layout_weight="1"
-                        android:hint="Modulation"
-                        app:endIconMode="dropdown_menu">
+                        android:hint="Modulation">
 
                         <com.google.android.material.textfield.MaterialAutoCompleteTextView
                             android:id="@+id/modulationSelector"
@@ -123,9 +123,9 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
+                        style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
                         android:layout_weight="1"
-                        android:hint="Preamble"
-                        app:endIconMode="dropdown_menu">
+                        android:hint="Preamble">
 
                         <com.google.android.material.textfield.MaterialAutoCompleteTextView
                             android:id="@+id/preambleSelector"
@@ -146,9 +146,9 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
                         android:layout_weight="1"
-                        android:hint="Sync mode"
-                        app:endIconMode="dropdown_menu">
+                        android:hint="Sync mode">
 
                         <com.google.android.material.textfield.MaterialAutoCompleteTextView
                             android:id="@+id/syncModeSelector"
@@ -219,20 +219,26 @@
             android:layout_marginBottom="12dp"
             app:cardUseCompatPadding="true">
 
-            <com.google.android.material.textfield.TextInputLayout
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="12dp"
-                android:hint="RX (hex)">
+                android:orientation="vertical"
+                android:padding="12dp">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/receivePayloadDataTextInput"
+                <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
-                    android:layout_height="120dp"
-                    android:gravity="top|start"
-                    android:inputType="textMultiLine"
-                    android:scrollbars="vertical" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_height="wrap_content"
+                    android:hint="RX (hex)">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/receivePayloadDataTextInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:gravity="top|start"
+                        android:inputType="textMultiLine"
+                        android:scrollbars="vertical" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
@@ -240,20 +246,26 @@
             android:layout_height="wrap_content"
             app:cardUseCompatPadding="true">
 
-            <com.google.android.material.textfield.TextInputLayout
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="12dp"
-                android:hint="TX payload (hex, no preamble/sync)">
+                android:orientation="vertical"
+                android:padding="12dp">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/transmitPayloadDataTextInput"
+                <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
-                    android:layout_height="160dp"
-                    android:gravity="top|start"
-                    android:inputType="textMultiLine"
-                    android:scrollbars="vertical" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_height="wrap_content"
+                    android:hint="TX payload (hex, no preamble/sync)">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/transmitPayloadDataTextInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="160dp"
+                        android:gravity="top|start"
+                        android:inputType="textMultiLine"
+                        android:scrollbars="vertical" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
