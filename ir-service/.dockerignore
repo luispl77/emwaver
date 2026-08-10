@@ -1,8 +1,0 @@
-# The Docker build compiles from src/ + pom.xml inside the image, so keep the
-# context minimal and never ship a host-built target/ or IDE cruft.
-target
-.git
-.idea
-*.iml
-*.log
-.DS_Store

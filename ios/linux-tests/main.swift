@@ -40,4 +40,16 @@ let cases: [(String, (TimingsConformanceTests) -> () throws -> Void)] = [
     ("testFormatOfEmptyIsEmptyString", TimingsConformanceTests.testFormatOfEmptyIsEmptyString),
 ]
 
-XCTMain([testCase(cases)])
+let irCases: [(String, (IrProtocolConformanceTests) -> () throws -> Void)] = [
+    ("testRenderMatchesVectors", IrProtocolConformanceTests.testRenderMatchesVectors),
+    ("testRejectVectorsThrow", IrProtocolConformanceTests.testRejectVectorsThrow),
+    ("testIsSupportedAgreesWithRender", IrProtocolConformanceTests.testIsSupportedAgreesWithRender),
+    ("testEmptyCodeIsRejected", IrProtocolConformanceTests.testEmptyCodeIsRejected),
+    ("testNonHexCodeIsRejected", IrProtocolConformanceTests.testNonHexCodeIsRejected),
+    ("testLowercaseCodeIsAccepted", IrProtocolConformanceTests.testLowercaseCodeIsAccepted),
+    ("testWrongWidthIsRejected", IrProtocolConformanceTests.testWrongWidthIsRejected),
+    ("testUnknownProtocolIsRejected", IrProtocolConformanceTests.testUnknownProtocolIsRejected),
+    ("testPulsesAlternateInSign", IrProtocolConformanceTests.testPulsesAlternateInSign),
+]
+
+XCTMain([testCase(cases), testCase(irCases)])

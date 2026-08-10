@@ -42,9 +42,21 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 OUT="$HERE/build"
 
-TIMINGS="$REPO/ios/EMWaver/Managers/Timings.swift"
-TESTS="$REPO/ios/EMWaverTests/TimingsConformanceTests.swift"
-FIXTURE="$REPO/docs/timings-vectors.json"
+# Every Foundation-only source that the conformance suites cover. Adding one
+# here and to main.swift is all it takes; anything importing UIKit or CoreMIDI
+# cannot join, which is why this is a list rather than a glob over Managers/.
+SOURCES=(
+    "$REPO/ios/EMWaver/Managers/Timings.swift"
+    "$REPO/ios/EMWaver/Managers/IrProtocol.swift"
+)
+TESTS=(
+    "$REPO/ios/EMWaverTests/TimingsConformanceTests.swift"
+    "$REPO/ios/EMWaverTests/IrProtocolConformanceTests.swift"
+)
+FIXTURES=(
+    "$REPO/docs/timings-vectors.json"
+    "$REPO/docs/ir-protocol-vectors.json"
+)
 MAIN="$HERE/main.swift"
 
 fail() { printf 'FAILED: %s\n' "$*" >&2; exit 1; }
@@ -54,10 +66,13 @@ fail() { printf 'FAILED: %s\n' "$*" >&2; exit 1; }
 command -v swiftc >/dev/null 2>&1 \
     || fail "swiftc is not on PATH. Install a Swift toolchain (6.x) with swift-corelibs-xctest."
 
-[ -f "$TIMINGS" ] || fail "missing $TIMINGS"
-[ -f "$TESTS" ]   || fail "missing $TESTS"
-[ -f "$MAIN" ]    || fail "missing $MAIN"
-[ -f "$FIXTURE" ] || fail "missing $FIXTURE — the shared Timings vectors. A missing fixture is a failure, not a skip."
+[ -f "$MAIN" ] || fail "missing $MAIN"
+for f in "${SOURCES[@]}" "${TESTS[@]}"; do
+    [ -f "$f" ] || fail "missing $f"
+done
+for f in "${FIXTURES[@]}"; do
+    [ -f "$f" ] || fail "missing $f — a shared conformance fixture. A missing fixture is a failure, not a skip."
+done
 
 # --- toolchain --------------------------------------------------------------
 #
@@ -99,11 +114,11 @@ rm -rf "$OUT" && mkdir -p "$OUT" || fail "could not create $OUT"
 
 echo "=== 0/3 checking main.swift lists every test ==="
 
-declared="$(grep -oE '\bfunc (test[A-Za-z0-9_]*)' "$TESTS" | sed 's/^func //' | sort -u)"
-listed="$(grep -oE 'TimingsConformanceTests\.(test[A-Za-z0-9_]*)' "$MAIN" \
-    | sed 's/^TimingsConformanceTests\.//' | sort -u)"
+declared="$(cat "${TESTS[@]}" | grep -oE '\bfunc (test[A-Za-z0-9_]*)' | sed 's/^func //' | sort -u)"
+listed="$(grep -oE '[A-Za-z0-9_]+Tests\.(test[A-Za-z0-9_]*)' "$MAIN" \
+    | sed 's/^[A-Za-z0-9_]*Tests\.//' | sort -u)"
 
-[ -n "$declared" ] || fail "found no 'func test…' in $TESTS — has the suite moved?"
+[ -n "$declared" ] || fail "found no 'func test…' in the suites — have they moved?"
 
 missing="$(comm -23 <(printf '%s\n' "$declared") <(printf '%s\n' "$listed"))"
 extra="$(comm -13 <(printf '%s\n' "$declared") <(printf '%s\n' "$listed"))"
@@ -119,7 +134,7 @@ if [ -n "$missing" ] || [ -n "$extra" ]; then
         printf '    %s\n' $extra >&2
     }
     echo >&2
-    fail "main.swift is out of sync with $TESTS. Update the \`cases\` list in $MAIN."
+    fail "main.swift is out of sync with the suites. Update the \`cases\` lists in $MAIN."
 fi
 
 expected_count="$(printf '%s\n' "$declared" | wc -l | tr -d ' ')"
@@ -131,25 +146,25 @@ echo "    $expected_count tests, all listed"
 # EMWaver` resolves without touching the test file; -enable-testing is what
 # makes @testable legal.
 
-echo "=== 1/3 building the EMWaver module from Timings.swift ==="
+echo "=== 1/3 building the EMWaver module (${#SOURCES[@]} sources) ==="
 swiftc -emit-module -emit-library -enable-testing \
     -module-name EMWaver \
     -emit-module-path "$OUT/EMWaver.swiftmodule" \
     -o "$OUT/libEMWaver.so" \
-    "$TIMINGS" 2>&1 | tail -20
-[ -f "$OUT/libEMWaver.so" ] || fail "no libEMWaver.so — Timings.swift did not build"
+    "${SOURCES[@]}" 2>&1 | tail -20
+[ -f "$OUT/libEMWaver.so" ] || fail "no libEMWaver.so — the module sources did not build"
 
 # --- 2/3: the test binary ----------------------------------------------------
 #
-# $TESTS is passed at its real path on purpose. See the #filePath note above.
+# The tests are passed at their real paths on purpose. See the #filePath note above.
 
-echo "=== 2/3 compiling the test in place ==="
+echo "=== 2/3 compiling the tests in place ==="
 swiftc -o "$OUT/timings-tests" \
     -I "$OUT" -L "$OUT" -lEMWaver \
     -I "$SWIFTLIB" -I "$SWIFTLIB/$ARCH" -L "$SWIFTLIB" -lXCTest \
     -Xlinker -rpath -Xlinker "$OUT" \
     -Xlinker -rpath -Xlinker "$SWIFTLIB" \
-    "$TESTS" \
+    "${TESTS[@]}" \
     "$MAIN" 2>&1 | tail -30
 [ -x "$OUT/timings-tests" ] || fail "test binary not built"
 
