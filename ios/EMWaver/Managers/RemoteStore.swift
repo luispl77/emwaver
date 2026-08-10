@@ -10,29 +10,30 @@ import Foundation
 ///
 /// A key is one of exactly two kinds, and never a script:
 ///
-///   irdb — a {protocol, device, subdevice, function} tuple, rendered to pulses
-///          by the IR API at press time.
+///   ir   — a {protocol, code} pair: the real captured frame, rendered to pulses
+///          on the device by ``IrProtocol`` at press time.
 ///   raw  — a captured bitstream, transmitted straight back out.
 ///
-/// The old buttons screen already persisted the protocol tuple alongside the
-/// script it generated, so dropping the script field is subtractive: existing
-/// remote files still load.
+/// The {device, subdevice, function} decomposition is **gone**, not migrated.
+/// It was an IRDB abstraction, and IRDB is no longer the source: a code is the
+/// frame as captured, so there is nothing to take apart. Keys written in the old
+/// shape decode with an empty `code` and simply do not transmit — deliberately,
+/// since inventing a frame from a function number is the kind of plausible-wrong
+/// waveform the renderer refuses to emit. Raw keys are untouched.
 struct Remote: Codable, Identifiable {
     var id: String { name }
     var name: String
     var buttons: [Key] = []
 
     struct Key: Codable, Identifiable, Hashable {
-        var id: String { "\(name)/\(protocolName)/\(function)" }
+        var id: String { "\(name)/\(protocolName)/\(code)" }
         var name: String
-        var kind: String = Remote.kindIrdb
+        var kind: String = Remote.kindIr
         var color: String = ""
 
-        // IRDB keys
+        // IR keys: the protocol name and the frame, as stored hex.
         var protocolName: String = ""
-        var device: Int = -1
-        var subdevice: Int = -1
-        var function: Int = -1
+        var code: String = ""
 
         // Raw keys: signed microsecond timings (positive = mark, negative = space)
         var timingsUs: [Int] = []
@@ -43,7 +44,7 @@ struct Remote: Codable, Identifiable {
         private enum CodingKeys: String, CodingKey {
             case name, kind, color
             case protocolName = "protocol"
-            case device, subdevice, function, timingsUs, carrierHz
+            case code, timingsUs, carrierHz
         }
 
         init(name: String) {
@@ -55,22 +56,21 @@ struct Remote: Codable, Identifiable {
             name = (try? c.decode(String.self, forKey: .name)) ?? "key"
             color = (try? c.decode(String.self, forKey: .color)) ?? ""
             protocolName = (try? c.decode(String.self, forKey: .protocolName)) ?? ""
-            device = (try? c.decode(Int.self, forKey: .device)) ?? -1
-            subdevice = (try? c.decode(Int.self, forKey: .subdevice)) ?? -1
-            function = (try? c.decode(Int.self, forKey: .function)) ?? -1
+            code = (try? c.decode(String.self, forKey: .code)) ?? ""
             timingsUs = (try? c.decode([Int].self, forKey: .timingsUs)) ?? []
             carrierHz = (try? c.decode(Int.self, forKey: .carrierHz)) ?? 38000
 
             // Files written before the pivot have no "kind": infer it. A key
-            // with a protocol is an IRDB key; anything else with timings is raw.
+            // with a protocol is an IR key; anything else with timings is raw.
             let stored = (try? c.decode(String.self, forKey: .kind)) ?? ""
-            kind = stored.isEmpty
-                ? (protocolName.isEmpty && !timingsUs.isEmpty ? Remote.kindRaw : Remote.kindIrdb)
-                : stored
+            let inferred = protocolName.isEmpty && !timingsUs.isEmpty ? Remote.kindRaw : Remote.kindIr
+            // "irdb" is the old spelling of the same kind; keys keep working, it
+            // is only the tuple inside them that is gone.
+            kind = stored.isEmpty ? inferred : (stored == "irdb" ? Remote.kindIr : stored)
         }
     }
 
-    static let kindIrdb = "irdb"
+    static let kindIr = "ir"
     static let kindRaw = "raw"
 
     init(name: String) {

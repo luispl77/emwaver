@@ -9,13 +9,19 @@ import SwiftUI
 /// Remotes: the list of saved remotes above a grid of keys.
 ///
 /// This is the old buttons screen, with the one change that matters -- a key is
-/// an IRDB code or a raw capture, and pressing it dispatches an opcode. There
-/// is no script behind a key any more.
+/// a {protocol, code} frame or a raw capture, and pressing it renders on device
+/// and dispatches an opcode. There is no script behind a key any more, and no
+/// network call either.
+///
+/// The card look is the original Infrared Waver one, restored from
+/// `2b59a4f2^:ios/EMWaver/Views/ButtonsView.swift`: a three-column grid of tall
+/// filled tiles, coloured per key, that read as buttons rather than as list
+/// rows. Only the appearance came back — the script machinery behind those
+/// buttons is gone for good.
 struct RemotesView: View {
     @EnvironmentObject var bleManager: USBManager
 
     @State private var store = RemoteStore()
-    @State private var api = IrApiClient()
 
     @State private var remoteNames: [String] = []
     @State private var current: Remote?
@@ -52,7 +58,7 @@ struct RemotesView: View {
             }
         }
         .sheet(isPresented: $showingBrowser, onDismiss: refresh) {
-            NavigationView { IrBrowseView(api: api, store: store) }
+            NavigationView { IrBrowseView(store: store) }
         }
         .alert("New remote", isPresented: $showingNewRemote) {
             TextField("Remote name", text: $newRemoteName)
@@ -102,14 +108,23 @@ struct RemotesView: View {
                 LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(current?.buttons ?? []) { key in
                         Button {
+                            // The original grid gave a medium impact on press.
+                            // On a remote the tap is the only feedback there is
+                            // until the appliance responds, so it earns its place.
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                             press(key)
                         } label: {
                             Text(key.name)
-                                .font(.footnote)
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .font(.subheadline.weight(.medium))
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 60)
+                                .background(Self.tileColor(key.color))
+                                .cornerRadius(8)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.vertical, 8)
@@ -162,24 +177,45 @@ struct RemotesView: View {
         refresh()
     }
 
-    /// Press: render if needed, then transmit. An IRDB key's first press is a
-    /// network round trip, so this stays off the main actor.
+    /// Press: render, then transmit. Rendering is local now, but the transmit
+    /// path still talks to USB, so this stays off the main actor.
     private func press(_ key: Remote.Key) {
         guard bleManager.isConnected else {
             show("No device connected", isError: true)
             return
         }
         let usb = bleManager
-        let client = api
         Task {
             do {
-                try await RemoteTransmitter(usb: usb, api: client).press(key)
+                try await RemoteTransmitter(usb: usb).press(key)
                 await MainActor.run { show("Sent \(key.name)", isError: false) }
             } catch {
                 await MainActor.run {
                     show("Could not send \(key.name): \(error.localizedDescription)", isError: true)
                 }
             }
+        }
+    }
+
+    /// The old grid stored a colour name per key and fell back to blue. Keys
+    /// added from the catalog carry no colour, so the fallback is what most of
+    /// them use.
+    private static func tileColor(_ name: String) -> Color {
+        switch name.lowercased() {
+        case "red": return .red
+        case "orange": return .orange
+        case "yellow": return .yellow
+        case "green": return .green
+        case "mint": return .mint
+        case "teal": return .teal
+        case "cyan": return .cyan
+        case "indigo": return .indigo
+        case "purple": return .purple
+        case "pink": return .pink
+        case "brown": return .brown
+        case "gray", "grey": return .gray
+        case "black": return .black
+        default: return .blue
         }
     }
 
