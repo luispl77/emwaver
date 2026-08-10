@@ -20,6 +20,19 @@
     <color name="accentBlue">#4C9FD9</color>
     <color name="accentBlueDark">#1F7BB6</color>
 
+    <!-- Same tokens as values/colors.xml, darkened so a filled key does not glow
+         off a #121212 background. See docs/ir-key-colors.md. -->
+    <color name="keyPower">#8E2020</color>
+    <color name="keyRecord">#8E2020</color>
+    <color name="keyMute">#B37B12</color>
+    <color name="keyVolume">#0B5C86</color>
+    <color name="keyChannel">#2E7FA8</color>
+    <color name="keyConfirm">#22592A</color>
+    <color name="keyTeletextRed">#9B2626</color>
+    <color name="keyTeletextGreen">#2A6630</color>
+    <color name="keyTeletextYellow">#B58A16</color>
+    <color name="keyTeletextBlue">#17548F</color>
+
     <color name="monitorBackground">#000000</color>
     <color name="monitorText">#6CFF7F</color>
     <color name="codeText">#8AB4F8</color>

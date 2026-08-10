@@ -10,6 +10,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import com.emwaver.emwaverandroidapp.remotes.KeyColor;
 import com.emwaver.emwaverandroidapp.signal.IrProtocol;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -144,6 +145,68 @@ public class IrBundleRenderTest {
         assertTrue("the bundle names protocols with no renderable code at all: " + unknown,
                 unknown.isEmpty());
         System.out.println("protocols in bundle: " + protocols.length + ", all renderable");
+    }
+
+    /**
+     * How much of the real corpus actually gets colour.
+     *
+     * {@code docs/ir-key-colors.md} predicts "roughly 35%" from its own measure
+     * of the database. That number was measured outside this codebase, so this
+     * re-measures it with the shipping classifier over the shipping names — if
+     * the implementation reads the table differently from how the spec was
+     * counted, the share moves and this says so.
+     *
+     * Deliberately a wide band. It is here to catch a table that has stopped
+     * matching, not to pin a percentage nobody promised.
+     */
+    @Test
+    public void colouringCoversTheShareTheSpecPredicts() {
+        File dir = assetDir();
+        JsonObject index = read(new File(dir, "index.json")).getAsJsonObject();
+        String[] names = table(index, "names");
+
+        int total = 0;
+        int coloured = 0;
+        int cyrillicColoured = 0;
+        Map<String, Integer> byToken = new TreeMap<>();
+
+        for (int shard = 0; shard < SHARDS; shard++) {
+            for (JsonElement remote : read(new File(dir, "keys-" + shard + ".json")).getAsJsonArray()) {
+                for (JsonElement keyElement : remote.getAsJsonArray()) {
+                    String name = names[keyElement.getAsJsonArray().get(0).getAsInt()];
+                    KeyColor.Token token = KeyColor.of(name);
+                    total++;
+                    Integer count = byToken.get(token.name());
+                    byToken.put(token.name(), count == null ? 1 : count + 1);
+                    if (token != KeyColor.Token.NEUTRAL) {
+                        coloured++;
+                        if (isCyrillic(name)) {
+                            cyrillicColoured++;
+                        }
+                    }
+                }
+            }
+        }
+
+        double share = (double) coloured / total;
+        System.out.println("classified " + total + " codes: " + byToken);
+        System.out.printf("non-neutral share: %.1f%% (spec predicts ~35%%)%n", share * 100);
+        System.out.println("Cyrillic names matched: " + cyrillicColoured);
+
+        assertTrue("non-neutral share is " + share + ", far from the ~35% the spec measured — "
+                        + "the table has probably stopped matching", share > 0.20 && share < 0.55);
+        assertTrue("no Cyrillic name matched any row, yet 7,039 of the distinct names are "
+                        + "Cyrillic — the Russian half of the table is not working",
+                cyrillicColoured > 0);
+    }
+
+    private static boolean isCyrillic(String name) {
+        for (int i = 0; i < name.length(); i++) {
+            if (Character.UnicodeBlock.of(name.charAt(i)) == Character.UnicodeBlock.CYRILLIC) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Every shipped code renders, except the pinned set above. */

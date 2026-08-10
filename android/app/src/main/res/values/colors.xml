@@ -20,6 +20,23 @@
     <color name="accentBlue">#01579B</color>
     <color name="accentBlueDark">#004C8C</color>
 
+    <!-- Remote key colours, resolved from the name by KeyColor. Tokens are
+         specified in docs/ir-key-colors.md and shared with iOS; only the hex is
+         per-platform, so both stay readable in their own dark mode.
+         digit/navigation/transport/neutral have no fill on purpose — they are
+         about two thirds of a remote, and colouring everything is the same as
+         colouring nothing. -->
+    <color name="keyPower">#C62828</color>
+    <color name="keyRecord">#C62828</color>
+    <color name="keyMute">#F9A825</color>
+    <color name="keyVolume">#0288D1</color>
+    <color name="keyChannel">#4FC3F7</color>
+    <color name="keyConfirm">#2E7D32</color>
+    <color name="keyTeletextRed">#D32F2F</color>
+    <color name="keyTeletextGreen">#388E3C</color>
+    <color name="keyTeletextYellow">#FBC02D</color>
+    <color name="keyTeletextBlue">#1976D2</color>
+
     <color name="monitorBackground">#000000</color>
     <color name="monitorText">#00FF00</color>
     <color name="codeText">#003D99</color>
