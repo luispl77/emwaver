@@ -13,4 +13,8 @@
         android:id="@+id/action_learn_key"
         android:title="Learn a key"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_reorder_keys"
+        android:title="Reorder keys"
+        app:showAsAction="never" />
 </menu>

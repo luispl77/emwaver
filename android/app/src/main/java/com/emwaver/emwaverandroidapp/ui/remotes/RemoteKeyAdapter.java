@@ -12,6 +12,8 @@ import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -20,7 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.emwaver.emwaverandroidapp.R;
 import com.emwaver.emwaverandroidapp.remotes.KeyColor;
 import com.emwaver.emwaverandroidapp.remotes.Remote;
-import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,16 +76,16 @@ public class RemoteKeyAdapter extends RecyclerView.Adapter<RemoteKeyAdapter.KeyV
     @Override
     public void onBindViewHolder(@NonNull KeyViewHolder holder, int position) {
         Remote.Key key = keys.get(position);
-        holder.button.setText(key.name);
-        paint(holder.button, key);
+        holder.label.setText(key.name);
+        paint(holder, key);
 
-        holder.button.setOnClickListener(v -> {
+        holder.card.setOnClickListener(v -> {
             if (clickListener != null) {
                 clickListener.onKeyClick(holder.getAdapterPosition(), key);
             }
         });
 
-        holder.button.setOnLongClickListener(v -> longClickListener != null
+        holder.card.setOnLongClickListener(v -> longClickListener != null
                 && longClickListener.onKeyLongClick(holder.getAdapterPosition(), key));
     }
 
@@ -104,19 +106,25 @@ public class RemoteKeyAdapter extends RecyclerView.Adapter<RemoteKeyAdapter.KeyV
      * button when it is red or green" left a recycled POWER button still red
      * behind the next key that scrolled into its place.
      */
-    private static void paint(MaterialButton button, Remote.Key key) {
-        Integer fill = explicitFill(button.getContext(), key.color);
+    private static void paint(KeyViewHolder holder, Remote.Key key) {
+        Context context = holder.card.getContext();
+        Integer fill = explicitFill(context, key.color);
         if (fill == null) {
-            fill = fillFor(button.getContext(), KeyColor.of(key.name));
+            fill = fillFor(context, KeyColor.of(key.name));
         }
 
-        if (fill == null) {
-            button.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-            button.setTextColor(ContextCompat.getColor(button.getContext(), R.color.textPrimary));
-            return;
-        }
-        button.setBackgroundTintList(ColorStateList.valueOf(fill));
-        button.setTextColor(readableOn(fill));
+        int background = fill != null ? fill : ContextCompat.getColor(context, R.color.surfaceCard);
+        int onBackground = fill != null
+                ? readableOn(fill)
+                : ContextCompat.getColor(context, R.color.textPrimary);
+
+        holder.card.setCardBackgroundColor(background);
+        holder.label.setTextColor(onBackground);
+
+        // The marker has to be legible on whatever the card turned out to be, so
+        // it is tinted with the label rather than left black on a dark red card.
+        holder.rawIcon.setVisibility(key.isRaw() ? View.VISIBLE : View.GONE);
+        holder.rawIcon.setImageTintList(ColorStateList.valueOf(onBackground));
     }
 
     /** The two colours the old per-key dialog could set, and still can. */
@@ -162,11 +170,15 @@ public class RemoteKeyAdapter extends RecyclerView.Adapter<RemoteKeyAdapter.KeyV
     }
 
     static class KeyViewHolder extends RecyclerView.ViewHolder {
-        final MaterialButton button;
+        final MaterialCardView card;
+        final TextView label;
+        final ImageView rawIcon;
 
         KeyViewHolder(View itemView) {
             super(itemView);
-            this.button = itemView.findViewById(R.id.remote_button);
+            this.card = itemView.findViewById(R.id.remote_button_card);
+            this.label = itemView.findViewById(R.id.remote_button);
+            this.rawIcon = itemView.findViewById(R.id.raw_icon);
         }
     }
 }

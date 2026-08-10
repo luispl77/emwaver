@@ -1,9 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.button.MaterialButton
+<!-- The Infrared Waver key card: 8dp radius, 4dp elevation, ripple, label
+     centred at Headline6, with corner markers hidden until they apply. Taken
+     from irwaver/app/src/main/res/layout/item_button.xml.
+
+     Two deliberate changes from that original. The card is a fixed height rather
+     than wrap_content, because in a GridLayoutManager the cell width is already
+     decided and uniform cards are what make a grid read as a remote. And the
+     label auto-sizes between 10sp and 20sp, because this database's names run
+     from "1" to "БЕЗ ЗВУКА" and a fixed Headline6 turns the long ones into
+     ellipses. -->
+<com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/remote_button"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/remote_button_card"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="72dp"
     android:layout_margin="4dp"
-    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-    android:textAllCaps="false" />
+    android:clickable="true"
+    android:focusable="true"
+    app:cardCornerRadius="8dp"
+    app:cardElevation="4dp"
+    app:rippleColor="@color/material_on_surface_emphasis_medium">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/remote_button"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textAppearance="@style/TextAppearance.MaterialComponents.Headline6"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="10sp"
+            app:autoSizeMaxTextSize="20sp"
+            app:autoSizeStepGranularity="1sp"
+            tools:ignore="RtlSymmetry" />
+
+        <!-- Only marker that carries information here: this key is a capture off
+             a real remote rather than a code from the bundle. -->
+        <ImageView
+            android:id="@+id/raw_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:layout_margin="4dp"
+            android:contentDescription="Captured signal"
+            android:src="@drawable/ic_rawmode_black_24dp"
+            android:visibility="gone" />
+
+    </RelativeLayout>
+
+</com.google.android.material.card.MaterialCardView>

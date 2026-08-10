@@ -26,6 +26,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.emwaver.emwaverandroidapp.DeviceConnectionManager;
@@ -39,6 +40,7 @@ import com.emwaver.emwaverandroidapp.remotes.RemoteTransmitter;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -66,6 +68,9 @@ public class RemotesFragment extends Fragment {
     private final List<String> remoteNames = new ArrayList<>();
     private ArrayAdapter<String> remotesAdapter;
     private Remote current;
+
+    /** Reorder mode swaps long-press from "edit this key" to "drag this key". */
+    private boolean reorderMode = false;
 
     @Nullable
     @Override
@@ -99,6 +104,7 @@ public class RemotesFragment extends Fragment {
         });
         grid.setLayoutManager(new GridLayoutManager(requireContext(), GRID_COLUMNS));
         grid.setAdapter(adapter);
+        attachDragToReorder();
 
         // Both cards collapse, as they always have.
         remotesTitle.setOnClickListener(v -> toggle(root.findViewById(R.id.remotes_list_card)));
@@ -110,6 +116,64 @@ public class RemotesFragment extends Fragment {
 
     private static void toggle(View view) {
         view.setVisibility(view.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Drag a key to move it, as the Infrared Waver grid did.
+     *
+     * A bundled remote arrives in whatever order the database held, which is
+     * rarely the order of the physical remote, and reordering is the only way to
+     * make a 40-key grid usable. The move is a swap on the backing list and a
+     * save when the drag ends — not on every swap, so dragging across a row is
+     * one write rather than six.
+     *
+     * **Off unless Reorder keys is on**, and that is not a preference — it is the
+     * only way both gestures survive. ItemTouchHelper enables long-press drag by
+     * default and consumes the long press, which would have quietly removed the
+     * key editor: the grid would still look right and the edit dialog would
+     * simply never open again. The Infrared Waver grid had the same collision
+     * and solved it the same way, with an explicit edit mode.
+     */
+    private void attachDragToReorder() {
+        ItemTouchHelper.SimpleCallback callback = new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN
+                        | ItemTouchHelper.START | ItemTouchHelper.END, 0) {
+            @Override
+            public boolean isLongPressDragEnabled() {
+                return reorderMode;
+            }
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView view,
+                                  @NonNull RecyclerView.ViewHolder from,
+                                  @NonNull RecyclerView.ViewHolder to) {
+                if (current == null) {
+                    return false;
+                }
+                int fromIndex = from.getAdapterPosition();
+                int toIndex = to.getAdapterPosition();
+                if (fromIndex < 0 || toIndex < 0
+                        || fromIndex >= current.keys.size() || toIndex >= current.keys.size()) {
+                    return false;
+                }
+                Collections.swap(current.keys, fromIndex, toIndex);
+                adapter.notifyItemMoved(fromIndex, toIndex);
+                return true;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder holder, int direction) {
+                // Nothing swipes; the movement flags above are the whole feature.
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView view,
+                                  @NonNull RecyclerView.ViewHolder holder) {
+                super.clearView(view, holder);
+                saveCurrent();
+            }
+        };
+        new ItemTouchHelper(callback).attachToRecyclerView(grid);
     }
 
     @Override
@@ -288,6 +352,18 @@ public class RemotesFragment extends Fragment {
         }
         if (id == R.id.action_learn_key) {
             promptLearnKey();
+            return true;
+        }
+        if (id == R.id.action_reorder_keys) {
+            if (current == null) {
+                toast("Open a remote first");
+                return true;
+            }
+            reorderMode = !reorderMode;
+            item.setTitle(reorderMode ? "Done reordering" : "Reorder keys");
+            toast(reorderMode
+                    ? "Drag a key to move it. Long-press edits again when you are done."
+                    : "Order saved");
             return true;
         }
         return super.onOptionsItemSelected(item);
