@@ -40,11 +40,12 @@ public class WelcomeActivity extends AppCompatActivity {
         Button documentationButton = findViewById(R.id.btn_documentation);
         Button getStartedButton = findViewById(R.id.btn_get_started);
         
-        // Set up documentation button
+        // docs.emwaver.com does not resolve — it was the old architecture's
+        // documentation host. emwaver.ai is the site that exists.
         documentationButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://docs.emwaver.com"));
+                Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://emwaver.ai"));
                 startActivity(browserIntent);
             }
         });

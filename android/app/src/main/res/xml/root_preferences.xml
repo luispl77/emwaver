@@ -40,25 +40,30 @@
         android:title="Support &amp; Information"
         app:iconSpaceReserved="false">
 
+        <!-- Both of these pointed at hosts that no longer resolve:
+             docs.emwaver.com and an Azure blob at
+             emwaverpolicy.z6.web.core.windows.net, both from the old
+             architecture. A dead link in Settings is worse than no link. -->
         <Preference
             android:key="help_documentation"
             android:title="Help &amp; Documentation"
-            android:summary="Visit docs.emwaver.com for setup guides and tutorials"
+            android:summary="Visit emwaver.ai"
             app:iconSpaceReserved="false">
             <intent
                 android:action="android.intent.action.VIEW"
-                android:data="https://docs.emwaver.com" />
+                android:data="https://emwaver.ai" />
         </Preference>
 
+        <!-- Stated rather than linked, because the statement is short, true, and
+             cannot rot the way a hosted page did. The app holds no account, asks
+             for no permission but VIBRATE, and has no INTERNET permission to
+             make a network call with. -->
         <Preference
             android:key="privacy_policy"
-            android:title="Privacy Policy"
-            android:summary="View our privacy policy"
-            app:iconSpaceReserved="false">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://emwaverpolicy.z6.web.core.windows.net/" />
-        </Preference>
+            android:title="Privacy"
+            android:summary="Everything stays on this phone. The app has no accounts and no network access — remotes, captured signals and device settings never leave the device."
+            android:selectable="false"
+            app:iconSpaceReserved="false" />
 
     </PreferenceCategory>
 
