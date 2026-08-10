@@ -78,9 +78,12 @@ export default function PrivacyPage() {
 
           <PolicySection title="Network Use">
             <p>
-              Hardware control does not require an EMWaver account or cloud service. The apps use the
-              network for one thing: looking up infrared remotes in the database on emwaver.ai. They
-              may also open documentation and external community links at your request.
+              The apps make no network calls. Not for hardware control, not for remote codes,
+              not for anything else: the infrared catalogue ships inside the app, codes are
+              rendered to pulses on your phone, and no remote you use and no signal you capture
+              is ever sent anywhere. There is no account and no cloud service to require. The
+              apps may open documentation and external community links, but only when you tap
+              one.
             </p>
           </PolicySection>
 

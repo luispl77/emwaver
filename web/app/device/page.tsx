@@ -32,7 +32,7 @@ const DOES: { title: string; body: string }[] = [
   {
     title: "Infrared remotes",
     body:
-      "Browse IRDB — the crowd-sourced database of real remotes — pick your brand and model, and the keys appear as a grid you can press. Or point a remote at it and learn a key directly.",
+      "Search 14,847 remotes across 1,228 brands — the whole catalogue ships inside the app, so it works with no signal and nothing is fetched. Pick your brand and model and the keys appear as a grid you can press. Or point a remote at it and learn a key directly.",
   },
   {
     title: "Sub-GHz capture and replay",

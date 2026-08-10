@@ -38,8 +38,10 @@ export default function DocsIndex() {
       <h2>What you can do</h2>
       <ul>
         <li>
-          <strong>Remotes</strong> — browse IRDB, pick your brand and model, and press the
-          keys. Or point a remote at the receiver and learn a key directly.
+          <strong>Remotes</strong> — search a bundled catalogue of 14,847 remotes across
+          1,228 brands, pick your brand and model, and press the keys. Nothing is fetched;
+          the catalogue is in the app. Or point a remote at the receiver and learn a key
+          directly.
         </li>
         <li>
           <strong>Sub-GHz</strong> — capture, inspect, and retransmit 433 MHz OOK signals
