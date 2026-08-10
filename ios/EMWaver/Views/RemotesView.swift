@@ -13,11 +13,17 @@ import SwiftUI
 /// and dispatches an opcode. There is no script behind a key any more, and no
 /// network call either.
 ///
-/// The card look is the original Infrared Waver one, restored from
-/// `2b59a4f2^:ios/EMWaver/Views/ButtonsView.swift`: a three-column grid of tall
-/// filled tiles, coloured per key, that read as buttons rather than as list
-/// rows. Only the appearance came back — the script machinery behind those
-/// buttons is gone for good.
+/// The card look is the Infrared Waver one, taken from that app's
+/// `item_button.xml` and `ButtonGridAdapter` (cloned at `irwaver/`): a
+/// three-column grid of square cards, 8pt corners, a soft elevation shadow, the
+/// label centred and large, and corner markers hidden until they apply. The
+/// colour is on the card and the label sits on top of it.
+///
+/// Only the appearance is borrowed. Its data layer is not: that app baked a
+/// colour column into imported CSV and froze it at import time, whereas the
+/// colour here is computed at display time by ``IrKeyColor``, so it applies to
+/// remotes that were saved before the rule existed and to hand-captured ones
+/// that never went through an import at all.
 struct RemotesView: View {
     @EnvironmentObject var bleManager: USBManager
 
@@ -114,17 +120,38 @@ struct RemotesView: View {
                             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                             press(key)
                         } label: {
-                            Text(key.name)
-                                .font(.subheadline.weight(.medium))
-                                .lineLimit(2)
-                                .multilineTextAlignment(.center)
-                                .foregroundColor(Self.tileLabelColor(key))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 60)
-                                .background(Self.tileColor(key))
-                                .cornerRadius(8)
+                            ZStack {
+                                Text(key.name)
+                                    .font(.title3)
+                                    .minimumScaleFactor(0.5)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.center)
+                                    .foregroundColor(Self.tileLabelColor(key))
+                                    .padding(4)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                                // Corner markers stay hidden until they apply, as
+                                // the original did — a grid of badges on every
+                                // card is noise, and the point of the card is the
+                                // label.
+                                if key.isRaw {
+                                    Image(systemName: "waveform")
+                                        .font(.caption)
+                                        .foregroundColor(Self.tileLabelColor(key).opacity(0.7))
+                                        .padding(6)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity,
+                                               alignment: .topTrailing)
+                                }
+                            }
+                            // Square, because the original computed each card's
+                            // height from the column width. A 40-key remote reads
+                            // as a keypad that way; short wide strips read as a list.
+                            .aspectRatio(1, contentMode: .fit)
+                            .background(Self.tileColor(key))
+                            .cornerRadius(8)
+                            .shadow(color: .black.opacity(0.18), radius: 2, y: 2)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TilePressStyle())
                     }
                 }
                 .padding(.vertical, 8)
@@ -258,6 +285,17 @@ struct RemotesView: View {
         case "black": return .black
         case "blue": return .blue
         default: return nil
+        }
+    }
+
+    /// The original card had a Material ripple. There is no ripple on iOS, so
+    /// this is the equivalent acknowledgement: a quick shrink under the finger.
+    private struct TilePressStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .scaleEffect(configuration.isPressed ? 0.96 : 1)
+                .opacity(configuration.isPressed ? 0.85 : 1)
+                .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
         }
     }
 
