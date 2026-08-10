@@ -11,8 +11,8 @@ short-term execution tracker.
 - **Capability in firmware.** New radio features are new opcodes on the
   STM32F042, not byte-assembly helpers duplicated into two apps.
 - **Held relaunch.** `emwaver.ai` stays held from public relaunch until the apps
-  are ready. The site is public pages, the IR API, and the `/flash` WebUSB
-  recovery tool — stateless, no accounts.
+  are ready. The site is public pages and the `/flash` WebUSB recovery tool —
+  stateless, no accounts, and no API. The apps do not talk to it.
 - **One board, one certification.** The shipping design merges the two
   prototypes into a single 433 MHz + IR board, certified in one programme.
 
@@ -25,7 +25,7 @@ short-term execution tracker.
 | `P0` | `Timings` cross-platform conformance | `done` | Both copies pinned to `docs/timings-vectors.json`, counts included. Java is the reference. iOS runs on Linux via `ios/linux-tests/`. |
 | `P1` | STM32F042 firmware | `active` | 32 KB flash / 6 KB RAM, both near full. Check the budget `make` prints after every build. |
 | `P1` | Board bring-up | `active` | Merged 433 MHz + IR design; hardware archive under `hardware/`. |
-| `P1` | emwaver.ai — IR API | `active` | IRDB + IrpTransmogrifier behind `/api/ir/render` and `/api/ir/decode`. |
+| `P1` | Remote catalogue, bundled | `done` | 14,847 remotes / 358,572 codes shipped in both apps; 15 encoders on-device. The IR API and its Java sidecar are deleted — the apps make no network calls at all. |
 
 ## Next Up
 

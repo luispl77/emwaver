@@ -29,10 +29,15 @@ plugs into a phone, plus the two native apps that drive it.
   API on emwaver.ai was the last one and it was removed on 2026-08-10; do not
   add another. A local-first product that phones home for its remote codes is
   only local-first until the server goes away.
-- **IR backend:** infrared decode/encode runs **on-device**, against remote
-  codes bundled in the apps. The IrpTransmogrifier sidecar and the Node IR API
-  are gone; the protocol timings taken from IrpTransmogrifier before it went are
-  the reference now, at `docs/ir-protocols.md` and `docs/ir-protocol-vectors.json`.
+- **IR is ours.** Encode and decode run **on-device**, in our own code, against
+  the remote catalogue bundled in the apps. `IrProtocol` is fifteen encoders in
+  about 350 lines per platform; `docs/ir-protocols.md` and
+  `docs/ir-protocol-vectors.json` are the reference. **If we need decoders, we
+  write them** — that is a few hundred more lines, not a reason to take a
+  dependency. We checked our timings against a published protocol database once,
+  while removing the sidecar that used it, and wrote down where each number came
+  from; that was a citation, not a dependency, and nothing of it ships, runs, or
+  gets consulted at build time.
 - **Proprietary license:** all rights reserved by Luís Marnoto Lopes. Do not add
   permissive license text, public contribution framing, or third-party license
   claims for EMWaver-owned code.

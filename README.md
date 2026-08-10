@@ -29,8 +29,9 @@ serves the public pages and the WebUSB flasher, and nothing else.
 
 One board, two jobs:
 
-- **Infrared** — browse IRDB by brand and model, press a key to transmit, or
-  learn a key off a real remote.
+- **Infrared** — browse 14,847 remotes by brand, press a key to transmit, or
+  learn a key off a real remote. The catalogue ships inside the app; nothing is
+  fetched.
 - **Sub-GHz** — CC1101 on 433 MHz: raw capture and replay, manual carrier
   keying, the full register model, and fixed-length packet mode.
 

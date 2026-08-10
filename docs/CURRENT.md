@@ -23,8 +23,12 @@ iOS / Android app  ->  USB-MIDI over USB-C  ->  STM32F042 firmware  ->  CC1101 4
   no Bluetooth, no relay, no pairing.
 - **Five screens, both platforms.** Home (connection, board, firmware version,
   terminal), Remotes, Sampler, Sub-GHz, Packet.
-- **Fully local, no accounts.** The only network call either app makes is to the
-  IR API on emwaver.ai.
+- **Fully offline, no accounts, no backend.** Neither app makes a network call
+  of any kind. The remote catalogue — 14,847 remotes, 358,572 codes — is bundled
+  in the app, protocol frames are rendered to microsecond pulses on-device, and
+  remotes, captured signals and device state never leave the phone. There is
+  nothing to be offline *from*: no server, no API, no account, no sync. Adding
+  one back is a product decision, not a refactor.
 
 ## Supported Platforms
 
@@ -69,8 +73,7 @@ emwaver/
 ├── android/          Native Android app (Java, android.media.midi)
 ├── ios/              Native iOS/iPadOS app (SwiftUI, Core MIDI)
 ├── stm/              STM32F042 firmware workspace
-├── web/              emwaver.ai: public pages, IR API, /flash WebUSB tool
-├── ir-service/       IrpTransmogrifier sidecar (Java) behind the IR API
+├── web/              emwaver.ai: public pages and the /flash WebUSB tool
 ├── hardware/         Hardware design archive
 ├── scripts/          Repo tooling
 ├── videos/           Product video assets
