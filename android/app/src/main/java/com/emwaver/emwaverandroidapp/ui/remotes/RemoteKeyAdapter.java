@@ -22,7 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.emwaver.emwaverandroidapp.R;
 import com.emwaver.emwaverandroidapp.remotes.KeyColor;
 import com.emwaver.emwaverandroidapp.remotes.Remote;
-import com.google.android.material.card.MaterialCardView;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -170,7 +170,7 @@ public class RemoteKeyAdapter extends RecyclerView.Adapter<RemoteKeyAdapter.KeyV
     }
 
     static class KeyViewHolder extends RecyclerView.ViewHolder {
-        final MaterialCardView card;
+        final SquareCardView card;
         final TextView label;
         final ImageView rawIcon;
 

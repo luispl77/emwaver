@@ -3,19 +3,22 @@
      centred at Headline6, with corner markers hidden until they apply. Taken
      from irwaver/app/src/main/res/layout/item_button.xml.
 
-     Two deliberate changes from that original. The card is a fixed height rather
-     than wrap_content, because in a GridLayoutManager the cell width is already
-     decided and uniform cards are what make a grid read as a remote. And the
-     label auto-sizes between 10sp and 20sp, because this database's names run
-     from "1" to "БЕЗ ЗВУКА" and a fixed Headline6 turns the long ones into
-     ellipses. -->
-<com.google.android.material.card.MaterialCardView
+     Square, like every other client: irwaver computed the cell height as
+     (screenWidth - spacing) / columns, and the iOS grid uses aspectRatio(1).
+     SquareCardView does it in onMeasure instead, which stays true under split
+     screen and if GRID_COLUMNS ever changes.
+
+     The one change from that original is the label, which auto-sizes between
+     10sp and 20sp: this database's names run from "1" to "БЕЗ ЗВУКА", and a
+     fixed Headline6 turns the long ones into ellipses. iOS landed on the same
+     idea independently with minimumScaleFactor(0.5). -->
+<com.emwaver.emwaverandroidapp.ui.remotes.SquareCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/remote_button_card"
     android:layout_width="match_parent"
-    android:layout_height="72dp"
+    android:layout_height="wrap_content"
     android:layout_margin="4dp"
     android:clickable="true"
     android:focusable="true"
@@ -58,4 +61,4 @@
 
     </RelativeLayout>
 
-</com.google.android.material.card.MaterialCardView>
+</com.emwaver.emwaverandroidapp.ui.remotes.SquareCardView>
