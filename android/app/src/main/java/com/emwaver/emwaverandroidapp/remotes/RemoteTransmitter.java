@@ -9,7 +9,7 @@ package com.emwaver.emwaverandroidapp.remotes;
 import com.emwaver.emwaverandroidapp.DeviceConnectionService;
 import com.emwaver.emwaverandroidapp.EmwDevice;
 import com.emwaver.emwaverandroidapp.NativeBuffer;
-import com.emwaver.emwaverandroidapp.irdb.IrApiClient;
+import com.emwaver.emwaverandroidapp.signal.IrProtocol;
 import com.emwaver.emwaverandroidapp.signal.Timings;
 
 import java.io.IOException;
@@ -17,9 +17,10 @@ import java.io.IOException;
 /**
  * Turns a remote key into a transmission.
  *
- * IRDB keys are rendered to microsecond pulses by the IR API at press time and
- * cached for the session, so pressing the same key twice hits the network once.
- * Raw keys already hold their pulses and go straight out.
+ * Code keys are rendered to microsecond pulses by {@link IrProtocol} at press
+ * time. That used to be a round trip to the IR API, which is why there was a
+ * cache; rendering is now local integer arithmetic, so there is nothing left to
+ * cache. Raw keys already hold their pulses and go straight out.
  *
  * Either way the pulses are quantised onto the device's 5 µs transmit tick and
  * pushed through the credit-paced replay path, with the PWM carrier gated at
@@ -37,16 +38,10 @@ public final class RemoteTransmitter {
 
     private final EmwDevice device;
     private final DeviceConnectionService connection;
-    private final IrApiClient api;
 
-    // Rendering an IRDB key is a network round trip; the result never changes.
-    private final java.util.Map<String, IrApiClient.RenderedSignal> renderCache =
-            new java.util.HashMap<>();
-
-    public RemoteTransmitter(EmwDevice device, DeviceConnectionService connection, IrApiClient api) {
+    public RemoteTransmitter(EmwDevice device, DeviceConnectionService connection) {
         this.device = device;
         this.connection = connection;
-        this.api = api;
     }
 
     /** Blocking: call from a background thread. */
@@ -58,27 +53,24 @@ public final class RemoteTransmitter {
             pulses = key.timingsUs;
             carrierHz = key.carrierHz;
         } else {
-            IrApiClient.RenderedSignal signal = render(key);
-            pulses = signal.flatten();
-            carrierHz = signal.frequencyHz;
+            // Everything in the bundle renders — unrenderable codes were stripped
+            // before it shipped. What reaches this catch is a remote saved before
+            // the IRDB tuple was dropped, so its code is empty. Say that, rather
+            // than throwing an IllegalArgumentException out of a press.
+            IrProtocol.Rendered rendered;
+            try {
+                rendered = IrProtocol.render(key.protocol, key.code);
+            } catch (IrProtocol.UnsupportedCodeException e) {
+                throw new IOException("this code can't be transmitted: " + e.getMessage(), e);
+            }
+            pulses = rendered.pulsesUs;
+            carrierHz = rendered.carrierHz;
         }
 
         if (pulses.length == 0) {
             throw new IOException("this key has nothing to send");
         }
         transmit(pulses, carrierHz, EmwDevice.PIN_IR_TX);
-    }
-
-    private IrApiClient.RenderedSignal render(Remote.Key key) throws IOException {
-        String cacheKey = key.protocol + "/" + key.device + "/" + key.subdevice + "/" + key.function;
-        IrApiClient.RenderedSignal cached = renderCache.get(cacheKey);
-        if (cached != null) {
-            return cached;
-        }
-        IrApiClient.RenderedSignal signal =
-                api.render(key.protocol, key.device, key.subdevice, key.function);
-        renderCache.put(cacheKey, signal);
-        return signal;
     }
 
     /**
@@ -100,9 +92,5 @@ public final class RemoteTransmitter {
         } finally {
             device.transmitStop();
         }
-    }
-
-    public void clearCache() {
-        renderCache.clear();
     }
 }

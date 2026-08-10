@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/irdb_root"
+    android:id="@+id/ir_browse_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -15,6 +15,9 @@
         app:popupTheme="@style/ThemeOverlay.MaterialComponents.Light"
         app:titleTextColor="@color/textPrimary" />
 
+    <!-- One search field for the whole browser. On the brand stage it searches
+         brands AND remote labels, which is the only route to the 8,041 remotes
+         the source database left unbranded. -->
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/search_input_layout"
         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
@@ -28,7 +31,7 @@
             android:id="@+id/search_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Search"
+            android:hint="Search brands and remotes"
             android:imeOptions="actionDone"
             android:inputType="text"
             android:singleLine="true" />
@@ -61,5 +64,14 @@
         android:divider="@android:color/darker_gray"
         android:dividerHeight="1dp"
         android:padding="8dp" />
+
+    <!-- Only on the key-preview stage: you see what you are about to save first. -->
+    <Button
+        android:id="@+id/add_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:text="Add to my remotes"
+        android:visibility="gone" />
 
 </LinearLayout>

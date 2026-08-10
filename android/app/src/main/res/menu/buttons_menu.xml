@@ -2,8 +2,8 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_import_remote"
-        android:title="Import from IRDB"
+        android:id="@+id/action_add_remote_from_library"
+        android:title="Add a remote"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_new_remote"

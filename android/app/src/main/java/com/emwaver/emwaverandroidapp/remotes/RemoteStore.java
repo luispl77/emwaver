@@ -84,7 +84,7 @@ public final class RemoteStore {
         return new File(dir, safe(name) + SUFFIX).exists();
     }
 
-    /** Remote names come from IRDB and from users, so keep them filesystem-safe. */
+    /** Names come from the bundled library and from users: keep them filesystem-safe. */
     private static String safe(String name) {
         return name.replaceAll("[^a-zA-Z0-9 ._-]", "_").trim();
     }

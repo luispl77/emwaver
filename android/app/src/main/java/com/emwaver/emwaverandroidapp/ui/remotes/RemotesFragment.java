@@ -15,6 +15,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -31,8 +32,7 @@ import com.emwaver.emwaverandroidapp.DeviceConnectionManager;
 import com.emwaver.emwaverandroidapp.DeviceConnectionService;
 import com.emwaver.emwaverandroidapp.EmwDevice;
 import com.emwaver.emwaverandroidapp.R;
-import com.emwaver.emwaverandroidapp.irdb.IrApiClient;
-import com.emwaver.emwaverandroidapp.irdb.IrBrowseActivity;
+import com.emwaver.emwaverandroidapp.ir.IrBrowseActivity;
 import com.emwaver.emwaverandroidapp.remotes.Remote;
 import com.emwaver.emwaverandroidapp.remotes.RemoteStore;
 import com.emwaver.emwaverandroidapp.remotes.RemoteTransmitter;
@@ -47,7 +47,7 @@ import java.util.concurrent.Executors;
  * Remotes: the list of saved remotes above a grid of keys.
  *
  * This is the old buttons screen, with the one change that matters — a key is
- * an IRDB code or a raw capture, and pressing it dispatches an opcode. There is
+ * a protocol frame or a raw capture, and pressing it dispatches an opcode. There is
  * no script behind a key any more.
  */
 public class RemotesFragment extends Fragment {
@@ -55,7 +55,6 @@ public class RemotesFragment extends Fragment {
     private static final int GRID_COLUMNS = 3;
 
     private RemoteStore store;
-    private IrApiClient api;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
     private ListView remotesListView;
@@ -76,7 +75,6 @@ public class RemotesFragment extends Fragment {
         View root = inflater.inflate(R.layout.fragment_buttons, container, false);
 
         store = new RemoteStore(requireContext());
-        api = new IrApiClient();
 
         remotesTitle = root.findViewById(R.id.remotes_list_title);
         remotesListView = root.findViewById(R.id.remotes_list_view);
@@ -96,7 +94,7 @@ public class RemotesFragment extends Fragment {
         adapter = new RemoteKeyAdapter(new ArrayList<>());
         adapter.setOnKeyClickListener((position, key) -> pressKey(key));
         adapter.setOnKeyLongClickListener((position, key) -> {
-            confirmDeleteKey(position, key);
+            showKeyDialog(position, key);
             return true;
         });
         grid.setLayoutManager(new GridLayoutManager(requireContext(), GRID_COLUMNS));
@@ -117,7 +115,7 @@ public class RemotesFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        // Coming back from the IRDB browser may have added a remote.
+        // Coming back from the browser may have added a remote.
         refreshRemotes();
         if (current != null && store.exists(current.name)) {
             openRemote(current.name);
@@ -173,8 +171,8 @@ public class RemotesFragment extends Fragment {
     // ---------------------------------------------------------------
 
     /**
-     * Press: render if needed, then transmit. All of it off the main thread —
-     * an IRDB key's first press is a network round trip.
+     * Press: render, then transmit. Still off the main thread — rendering is
+     * local now, but the transmit below it blocks on the device.
      */
     private void pressKey(Remote.Key key) {
         DeviceConnectionService connection =
@@ -187,7 +185,7 @@ public class RemotesFragment extends Fragment {
         io.execute(() -> {
             try {
                 EmwDevice device = new EmwDevice(connection);
-                new RemoteTransmitter(device, connection, api).press(key);
+                new RemoteTransmitter(device, connection).press(key);
                 post(() -> toast("Sent " + key.name));
             } catch (IOException | EmwDevice.DeviceException e) {
                 post(() -> toast("Could not send " + key.name + ": " + e.getMessage()));
@@ -195,25 +193,65 @@ public class RemotesFragment extends Fragment {
         });
     }
 
-    private void confirmDeleteKey(int position, Remote.Key key) {
+    /**
+     * Long-press a key: rename it, colour it, or delete it.
+     *
+     * The Infrared Waver app had this and the rewrite lost it, which left the
+     * grid able to *render* a red or green key with nothing able to set one.
+     * Restored without the third field it used to carry — an .emw script.
+     */
+    private void showKeyDialog(int position, Remote.Key key) {
         if (current == null) {
             return;
         }
+        View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_edit_key, null);
+        EditText nameInput = view.findViewById(R.id.keyNameInput);
+        CheckBox red = view.findViewById(R.id.redColorCheckbox);
+        CheckBox green = view.findViewById(R.id.greenColorCheckbox);
+        TextView detail = view.findViewById(R.id.keyDetail);
+
+        nameInput.setText(key.name);
+        red.setChecked("red".equals(key.color));
+        green.setChecked("green".equals(key.color));
+        detail.setText(key.isRaw()
+                ? "Raw capture, " + key.timingsUs.length + " pulses."
+                : key.protocol + "  " + key.code);
+
+        // One colour at a time, and neither is the default — the original
+        // insisted on a colour, so a key could never be set back to plain.
+        red.setOnCheckedChangeListener((v, checked) -> {
+            if (checked) {
+                green.setChecked(false);
+            }
+        });
+        green.setOnCheckedChangeListener((v, checked) -> {
+            if (checked) {
+                red.setChecked(false);
+            }
+        });
+
         new AlertDialog.Builder(requireContext())
-                .setTitle(key.name)
-                .setMessage(key.isRaw()
-                        ? "Raw capture, " + key.timingsUs.length + " pulses."
-                        : key.protocol + " D=" + key.device
-                          + (key.subdevice >= 0 ? " S=" + key.subdevice : "")
-                          + " F=" + key.function)
-                .setPositiveButton("Delete key", (d, w) -> {
+                .setTitle("Edit key")
+                .setView(view)
+                .setPositiveButton("Save", (d, w) -> {
+                    String name = nameInput.getText().toString().trim();
+                    if (name.isEmpty()) {
+                        toast("A key needs a name");
+                        return;
+                    }
+                    key.name = name;
+                    key.color = red.isChecked() ? "red" : green.isChecked() ? "green" : "";
+                    saveCurrent();
+                    adapter.updateKeys(current.keys);
+                })
+                .setNeutralButton("Delete key", (d, w) -> {
                     if (position >= 0 && position < current.keys.size()) {
                         current.keys.remove(position);
                         saveCurrent();
                         adapter.updateKeys(current.keys);
                     }
                 })
-                .setNegativeButton("Close", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -240,7 +278,7 @@ public class RemotesFragment extends Fragment {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_import_remote) {
+        if (id == R.id.action_add_remote_from_library) {
             startActivity(new Intent(requireContext(), IrBrowseActivity.class));
             return true;
         }

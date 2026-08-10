@@ -18,18 +18,22 @@ import java.util.List;
  *
  * A key is one of exactly two kinds, and never a script:
  *
- *   IRDB  — a {protocol, device, subdevice, function} tuple, rendered to pulses
- *           by the IR API at press time.
- *   RAW   — a captured bitstream, transmitted straight back out.
+ *   CODE — a {protocol, code} pair: the real captured frame, rendered to pulses
+ *          on-device by {@link com.emwaver.emwaverandroidapp.signal.IrProtocol}.
+ *   RAW  — a captured bitstream, transmitted straight back out.
  *
- * The old buttons screen already persisted the protocol tuple alongside the
- * script it generated, so dropping the script field is subtractive: existing
- * remote files still load.
+ * The {protocol, device, subdevice, function} tuple this used to carry was an
+ * IRDB abstraction and is gone — deleted, not migrated. A pre-IRDB-removal file
+ * still loads, but its code keys have no code and will say so when pressed
+ * rather than transmitting something invented from the old tuple.
  */
 public final class Remote {
 
-    public static final String KIND_IRDB = "irdb";
+    public static final String KIND_CODE = "code";
     public static final String KIND_RAW = "raw";
+
+    /** What {@link #KIND_CODE} keys were called while the codes came from IRDB. */
+    private static final String KIND_CODE_LEGACY = "irdb";
 
     public String name;
     public final List<Key> keys = new ArrayList<>();
@@ -40,14 +44,12 @@ public final class Remote {
 
     public static final class Key {
         public String name;
-        public String kind = KIND_IRDB;
+        public String kind = KIND_CODE;
         public String color = "";
 
-        // IRDB keys
+        // Code keys: the protocol name and the frame itself, as stored hex.
         public String protocol = "";
-        public int device = -1;
-        public int subdevice = -1;
-        public int function = -1;
+        public String code = "";
 
         // Raw keys: signed microsecond timings (positive = mark, negative = space)
         public int[] timingsUs = new int[0];
@@ -73,9 +75,7 @@ public final class Remote {
                 o.put("carrierHz", carrierHz);
             } else {
                 o.put("protocol", protocol);
-                o.put("device", device);
-                o.put("subdevice", subdevice);
-                o.put("function", function);
+                o.put("code", code);
             }
             return o;
         }
@@ -85,9 +85,7 @@ public final class Remote {
             key.name = o.optString("name", "key");
             key.color = o.optString("color", "");
             key.protocol = o.optString("protocol", "");
-            key.device = o.optInt("device", -1);
-            key.subdevice = o.optInt("subdevice", -1);
-            key.function = o.optInt("function", -1);
+            key.code = o.optString("code", "");
             key.carrierHz = o.optInt("carrierHz", 38000);
 
             JSONArray timings = o.optJSONArray("timingsUs");
@@ -99,10 +97,12 @@ public final class Remote {
             }
 
             // Files written before the pivot have no "kind": infer it. A key with
-            // a protocol is an IRDB key; anything else with timings is raw.
+            // a protocol is a code key; anything else with timings is raw.
             String kind = o.optString("kind", "");
             if (kind.isEmpty()) {
-                kind = key.protocol.isEmpty() && key.timingsUs.length > 0 ? KIND_RAW : KIND_IRDB;
+                kind = key.protocol.isEmpty() && key.timingsUs.length > 0 ? KIND_RAW : KIND_CODE;
+            } else if (KIND_CODE_LEGACY.equals(kind)) {
+                kind = KIND_CODE;
             }
             key.kind = kind;
             return key;

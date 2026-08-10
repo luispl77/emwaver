@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- INTERNET is for the IR API on emwaver.ai, the app's only network call.
-         VIBRATE is used by the UI. Nothing else is needed: reaching the board
-         requires no runtime permission, because android.media.midi requires
-         none and USB access is granted per device through the system dialog.
+    <!-- VIBRATE is used by the UI, and it is now the only permission the app
+         asks for. Reaching the board requires none: android.media.midi requires
+         no permission and USB access is granted per device through the system
+         dialog.
 
          Deliberately absent, and each one was removed because it was dead:
+         INTERNET (the app made exactly one network call, to the IR API for
+         infrared rendering; the remote database is bundled and rendering is
+         on-device, so there is no network left to permit),
          READ_/WRITE_EXTERNAL_STORAGE (every file operation uses getFilesDir();
          the one external-storage call site was unreachable), and
          FOREGROUND_SERVICE / POST_NOTIFICATIONS (the app posts no
@@ -14,7 +17,6 @@
          back speculatively — a prompt for nothing teaches people to decline the
          prompts that matter. -->
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- USB permissions -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
@@ -28,7 +30,6 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Irwaver"
-        android:usesCleartextTraffic="true"
         tools:targetApi="31">
         <activity
             android:name=".MainActivity"
@@ -70,8 +71,8 @@
             android:theme="@style/Theme.MaterialComponents.Light.NoActionBar"
             android:exported="false" />
         <activity
-            android:name=".irdb.IrBrowseActivity"
-            android:label="Import from IRDB"
+            android:name=".ir.IrBrowseActivity"
+            android:label="Add a remote"
             android:parentActivityName=".MainActivity"
             android:exported="false" />
     </application>
