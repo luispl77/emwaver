@@ -61,7 +61,8 @@ export default function DocsIndex() {
         The transport is class-compliant <strong>USB-MIDI</strong>, which is what makes this
         work on iOS at all — Core MIDI accepts it with no MFi chip and no certification, and
         Android needs no driver. Remotes, captured signals, and device state stay on your
-        phone; the only network call either app makes is to the infrared database.
+        phone, and the apps make no network calls at all — remote codes ship inside the
+        app and are decoded on the phone.
       </p>
 
       <h2>Updates</h2>
@@ -99,7 +100,7 @@ export default function DocsIndex() {
 const NEXT_LINKS = [
   {
     href: "/docs/hardware",
-    title: "EMWaver Air hardware",
+    title: "The hardware",
     desc: "Board specs, the CC1101 sub-GHz radio, the IR pins, and open design files.",
   },
   {

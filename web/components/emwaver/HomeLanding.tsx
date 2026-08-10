@@ -503,7 +503,7 @@ const PILLARS: Pillar[] = [
     eyebrow: "Nothing leaves the phone",
     title: "Fully local. No accounts.",
     headline: "No cloud, no relay, no sign-in.",
-    body: "Remotes, captured signals and device state stay on your phone. There is nothing to pair, nothing to provision, and no account to make — the only network call either app makes is to the infrared database.",
+    body: "Remotes, captured signals and device state stay on your phone. There is nothing to pair, nothing to provision, and no account to make — and the apps make no network calls at all.",
     href: "/docs",
     cta: "How it works",
     image: SHOTS.cased,

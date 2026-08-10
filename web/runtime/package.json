@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "EMWaver Air link substrate: wire protocol, pairing relay, and bench harness.",
+  "description": "emwaver.ai runtime: a static file server for the Next.js export. No API, no relay, no state.",
   "scripts": {
     "relay": "node src/relay.ts",
     "mock-device": "node src/mock-device.ts",

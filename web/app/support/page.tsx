@@ -73,7 +73,7 @@ export default function SupportPage() {
             {[
               {
                 q: "Do I need to create an account?",
-                a: "No. There is no account and no sign-in. The apps are fully local — remotes, captured signals, and device state never leave your phone. The only network call either app makes is to the infrared database.",
+                a: "No. There is no account and no sign-in, and the apps make no network calls at all — not even for remote codes, which ship inside the app. Remotes, captured signals, and device state never leave your phone.",
               },
               {
                 q: "What boards are supported?",
