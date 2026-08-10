@@ -52,4 +52,20 @@ let irCases: [(String, (IrProtocolConformanceTests) -> () throws -> Void)] = [
     ("testPulsesAlternateInSign", IrProtocolConformanceTests.testPulsesAlternateInSign),
 ]
 
-XCTMain([testCase(cases), testCase(irCases)])
+let colorCases: [(String, (IrKeyColorTests) -> () throws -> Void)] = [
+    ("testPower", IrKeyColorTests.testPower),
+    ("testPowerWinsOverLaterRows", IrKeyColorTests.testPowerWinsOverLaterRows),
+    ("testTeletextColours", IrKeyColorTests.testTeletextColours),
+    ("testMuteAndRecord", IrKeyColorTests.testMuteAndRecord),
+    ("testVolumeIsAPrefix", IrKeyColorTests.testVolumeIsAPrefix),
+    ("testChannelDoesNotSwallowChapter", IrKeyColorTests.testChannelDoesNotSwallowChapter),
+    ("testConfirmNavigationTransport", IrKeyColorTests.testConfirmNavigationTransport),
+    ("testDigits", IrKeyColorTests.testDigits),
+    ("testKnownGapsInTheChannelRow", IrKeyColorTests.testKnownGapsInTheChannelRow),
+    ("testCyrillic", IrKeyColorTests.testCyrillic),
+    ("testNormalisation", IrKeyColorTests.testNormalisation),
+    ("testInnerWhitespaceIsCollapsed", IrKeyColorTests.testInnerWhitespaceIsCollapsed),
+    ("testUnknownIsNeutral", IrKeyColorTests.testUnknownIsNeutral),
+]
+
+XCTMain([testCase(cases), testCase(irCases), testCase(colorCases)])

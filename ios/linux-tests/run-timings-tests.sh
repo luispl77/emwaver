@@ -48,10 +48,12 @@ OUT="$HERE/build"
 SOURCES=(
     "$REPO/ios/EMWaver/Managers/Timings.swift"
     "$REPO/ios/EMWaver/Managers/IrProtocol.swift"
+    "$REPO/ios/EMWaver/Managers/IrKeyColor.swift"
 )
 TESTS=(
     "$REPO/ios/EMWaverTests/TimingsConformanceTests.swift"
     "$REPO/ios/EMWaverTests/IrProtocolConformanceTests.swift"
+    "$REPO/ios/EMWaverTests/IrKeyColorTests.swift"
 )
 FIXTURES=(
     "$REPO/docs/timings-vectors.json"

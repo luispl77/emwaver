@@ -118,10 +118,10 @@ struct RemotesView: View {
                                 .font(.subheadline.weight(.medium))
                                 .lineLimit(2)
                                 .multilineTextAlignment(.center)
-                                .foregroundColor(.white)
+                                .foregroundColor(Self.tileLabelColor(key))
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 60)
-                                .background(Self.tileColor(key.color))
+                                .background(Self.tileColor(key))
                                 .cornerRadius(8)
                         }
                         .buttonStyle(.plain)
@@ -197,10 +197,51 @@ struct RemotesView: View {
         }
     }
 
-    /// The old grid stored a colour name per key and fell back to blue. Keys
-    /// added from the catalog carry no colour, so the fallback is what most of
-    /// them use.
-    private static func tileColor(_ name: String) -> Color {
+    /// The fill for a key.
+    ///
+    /// An explicit `Remote.Key.color` wins: if someone has coloured a key that
+    /// is a decision, and the automatic rule does not overrule it. Everything
+    /// else is classified from the name by ``IrKeyColor`` — see
+    /// docs/ir-key-colors.md, which Android implements from the same table.
+    private static func tileColor(_ key: Remote.Key) -> Color {
+        if let chosen = namedColor(key.color) {
+            return chosen
+        }
+        switch IrKeyColor.token(for: key.name) {
+        case .power, .record:      return .red
+        case .mute:                return .orange
+        case .volume:              return .accentColor
+        case .channel:             return .accentColor.opacity(0.7)
+        case .confirm:             return .green
+        case .teletextRed:         return .red
+        case .teletextGreen:       return .green
+        case .teletextYellow:      return .yellow
+        case .teletextBlue:        return .blue
+        // Surface, not a colour: these are the majority of a remote, and
+        // colouring them too would leave nothing standing out.
+        case .digit, .navigation, .transport, .neutral:
+            return Color(.secondarySystemFill)
+        }
+    }
+
+    /// Label colour has to follow the fill, not the theme — white on the yellow
+    /// teletext key is unreadable, and the surface fill needs the normal text
+    /// colour rather than white.
+    private static func tileLabelColor(_ key: Remote.Key) -> Color {
+        if namedColor(key.color) != nil { return .white }
+        switch IrKeyColor.token(for: key.name) {
+        case .teletextYellow:
+            return .black
+        case .digit, .navigation, .transport, .neutral:
+            return .primary
+        default:
+            return .white
+        }
+    }
+
+    /// The old grid stored a colour name per key. Only names it understood are
+    /// honoured, so an empty or unknown value falls through to the automatic rule.
+    private static func namedColor(_ name: String) -> Color? {
         switch name.lowercased() {
         case "red": return .red
         case "orange": return .orange
@@ -215,7 +256,8 @@ struct RemotesView: View {
         case "brown": return .brown
         case "gray", "grey": return .gray
         case "black": return .black
-        default: return .blue
+        case "blue": return .blue
+        default: return nil
         }
     }
 
