@@ -11,6 +11,10 @@
 /ism-waver/
 /rfid-waver/
 
+# App repos kept locally as UI reference — irwaver is where the card grid and the
+# keyword colouring came from. See docs/ir-key-colors.md.
+/irwaver/
+
 # Log files
 *.log
 

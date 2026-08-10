@@ -5,17 +5,49 @@ a 40-button remote reads at a glance instead of as a wall of identical
 rectangles. Android and iOS must agree, so the table lives here rather than
 twice in code.
 
-## What this replaces
+## The card grid it goes in
 
-The old Buttons screen had **manual** colouring: a dialog with a red checkbox and
-a green checkbox, stored per key as `Remote.Key.color`, applied by
-`ButtonAdapter` (`git show cb168308^:android/app/src/main/java/com/emwaver/emwaverandroidapp/ui/buttons/ButtonAdapter.java`).
-Two colours, chosen by hand, one key at a time. Automatic colouring by name is a
-new thing, not a restoration — worth knowing before someone goes looking in
-history for a keyword table that was never there.
+The layout to match is `irwaver`'s, which is the one worth bringing back:
 
-**An explicit `Remote.Key.color` still wins.** If a user has coloured a key, that
-is a decision and the automatic rule does not overrule it.
+```
+irwaver/app/src/main/res/layout/item_button.xml
+irwaver/app/src/main/java/com/emwaver/irwaver/ui/remotes/ButtonGridAdapter.java
+irwaver/app/src/main/java/com/emwaver/irwaver/ui/remotes/RemoteDetailsFragment.java
+```
+
+A `MaterialCardView` per key — 8dp corner radius, 4dp elevation, ripple, the
+label centred at Headline6 — in a grid, with small corner icons that stay hidden
+until they apply (edit, settings, and a raw-capture marker). The card's
+background is the colour; the label sits on top of it. Reorder by drag is a
+`Collections.swap` on the backing lists.
+
+## The prior art, which is real
+
+Colouring keys by name **did** exist, in the Infrared Waver app — cloned locally
+at `irwaver/` (gitignored), `luispl77/irwaver`, "EMWaver's second product". It
+lived on the import path rather than in the adapter, which is why a first search
+of the drawing code turns up nothing:
+
+```java
+// irwaver: app/src/main/java/com/emwaver/irwaver/BrandsActivity.java:326
+String color = "#FFFFFF";                       // default
+if (tokens[0].contains("POWER"))      color = "#FF0000";   // red
+else if (tokens[0].contains("MUTE"))  color = "#00FF00";   // green
+```
+
+Two keywords, substring-matched on the function name, written into a `color`
+column of the remote's CSV as it was downloaded. The old EMWaver Buttons screen
+had only the manual half of this — a red checkbox and a green one per key
+(`git show cb168308^:android/…/ui/buttons/ButtonAdapter.java`).
+
+So the table below is a generalisation of something that shipped, not an
+invention. Two differences from the original, both deliberate:
+
+- **Colour is computed at display time, not baked in at import.** The original
+  froze the answer into the saved file, so a remote saved before a rule changed
+  kept the old colour for ever, and a hand-captured remote got nothing.
+- **An explicit `Remote.Key.color` wins.** If a user has coloured a key, that is
+  a decision, and the automatic rule does not overrule it.
 
 ## Why by name
 
