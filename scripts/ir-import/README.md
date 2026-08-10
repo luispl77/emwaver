@@ -80,23 +80,37 @@ sample, so prefer `--sample`).
 `data/` and `out/` are gitignored. The scrape is reproducible; the multi-megabyte
 result is not something to keep in git history.
 
-## Measured on a 400-label pilot (2026-08-10)
+## Full run, 2026-08-10
 
-- 635 uploads, **65% with 5+ keys** — the usable fraction is much higher than a
-  brand-name search suggests. Searching "samsung" gives a median of 1 key because
-  popular brand names attract one-off test uploads; an even sample across all
-  labels does not look like that.
-- After packing: 310 remotes, 13,484 codes, 87 duplicate uploads merged (21%),
-  13 dropped as junk.
-- Brand identified for **63%** of remotes from the sitemap vocabulary.
-- Protocol mix: NEC 8929, NECx2 1287, REC80 849, NECx1 486, RC6 475,
-  Samsung36 406, Pioneer 342, SONY15 222, NEC2 189, SONY20 164.
-- Throughput ~12 req/s at the default rate.
+| | |
+| --- | --- |
+| labels swept | 35,390 (66 requests) |
+| uploads found | 59,301, of which 38,382 have 5+ keys |
+| distinct uploads fetched | 26,176 — the same upload is listed under many labels |
+| **shipped** | **14,922 remotes, 362,546 codes** |
+| merged as duplicate code sets | 9,823 (38% of uploads) |
+| dropped as junk or too small | 1,431 |
+| brand identified | 6,876 / 14,922 (46%) |
+| **distinct protocols** | **17** |
+| keys per remote | median 15, mean 24, max 594; 5,900 remotes have 20+ |
+| size | 36 MB as JSON, **3.0 MB gzipped** |
 
-Extrapolating to all 35,390 labels: order **27,000 remotes and ~1.2M codes**.
-That is ~86 MB as pretty JSON, so the app bundle needs a packed encoding — intern
-the button names (they repeat heavily), store the frame as an integer and the
-protocol as an enum — which should land in single-digit megabytes.
+Protocol mix: NEC 289,705, REC80 16,224, NECx2 15,164, NEC2 6,659, NECx1 5,704,
+RC6 5,073, SONY20 4,900, SONY15 4,499, Pioneer 3,891, JVC 2,639.
+
+**17 protocols is the number that matters.** IRDB spreads the same job over 72
+protocol names and needs 33 of them for 95% coverage; here NEC alone is 80% of
+all codes and the whole vocabulary is 17. That is a renderer we can finish.
+
+3 MB gzipped is already bundle-sized. A packed encoding — intern the 56,755
+distinct button names, frame as a uint32, protocol as an enum — takes it well
+below that, but it is not the blocker it looked like before the run.
+
+Two things the run taught the tool, both fixed here: the `codes` stage must
+dedupe by upload id (38k eligible rows are 26k distinct uploads, and two workers
+handed the same id truncate each other's cache file — it corrupted 42), and
+`pack` must skip an unreadable cache file rather than throw away an hour of
+fetching.
 
 ## Known gaps
 

@@ -258,7 +258,14 @@ async function stageCodes() {
   if (!remotes) throw new Error("run `remotes` first");
   await mkdir(CODES, { recursive: true });
   const cached = new Set((await readdir(CODES)).map((f) => f.replace(/\.json$/, "")));
-  const todo = narrow(remotes.filter((r) => r.keys >= MIN_KEYS && !cached.has(r.id)));
+  // The same upload is listed under several labels — 38k eligible rows are only
+  // 26k distinct uploads — so this must dedupe by id. Two workers handed the
+  // same id write the same cache file at once and truncate each other.
+  const unique = new Map();
+  for (const r of remotes) {
+    if (r.keys >= MIN_KEYS && !cached.has(r.id) && !unique.has(r.id)) unique.set(r.id, r);
+  }
+  const todo = narrow([...unique.values()]);
   console.log(`codes: ${todo.length} uploads to fetch (${cached.size} cached)`);
 
   await pool(todo, async (r) => {
@@ -301,17 +308,29 @@ async function stagePack() {
 
   const files = existsSync(CODES) ? await readdir(CODES) : [];
   const seen = new Map(); // fingerprint -> packed remote
-  const stats = { files: files.length, dropped: 0, merged: 0, rows: 0, protocols: new Map() };
+  const stats = {
+    files: files.length,
+    dropped: 0,
+    merged: 0,
+    rows: 0,
+    unreadable: 0,
+    protocols: new Map(),
+  };
 
   for (const file of files) {
-    const raw = JSON.parse(await readFile(path.join(CODES, file), "utf8"));
+    let raw;
+    try {
+      raw = JSON.parse(await readFile(path.join(CODES, file), "utf8"));
+    } catch {
+      // One damaged cache file must not throw away an hour of fetching. Delete
+      // it and it comes back on the next `codes` run.
+      stats.unreadable += 1;
+      continue;
+    }
     const rows = raw.rows.filter((r) => isUsableCode(r.code) && r.name && r.protocol);
     if (rows.length < MIN_KEYS || JUNK_LABEL.test(raw.label.trim())) {
       stats.dropped += 1;
       continue;
-    }
-    for (const r of rows) {
-      stats.protocols.set(r.protocol, (stats.protocols.get(r.protocol) ?? 0) + 1);
     }
     stats.rows += rows.length;
 
@@ -340,10 +359,23 @@ async function stagePack() {
   await mkdir(OUT, { recursive: true });
   await writeJson(path.join(OUT, "remotes.json"), remotes);
 
+  // Count what actually ships, not what was read — `stats.rows` includes the
+  // duplicate uploads that get merged away, and reporting it overstates by ~2x.
+  let shipped = 0;
+  for (const r of remotes) {
+    shipped += r.keys.length;
+    for (const k of r.keys) {
+      stats.protocols.set(k.protocol, (stats.protocols.get(k.protocol) ?? 0) + 1);
+    }
+  }
+
   const named = remotes.filter((r) => r.brand).length;
   const top = [...stats.protocols].sort((a, b) => b[1] - a[1]).slice(0, 10);
-  console.log(`pack: ${remotes.length} remotes, ${stats.rows} codes`);
+  console.log(`pack: ${remotes.length} remotes, ${shipped} codes (${stats.rows} read before dedupe)`);
   console.log(`  dropped ${stats.dropped} (junk/too small), merged ${stats.merged} duplicates`);
+  if (stats.unreadable) {
+    console.log(`  ${stats.unreadable} unreadable cache files skipped — delete them and re-run \`codes\``);
+  }
   console.log(`  brand identified: ${named}/${remotes.length}`);
   console.log(`  protocols: ${top.map(([p, n]) => `${p}(${n})`).join(" ")}`);
   console.log(`  -> ${path.join(OUT, "remotes.json")}`);
