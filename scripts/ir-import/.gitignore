@@ -1,0 +1,5 @@
+# Scrape cache and packed output. The scrape is reproducible from the script;
+# a million code rows are not something to keep in git history.
+data/
+out/
+run.log
