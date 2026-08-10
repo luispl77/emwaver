@@ -20,11 +20,10 @@ recognised by iOS through Core MIDI with no MFi chip and no certification, and
 by Android with no driver. It is the one USB device class a phone will talk to
 freely, so a $10 board can be a first-class iPhone accessory.
 
-The apps are fully local. The only network call either makes is to the IR API on
-[emwaver.ai](https://emwaver.ai), which fronts IRDB (the crowd-sourced remote
-database) and IrpTransmogrifier (which renders a protocol code into microsecond
-pulses). Everything else — remotes, captured signals, device control — stays on
-the phone.
+The apps are fully local and make **no network calls at all**. Remote codes are
+bundled in the apps and rendered to microsecond pulses on-device; remotes,
+captured signals and device control never leave the phone. [emwaver.ai](https://emwaver.ai)
+serves the public pages and the WebUSB flasher, and nothing else.
 
 ## The Device
 
@@ -69,8 +68,7 @@ USB devices at all, so recovery from an iPhone is not possible.
 | `ios/` | iOS app (SwiftUI, Core MIDI) |
 | `android/` | Android app (Java, platform MIDI APIs) |
 | `stm/` | STM32F042 firmware — the shared target for both boards |
-| `web/` | emwaver.ai: public pages, the IR API, and the WebUSB flasher |
-| `ir-service/` | IrpTransmogrifier sidecar (Java) behind the IR API |
+| `web/` | emwaver.ai: public pages and the WebUSB flasher |
 | `hardware/` | Hardware design archive |
 | `docs/` | Planning and technical notes |
 

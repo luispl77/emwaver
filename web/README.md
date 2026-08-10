@@ -18,8 +18,9 @@ The static export is deployed at the domain root for `emwaver.ai`. Internal link
 ## Deployment
 
 `emwaver.ai` is served from the **Hetzner VPS** (`continualmi-prod-hel1`) by a
-single Node process — the static export (`out-emwaver/`) plus `/api/ir/*` on one
-origin, behind Caddy + Cloudflare.
+single Node process serving the static export (`out-emwaver/`), behind Caddy +
+Cloudflare. It serves no API: the IR endpoints at `/api/ir/*` were removed on
+2026-08-10 when the apps moved to bundled remote codes rendered on-device.
 
 **Dockerless since 2026-08-09.** One command from the dev box:
 

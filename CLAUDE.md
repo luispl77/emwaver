@@ -24,11 +24,15 @@ plugs into a phone, plus the two native apps that drive it.
   No Wi-Fi, no Bluetooth, no relay, no pairing.
 - **Five screens, both platforms:** Home (connection, board, firmware version,
   and the terminal), Remotes, Sampler, Sub-GHz, Packet.
-- **Fully local, no accounts.** The only network call either app makes is to the
-  IR API on emwaver.ai. Remotes, captured signals and device state never leave
-  the phone.
-- **IR backend:** infrared decode/encode is backed by an IrpTransmogrifier/IRDB
-  model served through the Node IR API (`web/runtime/src/ir/*`).
+- **Fully local, no accounts, no network.** Neither app makes a single network
+  call. Remotes, captured signals and device state never leave the phone. The IR
+  API on emwaver.ai was the last one and it was removed on 2026-08-10; do not
+  add another. A local-first product that phones home for its remote codes is
+  only local-first until the server goes away.
+- **IR backend:** infrared decode/encode runs **on-device**, against remote
+  codes bundled in the apps. The IrpTransmogrifier sidecar and the Node IR API
+  are gone; the protocol timings taken from IrpTransmogrifier before it went are
+  the reference now, at `docs/ir-protocols.md` and `docs/ir-protocol-vectors.json`.
 - **Proprietary license:** all rights reserved by Luís Marnoto Lopes. Do not add
   permissive license text, public contribution framing, or third-party license
   claims for EMWaver-owned code.
@@ -37,7 +41,8 @@ plugs into a phone, plus the two native apps that drive it.
 
 The `.emw` JavaScript/JSX script engine, the AI agent, the Stripe store, the
 WebSocket relay and pairing, Continual sign-in, the browser `/air` workspaces,
-the ESP32-S3 Air as the product board, RFID, and general-purpose GPIO/ADC/UART/
+the IR API and its IrpTransmogrifier sidecar, the ESP32-S3 Air as the product
+board, RFID, and general-purpose GPIO/ADC/UART/
 I2C device commands. New capability ships as a hardcoded screen in the two apps
 and a dedicated opcode in firmware — never as user scripts, and never as another
 peripheral server.
@@ -50,10 +55,8 @@ peripheral server.
   groups, so adding a file needs no `project.pbxproj` edit.
 - `android/` — Android app. Java, the platform `android.media.midi` APIs.
 - `stm/emwaver-firmware/` — the STM32F042 firmware, shared by both boards.
-- `web/` — emwaver.ai: public pages, the IR API, and the `/flash` WebUSB
-  recovery tool. Stateless.
-- `ir-service/` — the IrpTransmogrifier sidecar (Java) behind `/api/ir/render`
-  and `/api/ir/decode`.
+- `web/` — emwaver.ai: public pages and the `/flash` WebUSB recovery tool.
+  Stateless, and serves no API.
 - `hardware/` — hardware design archive.
 - `docs/reference-scripts/` — historical `.emw` scripts, reference only.
 - `.claude/skills/deploy-emwaver-ai-site/` — deploy helper for emwaver.ai.

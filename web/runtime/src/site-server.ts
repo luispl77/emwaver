@@ -1,16 +1,17 @@
 /*
  * emwaver.ai — the site server.
  *
- * One Node process doing two jobs:
+ * One Node process doing one job: serve the Next.js static export — the
+ * marketing pages, the docs, and the /flash WebUSB recovery tool.
  *
- *   1. Serve the Next.js static export (the marketing pages, the docs, and the
- *      /flash WebUSB recovery tool).
- *   2. Front the IR API at /api/ir/* — IRDB browsing over the jsDelivr CDN, and
- *      render/decode proxied to the IrpTransmogrifier sidecar. This is the one
- *      network dependency the iOS and Android apps have.
+ * It used to also front an IR API at /api/ir/*, which was the single network
+ * dependency the iOS and Android apps had. Remote codes are bundled in the apps
+ * and rendered on-device now, so that went, and with it the IrpTransmogrifier
+ * sidecar. **The apps make no network calls at all.** Do not add an endpoint
+ * here to serve them one.
  *
- * There is no pairing relay and no WebSocket any more. The product is the phone
- * apps talking to a board over USB-MIDI, so nothing needs a server in the
+ * There is no pairing relay and no WebSocket any more either. The product is the
+ * phone apps talking to a board over USB-MIDI, so nothing needs a server in the
  * middle. That also makes this container stateless: no database, no session
  * cookie, no user-files volume, and no single-replica constraint.
  *
@@ -22,7 +23,6 @@
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http";
 import { readFile, stat } from "node:fs";
 import { join, normalize, extname, resolve } from "node:path";
-import { handleIrHttp } from "./ir/http.ts";
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -118,11 +118,6 @@ export function startSiteServer(
     if (path === "/healthz") {
       res.writeHead(200, { "content-type": "text/plain" });
       res.end("ok");
-      return;
-    }
-
-    // Returns true once it has taken over the response.
-    if (path.startsWith("/api/") && handleIrHttp(req, res)) {
       return;
     }
 

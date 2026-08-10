@@ -8,9 +8,10 @@
  *   PORT       listen port            (default 8080)
  *   HOST       bind address           (default 0.0.0.0)
  *   STATIC_DIR static export to serve  (default ./static)
- *   IR_SERVICE_URL  the IrpTransmogrifier sidecar (optional; /api/ir/render and
- *                   /api/ir/decode answer 503 without it, and IRDB browsing,
- *                   which only needs the public CDN, keeps working)
+ *
+ * That is the whole configuration. IR_SERVICE_URL went with the IR API: remote
+ * codes are bundled in the apps and rendered on-device, so there is no sidecar
+ * to point at and nothing here for the apps to call.
  */
 import { startSiteServer } from "./site-server.ts";
 
@@ -19,5 +20,5 @@ const host = process.env.HOST ?? "0.0.0.0";
 const staticDir = process.env.STATIC_DIR ?? "./static";
 
 startSiteServer(port, host, staticDir).then((h) => {
-  console.log(`[server] emwaver.ai on :${h.port} — static ${staticDir}, IR API at /api/ir/*`);
+  console.log(`[server] emwaver.ai on :${h.port} — static ${staticDir}`);
 });
