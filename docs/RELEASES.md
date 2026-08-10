@@ -20,13 +20,13 @@ numbers, Android `versionCode`).
 
 ## What actually ships today
 
-Only emwaver.ai, through two GitHub Actions workflows:
+Only emwaver.ai, through one GitHub Actions workflow:
 
 | Workflow | Builds |
 |----------|--------|
 | `.github/workflows/build-emwaver-web.yml` | the `emwaver-web` image (public pages and `/flash`) |
 
-Deploying those images to the production VPS is covered by the
+Deploying that image to the production VPS is covered by the
 `deploy-emwaver-ai-site` skill in `.claude/skills/`, which is the supported path
 — prefer it over local Docker builds or direct container-image deploys.
 

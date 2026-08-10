@@ -90,13 +90,18 @@ result is not something to keep in git history.
 | labels swept | 35,390 (66 requests) |
 | uploads found | 59,301, of which 38,382 have 5+ keys |
 | distinct uploads fetched | 26,176 — the same upload is listed under many labels |
-| **shipped** | **14,922 remotes, 362,546 codes** |
+| **packed** to `out/remotes.json` | **14,922 remotes, 362,546 codes** |
 | merged as duplicate code sets | 9,823 (38% of uploads) |
 | dropped as junk or too small | 1,431 |
 | brand identified | 6,876 / 14,922 (46%) |
 | **distinct protocols** | **17** |
 | keys per remote | median 15, mean 24, max 594; 5,900 remotes have 20+ |
 | size | 36 MB as JSON, **3.0 MB gzipped** |
+
+This is the scrape's output, not what ships. `bundle.mjs` drops the keys no
+encoder handles and the remotes left empty, so the apps carry **14,847 remotes
+and 358,572 codes** — see below. Quoting the larger pair as the shipped figure
+is the easy mistake here, and it was in this table until 2026-08-10.
 
 Protocol mix: NEC 289,705, REC80 16,224, NECx2 15,164, NEC2 6,659, NECx1 5,704,
 RC6 5,073, SONY20 4,900, SONY15 4,499, Pioneer 3,891, JVC 2,639.
@@ -150,9 +155,12 @@ Output: **14,847 remotes, 358,572 codes, 1,228 brands**, 8,041 unbranded.
 
 ## Known gaps
 
-- Categorisation only covers the 63% of labels that contain a recognisable brand
-  name. The rest are free text in the uploader's own language (`Obývák samsung`,
-  `evdeki samsung tv`) and need either fuzzy matching or a manual pass.
+- Categorisation only reaches **46%** of remotes — the ones whose label contains
+  a name from the site's brand vocabulary. The other 8,041 are free text in the
+  uploader's own language (`Obývák samsung`, `evdeki samsung tv`) and need fuzzy
+  matching or a manual pass. (A 400-label pilot suggested 63%; the pilot happened
+  to oversample labels carrying brand names, which is worth remembering before
+  trusting the next pilot.)
 - Labels are not device types. There is no TV/AC/soundbar field anywhere in this
   source; if the apps want one it has to be inferred from button names.
 - Some uploads are mislabelled at source — an upload titled "samsung tv" carrying
