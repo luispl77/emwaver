@@ -74,7 +74,7 @@ struct IrBrowseView: View {
             }
         }
         .searchable(text: $query, prompt: "Search brand or model")
-        .navigationTitle("Add from database")
+        .navigationTitle("Add a remote")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

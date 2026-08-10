@@ -56,7 +56,7 @@ struct RemotesView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
-                    Button("Import from IRDB") { showingBrowser = true }
+                    Button("Add a remote") { showingBrowser = true }
                     Button("New remote") { showingNewRemote = true }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -83,7 +83,7 @@ struct RemotesView: View {
                 .foregroundColor(.secondary)
 
             if remoteNames.isEmpty {
-                Text("Import a remote from IRDB to get started.")
+                Text("Browse the built-in catalogue to add your first remote.")
                     .font(.footnote)
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
