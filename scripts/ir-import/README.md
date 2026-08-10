@@ -52,7 +52,10 @@ and everything downstream re-runs for free.
 | `brands` | pull the brand vocabulary out of the site's sitemap index |
 | `remotes` | label → the uploads under it, with key counts |
 | `codes` | upload → its rows, for uploads worth keeping |
-| `pack` | normalise, drop junk, dedupe, categorise, emit the bundle |
+| `pack` | normalise, drop junk, dedupe, categorise, emit `out/remotes.json` |
+
+`bundle.mjs` is the last step and runs separately, turning `out/remotes.json`
+into the asset tree the two apps ship — see **The app bundle** below.
 
 ```bash
 node scrape.mjs all --min-keys 5      # everything, in order
@@ -111,6 +114,39 @@ dedupe by upload id (38k eligible rows are 26k distinct uploads, and two workers
 handed the same id truncate each other's cache file — it corrupted 42), and
 `pack` must skip an unreadable cache file rather than throw away an hour of
 fetching.
+
+## The app bundle
+
+```bash
+node bundle.mjs
+```
+
+Writes `android/app/src/main/assets/ir/` and `ios/EMWaver/Resources/ir/`. Those
+are generated but **committed**, because `out/remotes.json` is not and a clean
+clone has to build without a two-hour scrape of somebody else's site.
+
+```
+index.json     {"version":1,
+                "brands":[…], "names":[…], "protocols":[…],
+                "remotes":[{"b":<brandIdx|-1>,"l":"label","n":<keys>,"s":<shard>,"i":<idx>}]}
+keys-<s>.json  [[[<nameIdx>,"A05FA25D",<protoIdx>], …], …]
+```
+
+Three decisions worth keeping:
+
+- **Sharded, not one file.** 36 MB in memory to answer "show me Samsung" is not
+  a phone-shaped design. The index is what search runs on; a shard is read only
+  when a remote is opened. Remotes are sorted by brand before sharding so a
+  brand lands in one shard rather than scattered across all 32.
+- **Names and protocols are interned.** 358,572 codes share 56,755 distinct
+  button names and 15 protocols; spelling them out costs 13.7 MB against 8.1 MB.
+  Per platform, and it ships in both.
+- **Unrenderable keys are dropped here, not greyed out in the app.** 3,974 keys
+  and the 75 remotes left with nothing. `renderable()` mirrors the switch in
+  `IrProtocol.java` — change them together, or the bundle ships codes that
+  throw.
+
+Output: **14,847 remotes, 358,572 codes, 1,228 brands**, 8,041 unbranded.
 
 ## Known gaps
 
