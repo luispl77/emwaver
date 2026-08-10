@@ -105,6 +105,34 @@ that or any near name. 0.29% of the corpus. Leave it unsupported and visibly so,
 rather than emitting a guess — a remote that transmits the wrong waveform is
 worse than one that says it cannot.
 
+## The stored width is not always the on-air width
+
+This is the part that would quietly transmit wrong waveforms, so it was measured
+against the whole corpus rather than assumed. **A code's hex width times four is
+the bit count for 92.5% of codes and wrong for the rest.**
+
+| protocol | stored | on air | rule | evidence |
+| --- | ---: | ---: | --- | --- |
+| NEC, NEC2, NECx1, NECx2, Pioneer, Medion | 32 | 32 | shift as-is | — |
+| REC80 (Kaseikyo) | 48 | 48 | shift as-is | — |
+| SONY20 | 20 | 20 | shift as-is | 4,900/4,900 are exactly 5 hex |
+| RC6, JVC, Proton | 16 | 16 | shift as-is | — |
+| SONY15 | 16 | 15 | **top 15 bits** (`>> 1`) | 4,499/4,499 have bit 0 clear |
+| Sharp | 16 | 15 | **top 15 bits** (`>> 1`) | 2,418/2,418 have bit 0 clear |
+| Denon | 16 | 15 | **top 15 bits** (`>> 1`) | 973/973 fit either way; Sharp settles the family, both being `D:5,F:8,+2` |
+| RC5 | 32 | 14 | **low 14 bits** | 24/24 are below 0x4000 |
+| Samsung36 | 28 | 36 | 28 stored + computed `~F:8` | inferred, not proven — see below |
+
+Sharp is the one that punishes a guess: right-alignment looks reasonable and
+holds for only 935 of 2,418 codes, while left-alignment holds for all 2,418.
+
+**Samsung36 is the one inference left in the set.** Its IRP payload is
+`D:8,S:8,E:4,F:8,~F:8` — 36 bits — and the stored code is 28, exactly one byte
+short. The missing byte being the redundant `~F` complement is the only reading
+that fits, and the field structure is consistent with it (3 distinct `D` bytes
+across 1,871 codes, 156 distinct `F`). It is 0.5% of the corpus; ship it, but it
+is the first thing to re-check if a Samsung remote misbehaves.
+
 ## Coverage
 
 Implementing the 14 IRP-sourced protocols plus Kaseikyo and Medion-as-NEC covers
