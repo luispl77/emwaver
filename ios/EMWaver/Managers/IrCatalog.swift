@@ -92,18 +92,47 @@ actor IrCatalog {
     private var index: Index?
     private var shardCache: [Int: [[StoredKey]]] = [:]
 
+    /// Overrides the bundle lookup with a plain directory. Only the conformance
+    /// harness passes this — it is what lets the decoding be exercised against
+    /// the real generated assets on a machine with no app bundle.
+    private let overrideDirectory: URL?
+
+    init(resourceDirectory: URL? = nil) {
+        self.overrideDirectory = resourceDirectory
+    }
+
     /// Where the generated assets live inside the app bundle.
     private static let directory = "ir"
 
+    /// Find a bundled asset whether or not `ir/` survived as a real directory.
+    ///
+    /// **Both lookups are load-bearing; do not delete the second as redundant.**
+    /// Whether `Resources/ir/` reaches the bundle as a subdirectory or is copied
+    /// flat into the bundle root depends on how the folder is added in Xcode — a
+    /// folder reference keeps the directory, a group flattens it. With
+    /// filesystem-synchronised groups that is not something this file can see or
+    /// control, and getting it wrong is not a subtle failure: every lookup
+    /// returns nil and the app reports the database as missing the first time
+    /// anyone opens Remotes.
+    ///
+    /// Trying both costs one extra call on a path that runs a handful of times
+    /// per session, and removes a whole class of "works on my machine".
     private func url(for file: String) throws -> URL {
+        if let overrideDirectory {
+            return overrideDirectory.appendingPathComponent(file)
+        }
         let name = (file as NSString).deletingPathExtension
         let ext = (file as NSString).pathExtension
-        guard let url = Bundle.main.url(forResource: name,
+
+        if let nested = Bundle.main.url(forResource: name,
                                         withExtension: ext,
-                                        subdirectory: Self.directory) else {
-            throw CatalogError.missing(file)
+                                        subdirectory: Self.directory) {
+            return nested
         }
-        return url
+        if let flat = Bundle.main.url(forResource: name, withExtension: ext) {
+            return flat
+        }
+        throw CatalogError.missing(file)
     }
 
     private func loadedIndex() throws -> Index {

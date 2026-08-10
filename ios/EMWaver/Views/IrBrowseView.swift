@@ -18,6 +18,10 @@ import SwiftUI
 struct IrBrowseView: View {
     let store: RemoteStore
 
+    /// Enough that a broad brand query is usually complete, small enough that a
+    /// one-letter query does not build a 14,847-row list on every keystroke.
+    private static let searchLimit = 200
+
     @Environment(\.dismiss) private var dismiss
 
     @State private var catalog = IrCatalog()
@@ -25,6 +29,8 @@ struct IrBrowseView: View {
     @State private var query = ""
     @State private var brands: [String] = []
     @State private var results: [IrCatalog.Listing] = []
+    /// True when the search hit its cap, so the list is not the whole answer.
+    @State private var truncated = false
     @State private var loading = true
     @State private var error: String?
 
@@ -48,13 +54,21 @@ struct IrBrowseView: View {
                     }
                 }
             } else {
-                Section(results.isEmpty ? "No matches" : "Results") {
+                Section {
                     ForEach(results) { listing in
                         NavigationLink {
                             RemoteKeysView(catalog: catalog, listing: listing, store: store, onAdded: dismiss.callAsFunction)
                         } label: {
                             ListingRow(listing: listing)
                         }
+                    }
+                } header: {
+                    Text(results.isEmpty ? "No matches" : "Results")
+                } footer: {
+                    // A capped list that does not say so reads as "that is all
+                    // there is" — and "sony" alone matches more than the cap.
+                    if truncated {
+                        Text("Showing the first \(results.count) matches. Keep typing to narrow them.")
                     }
                 }
             }
@@ -87,10 +101,13 @@ struct IrBrowseView: View {
     private func runSearch(_ text: String) async {
         guard !text.trimmingCharacters(in: .whitespaces).isEmpty else {
             results = []
+            truncated = false
             return
         }
         do {
-            results = try await catalog.search(text)
+            let found = try await catalog.search(text, limit: Self.searchLimit)
+            results = found
+            truncated = found.count >= Self.searchLimit
         } catch {
             self.error = error.localizedDescription
         }
