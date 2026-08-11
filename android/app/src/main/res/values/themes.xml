@@ -1,49 +1,160 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.Irwaver" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryVariant">@color/colorPrimaryDark</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <!-- Secondary brand color. -->
-        <item name="colorSecondary">@color/colorAccent</item>
-        <item name="colorSecondaryVariant">@color/colorPrimaryDark</item>
-        <item name="colorOnSecondary">@android:color/white</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
-        <item name="android:windowBackground">@color/surfaceBackground</item>
-        <item name="colorSurface">@color/surfaceCard</item>
-        <item name="colorOnSurface">@color/textPrimary</item>
-        <item name="android:textColorPrimary">@color/textPrimary</item>
-        <item name="android:textColorSecondary">@color/textSecondary</item>
-        <item name="android:navigationBarColor">@color/surfaceBackground</item>
-        <item name="android:colorBackground">@color/surfaceBackground</item>
-        <item name="android:colorForeground">@color/textPrimary</item>
-        <item name="android:listDivider">@color/surfaceMuted</item>
 
-        <!-- No decor ActionBar. AppCompat's ActionBarOverlayLayout consumes the
-             window insets unconditionally (identical bytecode in appcompat 1.6.1,
-             1.7.0 and 1.7.1) and then offsets its own bar by margin + height while
-             offsetting the content by height alone. Under mandatory edge-to-edge
-             that margin is the status bar, so every fragment sat exactly that far
-             too high and the ActionBar sliced the first line of content in half.
+    <!--
+      Theme.EMWaver — "Instrument".
 
-             These two items ARE the whole of Theme.MaterialComponents.*.NoActionBar
-             — checked against the material 1.11.0 AAR, which declares nothing else
-             in it. Setting them here rather than changing the parent keeps the
-             ActionBar styles available to Theme.Irwaver.Settings below, which still
-             wants one. MainActivity supplies its own MaterialToolbar instead. -->
-        <item name="windowActionBar">false</item>
-        <item name="windowNoTitle">true</item>
-        <!-- Customize your theme here. -->
+      DARK ONLY, and structurally so. The parent is Theme.MaterialComponents
+      (the dark one), not the DayNight variant, so there is no configuration in
+      which a light parent can supply a background, a dialog or a popup. That is
+      why values-night/ is gone: under DayNight it had to exist, and every item
+      had to be written twice — which is exactly how the app once shipped a
+      windowActionBar fix that applied at night and crashed by day.
+
+      emwaver.ai is `color-scheme: dark` and has no light mode either. The app
+      had one, and light was where it looked worst: flat white blocks on #F5F5F5.
+
+      If a light theme is ever wanted back it is an addition — a Light parent and
+      a second token file — not a revert of this.
+
+      The palette items below are Material's names; the values are EMWaver's
+      tokens from values/tokens.xml. Setting them here is what makes the widgets
+      we do NOT style by hand — menus, dialogs, popups, the text cursor, the
+      overflow — come out in brand colours instead of Material's defaults.
+    -->
+    <style name="Theme.EMWaver" parent="Theme.MaterialComponents.NoActionBar">
+
+        <!-- ── Palette ──────────────────────────────────────────────── -->
+        <item name="colorPrimary">@color/emw_aqua</item>
+        <item name="colorPrimaryVariant">@color/emw_aqua</item>
+        <item name="colorOnPrimary">@color/emw_on_accent</item>
+        <item name="colorSecondary">@color/emw_sky</item>
+        <item name="colorSecondaryVariant">@color/emw_sky</item>
+        <item name="colorOnSecondary">@color/emw_on_accent</item>
+        <item name="colorError">@color/emw_danger</item>
+        <item name="colorOnError">@color/emw_on_accent</item>
+
+        <!-- colorSurface is what dialogs, menus and popups paint themselves
+             with. It is paper_2 rather than the translucent card fill, because a
+             popup floats over arbitrary content and has to be opaque. -->
+        <item name="colorSurface">@color/emw_paper_2</item>
+        <item name="colorOnSurface">@color/emw_ink</item>
+        <item name="android:colorBackground">@color/emw_paper</item>
+        <item name="colorOnBackground">@color/emw_ink</item>
+
+        <item name="android:textColorPrimary">@color/emw_ink</item>
+        <item name="android:textColorSecondary">@color/emw_ink_dim</item>
+        <item name="android:textColorHint">@color/emw_ink_fade</item>
+        <item name="android:listDivider">@color/emw_line_2</item>
+
+        <!-- ── Window ───────────────────────────────────────────────── -->
+        <!-- A flat colour, deliberately: this is the drawable the system paints
+             during the starting window, before onCreate runs. The real
+             background — gradient, glow and graticule — is GraticuleDrawable,
+             installed on the window in MainActivity. Anything richer here would
+             be drawn twice and would slow the cold start. -->
+        <item name="android:windowBackground">@color/emw_paper</item>
+
+        <!-- Edge-to-edge is mandatory at targetSdk 35; the bars are transparent
+             and SystemBars does the insetting. Light bar icons are the default
+             on a dark theme, and the paper behind them is near-black. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+
+        <!-- ── Type ─────────────────────────────────────────────────── -->
+        <!-- One line that restyles everything nobody styles by hand: menu items,
+             dialog buttons, spinner rows, the overflow. Both spellings, because
+             AppCompat widgets read the unprefixed attribute and platform widgets
+             read the prefixed one. -->
+        <item name="android:fontFamily">@font/emw_display</item>
+        <item name="fontFamily">@font/emw_display</item>
+
+        <item name="textAppearanceHeadline6">@style/TextAppearance.EMW.Title</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.EMW.Readout</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.EMW.Body</item>
+        <item name="textAppearanceButton">@style/TextAppearance.EMW.Action</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.EMW.Label</item>
+
+        <!-- ── Default widget styles ────────────────────────────────── -->
+        <!-- A bare <Button> in a layout picks these up, so a control added later
+             without a style still lands in the design instead of reverting to
+             Material blue. -->
+        <item name="materialButtonStyle">@style/Widget.EMW.Button</item>
+        <item name="borderlessButtonStyle">@style/Widget.EMW.Button.Text</item>
+        <item name="switchStyle">@style/Widget.EMW.Switch</item>
+        <item name="android:spinnerStyle">@style/Widget.EMW.Spinner</item>
+        <item name="spinnerStyle">@style/Widget.EMW.Spinner</item>
+        <item name="android:spinnerItemStyle">@style/Widget.EMW.Spinner.Item</item>
+        <item name="android:dropDownListViewStyle">@style/Widget.EMW.DropDownList</item>
+        <item name="textInputStyle">@style/Widget.EMW.TextInput</item>
+        <item name="bottomNavigationStyle">@style/Widget.EMW.BottomNav</item>
+        <item name="toolbarStyle">@style/Widget.EMW.Toolbar</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.EMW.Dialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.EMW.Dialog</item>
+
+        <!-- The text cursor and selection handles. Missed, these stay Material
+             teal and are the last stock-coloured thing on screen. -->
+        <item name="colorControlActivated">@color/emw_aqua</item>
+        <item name="colorControlNormal">@color/emw_ink_dim</item>
+        <item name="colorControlHighlight">@color/emw_ripple</item>
+        <item name="colorAccent">@color/emw_aqua</item>
     </style>
 
-    <!-- SettingsActivity still uses the decor ActionBar for its title and up
-         button. It therefore still has the overlap described above; migrating it
-         to a Toolbar is a separate change, deliberately not bundled with the fix
-         for the five main screens. -->
-    <style name="Theme.Irwaver.Settings" parent="Theme.Irwaver">
-        <item name="windowActionBar">true</item>
-        <item name="windowNoTitle">false</item>
+    <!--
+      SettingsActivity keeps the decor ActionBar for its title and up button, so
+      it needs a parent that has one. It therefore also keeps the inset overlap
+      described in git history: ActionBarOverlayLayout consumes the window insets
+      and mis-offsets its own bar. Migrating Settings to a Toolbar is a separate
+      change and is deliberately not bundled with the redesign.
+    -->
+    <style name="Theme.EMWaver.Settings" parent="Theme.MaterialComponents">
+        <item name="colorPrimary">@color/emw_aqua</item>
+        <item name="colorPrimaryVariant">@color/emw_aqua</item>
+        <item name="colorOnPrimary">@color/emw_on_accent</item>
+        <item name="colorSecondary">@color/emw_sky</item>
+        <item name="colorSurface">@color/emw_paper_2</item>
+        <item name="colorOnSurface">@color/emw_ink</item>
+        <item name="android:colorBackground">@color/emw_paper</item>
+        <item name="android:windowBackground">@color/emw_paper</item>
+        <item name="android:textColorPrimary">@color/emw_ink</item>
+        <item name="android:textColorSecondary">@color/emw_ink_dim</item>
+        <item name="android:fontFamily">@font/emw_display</item>
+        <item name="fontFamily">@font/emw_display</item>
+        <item name="colorControlActivated">@color/emw_aqua</item>
+        <item name="colorControlHighlight">@color/emw_ripple</item>
+        <item name="colorAccent">@color/emw_aqua</item>
+        <!-- The ActionBar is paper, not an accent slab. A coloured app bar is
+             the single loudest "stock Android" cue and the redesign removes it
+             everywhere, including here. -->
+        <item name="actionBarTheme">@style/ThemeOverlay.EMW.ActionBar</item>
+        <item name="android:statusBarColor">@color/emw_paper</item>
     </style>
+
+    <style name="ThemeOverlay.EMW.ActionBar" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar">
+        <item name="colorPrimary">@color/emw_paper</item>
+        <item name="android:background">@color/emw_paper</item>
+        <item name="android:textColorPrimary">@color/emw_ink</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Dialogs: paper surface, brand accent on the buttons, and a radius that
+         matches the cards rather than Material's 4dp. -->
+    <style name="ThemeOverlay.EMW.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/emw_paper_2</item>
+        <item name="colorOnSurface">@color/emw_ink</item>
+        <item name="colorPrimary">@color/emw_aqua</item>
+        <item name="android:textColorPrimary">@color/emw_ink</item>
+        <item name="android:textColorSecondary">@color/emw_ink_dim</item>
+        <item name="android:fontFamily">@font/emw_display</item>
+        <item name="fontFamily">@font/emw_display</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.EMW.Dialog</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.EMW.Button.Dialog</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.EMW.Button.Dialog</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.EMW.Button.Dialog</item>
+    </style>
+
+    <style name="ShapeAppearance.EMW.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/emw_radius_card</item>
+    </style>
+
 </resources>

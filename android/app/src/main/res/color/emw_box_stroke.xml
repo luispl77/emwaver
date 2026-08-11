@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A field's edge: the accent only while it has focus, a hairline otherwise.
+     Material's default is a 2dp accent box at rest, which is what made the old
+     Packet screen read as a form to be filled in rather than an instrument. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/emw_aqua" android:state_focused="true" />
+    <item android:color="@color/emw_line" />
+</selector>

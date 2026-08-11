@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one filled button. Exactly ONE per screen — Record on Sampler, Transmit
+     on Packet, Run on the terminal. If a second appears, one of them is not the
+     primary action and should be emw_btn_accent instead. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/emw_ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/emw_aqua" />
+            <corners android:radius="@dimen/emw_radius_button" />
+        </shape>
+    </item>
+</ripple>

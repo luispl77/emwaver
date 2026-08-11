@@ -31,8 +31,8 @@ import androidx.core.view.MenuProvider;
 import androidx.lifecycle.Lifecycle;
 
 import com.emwaver.emwaverandroidapp.databinding.ActivityMainBinding;
+import com.emwaver.emwaverandroidapp.ui.GraticuleDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.navigation.NavigationView;
 
 
 public class MainActivity extends AppCompatActivity {
@@ -50,6 +50,14 @@ public class MainActivity extends AppCompatActivity {
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        // The gradient, the corner glows and the measurement graticule — the same
+        // background emwaver.ai draws. Installed on the window rather than as a
+        // view background so it sits behind the system bars under edge-to-edge,
+        // and set here rather than in the theme because the theme's window
+        // background is also the starting window, which wants to stay a flat
+        // colour. See GraticuleDrawable.
+        getWindow().setBackgroundDrawable(new GraticuleDrawable(this));
 
         // Edge-to-edge is mandatory from targetSdk 35, so nothing keeps content out
         // from under the system bars by itself. Applied once here rather than per
@@ -78,27 +86,34 @@ public class MainActivity extends AppCompatActivity {
             throw new IllegalStateException("NavHostFragment not found");
         }
         navController = navHostFragment.getNavController();
-        
-        // Set up the AppBarConfiguration with drawer layout
-        androidx.drawerlayout.widget.DrawerLayout drawer = binding.drawerLayout;
+
+        // All five destinations are top level, so none of them shows an up
+        // arrow. There is no openable layout any more: the navigation drawer was
+        // removed because it listed the same five destinations as the bottom bar.
         appBarConfiguration = new AppBarConfiguration.Builder(
                 R.id.navigation_emwaver,
                 R.id.navigation_remotes,
                 R.id.navigation_sampler,
                 R.id.navigation_cc1101,
                 R.id.navigation_packet)
-                .setOpenableLayout(drawer)
                 .build();
-        
+
         NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
-        
-        // Set up BottomNavigationView
+
         BottomNavigationView bottomNavView = binding.navViewBottom;
         NavigationUI.setupWithNavController(bottomNavView, navController);
-        
-        // Set up NavigationView (drawer)
-        NavigationView navigationView = binding.navView;
-        NavigationUI.setupWithNavController(navigationView, navController);
+
+        // Home shows the wordmark; the other four show their section title. Both
+        // cannot be visible at once — NavigationUI has already set the title from
+        // the destination label by the time this runs, so the title is blanked
+        // rather than hidden, which would leave the toolbar's own layout gap.
+        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            boolean home = destination.getId() == R.id.navigation_emwaver;
+            binding.toolbarWordmark.setVisibility(home ? View.VISIBLE : View.GONE);
+            if (home) {
+                binding.toolbar.setTitle("");
+            }
+        });
 
         addMenuProvider(new MenuProvider() {
             @Override

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Container for a segmented control (RX/TX, Init RX/Init TX). The segments
+     themselves are buttons; this is the sunk track behind them. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/emw_well" />
+    <stroke
+        android:width="@dimen/emw_stroke"
+        android:color="@color/emw_line" />
+    <corners android:radius="@dimen/emw_radius_button" />
+</shape>

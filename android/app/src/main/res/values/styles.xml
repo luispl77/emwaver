@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Component styles.
+
+  Before this file the app had no styles at all: every card, button, label and
+  field was assembled inline, which is why the same control looked different on
+  each of the five screens. A layout should now name a style and set content —
+  if a layout is setting a colour, a radius or a text size directly, that is a
+  bug in this file, not a special case.
+-->
+<resources>
+
+    <!-- ══ Structure ═══════════════════════════════════════════════════ -->
+
+    <!-- The card. Applied to a LinearLayout, not a CardView: this design has no
+         elevation, and CardView exists to cast a shadow. -->
+    <style name="Widget.EMW.Card" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/emw_bg_card</item>
+        <item name="android:padding">@dimen/emw_space_md</item>
+    </style>
+
+    <!-- The uppercase micro-label that opens every group. -->
+    <style name="Widget.EMW.Label" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Label</item>
+        <item name="android:layout_marginBottom">@dimen/emw_space_sm</item>
+    </style>
+
+    <!-- ══ Readouts ════════════════════════════════════════════════════ -->
+
+    <style name="Widget.EMW.Readout.Large">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Readout.Large</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="Widget.EMW.Readout" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Readout</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="Widget.EMW.Meta" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.EMW.MonoSmall</item>
+    </style>
+
+    <style name="Widget.EMW.Body" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Body</item>
+    </style>
+
+    <!-- ══ Buttons ═════════════════════════════════════════════════════ -->
+    <!--
+      MaterialButton's own attributes are used rather than android:background,
+      because MaterialButton overwrites the background it is given. insetTop and
+      insetBottom are zeroed: they default to 6dp each, which silently eats 12dp
+      of a 44dp button and is why Material buttons never match a stated height.
+      stateListAnimator is nulled to kill the press-elevation lift — there is no
+      elevation anywhere in this design.
+    -->
+
+    <!-- The default, and what a bare <Button> becomes. Tinted, not solid. -->
+    <style name="Widget.EMW.Button" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Action</item>
+        <item name="android:textColor">@color/emw_aqua_bright</item>
+        <item name="backgroundTint">@color/emw_aqua_tint</item>
+        <item name="strokeColor">@color/emw_aqua_border</item>
+        <item name="strokeWidth">@dimen/emw_stroke</item>
+        <item name="cornerRadius">@dimen/emw_radius_button</item>
+        <item name="rippleColor">@color/emw_ripple_accent</item>
+        <item name="iconTint">@color/emw_aqua_bright</item>
+        <item name="iconSize">16dp</item>
+        <item name="android:minHeight">@dimen/emw_button_height</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Neutral. Use when two buttons sit side by side and only one of them is
+         the action being encouraged — Stop next to Record, Low next to High. -->
+    <style name="Widget.EMW.Button.Plain" parent="Widget.EMW.Button">
+        <item name="android:textColor">@color/emw_ink</item>
+        <item name="backgroundTint">@color/emw_surface_2</item>
+        <item name="strokeColor">@color/emw_line</item>
+        <item name="rippleColor">@color/emw_ripple</item>
+        <item name="iconTint">@color/emw_ink</item>
+    </style>
+
+    <!-- The one filled button per screen. See emw_btn_solid.xml. -->
+    <style name="Widget.EMW.Button.Solid" parent="Widget.EMW.Button">
+        <item name="android:textColor">@color/emw_on_accent</item>
+        <item name="backgroundTint">@color/emw_aqua</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="rippleColor">@color/emw_ripple</item>
+        <item name="iconTint">@color/emw_on_accent</item>
+    </style>
+
+    <!-- Something goes on the air. -->
+    <style name="Widget.EMW.Button.Warm" parent="Widget.EMW.Button">
+        <item name="android:textColor">@color/emw_copper</item>
+        <item name="backgroundTint">@color/emw_copper_tint</item>
+        <item name="strokeColor">@color/emw_copper_border</item>
+        <item name="iconTint">@color/emw_copper</item>
+    </style>
+
+    <style name="Widget.EMW.Button.Danger" parent="Widget.EMW.Button">
+        <item name="android:textColor">@color/emw_danger</item>
+        <item name="backgroundTint">@color/emw_danger_tint</item>
+        <item name="strokeColor">@color/emw_danger_border</item>
+        <item name="iconTint">@color/emw_danger</item>
+    </style>
+
+    <style name="Widget.EMW.Button.Small" parent="Widget.EMW.Button">
+        <item name="android:minHeight">@dimen/emw_button_height_sm</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:paddingStart">@dimen/emw_space_md</item>
+        <item name="android:paddingEnd">@dimen/emw_space_md</item>
+    </style>
+
+    <style name="Widget.EMW.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Action</item>
+        <item name="android:textColor">@color/emw_aqua_bright</item>
+        <item name="rippleColor">@color/emw_ripple_accent</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <style name="Widget.EMW.Button.Dialog" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Action</item>
+        <item name="android:textColor">@color/emw_aqua_bright</item>
+        <item name="rippleColor">@color/emw_ripple_accent</item>
+    </style>
+
+    <!-- ══ Fields ══════════════════════════════════════════════════════ -->
+
+    <!-- A well: sunk, hairline, monospace. Applied to EditText. -->
+    <style name="Widget.EMW.Field" parent="Widget.AppCompat.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/emw_well_height</item>
+        <item name="android:background">@drawable/emw_bg_well</item>
+        <item name="android:paddingStart">@dimen/emw_space_md</item>
+        <item name="android:paddingEnd">@dimen/emw_space_md</item>
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Mono</item>
+        <item name="android:textColor">@color/emw_ink</item>
+        <item name="android:textColorHint">@color/emw_ink_fade</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:importantForAutofill">no</item>
+    </style>
+
+    <!-- Outlined box whose fill is the well colour — filled and outlined at once,
+         which is what makes a field read as sunk rather than as a Material form
+         row. -->
+    <style name="Widget.EMW.TextInput" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/emw_well</item>
+        <item name="boxStrokeColor">@color/emw_box_stroke</item>
+        <item name="boxStrokeWidth">@dimen/emw_stroke</item>
+        <item name="boxStrokeWidthFocused">@dimen/emw_stroke</item>
+        <item name="boxCornerRadiusTopStart">@dimen/emw_radius_well</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/emw_radius_well</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/emw_radius_well</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/emw_radius_well</item>
+        <item name="hintTextColor">@color/emw_ink_fade</item>
+        <item name="android:textColorHint">@color/emw_ink_fade</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.EMW.TextInput</item>
+    </style>
+
+    <style name="ThemeOverlay.EMW.TextInput" parent="">
+        <item name="editTextStyle">@style/Widget.EMW.TextInput.EditText</item>
+        <item name="colorPrimary">@color/emw_aqua</item>
+        <item name="colorOnSurface">@color/emw_ink</item>
+    </style>
+
+    <style name="Widget.EMW.TextInput.EditText" parent="Widget.MaterialComponents.TextInputEditText.OutlinedBox">
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Mono</item>
+        <item name="android:textColor">@color/emw_ink</item>
+    </style>
+
+    <style name="Widget.EMW.Spinner" parent="Widget.AppCompat.Spinner">
+        <item name="android:background">@drawable/emw_bg_spinner</item>
+        <item name="android:minHeight">@dimen/emw_well_height</item>
+        <item name="android:paddingStart">@dimen/emw_space_md</item>
+        <item name="android:paddingEnd">36dp</item>
+        <item name="android:popupBackground">@drawable/emw_bg_card</item>
+        <item name="android:dropDownVerticalOffset">4dp</item>
+    </style>
+
+    <style name="Widget.EMW.Spinner.Item" parent="Widget.AppCompat.TextView.SpinnerItem">
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Mono</item>
+        <item name="android:textColor">@color/emw_ink</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="Widget.EMW.DropDownList" parent="Widget.AppCompat.ListView.DropDown">
+        <item name="android:divider">@color/emw_line_2</item>
+        <item name="android:dividerHeight">@dimen/emw_stroke</item>
+    </style>
+
+    <style name="Widget.EMW.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch">
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Body</item>
+        <item name="thumbTint">@color/emw_switch_thumb</item>
+        <item name="trackTint">@color/emw_switch_track</item>
+        <item name="android:minHeight">40dp</item>
+    </style>
+
+    <!-- ══ Shell ═══════════════════════════════════════════════════════ -->
+
+    <!-- No elevation, no coloured slab, no all-caps title. A coloured app bar
+         with a drop shadow is the most recognisable stock-Android shape there
+         is, and removing it does more for the redesign than any single card. -->
+    <style name="Widget.EMW.Toolbar" parent="Widget.MaterialComponents.Toolbar">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:elevation">0dp</item>
+        <item name="elevation">0dp</item>
+        <item name="titleTextAppearance">@style/TextAppearance.EMW.Title</item>
+        <item name="titleTextColor">@color/emw_ink</item>
+        <item name="android:minHeight">@dimen/emw_appbar_height</item>
+        <item name="contentInsetStart">@dimen/emw_gutter</item>
+        <item name="contentInsetStartWithNavigation">0dp</item>
+    </style>
+
+    <style name="Widget.EMW.BottomNav" parent="Widget.MaterialComponents.BottomNavigationView">
+        <item name="android:background">@color/emw_nav_scrim</item>
+        <item name="android:elevation">0dp</item>
+        <item name="elevation">0dp</item>
+        <item name="itemIconTint">@color/emw_nav_item</item>
+        <item name="itemTextColor">@color/emw_nav_item</item>
+        <item name="itemRippleColor">@color/emw_ripple_accent</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.EMW.Nav</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.EMW.Nav</item>
+        <item name="labelVisibilityMode">labeled</item>
+        <item name="itemIconSize">22dp</item>
+    </style>
+
+    <style name="TextAppearance.EMW.Nav" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:fontFamily">@font/space_grotesk_medium</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <!-- The live-state chip: LINKED / REC / RX / IDLE. -->
+    <style name="Widget.EMW.Chip" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/emw_bg_chip</item>
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Chip</item>
+        <item name="android:textColor">@color/emw_sky</item>
+        <item name="android:paddingStart">@dimen/emw_space_sm</item>
+        <item name="android:paddingEnd">@dimen/emw_space_sm</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Data surfaces: terminal, hex dumps. -->
+    <style name="Widget.EMW.Monitor" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:background">@drawable/emw_bg_well_deep</item>
+        <item name="android:padding">@dimen/emw_space_md</item>
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Terminal</item>
+        <item name="android:lineSpacingMultiplier">1.5</item>
+        <item name="android:textIsSelectable">true</item>
+    </style>
+
+</resources>

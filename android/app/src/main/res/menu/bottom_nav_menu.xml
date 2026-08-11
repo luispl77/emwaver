@@ -1,28 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  One icon set, one stroke weight. The old menu mixed three sources — the app's
+  own emwaver_vector, Material's ic_*_black_24dp, and two svgrepo downloads
+  (chip_svgrepo_com, beacon_svgrepo_com) — at different weights and fill styles,
+  which is visible in a row of five and reads as clip art.
+
+  Home no longer uses the logo: the wordmark is two stacked lines and at 22dp it
+  is a smudge. It lives in the app bar instead, where it is legible, and Home
+  takes a waveform like the other four.
+-->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/navigation_emwaver"
-        android:icon="@drawable/emwaver_vector"
+        android:icon="@drawable/emw_ic_nav_home"
         android:title="Home" />
 
     <item
         android:id="@+id/navigation_remotes"
-        android:icon="@drawable/ic_dial_pad_black"
+        android:icon="@drawable/emw_ic_nav_remotes"
         android:title="Remotes" />
 
     <item
         android:id="@+id/navigation_sampler"
-        android:icon="@drawable/ic_rawmode_black_24dp"
+        android:icon="@drawable/emw_ic_nav_sampler"
         android:title="Sampler" />
 
     <item
         android:id="@+id/navigation_cc1101"
-        android:icon="@drawable/chip_svgrepo_com"
+        android:icon="@drawable/emw_ic_nav_subghz"
         android:title="Sub-GHz" />
 
     <item
         android:id="@+id/navigation_packet"
-        android:icon="@drawable/ic_packetmode_black_24dp"
+        android:icon="@drawable/emw_ic_nav_packet"
         android:title="Packet" />
 
 </menu>

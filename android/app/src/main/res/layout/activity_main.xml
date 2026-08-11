@@ -1,73 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.drawerlayout.widget.DrawerLayout
+<!--
+  The app shell.
+
+  The DrawerLayout and its NavigationView are gone. They listed the same five
+  destinations as the bottom bar, so the app shipped two complete navigations to
+  the same five places, one of them behind a hamburger — which is what the
+  Android Studio "Navigation Drawer Activity" template generates and nobody had
+  removed. Its header (nav_header_main.xml) was the template's 176dp slab of
+  colorPrimary with the launcher icon on it, unedited.
+
+  The MaterialToolbar stays: it replaced the decor ActionBar because
+  AppCompat's ActionBarOverlayLayout consumes the window insets and then
+  mis-offsets the content beneath it. As a normal child here it takes its own
+  status bar padding from SystemBars and the NavHost simply starts below it. It
+  is now transparent and flat, so the app bar reads as the top of the page
+  rather than as a coloured slab sitting on it.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/drawer_layout"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surfaceBackground"
-    tools:openDrawer="start"
     tools:context=".MainActivity">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
-        <!-- Replaces AppCompat's decor ActionBar, which consumed the window insets
-             and then mis-offset the content beneath it. As a normal child of this
-             layout the Toolbar takes its own status bar padding from SystemBars and
-             the NavHost simply starts below it, with no arithmetic to get wrong.
-             Background and theme overlay reproduce what
-             Theme.MaterialComponents.DayNight.DarkActionBar was drawing. -->
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:minHeight="?attr/actionBarSize"
-            android:background="?attr/colorPrimarySurface"
-            android:elevation="4dp"
-            android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
-
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/nav_host_fragment_activity_main"
-            android:name="androidx.navigation.fragment.NavHostFragment"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            app:defaultNavHost="true"
-            app:navGraph="@navigation/mobile_navigation"
-            tools:layout="@layout/fragment_emwaver"
-            app:layout_constraintTop_toBottomOf="@id/toolbar"
-            app:layout_constraintBottom_toTopOf="@id/nav_view_bottom"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
-
-        <com.google.android.material.bottomnavigation.BottomNavigationView
-            android:id="@+id/nav_view_bottom"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:background="?android:attr/windowBackground"
-            app:menu="@menu/bottom_nav_menu"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <!-- fitsSystemWindows lets NavigationView inset its own header, which it
-         does natively. The DrawerLayout deliberately does not set it: the
-         content area is padded by SystemBars instead, and setting it here too
-         would make DrawerLayout consume the insets before either of them. -->
-    <com.google.android.material.navigation.NavigationView
-        android:id="@+id/nav_view"
+    <!-- The wordmark, shown on the Home destination in place of a title. The
+         other four screens are sections, not the brand, so they keep a text
+         title; MainActivity swaps between the two on destination change. -->
+    <ImageView
+        android:id="@+id/toolbar_wordmark"
         android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_gravity="start"
-        android:fitsSystemWindows="true"
-        app:headerLayout="@layout/nav_header_main"
-        app:menu="@menu/drawer_menu" />
+        android:layout_height="26dp"
+        android:adjustViewBounds="true"
+        android:src="@drawable/emwaver_wordmark"
+        android:contentDescription="@string/app_name"
+        android:importantForAccessibility="no"
+        app:layout_constraintStart_toStartOf="@id/toolbar"
+        app:layout_constraintTop_toTopOf="@id/toolbar"
+        app:layout_constraintBottom_toBottomOf="@id/toolbar"
+        android:layout_marginStart="@dimen/emw_gutter" />
 
-</androidx.drawerlayout.widget.DrawerLayout>
+    <!-- Hairline under the app bar. The only separation it gets — no elevation,
+         no shadow. -->
+    <View
+        android:id="@+id/toolbar_rule"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/emw_stroke"
+        android:background="@color/emw_line_2"
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/nav_host_fragment_activity_main"
+        android:name="androidx.navigation.fragment.NavHostFragment"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:defaultNavHost="true"
+        app:navGraph="@navigation/mobile_navigation"
+        tools:layout="@layout/fragment_emwaver"
+        app:layout_constraintTop_toBottomOf="@id/toolbar_rule"
+        app:layout_constraintBottom_toTopOf="@id/nav_view_bottom"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <View
+        android:id="@+id/nav_rule"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/emw_stroke"
+        android:background="@color/emw_line_2"
+        app:layout_constraintBottom_toTopOf="@id/nav_view_bottom"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/nav_view_bottom"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:menu="@menu/bottom_nav_menu"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

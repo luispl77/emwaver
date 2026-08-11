@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  EMWaver design tokens — "Instrument".
+
+  These are not new colours. They are the token block at the top of
+  web/app/globals.css, transcribed: the same bench-scope palette emwaver.ai has
+  been using, so the app and the site are recognisably one product. When a value
+  here changes, change it there too — globals.css is the reference, and the CSS
+  names are kept in the comments so the two can be diffed by eye.
+
+  Alpha is baked into #AARRGGBB because Android has no rgba(); the hex byte after
+  each name is the CSS opacity it came from.
+-->
+<resources>
+
+    <!-- ── Base palette ─────────────────────────────────────────────── -->
+    <color name="emw_paper">#FF0A0E16</color>        <!-- paper -->
+    <color name="emw_paper_2">#FF0E1422</color>      <!-- paper-2 -->
+    <color name="emw_paper_deep">#FF06080E</color>   <!-- body-gradient tail -->
+    <color name="emw_ink">#FFE8EEF6</color>          <!-- ink -->
+    <color name="emw_ink_dim">#B3E8EEF6</color>      <!-- ink-dim, 0.70 -->
+    <color name="emw_ink_fade">#6BE8EEF6</color>     <!-- 0.42 — micro-labels -->
+    <color name="emw_ink_ghost">#4DE8EEF6</color>    <!-- 0.30 — terminal timestamps -->
+
+    <!-- Hairlines. The whole design separates surfaces with a 1px line rather
+         than a drop shadow; emw_line is a card edge, emw_line_2 a divider. -->
+    <color name="emw_line">#1FE8EEF6</color>         <!-- line, 0.12 -->
+    <color name="emw_line_2">#12E8EEF6</color>       <!-- 0.07 -->
+
+    <!-- ── Accents (scope channels) ─────────────────────────────────── -->
+    <color name="emw_aqua">#FF1FA8FF</color>         <!-- aqua  CH1 azure, logo blue -->
+    <color name="emw_aqua_bright">#FF7FCAFF</color>  <!-- aqua text on an aqua tint -->
+    <color name="emw_sky">#FF2EE6F0</color>          <!-- sky   CH3 cyan, live state -->
+    <color name="emw_copper">#FFFFB020</color>       <!-- copper CH2 amber, TX/caution -->
+    <color name="emw_danger">#FFFF5C6E</color>       <!-- danger -->
+    <color name="emw_confirm">#FF6EE7B7</color>      <!-- OK/confirm keys only -->
+
+    <!-- Ink that sits ON a solid accent fill. Near-black, not white: at these
+         accent luminances white text fails contrast and looks washed. -->
+    <color name="emw_on_accent">#FF04121F</color>
+
+    <!-- ── Surfaces ─────────────────────────────────────────────────── -->
+    <color name="emw_surface">#0DFFFFFF</color>      <!-- surface, 0.05 — cards -->
+    <color name="emw_surface_2">#14FFFFFF</color>    <!-- surface-2, 0.08 — plain buttons -->
+    <color name="emw_well">#47000000</color>         <!-- 0.28 — input wells, sunk not raised -->
+    <color name="emw_well_deep">#57000000</color>    <!-- 0.34 — terminal, hex dumps, chart -->
+    <color name="emw_nav_scrim">#8C06080E</color>    <!-- 0.55 — bottom bar over the glow -->
+
+    <!-- ── Accent tints ─────────────────────────────────────────────── -->
+    <!-- A tinted fill plus a matching border is the default button and the
+         active state everywhere. Solid accent is rationed: one per screen. -->
+    <color name="emw_aqua_tint">#1A1FA8FF</color>        <!-- 0.10 -->
+    <color name="emw_aqua_tint_2">#291FA8FF</color>      <!-- 0.16 — segmented control -->
+    <color name="emw_aqua_border">#521FA8FF</color>      <!-- 0.32 -->
+    <color name="emw_sky_tint">#1A2EE6F0</color>         <!-- 0.10 -->
+    <color name="emw_sky_border">#472EE6F0</color>       <!-- 0.28 -->
+    <color name="emw_copper_tint">#1FFFB020</color>      <!-- 0.12 -->
+    <color name="emw_copper_border">#52FFB020</color>    <!-- 0.32 -->
+    <color name="emw_danger_tint">#1FFF5C6E</color>      <!-- 0.12 -->
+    <color name="emw_danger_border">#4DFF5C6E</color>    <!-- 0.30 -->
+    <color name="emw_confirm_tint">#1F34D399</color>     <!-- 0.12 -->
+    <color name="emw_confirm_border">#4D34D399</color>   <!-- 0.30 -->
+
+    <!-- ── The graticule ────────────────────────────────────────────── -->
+    <!-- The faint measurement grid behind every screen. Same 1px-per-32dp rule
+         as the site's docs-mode::after, at the site's grid-line opacities. -->
+    <color name="emw_grid">#0D1FA8FF</color>         <!-- 0.05 -->
+    <color name="emw_grid_2">#091FA8FF</color>       <!-- 0.035 -->
+
+    <!-- ── Ambient glow ─────────────────────────────────────────────── -->
+    <!-- body-glow-1/2 as flat stops; Android gradients cannot do the site's
+         offset radials, so these are radii from the top corners. -->
+    <color name="emw_glow_aqua">#331FA8FF</color>    <!-- 0.20 -->
+    <color name="emw_glow_sky">#242EE6F0</color>     <!-- 0.14 -->
+
+    <!-- ── Ripple ───────────────────────────────────────────────────── -->
+    <color name="emw_ripple">#26E8EEF6</color>       <!-- 0.15 -->
+    <color name="emw_ripple_accent">#331FA8FF</color><!-- 0.20 -->
+
+</resources>

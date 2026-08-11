@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Space Grotesk — the display face, shared with emwaver.ai (next/font loads the
+     same family in web/app/layout.tsx). Bundled as static instances rather than
+     the variable SpaceGrotesk[wght].ttf because minSdk is 24 and variable fonts
+     need API 26: on 24/25 a variable file renders at its default instance, which
+     for this family is Light, so every weight would silently collapse to one.
+
+     Downloadable fonts are not an option here and never will be — they fetch over
+     the network at runtime, and neither app makes a network call. See CLAUDE.md §1.
+
+     Both namespaces are declared on every entry: androidx.core reads app:, the
+     platform reads android:, and omitting either drops a weight on one of them. -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <font
+        android:font="@font/space_grotesk_regular"
+        android:fontStyle="normal"
+        android:fontWeight="400"
+        app:font="@font/space_grotesk_regular"
+        app:fontStyle="normal"
+        app:fontWeight="400" />
+
+    <font
+        android:font="@font/space_grotesk_medium"
+        android:fontStyle="normal"
+        android:fontWeight="500"
+        app:font="@font/space_grotesk_medium"
+        app:fontStyle="normal"
+        app:fontWeight="500" />
+
+    <font
+        android:font="@font/space_grotesk_bold"
+        android:fontStyle="normal"
+        android:fontWeight="700"
+        app:font="@font/space_grotesk_bold"
+        app:fontStyle="normal"
+        app:fontWeight="700" />
+
+</font-family>

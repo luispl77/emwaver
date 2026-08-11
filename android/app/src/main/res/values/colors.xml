@@ -1,51 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Legacy colour names, kept alive and repointed at the design tokens in
+  tokens.xml. New work should reference emw_* directly; these exist because a
+  handful of Java call sites and the remote-key spec still name them, and
+  renaming those is a separate change from the redesign.
+
+  The values here are now the DARK ones. They used to be a light set, with the
+  dark set in values-night/colors.xml — that file is gone, because the theme is
+  dark only. See values/themes.xml.
+-->
 <resources>
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="red">#FF0000</color>
-    <color name="green">#00FF00</color>
     <color name="transparent">#00000000</color>
 
-    <color name="colorPrimary">#01579B</color>
-    <color name="colorPrimaryDark">#004C8C</color>
-    <color name="colorAccent">#0288D1</color>
+    <!-- ── Repointed at tokens ──────────────────────────────────────── -->
+    <color name="colorPrimary">@color/emw_aqua</color>
+    <color name="colorPrimaryDark">@color/emw_paper</color>
+    <color name="colorAccent">@color/emw_sky</color>
 
-    <color name="surfaceBackground">#F5F5F5</color>
-    <color name="surfaceCard">#FFFFFF</color>
-    <color name="surfaceMuted">#E0E0E0</color>
+    <color name="surfaceBackground">@color/emw_paper</color>
+    <color name="surfaceCard">@color/emw_paper_2</color>
+    <color name="surfaceMuted">@color/emw_line</color>
 
-    <color name="textPrimary">#1F1F1F</color>
-    <color name="textSecondary">#4F4F4F</color>
+    <color name="textPrimary">@color/emw_ink</color>
+    <color name="textSecondary">@color/emw_ink_dim</color>
 
-    <color name="accentBlue">#01579B</color>
-    <color name="accentBlueDark">#004C8C</color>
+    <color name="accentBlue">@color/emw_aqua</color>
+    <color name="accentBlueDark">@color/emw_aqua_bright</color>
 
-    <!-- Remote key colours, resolved from the name by KeyColor. Tokens are
-         specified in docs/ir-key-colors.md and shared with iOS; only the hex is
-         per-platform, so both stay readable in their own dark mode.
-         digit/navigation/transport/neutral have no fill on purpose — they are
+    <!-- ── Remote key colours ───────────────────────────────────────── -->
+    <!-- Tokens are specified in docs/ir-key-colors.md and shared with iOS; only
+         the hex is per-platform. These are the values that were in
+         values-night/colors.xml — i.e. the ones that have actually been
+         rendering on a phone in dark mode — promoted to the only set.
+
+         digit/navigation/transport/neutral have no fill on purpose: they are
          about two thirds of a remote, and colouring everything is the same as
          colouring nothing. -->
-    <color name="keyPower">#C62828</color>
-    <color name="keyRecord">#C62828</color>
-    <color name="keyMute">#F9A825</color>
-    <color name="keyVolume">#0288D1</color>
-    <color name="keyChannel">#4FC3F7</color>
-    <color name="keyConfirm">#2E7D32</color>
-    <color name="keyTeletextRed">#D32F2F</color>
-    <color name="keyTeletextGreen">#388E3C</color>
-    <color name="keyTeletextYellow">#FBC02D</color>
-    <color name="keyTeletextBlue">#1976D2</color>
+    <color name="keyPower">#8E2020</color>
+    <color name="keyRecord">#8E2020</color>
+    <color name="keyMute">#B37B12</color>
+    <color name="keyVolume">#0B5C86</color>
+    <color name="keyChannel">#2E7FA8</color>
+    <color name="keyConfirm">#22592A</color>
+    <color name="keyTeletextRed">#9B2626</color>
+    <color name="keyTeletextGreen">#2A6630</color>
+    <color name="keyTeletextYellow">#B58A16</color>
+    <color name="keyTeletextBlue">#17548F</color>
 
-    <color name="monitorBackground">#000000</color>
-    <color name="monitorText">#00FF00</color>
-    <color name="codeText">#003D99</color>
-    <color name="codeBlockBackground">#F0F4F8</color>
+    <!-- ── Terminal / code ──────────────────────────────────────────── -->
+    <color name="monitorBackground">@color/emw_well_deep</color>
+    <color name="monitorText">@color/emw_sky</color>
+    <color name="codeText">@color/emw_sky</color>
+    <color name="codeBlockBackground">@color/emw_well</color>
 
-    <!-- Desktop-parity buffer monitor colors (used in EMWaverFragment). -->
-    <color name="bufferMonitorCardBg">#020617</color> <!-- slate-950 -->
-    <color name="bufferMonitorInnerBg">#0F172A</color> <!-- slate-900 -->
-    <color name="bufferMonitorTimestamp">#64748B</color> <!-- slate-500 -->
-    <color name="bufferMonitorTx">#F1F5F9</color> <!-- slate-100 -->
-    <color name="bufferMonitorRx">#38BDF8</color> <!-- sky-400 -->
+    <!-- The buffer monitor's slate palette was the one part of the old app that
+         already looked deliberate; the redesign is built out of it, so these now
+         resolve to the same tokens as everything else. -->
+    <color name="bufferMonitorCardBg">@color/emw_paper</color>
+    <color name="bufferMonitorInnerBg">@color/emw_well_deep</color>
+    <color name="bufferMonitorTimestamp">@color/emw_ink_ghost</color>
+    <color name="bufferMonitorTx">@color/emw_ink</color>
+    <color name="bufferMonitorRx">@color/emw_sky</color>
+
 </resources>

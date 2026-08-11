@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Destructive or refusing. Rare. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/emw_ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/emw_danger_tint" />
+            <stroke
+                android:width="@dimen/emw_stroke"
+                android:color="@color/emw_danger_border" />
+            <corners android:radius="@dimen/emw_radius_button" />
+        </shape>
+    </item>
+</ripple>

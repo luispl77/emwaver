@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Neutral action. The default when a screen has more than one button of equal weight — Stop, Low, Copy. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/emw_ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/emw_surface_2" />
+            <stroke
+                android:width="@dimen/emw_stroke"
+                android:color="@color/emw_line" />
+            <corners android:radius="@dimen/emw_radius_button" />
+        </shape>
+    </item>
+</ripple>
