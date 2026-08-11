@@ -16,7 +16,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -50,7 +49,6 @@ public class EMWaverFragment extends Fragment {
 
     private TextView connectionStateText;
     private TextView connectionDetailText;
-    private ImageView deviceIconView;
     private TextView deviceVersionText;
     private TextView deviceVersionStatusText;
     private TextView updateLabel;
@@ -81,18 +79,12 @@ public class EMWaverFragment extends Fragment {
 
         connectionStateText = root.findViewById(R.id.connection_state_text);
         connectionDetailText = root.findViewById(R.id.connection_detail_text);
-        deviceIconView = root.findViewById(R.id.device_icon);
         deviceVersionText = root.findViewById(R.id.device_version_text);
         deviceVersionStatusText = root.findViewById(R.id.device_version_status_text);
         updateLabel = root.findViewById(R.id.update_label);
         updateButton = root.findViewById(R.id.update_device_button);
 
-        if (deviceIconView != null) {
-            deviceIconView.setImageResource(R.drawable.emwaver_icon);
-        }
-
         if (updateButton != null) {
-            updateButton.setText("Update firmware");
             updateButton.setOnClickListener(v -> openFlasher());
         }
 
@@ -230,23 +222,22 @@ public class EMWaverFragment extends Fragment {
         // Connection UI
         if (connectionStateText != null) {
             if (connected) {
-                connectionStateText.setText("Connected");
-                connectionStateText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.holo_green_dark));
+                setChip(connectionStateText, "Linked", R.color.emw_sky, R.drawable.emw_bg_chip);
             } else if (dfuConnected) {
-                connectionStateText.setText("Update Mode detected");
-                connectionStateText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.holo_orange_dark));
+                setChip(connectionStateText, "Update mode", R.color.emw_copper,
+                        R.drawable.emw_bg_chip_copper);
             } else {
-                connectionStateText.setText("Searching for device...");
-                connectionStateText.setTextColor(ContextCompat.getColor(requireContext(), R.color.textSecondary));
+                setChip(connectionStateText, "Searching", R.color.emw_ink_fade,
+                        R.drawable.emw_bg_chip_muted);
             }
         }
         if (connectionDetailText != null) {
             if (connected) {
-                connectionDetailText.setText("Device");
+                connectionDetailText.setText("USB-MIDI · class compliant");
             } else if (dfuConnected) {
-                connectionDetailText.setText("plugged in (Update Mode)");
+                connectionDetailText.setText("plugged in, in Update Mode");
             } else {
-                connectionDetailText.setText("connect device or enter Update Mode");
+                connectionDetailText.setText("plug the board in, or enter Update Mode");
             }
         }
 
@@ -262,16 +253,25 @@ public class EMWaverFragment extends Fragment {
             lastBoardRequestMs = now;
             queryBoardAsync();
         }
+        // The board name is now the headline of the screen, so it always says
+        // something. It used to be blanked when disconnected, which left the
+        // largest element on Home empty and the card looking broken rather than
+        // idle.
         if (boardText != null) {
-            boardText.setText(connected && deviceBoard != null ? boardLabel(deviceBoard) : "");
+            if (connected && deviceBoard != null) {
+                boardText.setText(boardLabel(deviceBoard));
+            } else if (dfuConnected) {
+                boardText.setText("Update mode");
+            } else if (connected) {
+                boardText.setText("Identifying…");
+            } else {
+                boardText.setText("No device");
+            }
         }
 
         if (deviceVersionText != null) {
-            if (connected && deviceEmwaverVersion != null) {
-                deviceVersionText.setText(deviceEmwaverVersion);
-            } else {
-                deviceVersionText.setText("");
-            }
+            deviceVersionText.setText(
+                    connected && deviceEmwaverVersion != null ? "v" + deviceEmwaverVersion : "—");
         }
 
         boolean mismatch = connected
@@ -309,6 +309,30 @@ public class EMWaverFragment extends Fragment {
         if (updateButton != null) {
             updateButton.setVisibility(showUpdate ? View.VISIBLE : View.GONE);
         }
+    }
+
+    /**
+     * Set a state chip's text, ink and background together.
+     *
+     * <p>The three states need three different fills, and a {@code
+     * backgroundTint} cannot express them: tinting a shape replaces its solid
+     * AND its stroke with one flat colour, losing the tint-plus-hairline that
+     * every surface in this design is built from. So the drawable is swapped —
+     * and the padding is captured and restored around it, because {@code
+     * setBackgroundResource} overwrites a view's padding with the new
+     * drawable's, which for a plain shape is zero. Without that the chip
+     * collapses onto its own text the first time the device connects.
+     */
+    private void setChip(TextView chip, String text, int textColorRes, int backgroundRes) {
+        final int left = chip.getPaddingLeft();
+        final int top = chip.getPaddingTop();
+        final int right = chip.getPaddingRight();
+        final int bottom = chip.getPaddingBottom();
+
+        chip.setText(text);
+        chip.setTextColor(ContextCompat.getColor(requireContext(), textColorRes));
+        chip.setBackgroundResource(backgroundRes);
+        chip.setPadding(left, top, right, bottom);
     }
 
     private void queryDeviceVersionAsync() {

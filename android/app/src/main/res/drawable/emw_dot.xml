@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A filled dot. Tinted by whatever shows it — RemoteKeyAdapter tints it with
+     the key's own label colour so the marker reads on any key. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@android:color/white" />
+</shape>

@@ -87,7 +87,7 @@ public class RemotesFragment extends Fragment {
         grid = root.findViewById(R.id.button_grid);
 
         remotesAdapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_list_item_1, remoteNames);
+                R.layout.item_remote_name, remoteNames);
         remotesListView.setAdapter(remotesAdapter);
         remotesListView.setOnItemClickListener((parent, view, position, id) ->
                 openRemote(remoteNames.get(position)));
@@ -200,14 +200,14 @@ public class RemotesFragment extends Fragment {
         remoteNames.clear();
         remoteNames.addAll(store.names());
         remotesAdapter.notifyDataSetChanged();
-        remotesTitle.setText("Available Remotes (" + remoteNames.size() + ")");
+        remotesTitle.setText("Available remotes · " + remoteNames.size());
     }
 
     private void openRemote(String name) {
         try {
             current = store.load(name);
             adapter.updateKeys(current.keys);
-            gridTitle.setText("Button Grid [" + current.name + "]");
+            gridTitle.setText("Keys · " + current.name);
         } catch (IOException e) {
             toast("Could not open " + name + ": " + e.getMessage());
         }
@@ -222,7 +222,7 @@ public class RemotesFragment extends Fragment {
                     if (current != null && current.name.equals(name)) {
                         current = null;
                         adapter.updateKeys(new ArrayList<>());
-                        gridTitle.setText("Button Grid [No remote selected]");
+                        gridTitle.setText("Keys · no remote selected");
                     }
                     refreshRemotes();
                 })

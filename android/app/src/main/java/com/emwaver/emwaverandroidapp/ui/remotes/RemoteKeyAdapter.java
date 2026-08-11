@@ -8,7 +8,6 @@ package com.emwaver.emwaverandroidapp.ui.remotes;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +16,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.emwaver.emwaverandroidapp.R;
@@ -101,30 +101,49 @@ public class RemoteKeyAdapter extends RecyclerView.Adapter<RemoteKeyAdapter.KeyV
      * decision, not a guess. Otherwise the name decides, per
      * {@code docs/ir-key-colors.md}.
      *
-     * **Every path here sets both the tint and the text colour**, including the
+     * <p>A coloured key is now a <em>tint</em>: a 12% wash of its hue, a 30%
+     * hairline of the same hue, and the hue itself as the label. It used to be a
+     * saturated fill with black-or-white text computed on top, which on a dark
+     * grid meant ten solid blocks of colour — a remote that looked like a
+     * children's toy rather than an instrument, and the loudest thing on any
+     * screen in the app. The tint keeps every key legible against the same
+     * background and still tells POWER from CHANNEL at a glance.
+     *
+     * <p><b>Every path here sets fill, stroke and label</b>, including the
      * uncoloured one. Views are recycled, so the original's "only touch the
      * button when it is red or green" left a recycled POWER button still red
      * behind the next key that scrolled into its place.
      */
     private static void paint(KeyViewHolder holder, Remote.Key key) {
         Context context = holder.card.getContext();
-        Integer fill = explicitFill(context, key.color);
-        if (fill == null) {
-            fill = fillFor(context, KeyColor.of(key.name));
+        Integer hue = explicitFill(context, key.color);
+        if (hue == null) {
+            hue = fillFor(context, KeyColor.of(key.name));
         }
 
-        int background = fill != null ? fill : ContextCompat.getColor(context, R.color.surfaceCard);
-        int onBackground = fill != null
-                ? readableOn(fill)
-                : ContextCompat.getColor(context, R.color.textPrimary);
+        final int fill;
+        final int stroke;
+        final int ink;
+        if (hue != null) {
+            fill = ColorUtils.setAlphaComponent(hue, TINT_ALPHA);
+            stroke = ColorUtils.setAlphaComponent(hue, STROKE_ALPHA);
+            ink = hue;
+        } else {
+            // The uncoloured key — digits, navigation, transport, and anything
+            // unrecognised. Two thirds of a remote, and deliberately plain.
+            fill = ContextCompat.getColor(context, R.color.emw_surface);
+            stroke = ContextCompat.getColor(context, R.color.emw_line);
+            ink = ContextCompat.getColor(context, R.color.emw_ink);
+        }
 
-        holder.card.setCardBackgroundColor(background);
-        holder.label.setTextColor(onBackground);
+        holder.card.setCardBackgroundColor(fill);
+        holder.card.setStrokeColor(stroke);
+        holder.label.setTextColor(ink);
 
-        // The marker has to be legible on whatever the card turned out to be, so
-        // it is tinted with the label rather than left black on a dark red card.
+        // The marker is tinted with the label so it stays legible whatever the
+        // key turned out to be.
         holder.rawIcon.setVisibility(key.isRaw() ? View.VISIBLE : View.GONE);
-        holder.rawIcon.setImageTintList(ColorStateList.valueOf(onBackground));
+        holder.rawIcon.setImageTintList(ColorStateList.valueOf(ink));
     }
 
     /** The two colours the old per-key dialog could set, and still can. */
@@ -156,18 +175,13 @@ public class RemoteKeyAdapter extends RecyclerView.Adapter<RemoteKeyAdapter.KeyV
     }
 
     /**
-     * Black or white, whichever the fill can carry.
-     *
-     * Computed rather than tabulated so that adding a colour cannot leave its
-     * label unreadable — amber needs black text where the reds need white, and
-     * pairing them by hand is a step someone eventually forgets.
+     * The two alphas the whole design is built from: a 12% wash and a 30%
+     * hairline, matching {@code emw_*_tint} and {@code emw_*_border} in
+     * values/tokens.xml. Derived here rather than tabulated as thirty colour
+     * resources, because the key hues are a list that grows.
      */
-    private static int readableOn(int fill) {
-        double luminance = (0.2126 * Color.red(fill)
-                + 0.7152 * Color.green(fill)
-                + 0.0722 * Color.blue(fill)) / 255.0;
-        return luminance > 0.6 ? Color.BLACK : Color.WHITE;
-    }
+    private static final int TINT_ALPHA = 31;    // 0.12 × 255
+    private static final int STROKE_ALPHA = 77;  // 0.30 × 255
 
     static class KeyViewHolder extends RecyclerView.ViewHolder {
         final SquareCardView card;

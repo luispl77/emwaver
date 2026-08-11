@@ -32,23 +32,28 @@
 
     <!-- ── Remote key colours ───────────────────────────────────────── -->
     <!-- Tokens are specified in docs/ir-key-colors.md and shared with iOS; only
-         the hex is per-platform. These are the values that were in
-         values-night/colors.xml — i.e. the ones that have actually been
-         rendering on a phone in dark mode — promoted to the only set.
+         the hex is per-platform, so these may differ from the Swift set.
 
-         digit/navigation/transport/neutral have no fill on purpose: they are
+         These are now HUES, not fills. RemoteKeyAdapter derives a 12% wash, a
+         30% hairline and the label colour from each one, the same way every
+         other surface in the app is built. They were previously darkened solid
+         fills (#8E2020 and friends) chosen to carry white text; as a label
+         colour on a dark card those read as mud, so each is now the bright
+         version of its hue and four of them are simply the brand accents.
+
+         digit/navigation/transport/neutral have no colour on purpose: they are
          about two thirds of a remote, and colouring everything is the same as
          colouring nothing. -->
-    <color name="keyPower">#8E2020</color>
-    <color name="keyRecord">#8E2020</color>
-    <color name="keyMute">#B37B12</color>
-    <color name="keyVolume">#0B5C86</color>
-    <color name="keyChannel">#2E7FA8</color>
-    <color name="keyConfirm">#22592A</color>
-    <color name="keyTeletextRed">#9B2626</color>
-    <color name="keyTeletextGreen">#2A6630</color>
-    <color name="keyTeletextYellow">#B58A16</color>
-    <color name="keyTeletextBlue">#17548F</color>
+    <color name="keyPower">@color/emw_danger</color>
+    <color name="keyRecord">@color/emw_danger</color>
+    <color name="keyMute">@color/emw_copper</color>
+    <color name="keyVolume">@color/emw_aqua</color>
+    <color name="keyChannel">@color/emw_sky</color>
+    <color name="keyConfirm">@color/emw_confirm</color>
+    <color name="keyTeletextRed">#FF6B7A</color>
+    <color name="keyTeletextGreen">#4ADE80</color>
+    <color name="keyTeletextYellow">#FACC15</color>
+    <color name="keyTeletextBlue">#5AB8FF</color>
 
     <!-- ── Terminal / code ──────────────────────────────────────────── -->
     <color name="monitorBackground">@color/emw_well_deep</color>

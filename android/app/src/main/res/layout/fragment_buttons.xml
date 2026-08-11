@@ -1,91 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+  Remotes: pick a remote, press a key.
+
+  Both panels still collapse by tapping their heading, which is behaviour the
+  screen has always had and RemotesFragment still drives. What changed is that
+  the headings now look like what they do: the remote picker is a row with a
+  chevron, and the grid's heading is a label with the remote's name on it rather
+  than the string "Button Grid [No remote selected]" in accent blue.
+
+  The key grid is no longer inside a card. Every key is already a card, so the
+  old wrapper drew a second frame around a page of frames.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".ui.buttons.ButtonsFragment"
-    android:padding="8dp"
-    android:background="@color/surfaceBackground">
+    android:orientation="vertical"
+    android:padding="@dimen/emw_gutter"
+    tools:context=".ui.remotes.RemotesFragment">
 
+    <!-- The picker. Tapping it opens and closes the list below. -->
     <TextView
         android:id="@+id/remotes_list_title"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:text="Available Remotes"
-        android:textAppearance="?attr/textAppearanceListItemSmall"
-        android:padding="8dp"
-        android:background="?attr/selectableItemBackground"
-        android:drawableEnd="@drawable/ic_arrow_down_black"
-        android:drawablePadding="8dp"
-        android:textColor="@color/textPrimary"
-        android:drawableTint="?attr/colorOnSurface"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@drawable/emw_bg_card"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/emw_space_md"
+        android:paddingEnd="@dimen/emw_space_md"
+        android:drawableEnd="@drawable/emw_ic_chevron"
+        android:drawablePadding="@dimen/emw_space_sm"
+        android:textAppearance="@style/TextAppearance.EMW.Body"
+        android:textColor="@color/emw_ink"
+        android:maxLines="1"
+        android:ellipsize="end"
+        tools:text="Available remotes (3)" />
 
-    <androidx.cardview.widget.CardView
+    <LinearLayout
         android:id="@+id/remotes_list_card"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:maxHeight="150dp"
-        app:cardElevation="2dp"
-        app:cardCornerRadius="4dp"
-        android:layout_marginTop="4dp"
-        app:cardBackgroundColor="@color/surfaceCard"
-        app:layout_constraintTop_toBottomOf="@id/remotes_list_title"
-        app:layout_constraintBottom_toTopOf="@+id/button_grid_title"
-        app:layout_constraintHeight_default="percent"
-        app:layout_constraintHeight_percent="0.25"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:layout_weight="0.30"
+        android:layout_marginTop="@dimen/emw_space_sm"
+        android:orientation="vertical"
+        android:background="@drawable/emw_bg_card"
+        android:padding="@dimen/emw_space_xs">
 
         <ListView
             android:id="@+id/remotes_list_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/surfaceCard"/>
-    </androidx.cardview.widget.CardView>
+            android:divider="@color/emw_line_2"
+            android:dividerHeight="@dimen/emw_stroke"
+            android:scrollbars="none" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/button_grid_title"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:text="Button Grid [No remote selected]"
-        android:textStyle="bold"
-        android:textSize="16sp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/accentBlue"
-        android:padding="8dp"
-        android:layout_marginTop="8dp"
+        style="@style/Widget.EMW.Label"
+        android:layout_width="match_parent"
+        android:layout_marginTop="@dimen/emw_card_gap"
+        android:layout_marginBottom="@dimen/emw_space_sm"
+        android:paddingTop="@dimen/emw_space_xs"
+        android:paddingBottom="@dimen/emw_space_xs"
         android:background="?attr/selectableItemBackground"
-        android:drawableEnd="@drawable/ic_arrow_down_black"
-        android:drawablePadding="8dp"
-        android:drawableTint="?attr/colorOnSurface"
-        app:layout_constraintTop_toBottomOf="@id/remotes_list_card"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        android:maxLines="1"
+        android:ellipsize="end"
+        tools:text="Keys · Samsung TV" />
 
-    <androidx.cardview.widget.CardView
+    <FrameLayout
         android:id="@+id/button_grid_card"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        app:cardElevation="2dp"
-        app:cardCornerRadius="4dp"
-        android:layout_marginTop="4dp"
-        app:cardBackgroundColor="@color/surfaceCard"
-        app:layout_constraintTop_toBottomOf="@id/button_grid_title"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:layout_weight="1">
 
+        <!-- Negative margin cancels the 4dp each key sets on itself, so the
+             outer column of keys lines up with the picker above rather than
+             sitting 4dp inside it. -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/button_grid"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="16dp"
-            android:background="@color/surfaceCard"/>
-    </androidx.cardview.widget.CardView>
+            android:layout_marginStart="-4dp"
+            android:layout_marginEnd="-4dp"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/emw_space_sm"
+            android:scrollbars="none" />
+    </FrameLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>

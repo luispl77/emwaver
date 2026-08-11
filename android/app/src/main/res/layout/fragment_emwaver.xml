@@ -1,192 +1,173 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Home: what is plugged in, and the terminal.
+
+  Two cards, not three. The old screen had a "Connection" card whose entire
+  content was a state word and a hint, sitting above a "Device" card that was
+  about the same device — so the first thing on the screen was a box explaining
+  that another box was empty. The state is now a chip on the device card, which
+  is where somebody looks to find out whether the board is there.
+
+  No background is set here: the window carries the gradient and graticule
+  (GraticuleDrawable), and painting a colour over it would flatten it.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/surfaceBackground"
-    android:padding="16dp">
+    android:padding="@dimen/emw_gutter"
+    tools:context=".ui.emwaver.EMWaverFragment">
 
-        <!-- Connection (Desktop-parity) -->
+    <!-- ══ Device ═══════════════════════════════════════════════════════ -->
+    <LinearLayout style="@style/Widget.EMW.Card">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="12dp"
-            android:layout_marginBottom="12dp"
-            android:background="@color/surfaceCard">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Connection"
-                android:textStyle="bold"
-                android:textColor="@color/textPrimary"
-                android:textSize="16sp" />
+                style="@style/Widget.EMW.Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginBottom="0dp"
+                android:text="Device" />
 
+            <!-- LINKED / UPDATE MODE / SEARCHING. Colour and background are set
+                 by EMWaverFragment, which is the only thing that knows. -->
             <TextView
                 android:id="@+id/connection_state_text"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Searching for device..."
-                android:textStyle="bold"
-                android:textColor="@color/textSecondary"
-                android:textSize="14sp" />
+                style="@style/Widget.EMW.Chip"
+                tools:text="LINKED" />
+        </LinearLayout>
+
+        <!-- The board, and the one thing on this screen worth reading first. -->
+        <TextView
+            android:id="@+id/device_board_text"
+            style="@style/Widget.EMW.Readout.Large"
+            android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/emw_space_md"
+            android:maxLines="1"
+            android:ellipsize="end"
+            tools:text="ISM Waver — 433 MHz" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="@dimen/emw_space_xs"
+            android:gravity="bottom"
+            android:baselineAligned="false">
 
             <TextView
                 android:id="@+id/connection_detail_text"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="connect device or enter Update Mode"
-                android:textColor="@color/textSecondary"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Device Version / Update (Desktop-parity) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="12dp"
-            android:background="@color/surfaceCard">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <ImageView
-                    android:id="@+id/device_icon"
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:layout_marginEnd="12dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/emwaver_icon"
-                    android:contentDescription="Device icon" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/device_version_text"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text=""
-                        android:textStyle="bold"
-                        android:textColor="@color/textPrimary"
-                        android:textSize="18sp" />
-
-                    <TextView
-                        android:id="@+id/device_board_text"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text=""
-                        android:textColor="@color/accentBlue"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/device_version_status_text"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Connect a device to check"
-                        android:textColor="@color/textSecondary"
-                        android:textSize="14sp" />
-                </LinearLayout>
-            </LinearLayout>
+                style="@style/Widget.EMW.Meta"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                tools:text="USB-MIDI · class compliant" />
 
             <TextView
-                android:id="@+id/update_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Update device emwaver version"
-                android:textColor="@color/textSecondary"
-                android:textSize="12sp"
-                android:visibility="gone" />
-
-            <Button
-                android:id="@+id/update_device_button"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Update firmware"
-                android:visibility="gone" />
-
+                android:id="@+id/device_version_text"
+                style="@style/Widget.EMW.Readout"
+                android:textColor="@color/emw_sky"
+                tools:text="v2.0.0" />
         </LinearLayout>
 
-        <!-- Terminal -->
-        <LinearLayout
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/emw_stroke"
+            android:layout_marginTop="@dimen/emw_space_md"
+            android:background="@color/emw_line_2" />
+
+        <TextView
+            android:id="@+id/device_version_status_text"
+            style="@style/Widget.EMW.Body"
+            android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/emw_space_md"
+            android:textColor="@color/emw_ink_dim"
+            tools:text="Device emwaver version is up to date" />
+
+        <TextView
+            android:id="@+id/update_label"
+            style="@style/Widget.EMW.Meta"
+            android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/emw_space_sm"
+            android:visibility="gone"
+            android:text="Flashing opens emwaver.ai/flash in Chrome — the board updates over WebUSB."
+            tools:visibility="visible" />
+
+        <!-- Warm, not accent: it takes you out of the app and rewrites the
+             board. The only button on Home that is not the terminal's. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/update_device_button"
+            style="@style/Widget.EMW.Button.Warm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/emw_space_md"
+            android:text="Update firmware"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+    </LinearLayout>
+
+    <!-- ══ Terminal ═════════════════════════════════════════════════════ -->
+    <LinearLayout
+        style="@style/Widget.EMW.Card"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="@dimen/emw_card_gap">
+
+        <TextView
+            style="@style/Widget.EMW.Label"
+            android:text="Terminal" />
+
+        <ScrollView
+            android:id="@+id/terminal_scroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:padding="12dp"
-            android:layout_marginTop="12dp"
-            android:background="@color/surfaceCard">
+            android:background="@drawable/emw_bg_well_deep"
+            android:scrollbars="none">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/terminal_output"
+                style="@style/Widget.EMW.Monitor"
                 android:layout_height="wrap_content"
-                android:text="Terminal"
-                android:textStyle="bold"
-                android:textColor="@color/textPrimary"
-                android:textSize="16sp" />
+                android:background="@null"
+                tools:text="EMWaver terminal. Type 'help' for the command list." />
+        </ScrollView>
 
-            <ScrollView
-                android:id="@+id/terminal_scroll"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/emw_space_sm"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/terminal_input"
+                style="@style/Widget.EMW.Field"
+                android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_marginTop="8dp"
-                android:background="@color/surfaceBackground">
+                android:hint="cc1101 rf"
+                android:imeOptions="actionSend"
+                android:inputType="text"
+                android:autofillHints=""
+                android:importantForAutofill="no" />
 
-                <TextView
-                    android:id="@+id/terminal_output"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="8dp"
-                    android:fontFamily="monospace"
-                    android:textIsSelectable="true"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="12sp" />
-            </ScrollView>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <EditText
-                    android:id="@+id/terminal_input"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:hint="cc1101 rf"
-                    android:imeOptions="actionSend"
-                    android:inputType="text"
-                    android:fontFamily="monospace"
-                    android:textColor="@color/textPrimary"
-                    android:textColorHint="@color/textSecondary"
-                    android:singleLine="true"
-                    android:autofillHints=""
-                    android:importantForAutofill="no" />
-
-                <Button
-                    android:id="@+id/terminal_send"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="Run" />
-            </LinearLayout>
-
+            <!-- The one solid button on this screen. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/terminal_send"
+                style="@style/Widget.EMW.Button.Solid"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/emw_well_height"
+                android:layout_marginStart="@dimen/emw_space_sm"
+                android:minWidth="64dp"
+                android:text="Run" />
         </LinearLayout>
+
+    </LinearLayout>
 
 </LinearLayout>
