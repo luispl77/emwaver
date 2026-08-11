@@ -157,7 +157,10 @@
         <item name="android:textColorHint">@color/emw_ink_fade</item>
         <item name="android:singleLine">true</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:importantForAutofill">no</item>
+        <!-- android:importantForAutofill is deliberately NOT set here: it is API
+             26 and minSdk is 24, so in a style it is a lint error. The fields
+             that want it set it on themselves in the layout, where lint accepts
+             it because the attribute is simply ignored on older platforms. -->
     </style>
 
     <!-- Outlined box whose fill is the well colour — filled and outlined at once,
