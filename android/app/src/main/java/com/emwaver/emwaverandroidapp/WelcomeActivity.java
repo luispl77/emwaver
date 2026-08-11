@@ -13,6 +13,8 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 
+import com.emwaver.emwaverandroidapp.ui.GraticuleDrawable;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
 
@@ -35,7 +37,12 @@ public class WelcomeActivity extends AppCompatActivity {
         }
         
         setContentView(R.layout.activity_welcome);
-        
+
+        // The same background the rest of the app is on. Without this the first
+        // screen anyone sees is flat paper while every screen after it has the
+        // gradient and the graticule.
+        getWindow().setBackgroundDrawable(new GraticuleDrawable(this));
+
         // Initialize views
         Button documentationButton = findViewById(R.id.btn_documentation);
         Button getStartedButton = findViewById(R.id.btn_get_started);

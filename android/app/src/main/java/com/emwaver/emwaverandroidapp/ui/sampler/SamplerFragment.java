@@ -220,10 +220,10 @@ public class SamplerFragment extends Fragment {
         final List<Integer> dutyOptions = java.util.Arrays.asList(100, 50);
         ArrayAdapter<String> dutyAdapter = new ArrayAdapter<>(
                 requireContext(),
-                android.R.layout.simple_spinner_item,
+                R.layout.emw_spinner_item,
                 java.util.Arrays.asList("100%", "50%")
         );
-        dutyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        dutyAdapter.setDropDownViewResource(R.layout.emw_spinner_dropdown_item);
         binding.pwmDutySpinner.setAdapter(dutyAdapter);
         int dutySelectionIndex = (pwmDutyPercent == 50) ? 1 : 0;
         binding.pwmDutySpinner.setSelection(dutySelectionIndex, false);
@@ -251,8 +251,8 @@ public class SamplerFragment extends Fragment {
         pickerItems.add("New signal...");
         pickerItems.addAll(savedSignalNames);
         signalPickerAdapter = new ArrayAdapter<>(requireContext(), 
-            android.R.layout.simple_spinner_item, pickerItems);
-        signalPickerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            R.layout.emw_spinner_item, pickerItems);
+        signalPickerAdapter.setDropDownViewResource(R.layout.emw_spinner_dropdown_item);
         binding.signalPicker.setAdapter(signalPickerAdapter);
         signalPickerListener = new AdapterView.OnItemSelectedListener() {
             @Override
@@ -1054,30 +1054,38 @@ public class SamplerFragment extends Fragment {
         chart.setScaleYEnabled(false); // Disable Y-axis scaling
         chart.setScaleXEnabled(true);  // Enable X-axis scaling
         chart.setDrawGridBackground(false);
-        int textColor = ContextCompat.getColor(requireContext(), R.color.textPrimary);
-        int secondaryTextColor = ContextCompat.getColor(requireContext(), R.color.textSecondary);
-        int gridColor = ContextCompat.getColor(requireContext(), R.color.surfaceMuted);
-        int surfaceColor = ContextCompat.getColor(requireContext(), R.color.surfaceCard);
 
-        chart.setNoDataTextColor(textColor);
-        chart.setBackgroundColor(surfaceColor);
-        chart.getLegend().setTextColor(textColor);
+        // The trace reads as a scope: a faint graticule, dim axis numbers, and
+        // no chrome competing with the signal. Axis lines used to be drawn in
+        // full-strength body ink and the grid in the old surfaceMuted grey,
+        // which together were heavier than the trace itself.
+        int axisText = ContextCompat.getColor(requireContext(), R.color.emw_ink_fade);
+        int gridColor = ContextCompat.getColor(requireContext(), R.color.emw_line_2);
+        int axisLine = ContextCompat.getColor(requireContext(), R.color.emw_line);
+
+        chart.setNoDataTextColor(axisText);
+        // Transparent, so the well the chart sits in shows through and the
+        // background stays one surface rather than a panel inside a panel.
+        chart.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        chart.getLegend().setTextColor(axisText);
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setAxisMinimum(chartMinX); // Start at 0 microseconds
         xAxis.setAxisMaximum(chartMaxX); // End at the maximum X value
-        xAxis.setTextColor(textColor);
-        xAxis.setAxisLineColor(textColor);
+        xAxis.setTextColor(axisText);
+        xAxis.setTextSize(9f);
+        xAxis.setAxisLineColor(axisLine);
         xAxis.setGridColor(gridColor);
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
 
         YAxis leftAxis = chart.getAxisLeft();
         leftAxis.setAxisMinimum(-128); // Set minimum value for the left Y-axis
         leftAxis.setAxisMaximum(256+128); // Set maximum value for the left Y-axis
-        leftAxis.setTextColor(textColor);
-        leftAxis.setAxisLineColor(textColor);
+        leftAxis.setTextColor(axisText);
+        leftAxis.setTextSize(9f);
+        leftAxis.setAxisLineColor(axisLine);
         leftAxis.setGridColor(gridColor);
-        leftAxis.setZeroLineColor(secondaryTextColor);
+        leftAxis.setZeroLineColor(axisLine);
 
         YAxis rightAxis = chart.getAxisRight();
         rightAxis.setEnabled(false); // This will hide the right Y-axis
@@ -1118,16 +1126,20 @@ public class SamplerFragment extends Fragment {
         // Prepare the dataset
         LineDataSet lineDataSet = new LineDataSet(entries, "Signal");
         lineDataSet.setDrawValues(false);
-        lineDataSet.setLineWidth(3f);
+        lineDataSet.setLineWidth(2f);
         Context context = getContext();
-        int accentColor = Color.parseColor("#01579B");
-        int accentDark = Color.parseColor("#004C8C");
+        // Fallbacks are the brand tokens' literals, not the 2014 Material blue
+        // that used to be hardcoded here. They apply only if there is no context
+        // at all, which is close to never — but a stale palette left in a
+        // fallback is how the old colours outlive the change that removed them.
+        int accentColor = Color.parseColor("#1FA8FF"); // emw_aqua
+        int accentDark = Color.parseColor("#7FCAFF");  // emw_aqua_bright
         if (context == null && chart != null) {
             context = chart.getContext();
         }
         if (context != null) {
-            accentColor = ContextCompat.getColor(context, R.color.accentBlue);
-            accentDark = ContextCompat.getColor(context, R.color.accentBlueDark);
+            accentColor = ContextCompat.getColor(context, R.color.emw_aqua);
+            accentDark = ContextCompat.getColor(context, R.color.emw_aqua_bright);
         }
         lineDataSet.setColor(accentColor);
         lineDataSet.setCircleColor(accentColor);
@@ -1333,8 +1345,8 @@ public class SamplerFragment extends Fragment {
 
         if (gpioAdapter == null) {
             gpioAdapter = new ArrayAdapter<>(requireContext(),
-                    android.R.layout.simple_spinner_item, new ArrayList<>(java.util.Arrays.asList(pins)));
-            gpioAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    R.layout.emw_spinner_item, new ArrayList<>(java.util.Arrays.asList(pins)));
+            gpioAdapter.setDropDownViewResource(R.layout.emw_spinner_dropdown_item);
             binding.gpioSpinner.setAdapter(gpioAdapter);
         } else {
             gpioAdapter.clear();

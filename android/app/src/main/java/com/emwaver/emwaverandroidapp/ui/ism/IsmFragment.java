@@ -346,13 +346,13 @@ public class IsmFragment extends Fragment {
         // TX Power Spinner
         String[] powerLevels = getResources().getStringArray(R.array.tx_power_levels);
         PowerAdapter powerAdapter = new PowerAdapter(requireContext(),
-                android.R.layout.simple_spinner_item);
+                R.layout.emw_spinner_item);
         
         for (String level : powerLevels) {
             powerAdapter.add(level);
         }
         
-        powerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        powerAdapter.setDropDownViewResource(R.layout.emw_spinner_dropdown_item);
         binding.txPowerSpinner.setAdapter(powerAdapter);
 
         applyRfControlAdaptersForChip();
@@ -364,11 +364,11 @@ public class IsmFragment extends Fragment {
         withRfControlsSuppressed(() -> {
             String[] modulationFormats = getResources().getStringArray(R.array.cc1101_modulation_formats);
             Cc1101ModulationAdapter modulationAdapter = new Cc1101ModulationAdapter(requireContext(),
-                    android.R.layout.simple_spinner_item);
+                    R.layout.emw_spinner_item);
             for (String format : modulationFormats) {
                 modulationAdapter.add(format);
             }
-            modulationAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            modulationAdapter.setDropDownViewResource(R.layout.emw_spinner_dropdown_item);
             binding.modulationFormatSpinner.setAdapter(modulationAdapter);
         });
     }
@@ -841,6 +841,7 @@ public class IsmFragment extends Fragment {
             final byte registerAddress = spec.addr;
 
             TextView registerAddressTextView = new TextView(requireContext());
+            styleRegisterName(registerAddressTextView);
             registerAddressTextView.setId(View.generateViewId());
             registerAddressTextView.setText(registerName);
             ConstraintLayout.LayoutParams layoutParams = new ConstraintLayout.LayoutParams(
@@ -851,13 +852,10 @@ public class IsmFragment extends Fragment {
             registerAddressTextView.setLayoutParams(layoutParams);
 
             TextView registerValueTextView = new TextView(requireContext());
+            styleRegisterValue(registerValueTextView);
             registerValueTextView.setId(View.generateViewId());
             registerValueTextView.setText("--");
             registerValueTextView.setClickable(true);
-            Drawable configBackground = ContextCompat.getDrawable(requireContext(), android.R.drawable.list_selector_background);
-            if (configBackground != null) {
-                registerValueTextView.setBackground(configBackground);
-            }
             registerValueTextView.setOnClickListener(v -> showEditDialog(registerName, registerValueTextView.getText().toString(), newValue -> {
                 if (!ensureConnected()) return;
                 try {
@@ -898,6 +896,7 @@ public class IsmFragment extends Fragment {
             final String registerName = spec.name;
 
             TextView registerAddressTextView = new TextView(requireContext());
+            styleRegisterName(registerAddressTextView);
             registerAddressTextView.setId(View.generateViewId());
             registerAddressTextView.setText(registerName);
             ConstraintLayout.LayoutParams layoutParams = new ConstraintLayout.LayoutParams(
@@ -908,6 +907,7 @@ public class IsmFragment extends Fragment {
             registerAddressTextView.setLayoutParams(layoutParams);
 
             TextView registerValueTextView = new TextView(requireContext());
+            styleRegisterValue(registerValueTextView);
             registerValueTextView.setId(View.generateViewId());
             registerValueTextView.setText("--");
             registerValueTextView.setClickable(false);
@@ -934,6 +934,7 @@ public class IsmFragment extends Fragment {
             final String registerName = "PA_TABLE" + index;
 
             TextView registerAddressTextView = new TextView(requireContext());
+            styleRegisterName(registerAddressTextView);
             registerAddressTextView.setId(View.generateViewId());
             registerAddressTextView.setText(registerName);
             ConstraintLayout.LayoutParams layoutParams = new ConstraintLayout.LayoutParams(
@@ -944,13 +945,10 @@ public class IsmFragment extends Fragment {
             registerAddressTextView.setLayoutParams(layoutParams);
 
             TextView registerValueTextView = new TextView(requireContext());
+            styleRegisterValue(registerValueTextView);
             registerValueTextView.setId(View.generateViewId());
             registerValueTextView.setText("--");
             registerValueTextView.setClickable(true);
-            Drawable paBackground = ContextCompat.getDrawable(requireContext(), android.R.drawable.list_selector_background);
-            if (paBackground != null) {
-                registerValueTextView.setBackground(paBackground);
-            }
             registerValueTextView.setOnClickListener(v -> showEditDialog(registerName, registerValueTextView.getText().toString(), newValue -> {
                 if (!ensureConnected()) return;
                 try {
@@ -1231,6 +1229,39 @@ public class IsmFragment extends Fragment {
             });
         });
         dialog.show();
+    }
+
+    /**
+     * The register table is built in code — three blocks of it, for the config,
+     * status and PATABLE registers — so its type and colour have to be applied
+     * here rather than in the layout.
+     *
+     * <p>A register name is dim mono; its value is the brand cyan, because the
+     * value is the thing being read. Both used to be default TextViews at the
+     * theme's body size, giving a wall of identically-weighted text in which a
+     * name and a hex byte looked the same.
+     */
+    private void styleRegisterName(TextView view) {
+        view.setTextAppearance(R.style.TextAppearance_EMW_Mono);
+        view.setTextColor(ContextCompat.getColor(requireContext(), R.color.emw_ink_dim));
+    }
+
+    /**
+     * A register value is tappable — it opens the hex editor — so it needs a
+     * touch surface. It used to get {@code android.R.drawable.list_selector_background},
+     * a platform Holo drawable from Android 2.x that draws an orange press
+     * state; on a dark instrument panel that was the most jarring pixel in the
+     * app, and it only ever showed while a finger was down, which is why it
+     * survived this long.
+     */
+    private void styleRegisterValue(TextView view) {
+        view.setTextAppearance(R.style.TextAppearance_EMW_Mono);
+        view.setTextColor(ContextCompat.getColor(requireContext(), R.color.emw_sky));
+        view.setBackgroundResource(R.drawable.emw_bg_value_tap);
+
+        final int padH = getResources().getDimensionPixelSize(R.dimen.emw_space_sm);
+        final int padV = getResources().getDimensionPixelSize(R.dimen.emw_space_xs);
+        view.setPadding(padH, padV, padH, padV);
     }
 
     private void showEditDialog(String title, String currentValue, Consumer<String> updateFunction) {

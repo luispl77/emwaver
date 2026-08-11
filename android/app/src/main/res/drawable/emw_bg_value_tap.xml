@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An editable value in a table: invisible at rest, a well when touched. Gives
+     a tappable readout a touch surface without drawing a box around every row. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/emw_ripple_accent">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="6dp" />
+        </shape>
+    </item>
+</ripple>

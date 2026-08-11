@@ -96,7 +96,9 @@
         <item name="iconTint">@color/emw_ink</item>
     </style>
 
-    <!-- The one filled button per screen. See emw_btn_solid.xml. -->
+    <!-- The one filled button per screen: Record on Sampler, Send on Packet,
+         Run on the terminal, Get started on Welcome. If a second one appears
+         on a screen, one of them is not the primary action. -->
     <style name="Widget.EMW.Button.Solid" parent="Widget.EMW.Button">
         <item name="android:textColor">@color/emw_on_accent</item>
         <item name="backgroundTint">@color/emw_aqua</item>
@@ -184,6 +186,37 @@
     <style name="Widget.EMW.TextInput.EditText" parent="Widget.MaterialComponents.TextInputEditText.OutlinedBox">
         <item name="android:textAppearance">@style/TextAppearance.EMW.Mono</item>
         <item name="android:textColor">@color/emw_ink</item>
+    </style>
+
+    <!-- The dropdown variant. Same well, plus Material's own end icon, which
+         is why it has to inherit from the ExposedDropdownMenu style rather than
+         just being given a chevron. -->
+    <style name="Widget.EMW.TextInput.Dropdown" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxBackgroundColor">@color/emw_well</item>
+        <item name="boxStrokeColor">@color/emw_box_stroke</item>
+        <item name="boxStrokeWidth">@dimen/emw_stroke</item>
+        <item name="boxStrokeWidthFocused">@dimen/emw_stroke</item>
+        <item name="boxCornerRadiusTopStart">@dimen/emw_radius_well</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/emw_radius_well</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/emw_radius_well</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/emw_radius_well</item>
+        <item name="hintTextColor">@color/emw_ink_fade</item>
+        <item name="android:textColorHint">@color/emw_ink_fade</item>
+        <item name="endIconTint">@color/emw_ink_fade</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.EMW.TextInput.Dropdown</item>
+    </style>
+
+    <style name="ThemeOverlay.EMW.TextInput.Dropdown" parent="">
+        <item name="autoCompleteTextViewStyle">@style/Widget.EMW.TextInput.AutoComplete</item>
+        <item name="colorPrimary">@color/emw_aqua</item>
+        <item name="colorOnSurface">@color/emw_ink</item>
+        <item name="colorSurface">@color/emw_paper_2</item>
+    </style>
+
+    <style name="Widget.EMW.TextInput.AutoComplete" parent="Widget.MaterialComponents.AutoCompleteTextView.OutlinedBox">
+        <item name="android:textAppearance">@style/TextAppearance.EMW.Mono</item>
+        <item name="android:textColor">@color/emw_ink</item>
+        <item name="android:popupBackground">@drawable/emw_bg_card</item>
     </style>
 
     <style name="Widget.EMW.Spinner" parent="Widget.AppCompat.Spinner">

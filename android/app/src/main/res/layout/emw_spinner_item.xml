@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The closed state of a Spinner. Replaces android.R.layout.simple_spinner_item,
+     which sets the platform's own large text appearance and paddings — a stock
+     control in the middle of a designed screen.
+
+     No horizontal padding: Widget.EMW.Spinner supplies it on the widget, so the
+     text lines up with the chevron the background draws. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/emw_well_height"
+    android:gravity="center_vertical"
+    android:textAppearance="@style/TextAppearance.EMW.Mono"
+    android:textColor="@color/emw_ink"
+    android:maxLines="1"
+    android:ellipsize="end" />

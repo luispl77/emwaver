@@ -348,7 +348,7 @@ public class PacketModeFragment extends Fragment {
 
 
         String[] modulations = getResources().getStringArray(R.array.modulations);
-        ArrayAdapter<String> modulationsAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, modulations);
+        ArrayAdapter<String> modulationsAdapter = new ArrayAdapter<>(requireContext(), R.layout.emw_spinner_dropdown_item, modulations);
         binding.modulationSelector.setAdapter(modulationsAdapter);
         binding.modulationSelector.setOnClickListener(v -> binding.modulationSelector.showDropDown());
 
@@ -381,7 +381,7 @@ public class PacketModeFragment extends Fragment {
 
 
         String[] preambles = getResources().getStringArray(R.array.preambles);
-        ArrayAdapter<String> preamblesAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, preambles);
+        ArrayAdapter<String> preamblesAdapter = new ArrayAdapter<>(requireContext(), R.layout.emw_spinner_dropdown_item, preambles);
         binding.preambleSelector.setAdapter(preamblesAdapter);
         binding.preambleSelector.setOnClickListener(v -> binding.preambleSelector.showDropDown());
 
@@ -401,7 +401,7 @@ public class PacketModeFragment extends Fragment {
         });
 
         String[] syncmodes = getResources().getStringArray(R.array.sync_modes);
-        ArrayAdapter<String> syncmodeAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, syncmodes);
+        ArrayAdapter<String> syncmodeAdapter = new ArrayAdapter<>(requireContext(), R.layout.emw_spinner_dropdown_item, syncmodes);
         binding.syncModeSelector.setAdapter(syncmodeAdapter);
         binding.syncModeSelector.setOnClickListener(v -> binding.syncModeSelector.showDropDown());
 

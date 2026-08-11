@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A row in an open Spinner. The popup itself is a card (see
+     Widget.EMW.Spinner's popupBackground), so this only has to be a row in it. -->
+<CheckedTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="44dp"
+    android:gravity="center_vertical"
+    android:paddingStart="@dimen/emw_space_md"
+    android:paddingEnd="@dimen/emw_space_md"
+    android:background="?attr/selectableItemBackground"
+    android:textAppearance="@style/TextAppearance.EMW.Mono"
+    android:textColor="@color/emw_ink"
+    android:maxLines="1"
+    android:ellipsize="end" />

@@ -6,47 +6,48 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="@dimen/emw_space_lg">
+
+    <TextView
+        style="@style/Widget.EMW.Label"
+        android:text="Name" />
 
     <EditText
         android:id="@+id/keyNameInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        style="@style/Widget.EMW.Field"
         android:hint="Key name"
-        android:inputType="text"
-        android:layout_marginBottom="8dp" />
+        android:inputType="text" />
 
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Colour:"
-        android:layout_marginBottom="4dp" />
+        style="@style/Widget.EMW.Label"
+        android:layout_marginTop="@dimen/emw_space_lg"
+        android:text="Colour" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="8dp">
+        android:orientation="horizontal">
 
         <CheckBox
             android:id="@+id/redColorCheckbox"
-            android:layout_width="wrap_content"
+            style="@style/Widget.EMW.Body"
             android:layout_height="wrap_content"
             android:text="Red"
-            android:layout_marginEnd="16dp" />
+            android:buttonTint="@color/emw_danger"
+            android:layout_marginEnd="@dimen/emw_space_xl" />
 
         <CheckBox
             android:id="@+id/greenColorCheckbox"
-            android:layout_width="wrap_content"
+            style="@style/Widget.EMW.Body"
             android:layout_height="wrap_content"
-            android:text="Green" />
+            android:text="Green"
+            android:buttonTint="@color/emw_confirm" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/keyDetail"
+        style="@style/Widget.EMW.Meta"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="12sp"
-        android:textColor="@color/textSecondary" />
+        android:layout_marginTop="@dimen/emw_space_md" />
 
 </LinearLayout>

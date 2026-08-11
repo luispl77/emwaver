@@ -1,272 +1,289 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  Packet: configure the modem, receive a frame, send one.
+
+  The closest of the five to the new design already — it was the only screen
+  using MaterialCardView and TextInputLayout — so this is mostly a re-skin. What
+  changed structurally is the button row: five actions of identical weight sat
+  across two rows at the top, so "Send (Tesla)", a one-off test transmit, looked
+  exactly as important as "Init RX". The actions now sit with what they act on:
+  Receive and Copy → TX under the RX payload, the transmit under the TX one.
+
+  Ids are bound by FragmentPacketModeBinding.
+-->
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:clipToPadding="false"
     android:fillViewport="true"
+    android:padding="@dimen/emw_gutter"
+    android:scrollbars="none"
     tools:context=".ui.packetmode.PacketModeFragment">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:orientation="vertical">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardUseCompatPadding="true">
+        <!-- ══ Mode ═════════════════════════════════════════════════════ -->
+        <!-- The modem is in one of these at a time, so they are a pair, not two
+             buttons in a row of five. TX is warm: it puts a carrier on the air. -->
+        <LinearLayout style="@style/Widget.EMW.Card">
+
+            <TextView
+                style="@style/Widget.EMW.Label"
+                android:text="Mode" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/initReceiveButton"
+                    style="@style/Widget.EMW.Button"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/emw_space_sm"
+                    android:text="Init RX" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/sendTesla"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Send (Tesla)" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/initTransmitButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="Init TX" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/initReceiveButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="Init RX" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/initTransmitButton"
+                    style="@style/Widget.EMW.Button.Warm"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/receivePayloadButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Receive" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/transferPayloadTxButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="Copy RX → TX" />
-                </LinearLayout>
+                    android:layout_weight="1"
+                    android:text="Init TX" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardUseCompatPadding="true">
+        <!-- ══ Modem ════════════════════════════════════════════════════ -->
+        <LinearLayout
+            style="@style/Widget.EMW.Card"
+            android:layout_marginTop="@dimen/emw_card_gap">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
-
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/manchesterSwitch"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Manchester encoding" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
-                        android:layout_weight="1"
-                        android:hint="Modulation">
-
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/modulationSelector"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:focusable="false"
-                            android:focusableInTouchMode="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
-                        android:layout_weight="1"
-                        android:hint="Preamble">
-
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/preambleSelector"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:focusable="false"
-                            android:focusableInTouchMode="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
-                        android:layout_weight="1"
-                        android:hint="Sync mode">
-
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/syncModeSelector"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:focusable="false"
-                            android:focusableInTouchMode="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:hint="Sync word (CB8A)">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/syncwordTextInput"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:imeOptions="actionDone"
-                            android:inputType="textNoSuggestions" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:hint="Data rate (bps)">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/datarateTextInput"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:imeOptions="actionDone"
-                            android:inputType="number" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:hint="Deviation (Hz)">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/deviationTextInput"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:imeOptions="actionDone"
-                            android:inputType="number" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardUseCompatPadding="true">
+            <TextView
+                style="@style/Widget.EMW.Label"
+                android:text="Modem" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:orientation="horizontal"
+                android:baselineAligned="false">
 
                 <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
+                    style="@style/Widget.EMW.TextInput.Dropdown"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:hint="RX (hex)">
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/emw_space_sm"
+                    android:hint="Modulation">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/receivePayloadDataTextInput"
+                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                        android:id="@+id/modulationSelector"
                         android:layout_width="match_parent"
-                        android:layout_height="120dp"
-                        android:gravity="top|start"
-                        android:inputType="textMultiLine"
-                        android:scrollbars="vertical" />
+                        android:layout_height="wrap_content"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:inputType="none" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.EMW.TextInput.Dropdown"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Preamble">
+
+                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                        android:id="@+id/preambleSelector"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:inputType="none" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardUseCompatPadding="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:layout_marginTop="@dimen/emw_space_sm"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
 
                 <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
+                    style="@style/Widget.EMW.TextInput.Dropdown"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:hint="TX payload (hex, no preamble/sync)">
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/emw_space_sm"
+                    android:hint="Sync mode">
+
+                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                        android:id="@+id/syncModeSelector"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:inputType="none" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.EMW.TextInput"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Sync word">
 
                     <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/transmitPayloadDataTextInput"
+                        android:id="@+id/syncwordTextInput"
                         android:layout_width="match_parent"
-                        android:layout_height="160dp"
-                        android:gravity="top|start"
-                        android:inputType="textMultiLine"
-                        android:scrollbars="vertical" />
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionDone"
+                        android:inputType="textNoSuggestions" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/emw_space_sm"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.EMW.TextInput"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/emw_space_sm"
+                    android:hint="Data rate · bps">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/datarateTextInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionDone"
+                        android:inputType="number" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.EMW.TextInput"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Deviation · Hz">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/deviationTextInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionDone"
+                        android:inputType="number" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/manchesterSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/emw_space_md"
+                android:text="Manchester encoding" />
+        </LinearLayout>
+
+        <!-- ══ RX ═══════════════════════════════════════════════════════ -->
+        <LinearLayout
+            style="@style/Widget.EMW.Card"
+            android:layout_marginTop="@dimen/emw_card_gap">
+
+            <TextView
+                style="@style/Widget.EMW.Label"
+                android:text="RX payload · hex" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.EMW.TextInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Nothing received yet">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/receivePayloadDataTextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="112dp"
+                    android:gravity="top|start"
+                    android:inputType="textMultiLine"
+                    android:scrollbars="vertical" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/emw_space_sm"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/receivePayloadButton"
+                    style="@style/Widget.EMW.Button"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/emw_space_sm"
+                    android:text="Receive" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/transferPayloadTxButton"
+                    style="@style/Widget.EMW.Button.Plain"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Copy → TX" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ══ TX ═══════════════════════════════════════════════════════ -->
+        <LinearLayout
+            style="@style/Widget.EMW.Card"
+            android:layout_marginTop="@dimen/emw_card_gap"
+            android:layout_marginBottom="@dimen/emw_gutter">
+
+            <TextView
+                style="@style/Widget.EMW.Label"
+                android:text="TX payload · hex, no preamble or sync" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.EMW.TextInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="A9 3C 00 1F …">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/transmitPayloadDataTextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="140dp"
+                    android:gravity="top|start"
+                    android:inputType="textMultiLine"
+                    android:scrollbars="vertical" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- The one solid button on this screen: it is the only control that
+                 puts a packet on the air. It sends one specific known frame, so
+                 it keeps the Tesla in its name; what changed is that it used to
+                 sit first in a row of five buttons of equal weight, where it
+                 read as the screen's main action rather than as a fixed test. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/sendTesla"
+                style="@style/Widget.EMW.Button.Solid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/emw_space_md"
+                android:text="Send Tesla frame" />
+        </LinearLayout>
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

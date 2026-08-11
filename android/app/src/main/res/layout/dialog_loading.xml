@@ -3,22 +3,21 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:padding="24dp"
+    android:padding="@dimen/emw_space_xl"
     android:gravity="center_vertical">
 
     <ProgressBar
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:indeterminate="true" />
+        android:indeterminate="true"
+        android:indeterminateTint="@color/emw_aqua" />
 
     <TextView
         android:id="@+id/loading_message"
+        style="@style/Widget.EMW.Body"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
+        android:layout_marginStart="@dimen/emw_space_lg"
         android:layout_weight="1"
-        android:text="Loading..."
-        android:textColor="@color/textPrimary"
-        android:textSize="16sp" />
+        android:text="Loading…" />
 
 </LinearLayout>

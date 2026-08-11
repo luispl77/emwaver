@@ -2,9 +2,10 @@
 <!--
   The EMWaver wordmark, for the app bar and the welcome screen.
 
-  Same paths as emwaver_vector.xml — which stays, monochrome, for anywhere the
-  mark has to be tinted by a parent — but cropped to the glyphs and carrying the
-  brand gradient. The source viewport was 300x300 with the wordmark floating
+  The paths are the ones emwaver_vector.xml carried, cropped to the glyphs and
+  given the brand gradient; that file is gone, because a flat black copy of the
+  logo had no remaining caller once the bottom bar stopped using the wordmark as
+  an icon. The source viewport was 300x300 with the wordmark floating
   inside it; measured bounds are 266.485x197.871 at (17.378, 36.039), and the
   group below translates that corner to the origin. Without this an app bar sees
   a square drawable that is one third empty and centres the logo too high.
