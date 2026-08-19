@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const DISCORD_INVITE_URL = "https://discord.gg/pywqBwJt4m";
+const DISCORD_INVITE_URL = "https://discord.gg/6e3ye6t938";
 
 export default function DocsCommunityPage() {
   return (

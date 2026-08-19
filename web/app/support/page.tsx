@@ -32,7 +32,7 @@ export default function SupportPage() {
             {
               title: "Community",
               body: "Join the Continual MI Discord for help, discussion, and updates.",
-              href: "https://discord.gg/eHMfkp5Vjd",
+              href: "https://discord.gg/6e3ye6t938",
               cta: "Join Discord",
               external: true,
             },
@@ -112,7 +112,7 @@ export default function SupportPage() {
                   <>
                     The fastest way is the{" "}
                     <a
-                      href="https://discord.gg/eHMfkp5Vjd"
+                      href="https://discord.gg/6e3ye6t938"
                       target="_blank"
                       rel="noreferrer"
                       className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
@@ -125,7 +125,7 @@ export default function SupportPage() {
                     </Link>
                     . For bug reports, reach out on the{" "}
                     <a
-                      href="https://discord.gg/eHMfkp5Vjd"
+                      href="https://discord.gg/6e3ye6t938"
                       target="_blank"
                       rel="noreferrer"
                       className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
@@ -173,7 +173,7 @@ export default function SupportPage() {
 
           <div className="mt-6 flex flex-wrap gap-3">
             <a
-              href="https://discord.gg/eHMfkp5Vjd"
+              href="https://discord.gg/6e3ye6t938"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
