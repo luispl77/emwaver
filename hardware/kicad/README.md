@@ -38,12 +38,16 @@ against the board file:
 - **54 pads had a -100mm solder paste margin**, an EasyEDA import artifact that
   would have produced no stencil aperture on the USB-C connector and every
   passive. Cleared.
+- **R4 (the IR LED series resistor) moved 0.45mm off the right board edge.**
+  Its pad sat 0.193mm from the outline; it is now 0.64mm clear.
 - **7 degenerate board-outline segments** (down to 7nm) removed.
 
 Still open, and deliberately not changed:
 
-- 2 copper-to-edge violations, 0.182mm and 0.193mm on SW2 and R4, against a
-  0.2mm rule. Marginal, and a placement/fab-tolerance call.
+- 1 copper-to-edge violation, 0.182mm on SW2 pad 4 against a 0.2mm rule. That
+  pad is an unconnected mechanical tab on the BOOT0 slide switch, and the
+  switch has to line up with the case opening, so moving it is not purely an
+  electrical decision.
 - 2 courtyard overlaps, USB-C1 against C1 and R1. Pre-existing placement.
 - 22 silkscreen warnings, all now graphics rather than text.
 
