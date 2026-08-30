@@ -1,0 +1,524 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-08-30T07:58:10+0000",
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "9.0.8",
+    "schematic_parity": [],
+    "source": "emwaver.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Board edge clearance violation (board setup constraints edge clearance 0.2000 mm; actual 0.1819 mm)",
+            "items": [
+                {
+                    "description": "Segment on BoardOutLine",
+                    "pos": {
+                        "x": 163.8761,
+                        "y": 118.392198
+                    },
+                    "uuid": "3b13939d-740c-4b41-9c22-dd6977e17a2d"
+                },
+                {
+                    "description": "Pad 4 [<no net>] of SW2 on TopLayer",
+                    "pos": {
+                        "x": 163.2942,
+                        "y": 123.1742
+                    },
+                    "uuid": "144a4f44-a065-4dc4-be6f-0e249ab9bce9"
+                }
+            ],
+            "severity": "error",
+            "type": "copper_edge_clearance"
+        },
+        {
+            "description": "Board edge clearance violation (board setup constraints edge clearance 0.2000 mm; actual 0.1926 mm)",
+            "items": [
+                {
+                    "description": "Segment on BoardOutLine",
+                    "pos": {
+                        "x": 165.0001,
+                        "y": 116.9751
+                    },
+                    "uuid": "25c9801b-dc58-4aad-9681-a5e801d45505"
+                },
+                {
+                    "description": "Pad 1 [R4_1] of R4 on TopLayer",
+                    "pos": {
+                        "x": 164.1662,
+                        "y": 98.7
+                    },
+                    "uuid": "eede3921-b3f3-4e91-9fee-a4491f127025"
+                }
+            ],
+            "severity": "error",
+            "type": "copper_edge_clearance"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint USB-C1",
+                    "pos": {
+                        "x": 152.5,
+                        "y": 125.7
+                    },
+                    "uuid": "0e00b295-e4ca-40bc-8f59-c28a6c171054"
+                },
+                {
+                    "description": "Footprint C1",
+                    "pos": {
+                        "x": 148.0,
+                        "y": 122.4
+                    },
+                    "uuid": "3c8362fa-9048-42bf-8a6b-e3cff801d85b"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint USB-C1",
+                    "pos": {
+                        "x": 152.5,
+                        "y": 125.7
+                    },
+                    "uuid": "0e00b295-e4ca-40bc-8f59-c28a6c171054"
+                },
+                {
+                    "description": "Footprint R1",
+                    "pos": {
+                        "x": 156.9001,
+                        "y": 122.875
+                    },
+                    "uuid": "f09fe15a-e845-4fd1-b3bf-1444cdb0579d"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of C124 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.4262,
+                        "y": 105.6473
+                    },
+                    "uuid": "2e207b83-5a3f-4840-9133-a362129a0571"
+                },
+                {
+                    "description": "Segment of L121 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.2171,
+                        "y": 105.808
+                    },
+                    "uuid": "f7efd4b7-6716-4e39-bd88-e1f2cc605f6a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Arc of C124 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.5786,
+                        "y": 105.6472
+                    },
+                    "uuid": "0e21cf7c-fed6-4c71-8dcc-6678a5721e85"
+                },
+                {
+                    "description": "Segment of L121 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.2171,
+                        "y": 105.808
+                    },
+                    "uuid": "f7efd4b7-6716-4e39-bd88-e1f2cc605f6a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of C124 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.4262,
+                        "y": 105.6473
+                    },
+                    "uuid": "2e207b83-5a3f-4840-9133-a362129a0571"
+                },
+                {
+                    "description": "Segment of L121 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.3695,
+                        "y": 104.9723
+                    },
+                    "uuid": "dd0d2891-ffaa-43d2-9648-85f11eff5fa0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Arc of C124 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.5786,
+                        "y": 104.9548
+                    },
+                    "uuid": "9383e33a-c7b5-4a95-b60d-1b1a85cb406d"
+                },
+                {
+                    "description": "Segment of L121 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.3695,
+                        "y": 104.9723
+                    },
+                    "uuid": "dd0d2891-ffaa-43d2-9648-85f11eff5fa0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of C124 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.4262,
+                        "y": 105.6473
+                    },
+                    "uuid": "2e207b83-5a3f-4840-9133-a362129a0571"
+                },
+                {
+                    "description": "Segment of L121 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.3695,
+                        "y": 105.6556
+                    },
+                    "uuid": "63be80c2-bf18-4b7f-9ef0-c1378c5b56e4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of L121 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.3695,
+                        "y": 105.6556
+                    },
+                    "uuid": "63be80c2-bf18-4b7f-9ef0-c1378c5b56e4"
+                },
+                {
+                    "description": "Arc of C124 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.5786,
+                        "y": 104.9548
+                    },
+                    "uuid": "9383e33a-c7b5-4a95-b60d-1b1a85cb406d"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Arc of C124 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.5786,
+                        "y": 105.6472
+                    },
+                    "uuid": "0e21cf7c-fed6-4c71-8dcc-6678a5721e85"
+                },
+                {
+                    "description": "Segment of L121 on TopSilkLayer",
+                    "pos": {
+                        "x": 151.3695,
+                        "y": 105.6556
+                    },
+                    "uuid": "63be80c2-bf18-4b7f-9ef0-c1378c5b56e4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of U2 on TopSilkLayer",
+                    "pos": {
+                        "x": 163.2501,
+                        "y": 93.5251
+                    },
+                    "uuid": "eb097135-b330-4116-8551-3ec4d8605985"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of U2 on TopSilkLayer",
+                    "pos": {
+                        "x": 163.2501,
+                        "y": 89.9251
+                    },
+                    "uuid": "bf952144-eb48-4df3-aaba-0dbee3144f0b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of U2 on TopSilkLayer",
+                    "pos": {
+                        "x": 163.2501,
+                        "y": 93.5251
+                    },
+                    "uuid": "eb097135-b330-4116-8551-3ec4d8605985"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of USB-C1 on TopSilkLayer",
+                    "pos": {
+                        "x": 148.17,
+                        "y": 126.55
+                    },
+                    "uuid": "d16f35ca-e24e-40b1-b3c1-608ef0072b3c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of USB-C1 on TopSilkLayer",
+                    "pos": {
+                        "x": 155.6,
+                        "y": 124.3
+                    },
+                    "uuid": "720c5834-c9b6-4d9b-8011-b23ec0c04768"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of USB-C1 on TopSilkLayer",
+                    "pos": {
+                        "x": 156.3,
+                        "y": 127.1
+                    },
+                    "uuid": "43b844ce-fef6-4585-83ba-25ad0183e8ab"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of USB-C1 on TopSilkLayer",
+                    "pos": {
+                        "x": 156.83,
+                        "y": 124.8
+                    },
+                    "uuid": "d3bc3f62-016f-4973-ac2d-fcd932f81a4c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Arc of USB-C1 on TopSilkLayer",
+                    "pos": {
+                        "x": 148.719999,
+                        "y": 126.550001
+                    },
+                    "uuid": "ba5d7a9f-2d56-405c-b402-87114b7c0dfe"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Arc of USB-C1 on TopSilkLayer",
+                    "pos": {
+                        "x": 156.33,
+                        "y": 124.8
+                    },
+                    "uuid": "92ecd63d-35db-477c-9050-aca2b6787249"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on BoardOutLine",
+                    "pos": {
+                        "x": 163.8761,
+                        "y": 118.392198
+                    },
+                    "uuid": "3b13939d-740c-4b41-9c22-dd6977e17a2d"
+                },
+                {
+                    "description": "Segment of SW2 on TopSilkLayer",
+                    "pos": {
+                        "x": 163.6941,
+                        "y": 120.174
+                    },
+                    "uuid": "1c12a629-580a-4c45-bda0-59a22cf1f563"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on BoardOutLine",
+                    "pos": {
+                        "x": 163.8761,
+                        "y": 118.392198
+                    },
+                    "uuid": "3b13939d-740c-4b41-9c22-dd6977e17a2d"
+                },
+                {
+                    "description": "Segment of SW2 on TopSilkLayer",
+                    "pos": {
+                        "x": 165.1941,
+                        "y": 121.9241
+                    },
+                    "uuid": "a12a2c3f-4c21-40ae-991e-e3f990e354f1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on BoardOutLine",
+                    "pos": {
+                        "x": 165.0001,
+                        "y": 116.9751
+                    },
+                    "uuid": "25c9801b-dc58-4aad-9681-a5e801d45505"
+                },
+                {
+                    "description": "Segment of R4 on TopSilkLayer",
+                    "pos": {
+                        "x": 163.6012,
+                        "y": 96.7435
+                    },
+                    "uuid": "809d5fef-f1eb-4f30-a687-fd6ebb8776de"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on BoardOutLine",
+                    "pos": {
+                        "x": 165.0001,
+                        "y": 116.9751
+                    },
+                    "uuid": "25c9801b-dc58-4aad-9681-a5e801d45505"
+                },
+                {
+                    "description": "Segment of R4 on TopSilkLayer",
+                    "pos": {
+                        "x": 165.0361,
+                        "y": 96.7435
+                    },
+                    "uuid": "abb63671-18c1-43ee-a2d9-0ed5f5516cf7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on BoardOutLine",
+                    "pos": {
+                        "x": 165.0001,
+                        "y": 116.9751
+                    },
+                    "uuid": "25c9801b-dc58-4aad-9681-a5e801d45505"
+                },
+                {
+                    "description": "Segment of R4 on TopSilkLayer",
+                    "pos": {
+                        "x": 165.0361,
+                        "y": 100.6567
+                    },
+                    "uuid": "9c85e2c3-4040-42b6-8e31-38ec1ea5bfcb"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        }
+    ]
+}

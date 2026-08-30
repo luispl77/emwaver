@@ -14,11 +14,38 @@ Import is headless, and reproducible:
     pcbnew.SaveBoard("emwaver.kicad_pcb", b)
     PY
 
-`drc-initial.json` is `kicad-cli pcb drc` on the untouched import: 482
-violations against KiCad's *default* rules, not the 4 EasyEDA reports. The
-gap is rule set, not geometry — silkscreen checks EasyEDA does not run at all
-(199 silk_overlap, 56 silk_over_copper) plus a default 0.2mm clearance where
-EasyEDA was set to 0.152mm. Set the design rules to match the fab before
-reading anything into that number.
+## State of the board
 
-No schematic came across; this is a board-only import.
+`drc.json` is the current `kicad-cli pcb drc` result: **0 unconnected items,
+0 clearance errors**. What was changed after the import, all of it scripted
+against the board file:
+
+- **Design rules set** to match the fab and the original EasyEDA rule set —
+  0.152mm netclass clearance, 0.254mm track, 0.6/0.3mm via.
+- **Copper zones filled.** The import brings zone outlines but no fill, and an
+  unfilled GND pour reads as ~200 phantom clearance errors. Fill before
+  believing any DRC number on a fresh import.
+- **GDO2 finished.** The bottom-layer track ran under the STM32 but never
+  reached pad 9; added a via and a top-layer stub. That was the one unrouted
+  connection on the board.
+- **Three vias nudged** (GDO2, NSS, SCK) by 0.06–0.08mm out of the SPI lane
+  between the STM32 and the CC1101, and the NSS/GDO2 bottom tracks narrowed to
+  0.2mm. That strip is 0.5mm lanes with 0.6mm vias, which cannot hold 0.152mm
+  clearance at 0.254mm track width. Shrinking the vias instead was tried and
+  rejected: 0.45/0.3 leaves a 0.075mm annular ring.
+- **Component silkscreen text removed** — 69 reference/value fields hidden.
+  Silk *graphics* (component outlines) are untouched.
+- **54 pads had a -100mm solder paste margin**, an EasyEDA import artifact that
+  would have produced no stencil aperture on the USB-C connector and every
+  passive. Cleared.
+- **7 degenerate board-outline segments** (down to 7nm) removed.
+
+Still open, and deliberately not changed:
+
+- 2 copper-to-edge violations, 0.182mm and 0.193mm on SW2 and R4, against a
+  0.2mm rule. Marginal, and a placement/fab-tolerance call.
+- 2 courtyard overlaps, USB-C1 against C1 and R1. Pre-existing placement.
+- 22 silkscreen warnings, all now graphics rather than text.
+
+No schematic came across; this is a board-only import, so DRC checks copper
+against itself and not against an intended netlist.
