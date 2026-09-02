@@ -1,3 +1,8 @@
+// The org the board repos lived under while the catalog JSON was written. This
+// matches historical URLs in that data and maps them onto locally bundled
+// images, so it stays `continualmi` regardless of where the repos move.
+const LEGACY_CATALOG_OWNER = "continualmi";
+
 const REPO_TO_LOCAL_CATALOG_SLUG: Record<string, string> = {
   "emwaver-core": "EMWAVER_DIY",
   "emwaver-carrier": "EMWAVER_DIY",
@@ -40,9 +45,13 @@ const EMWAVER_LINK_MODULE_PHOTOS = new Set([
 ]);
 
 export function getCatalogImageFallbackPath(src: string): string | null {
-  if (!src.includes("raw.githubusercontent.com/continualmi/")) return null;
+  if (!src.includes(`raw.githubusercontent.com/${LEGACY_CATALOG_OWNER}/`)) return null;
 
-  const match = src.match(/raw\.githubusercontent\.com\/continualmi\/([^/]+)\/main\/catalog\/images\/([^?#]+)/);
+  const match = src.match(
+    new RegExp(
+      `raw\\.githubusercontent\\.com/${LEGACY_CATALOG_OWNER}/([^/]+)/main/catalog/images/([^?#]+)`,
+    ),
+  );
   if (!match) return null;
 
   const [, repo, filename] = match;
