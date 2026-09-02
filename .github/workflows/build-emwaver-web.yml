@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/continualmi/emwaver-web
+  IMAGE: ghcr.io/luispl77/emwaver-web
 
 jobs:
   build-and-push:
