@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
-import { SELLER_NAME } from "@/lib/emwaver/seller";
+import { SELLER } from "@/lib/emwaver/seller";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -47,8 +47,9 @@ export default function PrivacyPage() {
 
           <PolicySection title="Who We Are">
             <p>
-              EMWaver is an electronics app and website by {SELLER_NAME}. This policy
-              covers the EMWaver native apps and the public website at{" "}
+              EMWaver is an electronics app and website by {SELLER.legalName}, trading
+              as EMWaver. This policy covers the EMWaver native apps and the public
+              website at{" "}
               <a
                 href="https://emwaver.ai"
                 className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
@@ -57,6 +58,19 @@ export default function PrivacyPage() {
               </a>
               .
             </p>
+            <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface)] p-5 text-sm leading-7">
+              <div className="font-semibold text-[color:var(--ink)]">{SELLER.legalName}</div>
+              <div>{SELLER.address}</div>
+              <div>NIF {SELLER.nif}</div>
+              <div>
+                <a
+                  href={`mailto:${SELLER.email}`}
+                  className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+                >
+                  {SELLER.email}
+                </a>
+              </div>
+            </div>
           </PolicySection>
 
           <PolicySection title="Information EMWaver Handles Locally">
@@ -122,6 +136,12 @@ export default function PrivacyPage() {
             </p>
           </PolicySection>
 
+          <PolicySection title="Governing Law">
+            <p>
+              This policy and the sale of EMWaver are governed by the law of Portugal.
+            </p>
+          </PolicySection>
+
           <PolicySection title="Changes">
             <p>
               We may update this policy as EMWaver changes. When we do, we will update the date at the
@@ -131,7 +151,14 @@ export default function PrivacyPage() {
 
           <PolicySection title="Contact">
             <p>
-              For privacy questions, use the{" "}
+              For privacy questions, email{" "}
+              <a
+                href={`mailto:${SELLER.email}`}
+                className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+              >
+                {SELLER.email}
+              </a>{" "}
+              or use the{" "}
               <Link
                 href="/support"
                 className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
