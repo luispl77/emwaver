@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
+import { SELLER_NAME, SUPPORT_EMAIL } from "@/lib/emwaver/seller";
 
 export default function SupportPage() {
   return (
@@ -30,11 +31,10 @@ export default function SupportPage() {
               cta: "Browse docs",
             },
             {
-              title: "Community",
-              body: "Join the Continual MI Discord for help, discussion, and updates.",
-              href: "https://discord.gg/6e3ye6t938",
-              cta: "Join Discord",
-              external: true,
+              title: "News",
+              body: "Release notes, firmware updates, and where the device is in certification.",
+              href: "/news",
+              cta: "Read the news",
             },
             {
               title: "Build & Hardware",
@@ -46,8 +46,6 @@ export default function SupportPage() {
             <Link
               key={card.href}
               href={card.href}
-              target={card.external ? "_blank" : undefined}
-              rel={card.external ? "noreferrer" : undefined}
               className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6 transition hover:bg-[color:var(--surface-2)]"
             >
               <h2 className="text-lg font-semibold text-[color:var(--ink)]">
@@ -110,29 +108,13 @@ export default function SupportPage() {
                 q: "Where can I get help?",
                 a: (
                   <>
-                    The fastest way is the{" "}
-                    <a
-                      href="https://discord.gg/6e3ye6t938"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
-                    >
-                      Continual MI Discord
-                    </a>
-                    . For documentation-specific questions, start with the{" "}
+                    Start with the{" "}
                     <Link href="/docs" className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]">
                       documentation
                     </Link>
-                    . For bug reports, reach out on the{" "}
-                    <a
-                      href="https://discord.gg/6e3ye6t938"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
-                    >
-                      Discord community
-                    </a>
-                    .
+                    , which covers setup, the five screens, and firmware updates. For bug
+                    reports and anything the docs do not answer, use the contact address at
+                    the bottom of this page.
                   </>
                 ),
               },
@@ -158,29 +140,16 @@ export default function SupportPage() {
             Contact
           </h2>
           <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-            EMWaver is built by{" "}
+            EMWaver is built by {SELLER_NAME}. For support, bug reports, product
+            questions, or press, email{" "}
             <a
-              href="https://continualmi.com"
-              target="_blank"
-              rel="noreferrer"
+              href={`mailto:${SUPPORT_EMAIL}`}
               className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
             >
-              Continual MI
+              {SUPPORT_EMAIL}
             </a>
-            . For product questions, partnership inquiries, or press, join the Discord
-            or reach out through the community.
+            .
           </p>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href="https://discord.gg/6e3ye6t938"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-            >
-              Discord Community
-            </a>
-          </div>
         </section>
       </main>
     </div>

@@ -1,6 +1,6 @@
 # EMWaver
 
-EMWaver is a proprietary **IR + Sub-GHz specialist** by **Continual MI**: a
+EMWaver is a proprietary **IR + Sub-GHz specialist** by **Luís Marnoto**: a
 pocket-sized board that plugs into a phone, and the iOS and Android apps that
 drive it.
 

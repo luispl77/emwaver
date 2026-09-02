@@ -1,7 +1,7 @@
 name: Build EMWaver web image
 
-# Builds the EMWaver web app container (static export + pairing relay in one
-# Node process) and pushes it to GHCR. Deployment is a separate, manual step on
+# Builds the EMWaver web app container (static export served by a small Node
+# file server) and pushes it to GHCR. Deployment is a separate, manual step on
 # the Hetzner VPS: update the image tag in /opt/continualmi/docker-compose.yml,
 # then `docker compose pull emwaver && docker compose --profile app up -d emwaver`
 # (the box never builds images — see the hetzner-ops skill).
@@ -27,20 +27,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The web server bundles `continual-core` from the sibling `mdl` repo
-      # (file:../../mdl/continual-core). It lives in a separate private repo, so
-      # fetch just that directory next to the emwaver checkout — at ../mdl so the
-      # existing file: path resolves unchanged. Sparse + blobless keeps it tiny.
-      - name: Fetch continual-core from mdl (sparse, read-only)
-        env:
-          MDL_REPO_TOKEN: ${{ secrets.MDL_REPO_TOKEN }}
-        run: |
-          set -euo pipefail
-          git clone --depth 1 --filter=blob:none --sparse \
-            "https://x-access-token:${MDL_REPO_TOKEN}@github.com/continualmi/mdl.git" ../mdl
-          git -C ../mdl sparse-checkout set continual-core
-          test -f ../mdl/continual-core/package.json
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -48,8 +34,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
           cache: npm
 
-      # Build on the runner (where continual-core resolves), producing
-      # web/dist/server.mjs + web/out-emwaver/ for the runtime-only Dockerfile.
+      # Produces web/dist/server.mjs + web/out-emwaver/ for the runtime-only
+      # Dockerfile.
       - name: Build web (static export + bundled server)
         working-directory: web
         run: |

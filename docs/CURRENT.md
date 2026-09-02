@@ -4,7 +4,7 @@ Contributor orientation for the repository as it exists today.
 
 ## What EMWaver Is
 
-EMWaver is a proprietary IR + Sub-GHz specialist by Continual MI: a pocket-sized
+EMWaver is a proprietary IR + Sub-GHz specialist by Luís Marnoto: a pocket-sized
 board on a USB-C plug, plus the two native phone apps that drive it.
 
 ```text

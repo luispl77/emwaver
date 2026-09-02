@@ -42,6 +42,6 @@ Keep this file short and policy-oriented. Detailed notes belong in folder `READM
 
 ## Workspace note
 
-- The Continual MI org workspace on this machine is rooted at `/Users/luisml/continualmi`.
+- The workspace on this machine is rooted at `/Users/luisml/continualmi`.
 - The main EMWaver product repo lives at `/Users/luisml/continualmi/emwaver`.
 - Cross-repo edits should stay intentional and preserve the boundary between public hardware material and private product software.

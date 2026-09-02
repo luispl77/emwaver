@@ -4,14 +4,13 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { societyRouteUrl } from "@/lib/emwaver/societySite";
 
 const nav = [
   { href: "/device", label: "Device" },
   { href: "/docs", label: "Documentation" },
   { href: "/flash", label: "Flash" },
   { href: "/videos", label: "Videos" },
-  { href: societyRouteUrl("/society"), label: "Community" },
+  { href: "/support", label: "Support" },
 ];
 
 export function SiteHeader() {
@@ -27,26 +26,22 @@ export function SiteHeader() {
       <header className="fixed inset-x-0 top-0 z-50 border-b border-[color:var(--line)] bg-[color:var(--glass)] backdrop-blur">
         <div className="flex w-full items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-3">
-            <a
-              href="https://continualmi.com"
-              className="h-9 w-9 overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] p-1"
-              aria-label="Continual MI"
-            >
-              <Image
-                src="/continuous-logo.png"
-                alt="Continual MI"
-                width={36}
-                height={36}
-                className="h-full w-full object-contain"
-              />
-            </a>
             <Link href="/" className="flex items-center gap-3">
+              <span className="h-9 w-9 overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] p-1">
+                <Image
+                  src="/app-icon.png"
+                  alt="EMWaver"
+                  width={36}
+                  height={36}
+                  className="h-full w-full object-contain"
+                />
+              </span>
               <div className="leading-tight">
                 <div className="text-[15px] font-semibold tracking-tight text-[color:var(--ink)]">
                   EMWaver
                 </div>
                 <div className="text-[12px] text-[color:var(--ink-dim)]">
-                  A Continual MI platform
+                  Infrared and sub-GHz, from your phone
                 </div>
               </div>
             </Link>

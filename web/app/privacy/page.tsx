@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
+import { SELLER_NAME } from "@/lib/emwaver/seller";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "Privacy policy for the EMWaver app and public website.",
 };
 
-const lastUpdated = "June 12, 2026";
+const lastUpdated = "September 2, 2026";
 
 function PolicySection({
   title,
@@ -46,7 +47,7 @@ export default function PrivacyPage() {
 
           <PolicySection title="Who We Are">
             <p>
-              EMWaver is an electronics app and website by Continual MI. This policy
+              EMWaver is an electronics app and website by {SELLER_NAME}. This policy
               covers the EMWaver native apps and the public website at{" "}
               <a
                 href="https://emwaver.ai"
@@ -99,8 +100,7 @@ export default function PrivacyPage() {
 
           <PolicySection title="Third-Party Services">
             <p>
-              EMWaver may link to third-party services such as Discord and Continual MI web
-              properties. Those services have their own privacy
+              EMWaver may link to third-party websites. Those services have their own privacy
               practices. The public website may also produce ordinary hosting and security logs, such
               as IP address, user agent, requested URL, and request time, as part of operating the site.
             </p>
@@ -131,7 +131,7 @@ export default function PrivacyPage() {
 
           <PolicySection title="Contact">
             <p>
-              For privacy questions, contact Continual MI through the{" "}
+              For privacy questions, use the{" "}
               <Link
                 href="/support"
                 className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"

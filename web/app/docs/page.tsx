@@ -112,7 +112,7 @@ const NEXT_LINKS = [
   },
   {
     href: "/docs/community",
-    title: "Get support and discuss builds",
-    desc: "Join the Continual community on Discord for troubleshooting, ideas, and EMWaver discussion.",
+    title: "Get support",
+    desc: "How to reach us for troubleshooting, bug reports, and feedback.",
   },
 ];

@@ -1,6 +1,8 @@
 # EMWaver Repository Guidelines
 
-EMWaver is a **Continual MI** project.
+EMWaver is a **Luís Marnoto** project. It left Continual MI, LLC on 2026-09-02;
+the code, the brand and the domain are his, and it is sold through his personal
+activity rather than the company.
 
 This repository is the source of truth for the proprietary EMWaver device, its
 firmware, the iOS and Android apps, and **emwaver.ai**.
@@ -38,6 +40,9 @@ plugs into a phone, plus the two native apps that drive it.
   while removing the sidecar that used it, and wrote down where each number came
   from; that was a citation, not a dependency, and nothing of it ships, runs, or
   gets consulted at build time.
+- **One seller, one constant:** the site names its seller in
+  `web/lib/emwaver/seller.ts` and nowhere else. The exact registered activity
+  name is still pending the tax review; when it arrives it is a one-line edit.
 - **Proprietary license:** all rights reserved by Luís Marnoto Lopes. Do not add
   permissive license text, public contribution framing, or third-party license
   claims for EMWaver-owned code.
@@ -96,7 +101,7 @@ the log, never a reason to leave it in the tree.
 - The web app holds no state. Do not reintroduce a database, a session cookie, or
   a per-user volume.
 - Do not commit secrets, production prompts, proprietary model instruction packs,
-  provider-routing logic, or Continual model internals.
+  or provider-routing logic.
 
 ---
 

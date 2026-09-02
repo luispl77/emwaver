@@ -1,6 +1,6 @@
 # STM Firmware Workspace (`/stm`)
 
-This folder contains the STM32 firmware source projects and helper scripts used to build/export firmware artifacts for EMWaver (a **Continual MI** project).
+This folder contains the STM32 firmware source projects and helper scripts used to build/export firmware artifacts for EMWaver (a **Luís Marnoto** project).
 
 The platform supports multiple MCU board targets. This workspace currently contains the STM32F042 firmware; additional STM targets, if added in the future, should live as separate projects within this workspace.
 
