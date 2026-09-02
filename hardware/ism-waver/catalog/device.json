@@ -16,7 +16,7 @@
   "tags": ["ISM", "STM32F042", "CC1101", "315MHz", "433MHz"],
   "appSupport": ["android", "desktop"],
   "easyEdaUrl": "https://easyeda.com/editor#project_id=a531cea32a194916ad32bc29ba2defc4",
-  "githubUrl": "https://github.com/continualmi/ism-waver",
+  "githubUrl": "https://github.com/luispl77/emwaver/tree/main/hardware/ism-waver",
   "buildAssets": {
     "bom": "github:BOM_ISM_WAVER_2026-03-26.csv",
     "cpl": "github:PickAndPlace_PCB_ISM_WAVER_2026-03-26.csv",

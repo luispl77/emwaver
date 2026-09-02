@@ -16,7 +16,7 @@
   "tags": ["GPIO", "STM32F042", "USB"],
   "appSupport": ["android", "desktop"],
   "easyEdaUrl": "https://easyeda.com/editor#project_id=0b47c659e31e48a995d46823b686f589",
-  "githubUrl": "https://github.com/continualmi/gpio-waver",
+  "githubUrl": "https://github.com/luispl77/emwaver/tree/main/hardware/gpio-waver",
   "buildAssets": {
     "bom": "github:BOM_GPIO_WAVER_2026-03-26.csv",
     "cpl": "github:PickAndPlace_PCB_GPIO_WAVER_2026-03-26.csv",

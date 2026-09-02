@@ -26,7 +26,7 @@
   "requires": ["ESP32-S3 DevKit", "CC1101"],
   "appSupport": ["android", "ios", "desktop"],
   "easyEdaUrl": "https://easyeda.com/editor#project_id=77f23930811d4bbb902d73bc4b0a6764",
-  "githubUrl": "https://github.com/continualmi/emwaver-carrier",
+  "githubUrl": "https://github.com/luispl77/emwaver/tree/main/hardware/emwaver-carrier",
   "buildAssets": {
     "bom": "github:BOM_EMWAVER_CARRIER_2026-03-26.csv",
     "cpl": "github:PickAndPlace_PCB_EMWAVER_CARRIER_2026-03-26.csv",

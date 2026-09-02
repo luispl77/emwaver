@@ -19,7 +19,7 @@
   "tags": ["RFID", "MFRC522", "13.56MHz", "module"],
   "appSupport": ["android", "desktop"],
   "easyEdaUrl": "https://easyeda.com/editor#project_id=cf5e03b0384a499194ce0b0c5843f05a",
-  "githubUrl": "https://github.com/continualmi/rfid-waver",
+  "githubUrl": "https://github.com/luispl77/emwaver/tree/main/hardware/rfid-waver",
   "buildAssets": {
     "bom": "github:BOM_RFID_WAVER_2026-03-26.csv",
     "cpl": "github:PickAndPlace_PCB_RFID_WAVER_2026-03-26.csv",

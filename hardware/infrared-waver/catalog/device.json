@@ -17,7 +17,7 @@
   "tags": ["IR", "STM32F042", "USB"],
   "appSupport": ["android", "desktop"],
   "easyEdaUrl": "https://easyeda.com/editor#project_id=25c0c8121454409f86ffdb9b60234285",
-  "githubUrl": "https://github.com/continualmi/infrared-waver",
+  "githubUrl": "https://github.com/luispl77/emwaver/tree/main/hardware/infrared-waver",
   "buildAssets": {
     "bom": "github:BOM_INFRARED_WAVER_2026-03-26.csv",
     "cpl": "github:PickAndPlace_PCB_INFRARED_WAVER_2026-03-26.csv",

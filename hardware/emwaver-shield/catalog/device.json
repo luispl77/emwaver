@@ -20,7 +20,7 @@
   "requires": ["ESP32-S3 DevKit", "RFM69HW", "Helical antenna"],
   "appSupport": ["android", "ios", "desktop"],
   "easyEdaUrl": "https://easyeda.com/editor#project_id=a9ecc255b85443dd9903fbab629f9e0b",
-  "githubUrl": "https://github.com/continualmi/emwaver-shield",
+  "githubUrl": "https://github.com/luispl77/emwaver/tree/main/hardware/emwaver-shield",
   "buildAssets": {
     "bom": "github:BOM_EMWAVER_SHIELD_2026-03-26.csv",
     "cpl": "github:PickAndPlace_PCB_EMWAVER_SHIELD_2026-03-26.csv",
