@@ -22,12 +22,14 @@ export const metadata: Metadata = {
   },
   description:
     "EMWaver is a pocket infrared and sub-GHz tool — capture, decode, and replay real 433 MHz radio and IR remotes from the iPhone and Android apps. One board, on a USB-C plug.",
+  // Version query: the icon changed from the Continual mark at the same paths,
+  // and browsers cache favicons well past a normal reload.
   icons: {
     icon: [
-      { url: "/favicon.ico" },
-      { url: "/app-icon.png", type: "image/png" },
+      { url: "/favicon.ico?v=2" },
+      { url: "/app-icon.png?v=2", type: "image/png" },
     ],
-    apple: "/app-icon.png",
+    apple: "/app-icon.png?v=2",
   },
 };
 
