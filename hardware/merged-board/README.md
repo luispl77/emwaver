@@ -212,3 +212,12 @@ constants move when there is a board to move them for.
 5. Preserve antenna keepout, and keep the IR emitter's ground pour clear of it.
 6. Re-export the EasyEDA source into [`easyeda/`](easyeda/) after the final
    changes, so that what is ordered is what is in the repo.
+
+## Board render
+
+`render-board.py` draws the bare board (solder mask, traces under the mask,
+gold pads, silkscreen, holes) straight from `easyeda/EMWaver-pcb.json` as an
+SVG. The website's `/emwaver-board.webp` is that render, rotated to landscape on
+a 16:11 canvas. After any layout change, re-run it so the site keeps showing the
+real board: `python3 render-board.py easyeda/EMWaver-pcb.json board.svg`, then
+rasterise the SVG with `cairosvg`.

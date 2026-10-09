@@ -16,15 +16,12 @@ import Reveal from "@/components/emwaver/Reveal";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
-/* Device photography. These are prototype shots — the shipping board is still
-   in certification and has not been photographed, so nothing here is captioned
-   as a specific model. Replace when the merged 433 MHz + IR board exists. */
+/* The board is the real layout, rendered by hardware/merged-board/render-board.py
+   from the EasyEDA source — no parts placed, because none have been photographed.
+   The phone shot is a prototype, kept because the plug-in-a-phone form is the same. */
 const SHOTS = {
-  phone: "/hardware-catalog/hardware/emwaver-v2/IMG_0075.jpg", // held, connected to a phone
-  board: "/hardware-catalog/hardware/emwaver-v2/IMG_0068.jpg", // clean top-down PCB
-  render: "/hardware-catalog/hardware/emwaver-v2/emwaver.png", // 3D render
-  cased: "/hardware-catalog/hardware/emwaver-v2/IMG_0069.jpg", // finished cased unit
-  inHand: "/hardware-catalog/hardware/emwaver-v2/IMG_0079.jpg", // scale, in hand
+  board: "/emwaver-board.webp",
+  phone: "/hardware-catalog/hardware/emwaver-v2/IMG_0075.jpg",
 };
 
 const trailer = {
@@ -103,13 +100,11 @@ function ScopeTrace() {
   );
 }
 
-/* Hero carousel — the dark board drawing leads, then the illustrated device
-   shots. These illustrations read better than the raw photos here. */
+/* Hero carousel — the real board layout leads, then the phone illustration.
+   Earlier slides showed the retired ESP32 board and a laptop-and-wires setup. */
 const HERO_SLIDES: { src: string; alt: string }[] = [
-  { src: "/emw-board.png", alt: "EMWaver board render" },
-  { src: "/landing2-old.jpeg", alt: "EMWaver board held in hand" },
-  { src: "/landing1-old.jpeg", alt: "EMWaver board driven from a phone" },
-  { src: "/landing3-old.jpeg", alt: "EMWaver board on a desk" },
+  { src: SHOTS.board, alt: "The EMWaver board layout, rendered from its design files" },
+  { src: "/landing1-old.jpeg", alt: "EMWaver driven from a phone" },
 ];
 
 function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
@@ -506,7 +501,7 @@ const PILLARS: Pillar[] = [
     body: "Remotes, captured signals and device state stay on your phone. There is nothing to pair, nothing to provision, and no account to make — and the apps make no network calls at all.",
     href: "/docs",
     cta: "How it works",
-    image: SHOTS.cased,
+    image: SHOTS.phone,
     accent: "var(--sky)",
     glow: "var(--card-glow-sky)",
   },

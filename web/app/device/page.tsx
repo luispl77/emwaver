@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
 
@@ -15,8 +16,8 @@ export const metadata = {
  * with the second antenna branch removed to make room. No GPIO headers, no
  * Wi-Fi, no relay — a USB-C plug that seats directly in a phone.
  *
- * Design files are not published for this one. It is going through
- * certification as a product to sell, not as an open build.
+ * Design files are not published for this one. The picture is the real layout,
+ * rendered from the private EasyEDA source with no parts placed.
  */
 
 const SPECS: { label: string; value: string }[] = [
@@ -91,6 +92,25 @@ export default function DevicePage() {
             Not for sale yet. The board is headed for radio certification on the EU 433 MHz band, and
             the apps are being finished against the existing prototypes.
           </p>
+
+          <figure className="mt-10">
+            <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl border border-[color:var(--line)] bg-black">
+              <Image
+                src="/emwaver-board.webp"
+                alt="The EMWaver board layout: chip antenna, CC1101 radio, STM32, IR emitter and receiver, USB-C"
+                fill
+                unoptimized
+                priority
+                sizes="(min-width: 1024px) 64rem, 100vw"
+                className="object-contain"
+              />
+            </div>
+            <figcaption className="mt-3 text-sm text-[color:var(--ink-dim)]">
+              The board as laid out, rendered from its design files, before parts are placed. About
+              25 × 50 mm. The 433 MHz chip antenna runs along one arm, the IR emitter sits at the tip
+              of the other, and the USB-C plug is at the far end.
+            </figcaption>
+          </figure>
         </section>
 
         <section className="border-t border-[color:var(--line)] py-14">
