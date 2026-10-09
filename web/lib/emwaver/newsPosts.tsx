@@ -12,45 +12,76 @@ export const NEWS_POSTS: NewsPost[] = [
   {
     slug: "welcome-to-emwaver",
     title: "Welcome to EMWaver",
-    date: "2026-07-23",
+    date: "2026-10-09",
     summary:
-      "EMWaver is back as a focused IR + Sub-GHz specialist: two hardcoded workspaces in the browser, no script engine.",
+      "One pocket board, 433 MHz and infrared, on a USB-C plug that goes straight into your phone, plus native iOS and Android apps that never touch the network.",
     Content: function WelcomeToEmwaverPost() {
       return (
         <>
           <h1>Welcome to EMWaver</h1>
           <p>
-            EMWaver is a focused IR + Sub-GHz specialist. It does two things well, straight from
-            your browser: capture and replay 433 MHz sub-GHz signals, and learn and replay infrared
-            remotes.
+            EMWaver is a small board that does two things well: <strong>433 MHz</strong> sub-GHz
+            radio and <strong>infrared</strong>. It sits on a USB-C plug that goes straight into
+            your phone. You don&apos;t need a cable, an adapter, a driver or an account.
           </p>
 
-          <h2>Two workspaces</h2>
+          <h2>One device</h2>
+          <p>
+            There is one board. It has an STM32 microcontroller, a TI CC1101 radio on the 433 MHz
+            band, and an infrared receiver and emitter, all on one PCB. It merges two earlier
+            prototypes. One handled sub-GHz radio, the other infrared. The second antenna went to
+            make room. There are no GPIO headers, no Wi-Fi and no battery.
+          </p>
+          <p>
+            It speaks class-compliant USB-MIDI. That is what makes it work on an iPhone. iOS
+            recognises it through Core MIDI with no MFi chip and no pairing, and Android needs no
+            driver.
+          </p>
+
+          <h2>Two apps, five screens</h2>
+          <p>
+            The iOS and Android apps are the product. Both have the same five screens:
+          </p>
           <ul>
             <li>
-              <strong>Sub-GHz</strong> — capture, replay, and transmit on 433 MHz with the CC1101
-              radio, in both packet and raw modes.
+              <strong>Home</strong>: the connection, the board, its firmware version and a
+              terminal.
             </li>
             <li>
-              <strong>Infrared</strong> — learn, browse, and transmit IR remotes.
+              <strong>Remotes</strong>: search the infrared catalogue bundled in the app, or learn
+              a key from the remote in your hand.
+            </li>
+            <li>
+              <strong>Sampler</strong>: capture a raw signal, look at its timing and send it back.
+            </li>
+            <li>
+              <strong>Sub-GHz</strong>: tune the CC1101 and transmit on 433 MHz.
+            </li>
+            <li>
+              <strong>Packet</strong>: send and receive fixed-length packets.
             </li>
           </ul>
+
+          <h2>Nothing leaves your phone</h2>
           <p>
-            There is no script engine and no AI agent. The workspaces are purpose-built and
-            hardcoded — you don&apos;t write code to use them.
+            Neither app makes a network call. The infrared catalogue ships inside the app, and
+            encoding and decoding run on the phone. Your remotes and captures stay on the device.
+            Firmware updates are the one thing that goes through emwaver.ai, with the{" "}
+            <a href="/flash">web flasher</a>, and only when you choose to run one.
           </p>
 
-          <h2>The hardware</h2>
+          <h2>What happened to the old EMWaver</h2>
           <p>
-            It runs on the EMWaver Air — an ESP32-S3 with a CC1101 radio and IR receiver + LEDs — or
-            on any ESP32-S3 you flash with the firmware. The device dials an outbound secure
-            WebSocket to emwaver.ai, and the browser is the control UI.
+            Earlier EMWaver boards had an ESP32, Wi-Fi, a browser control panel, a cloud relay and a
+            scripting language. That breadth made them hard to finish and hard to carry, so it is
+            all gone. This board is small on purpose.
           </p>
 
-          <h2>Where this blog goes</h2>
+          <h2>When</h2>
           <p>
-            We&apos;ll use News for release notes and short, practical posts about capturing and
-            replaying signals with EMWaver.
+            It is not for sale yet. The board design is being finished, and it will be certified
+            for the EU 433 MHz band before it ships. News will carry release notes and short,
+            practical posts as that happens.
           </p>
         </>
       );
