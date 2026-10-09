@@ -162,82 +162,15 @@ struct ISMView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header
-
-                // The two presets that matter, always one tap away. Each is a
-                // single EMW_CC1101_PRESET opcode: the firmware's
-                // apply_ook_43392() is 433.92 MHz ASK/OOK at 100 kbps and
-                // +10 dBm, then SRX or STX. The frequency is part of the preset,
-                // so the app sends none of its own.
-                Button {
-                    Task { await applyOokPreset(EmwDevice.presetOokRx, label: "RX") }
-                } label: {
-                    Text("Init RX (433.92 ASK) + read all")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(!bleManager.isConnected)
-
-                Button {
-                    Task { await applyOokPreset(EmwDevice.presetOokTx, label: "TX") }
-                } label: {
-                    Text("Init TX (433.92 ASK) + read all")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(!bleManager.isConnected)
-
-                // Manual OOK keying. GDO0 is PA2 and the direction is the
-                // firmware's: Init TX hands the pin to the MCU, Init RX gives it
-                // back to the modem. Pressing these in RX gets an error from the
-                // device rather than a driver fight.
-                HStack(spacing: 8) {
-                    Button {
-                        Task { await driveGdo0(false) }
-                    } label: {
-                        Text("GDO0 low")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(!bleManager.isConnected)
-
-                    Button {
-                        Task { await driveGdo0(true) }
-                    } label: {
-                        Text("GDO0 high")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(!bleManager.isConnected)
-                }
-
-                Text("GDO0 (PA2) keys the carrier by hand after Init TX — high transmits, low is off.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-
-                Button(action: loadAll) {
-                    Text("Read all registers")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!bleManager.isConnected)
-
-                Text("TX power updates PATABLE[0] and PATABLE[1] for ASK/OOK.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-
-                if !statusMessage.isEmpty {
-                    Text(statusMessage)
-                        .font(.caption)
-                        .foregroundColor(.orange)
-                }
-
-                rfParametersSection
+            VStack(spacing: EMWSpace.cardGap) {
+                radioSection
+                presetSection
+                keyingSection
                 registersSection
             }
-            .padding()
+            .padding(EMWSpace.gutter)
         }
+        .emwScreen("Sub-GHz")
         .sheet(isPresented: $showLoading) {
             LoadingDialogView(
                 title: "Initializing CC1101",
@@ -259,90 +192,135 @@ struct ISMView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("ISM")
-                .font(.title2)
-                .fontWeight(.semibold)
-            Text("CC1101 control and registers")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-        }
-    }
+    // MARK: - Radio
 
-    private var rfParametersSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("RF Parameters")
-                .font(.headline)
-
-            LabeledRow(label: "Frequency (MHz)", value: rfParams.map { String(format: "%.6f", $0.frequencyMHz) } ?? "--") {
+    /// The state of the modem as readouts, each tappable to edit. There is no
+    /// chip picker: there is one radio and it is the CC1101.
+    private var radioSection: some View {
+        EMWSection(label: "Radio") {
+            ReadoutCell(label: "Frequency", unit: "MHz · carrier", large: true,
+                        value: rfParams.map { String(format: "%.6f", $0.frequencyMHz) } ?? "—") {
                 openEditNumber(title: "Frequency (MHz)", initial: rfParams.map { String(format: "%.6f", $0.frequencyMHz) } ?? "", allowDecimal: true, kind: .rfParam(key: .frequencyMHz))
             }
 
-            LabeledRow(label: "Data Rate (bps)", value: rfParams.map { "\($0.dataRate)" } ?? "--") {
-                openEditNumber(title: "Data Rate (bps)", initial: rfParams.map { "\($0.dataRate)" } ?? "", allowDecimal: false, kind: .rfParam(key: .dataRate))
-            }
-
-            LabeledRow(label: "Bandwidth (kHz)", value: rfParams.map { String(format: "%.1f", $0.bandwidth) } ?? "--") {
-                openEditNumber(title: "Bandwidth (kHz)", initial: rfParams.map { String(format: "%.1f", $0.bandwidth) } ?? "", allowDecimal: true, kind: .rfParam(key: .bandwidth))
-            }
-
-            LabeledRow(label: "Deviation (Hz)", value: rfParams.map { "\($0.deviation)" } ?? "--") {
-                openEditNumber(title: "Deviation (Hz)", initial: rfParams.map { "\($0.deviation)" } ?? "", allowDecimal: false, kind: .rfParam(key: .deviation))
-            }
-
-            Picker("Modulation", selection: Binding(get: {
-                rfParams?.modulation ?? Self.cc1101ModulationOptions.first?.value ?? 0
-            }, set: { newValue in
-                guard var params = rfParams else { return }
-                Task { await setModulationAndPower(modulation: newValue, power: params.txPower) }
-                params.modulation = newValue
-                rfParams = params
-            })) {
-                ForEach(Self.cc1101ModulationOptions, id: \.value) { option in
-                    Text(option.label).tag(option.value)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: EMWSpace.sm),
+                                GridItem(.flexible(), spacing: EMWSpace.sm)],
+                      spacing: EMWSpace.sm) {
+                ReadoutCell(label: "Data rate", unit: "bps",
+                            value: rfParams.map { "\($0.dataRate)" } ?? "—") {
+                    openEditNumber(title: "Data Rate (bps)", initial: rfParams.map { "\($0.dataRate)" } ?? "", allowDecimal: false, kind: .rfParam(key: .dataRate))
                 }
+                ReadoutCell(label: "Bandwidth", unit: "kHz",
+                            value: rfParams.map { String(format: "%.1f", $0.bandwidth) } ?? "—") {
+                    openEditNumber(title: "Bandwidth (kHz)", initial: rfParams.map { String(format: "%.1f", $0.bandwidth) } ?? "", allowDecimal: true, kind: .rfParam(key: .bandwidth))
+                }
+                ReadoutCell(label: "Deviation", unit: "Hz",
+                            value: rfParams.map { "\($0.deviation)" } ?? "—") {
+                    openEditNumber(title: "Deviation (Hz)", initial: rfParams.map { "\($0.deviation)" } ?? "", allowDecimal: false, kind: .rfParam(key: .deviation))
+                }
+            }
+
+            HStack(spacing: EMWSpace.sm) {
+                EMWPickerField(label: "Modulation",
+                               options: Self.cc1101ModulationOptions.map { ($0.value, $0.label) },
+                               selection: modulationBinding)
+                EMWPickerField(label: "TX power · dBm",
+                               options: Self.cc1101PowerLevelsDbm.map { ($0, "\($0)") },
+                               selection: powerBinding)
             }
             .disabled(rfParams == nil)
 
-            Picker("TX Power (dBm)", selection: Binding(get: {
-                rfParams?.txPower ?? Self.cc1101PowerLevelsDbm.first ?? 0
-            }, set: { newValue in
-                guard var params = rfParams else { return }
-                Task { await setModulationAndPower(modulation: params.modulation, power: newValue) }
-                params.txPower = newValue
-                rfParams = params
-            })) {
-                ForEach(Self.cc1101PowerLevelsDbm, id: \.self) { value in
-                    Text("\(value)").tag(value)
-                }
+            Text("TX power updates the PA table — PATABLE[0], and PATABLE[1] for ASK/OOK.")
+                .emwMeta()
+
+            if !statusMessage.isEmpty {
+                Text(statusMessage)
+                    .font(EMWFont.monoSmall)
+                    .foregroundStyle(EMWColor.copper)
             }
-            .disabled(rfParams == nil)
         }
-        .padding()
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(12)
     }
 
-    private var registersSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Registers")
-                .font(.headline)
+    private var modulationBinding: Binding<Int> {
+        Binding(get: {
+            rfParams?.modulation ?? Self.cc1101ModulationOptions.first?.value ?? 0
+        }, set: { newValue in
+            guard var params = rfParams else { return }
+            Task { await setModulationAndPower(modulation: newValue, power: params.txPower) }
+            params.modulation = newValue
+            rfParams = params
+        })
+    }
 
-            Text("Config")
-                .font(.caption)
-                .foregroundColor(.secondary)
+    private var powerBinding: Binding<Int> {
+        Binding(get: {
+            rfParams?.txPower ?? Self.cc1101PowerLevelsDbm.first ?? 0
+        }, set: { newValue in
+            guard var params = rfParams else { return }
+            Task { await setModulationAndPower(modulation: params.modulation, power: newValue) }
+            params.txPower = newValue
+            rfParams = params
+        })
+    }
+
+    // MARK: - Presets and keying
+
+    /// The two presets that matter, one tap away. Each is a single
+    /// EMW_CC1101_PRESET opcode: the firmware's apply_ook_43392() is 433.92 MHz
+    /// ASK/OOK at 100 kbps and +10 dBm, then SRX or STX. The frequency is part of
+    /// the preset, so the app sends none of its own.
+    private var presetSection: some View {
+        EMWSection(label: "Preset · 433.92 ASK/OOK") {
+            HStack(spacing: EMWSpace.sm) {
+                Button("Init RX") {
+                    Task { await applyOokPreset(EmwDevice.presetOokRx, label: "RX") }
+                }
+                .buttonStyle(EMWButtonStyle(expand: true))
+
+                Button("Init TX") {
+                    Task { await applyOokPreset(EmwDevice.presetOokTx, label: "TX") }
+                }
+                .buttonStyle(EMWButtonStyle(kind: .warm, expand: true))
+            }
+
+            Button("Read all registers", action: loadAll)
+                .buttonStyle(EMWButtonStyle(kind: .plain, expand: true))
+        }
+        .disabled(!bleManager.isConnected)
+    }
+
+    /// Manual OOK keying. GDO0 is PA2 and the direction is the firmware's: Init
+    /// TX hands the pin to the MCU, Init RX gives it back to the modem. Pressing
+    /// these in RX gets an error from the device rather than a driver fight.
+    private var keyingSection: some View {
+        EMWSection(label: "GDO0 · PA2 — manual keying") {
+            HStack(spacing: EMWSpace.sm) {
+                Button("Low") { Task { await driveGdo0(false) } }
+                    .buttonStyle(EMWButtonStyle(kind: .plain, expand: true))
+                Button("High") { Task { await driveGdo0(true) } }
+                    .buttonStyle(EMWButtonStyle(kind: .warm, expand: true))
+            }
+            .disabled(!bleManager.isConnected)
+
+            Text("High transmits the carrier, low is off. Available after Init TX.")
+                .emwMeta()
+        }
+    }
+
+    // MARK: - Registers
+
+    private static let registerColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
+
+    private var registersSection: some View {
+        EMWSection(label: "Registers") {
+            Text("Config").emwMeta()
             registerGrid(names: Self.cc1101ConfigRegisters.map { $0.name })
 
-            Text("Status")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            Text("Status").emwMeta().padding(.top, EMWSpace.xs)
             registerGrid(names: Self.cc1101StatusRegisters.map { $0.name })
 
-            Text("PA Table")
-                .font(.caption)
-                .foregroundColor(.secondary)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            Text("PA table").emwMeta().padding(.top, EMWSpace.xs)
+            LazyVGrid(columns: Self.registerColumns, spacing: 6) {
                 ForEach(0..<Self.cc1101PaTableSize, id: \.self) { idx in
                     let name = "PA_TABLE\(idx)"
                     registerCell(name: name, value: registers[name] ?? "--") {
@@ -354,13 +332,10 @@ struct ISMView: View {
                 }
             }
         }
-        .padding()
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(12)
     }
 
     private func registerGrid(names: [String]) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+        LazyVGrid(columns: Self.registerColumns, spacing: 6) {
             ForEach(names, id: \.self) { name in
                 registerCell(name: name, value: registers[name] ?? "--") {
                     guard let addr = (Self.cc1101ConfigRegisters.first { $0.name == name }?.addr) ?? (Self.cc1101StatusRegisters.first { $0.name == name }?.addr) else {
@@ -379,16 +354,18 @@ struct ISMView: View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(EMWFont.mono(9))
+                    .foregroundStyle(EMWColor.inkFade)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text(value)
-                    .font(.system(.body, design: .monospaced))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(EMWFont.monoSemibold(14))
+                    .foregroundStyle(value == "--" ? EMWColor.inkGhost : EMWColor.ink)
             }
-            .padding(8)
-            .background(Color(.tertiarySystemBackground))
-            .cornerRadius(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, EMWSpace.sm)
+            .padding(.vertical, 6)
+            .emwInset(deep: false)
         }
         .buttonStyle(.plain)
     }
@@ -401,26 +378,32 @@ struct ISMView: View {
     }
 
     private func editSheet(target: EditTarget) -> some View {
-        NavigationView {
-            Form {
-                Section(target.title) {
-                    TextField("", text: $editValue)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled(true)
-                        .font(.system(.body, design: .monospaced))
-                }
+        NavigationStack {
+            VStack(alignment: .leading, spacing: EMWSpace.sm) {
+                Text(editMode == .hex ? "Value · hex" : "Value").emwLabel()
+                TextField("", text: $editValue)
+                    .keyboardType(editMode == .hex ? .asciiCapable : (editAllowDecimal ? .decimalPad : .numberPad))
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled(true)
+                    .tint(EMWColor.sky)
+                    .emwWell()
+                Spacer()
             }
-            .navigationTitle(target.title)
-            .navigationBarTitleDisplayMode(.inline)
+            .padding(EMWSpace.gutter)
+            .emwScreen(target.title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { editTarget = nil }
+                        .foregroundStyle(EMWColor.inkDim)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await applyEdit(target: target) } }
+                        .foregroundStyle(EMWColor.aquaBright)
                 }
             }
         }
+        .presentationDetents([.height(220)])
+        .preferredColorScheme(.dark)
     }
 
     private func applyEdit(target: EditTarget) async {
@@ -717,21 +700,32 @@ struct ISMView: View {
 
 }
 
-private struct LabeledRow: View {
+/// A measured value with its label and unit, tappable to edit.
+private struct ReadoutCell: View {
     let label: String
+    let unit: String
+    var large = false
     let value: String
     let onTap: () -> Void
 
     var body: some View {
         Button(action: onTap) {
-            HStack {
-                Text(label)
-                    .foregroundColor(.secondary)
-                Spacer()
+            VStack(alignment: .leading, spacing: EMWSpace.hair) {
+                Text(label).emwLabel()
                 Text(value)
-                    .font(.system(.body, design: .monospaced))
+                    .emwReadout(large: large)
+                    .foregroundStyle(value == "—" ? EMWColor.inkFade : EMWColor.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(unit).emwMeta()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(EMWSpace.sm)
+            .background(RoundedRectangle(cornerRadius: EMWRadius.well, style: .continuous)
+                .fill(EMWColor.surface))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 }
+

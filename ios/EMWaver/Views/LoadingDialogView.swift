@@ -15,52 +15,38 @@ struct LoadingDialogView: View {
     let onCancel: () -> Void
     
     var body: some View {
-        NavigationView {
-            VStack(spacing: 20) {
-                Text(title)
-                    .font(.headline)
-                    .padding(.top)
-                
-                ProgressView(value: progress)
-                    .progressViewStyle(LinearProgressViewStyle())
-                    .padding(.horizontal)
-                
-                HStack {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: EMWSpace.lg) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).font(EMWFont.title).foregroundStyle(EMWColor.ink)
                     Spacer()
-                    Text("\(completedSteps) / \(totalSteps)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    Text("\(completedSteps) / \(totalSteps)").emwMeta()
                 }
-                .padding(.horizontal)
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Current Command:")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+
+                ProgressView(value: progress)
+                    .tint(EMWColor.sky)
+
+                VStack(alignment: .leading, spacing: EMWSpace.xs) {
+                    Text("Current command").emwLabel()
                     Text(currentCommand)
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundColor(.primary)
                         .lineLimit(3)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .emwWell()
                 }
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-                .background(Color(.systemGray6))
-                .cornerRadius(8)
-                .padding(.horizontal)
-                
+
                 Spacer()
             }
-            .padding()
-            .navigationBarTitleDisplayMode(.inline)
+            .padding(EMWSpace.gutter)
+            .emwScreen("")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Cancel") {
-                        onCancel()
-                    }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                        .foregroundStyle(EMWColor.inkDim)
                 }
             }
         }
+        .presentationDetents([.medium])
+        .preferredColorScheme(.dark)
     }
 }
 
