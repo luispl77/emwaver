@@ -94,12 +94,14 @@ public final class EmwDevice {
 
     // ---- Board pin encoding (0..15 = PA0..PA15, 16..31 = PB0..PB15) -----
     public static final int PIN_IR_RX = 1;   // PA1
-    public static final int PIN_IR_TX = 2;   // PA2, TIM2 CH3
+    public static final int PIN_IR_TX = 2;   // PA2, TIM2 CH3 on the Infrared Waver
+    public static final int PIN_IR_TX_EMWAVER = 0; // PA0, TIM2 CH1 — PA2 is GDO0 there
     public static final int PIN_GDO0 = 2;    // PA2 on the ISM Waver
     public static final int PIN_GDO2 = 3;    // PA3
 
     public static final String BOARD_ISM = "ism-waver";
     public static final String BOARD_INFRARED = "infrared-waver";
+    public static final String BOARD_EMWAVER = "emwaver";
 
     private static final int DEFAULT_TIMEOUT_MS = 2000;
 
@@ -188,8 +190,8 @@ public final class EmwDevice {
     }
 
     /**
-     * "ism-waver" or "infrared-waver". Both boards run the same firmware; the
-     * slug comes from whether a CC1101 answered at boot.
+     * "emwaver", "ism-waver" or "infrared-waver". Every board runs the same
+     * firmware; the slug comes from boot-time probes (CC1101, then a PA0 strap).
      */
     public String board() throws DeviceException {
         byte[] p = call(frame(OP_BOARD_GET), 16);
@@ -198,10 +200,15 @@ public final class EmwDevice {
 
     public boolean hasRadio() {
         try {
-            return BOARD_ISM.equals(board());
+            String b = board();
+            return BOARD_ISM.equals(b) || BOARD_EMWAVER.equals(b);
         } catch (DeviceException e) {
             return false;
         }
+    }
+
+    public int irTxPin() throws DeviceException {
+        return BOARD_EMWAVER.equals(board()) ? PIN_IR_TX_EMWAVER : PIN_IR_TX;
     }
 
     public String name() throws DeviceException {

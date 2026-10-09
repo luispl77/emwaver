@@ -382,6 +382,9 @@ public class EMWaverFragment extends Fragment {
     }
 
     private static String boardLabel(String slug) {
+        if (EmwDevice.BOARD_EMWAVER.equals(slug)) {
+            return "EMWaver — 433 MHz + IR";
+        }
         if (EmwDevice.BOARD_ISM.equals(slug)) {
             return "ISM Waver — 433 MHz";
         }

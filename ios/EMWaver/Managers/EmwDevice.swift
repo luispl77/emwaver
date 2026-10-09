@@ -98,12 +98,14 @@ final class EmwDevice {
     // MARK: - Board pins (0...15 = PA0...PA15, 16...31 = PB0...PB15)
 
     static let pinIrRx: UInt8 = 1   // PA1
-    static let pinIrTx: UInt8 = 2   // PA2, TIM2 CH3
+    static let pinIrTx: UInt8 = 2   // PA2, TIM2 CH3 on the Infrared Waver
+    static let pinIrTxEmwaver: UInt8 = 0 // PA0, TIM2 CH1 — PA2 is GDO0 there
     static let pinGdo0: UInt8 = 2   // PA2 on the ISM Waver
     static let pinGdo2: UInt8 = 3   // PA3
 
     static let boardIsm = "ism-waver"
     static let boardInfrared = "infrared-waver"
+    static let boardEmwaver = "emwaver"
 
     enum DeviceError: LocalizedError {
         case notConnected
@@ -206,8 +208,8 @@ final class EmwDevice {
         return "\(p[0]).\(p[1]).\(p[2])"
     }
 
-    /// `ism-waver` or `infrared-waver`. Both boards run the same firmware; the
-    /// slug comes from whether a CC1101 answered at boot.
+    /// `emwaver`, `ism-waver` or `infrared-waver`. Every board runs the same
+    /// firmware; the slug comes from boot-time probes (CC1101, then a PA0 strap).
     func board() throws -> String {
         let p = try call([EmwDevice.opBoardGet])
         let trimmed = p.prefix { $0 != 0 }
@@ -216,7 +218,12 @@ final class EmwDevice {
     }
 
     func hasRadio() -> Bool {
-        (try? board()) == EmwDevice.boardIsm
+        let b = try? board()
+        return b == EmwDevice.boardIsm || b == EmwDevice.boardEmwaver
+    }
+
+    func irTxPin() throws -> UInt8 {
+        try board() == EmwDevice.boardEmwaver ? EmwDevice.pinIrTxEmwaver : EmwDevice.pinIrTx
     }
 
     func name() throws -> String {

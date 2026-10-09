@@ -477,6 +477,25 @@ static void gpio_force_push_pull_output(GPIO_TypeDef *port, uint16_t pin_mask)
 #define GDO0_PORT GPIOA
 #define GDO0_PIN  GPIO_PIN_2
 
+// The merged board moves IR_TX to PA0, where the MOSFET gate's 5.1k pull-down
+// sits; on the ISM Waver PA0 is unconnected. Against the ~40k internal pull-up
+// the strap reads low, which is how a radio board is told apart from it.
+static bool ir_tx_on_pa0;
+
+static bool pa0_pulled_low(void)
+{
+    GPIO_InitTypeDef gpio = {0};
+    gpio.Pin = GPIO_PIN_0;
+    gpio.Mode = GPIO_MODE_INPUT;
+    gpio.Pull = GPIO_PULLUP;
+    HAL_GPIO_Init(GPIOA, &gpio);
+    HAL_Delay(1);
+    bool low = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0) == GPIO_PIN_RESET;
+    gpio.Pull = GPIO_NOPULL;
+    HAL_GPIO_Init(GPIOA, &gpio);
+    return low;
+}
+
 static void gdo0_mcu_drives(bool drive)
 {
     if (drive) {
@@ -947,6 +966,7 @@ int main(void)
   // Probe for a CC1101. Both boards run this same firmware; whether a radio
   // answers is what BOARD_GET reports and what gates the 0x50 opcode group.
   (void)cc1101_init(NULL, NULL);
+  ir_tx_on_pa0 = cc1101_present() && pa0_pulled_low();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -1041,9 +1061,12 @@ int main(void)
           }
 
           case EMW_OP_BOARD_GET: {
-              // Both boards are the same MCU running the same firmware; what
-              // tells them apart is whether a CC1101 answered at boot.
-              if (cc1101_present()) {
+              // Same MCU and firmware on every board; boot-time probes tell
+              // them apart (CC1101 answers, then PA0 strap).
+              if (ir_tx_on_pa0) {
+                  static const uint8_t out[] = "emwaver";
+                  command_send_ok(out, sizeof(out) - 1u);
+              } else if (cc1101_present()) {
                   static const uint8_t out[] = "ism-waver";
                   command_send_ok(out, sizeof(out) - 1u);
               } else {

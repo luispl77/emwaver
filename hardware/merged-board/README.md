@@ -187,6 +187,13 @@ Proposed resolution:
 The 2026-10-09 PCB matches this for the radio and USB pins (STM32 pins 8–13,
 19, 20).
 
+The firmware relies on PA0 → `IR_TX`, not only for transmitting. It tells the
+merged board from the ISM Waver by reading PA0 with its pull-up on. The 5.1 kΩ
+gate pull-down R2 on `IR_TX` reads low there, and the unconnected pin on the
+ISM Waver reads high. Keep R2 (or any pull-down of ≤ 10 kΩ) on that net, or
+the merged board will report itself as an ISM Waver and the apps will send IR
+on PA2, which is GDO0.
+
 `VCTL` (PB0 on the ISM Waver) is freed by the 315 removal.
 
 **Firmware is not changed for this yet**, deliberately: the current build has to

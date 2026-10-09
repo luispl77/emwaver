@@ -70,7 +70,7 @@ public final class RemoteTransmitter {
         if (pulses.length == 0) {
             throw new IOException("this key has nothing to send");
         }
-        transmit(pulses, carrierHz, EmwDevice.PIN_IR_TX);
+        transmit(pulses, carrierHz, device.irTxPin());
     }
 
     /**

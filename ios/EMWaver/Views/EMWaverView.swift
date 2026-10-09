@@ -267,6 +267,7 @@ struct EMWaverView: View {
 
     static func boardLabel(_ slug: String) -> String {
         switch slug {
+        case EmwDevice.boardEmwaver: return "EMWaver — 433 MHz + IR"
         case EmwDevice.boardIsm: return "ISM Waver — 433 MHz"
         case EmwDevice.boardInfrared: return "Infrared Waver"
         default: return slug

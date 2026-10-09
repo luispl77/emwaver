@@ -204,8 +204,10 @@ Opcode constants are in `Core/Inc/emw_proto.h`; handling is in `Core/Src/main.c`
   - current implementation reads `HAL_GetUIDw0/1/2()` and returns the three 32-bit words in little-endian byte order.
   - intended use: local diagnostics and board/runtime metadata where needed. It must not be used as an activation, ownership, or device-limit gate for local hardware control.
 - `EMW_OP_BOARD_GET (0x09)`
-  - returns `ism-waver` or `infrared-waver`.
-  - both boards are the same MCU running the same firmware, so the slug is decided at boot by probing for a CC1101 (PARTNUM `0x00` / VERSION `0x14`), not by a build flag.
+  - returns `emwaver` (the merged board), `ism-waver` or `infrared-waver`.
+  - every board is the same MCU running the same firmware, so the slug is decided at boot by probes, not by a build flag: first a CC1101 (PARTNUM `0x00` / VERSION `0x14`); then, if a radio answered, PA0 is read with the internal pull-up on. The merged board wires PA0 to `IR_TX`, which carries the IR MOSFET gate's 5.1 kΩ pull-down, so PA0 reads low. On the ISM Waver PA0 is unconnected and reads high. PA0 is returned to a floating input afterwards.
+  - the slug picks the IR transmit pin in both apps: PA0 (TIM2 CH1) on `emwaver`, PA2 (TIM2 CH3) on the Infrared Waver. On a radio board PA2 is GDO0, so IR must never be sent there.
+  - **hardware dependency:** this needs PA0 wired to `IR_TX` on the merged board. The 2026-10-09 layout does not have that yet (see `hardware/merged-board/README.md` §0). Until it does, the merged board reads as `ism-waver`.
 - `EMW_OP_NAME_GET (0x04)`
   - reads user device name from `0x08007C00` (up to 32 bytes).
 - `EMW_OP_NAME_SET (0x05)`

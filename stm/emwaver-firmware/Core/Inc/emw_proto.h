@@ -38,8 +38,9 @@
 // Reads the MCU factory-programmed 96-bit unique ID.
 #define EMW_OP_HARDWARE_UID_GET 0x08u
 
-// Returns a board slug. Boards share one MCU and one firmware, so the slug is
-// decided at boot by probing for a CC1101 rather than by a build flag.
+// Returns a board slug: "emwaver", "ism-waver" or "infrared-waver". Boards share
+// one MCU and one firmware, so the slug comes from boot-time probes (CC1101,
+// then the PA0 strap) rather than a build flag.
 #define EMW_OP_BOARD_GET 0x09u
 
 // ---------------------------------------------------------------------------
