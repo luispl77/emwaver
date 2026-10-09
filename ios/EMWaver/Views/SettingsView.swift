@@ -12,105 +12,60 @@ struct SettingsView: View {
     @State private var showingBufferSizePicker = false
     @Environment(\.openURL) private var openURL
     @AppStorage("sampler_capture_invert") private var invertCaptureDuringRecording = false
-    
+
     var body: some View {
         List {
-            Section("Sampler Settings") {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Invert Capture During Recording")
-                            .font(.body)
-                        Text("Only affects Sampler while recording (0↔1).")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
+            Section {
+                Toggle(isOn: $invertCaptureDuringRecording) {
+                    SettingText(title: "Invert capture during recording",
+                                detail: "Only affects Sampler while recording (0↔1).")
+                }
+                .tint(EMWColor.aqua)
+                .emwRow()
 
-                    Spacer()
+                Button { showingRefreshTimePicker = true } label: {
+                    SettingRow(title: "Refresh time",
+                               detail: "Select the refresh time interval for the sampler",
+                               value: settingsManager.getRefreshTimeDisplay())
+                }
+                .emwRow()
 
-                    Toggle("", isOn: $invertCaptureDuringRecording)
+                Button { showingBufferSizePicker = true } label: {
+                    SettingRow(title: "Buffer size limit",
+                               detail: "Set maximum buffer size for sampling (each sample is 10µs)",
+                               value: settingsManager.getBufferSizeLimitDisplay())
                 }
-                .padding(.vertical, 4)
-
-                // Refresh Time Setting
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Refresh Time")
-                            .font(.body)
-                        Text("Select the refresh time interval for the sampler")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    
-                    Spacer()
-                    
-                    Button(action: {
-                        showingRefreshTimePicker = true
-                    }) {
-                        Text(settingsManager.getRefreshTimeDisplay())
-                            .foregroundColor(.blue)
-                    }
-                }
-                .padding(.vertical, 4)
-                
-                // Buffer Size Limit Setting
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Buffer Size Limit")
-                            .font(.body)
-                        Text("Set maximum buffer size for sampling (each sample is 10µs)")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    
-                    Spacer()
-                    
-                    Button(action: {
-                        showingBufferSizePicker = true
-                    }) {
-                        Text(settingsManager.getBufferSizeLimitDisplay())
-                            .foregroundColor(.blue)
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-            
-            Section("Support & Information") {
-                // Help Documentation
-                Button(action: {
-                    if let url = URL(string: "https://docs.emwaver.com") {
-                        openURL(url)
-                    }
-                }) {
-                    HStack {
-                        Label("Help & Documentation", systemImage: "questionmark.circle")
-                        Spacer()
-                        Image(systemName: "arrow.up.right.square")
-                            .foregroundColor(.secondary)
-                            .font(.caption)
-                    }
-                }
-                .foregroundColor(.primary)
-                
-                // Privacy Policy
-                Button(action: {
-                    if let url = URL(string: "https://emwaverpolicy.z6.web.core.windows.net/") {
-                        openURL(url)
-                    }
-                }) {
-                    HStack {
-                        Label("Privacy Policy", systemImage: "hand.raised")
-                        Spacer()
-                        Image(systemName: "arrow.up.right.square")
-                            .foregroundColor(.secondary)
-                            .font(.caption)
-                    }
-                }
-                .foregroundColor(.primary)
+                .emwRow()
+            } header: {
+                Text("Sampler").emwLabel()
             }
 
+            Section {
+                Button {
+                    if let url = URL(string: "https://emwaver.ai") {
+                        openURL(url)
+                    }
+                } label: {
+                    HStack {
+                        SettingText(title: "Help & documentation", detail: "Visit emwaver.ai")
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.caption)
+                            .foregroundStyle(EMWColor.inkFade)
+                    }
+                }
+                .emwRow()
+
+                // Stated rather than linked: it is short, true, and cannot rot the
+                // way the hosted policy page did.
+                SettingText(title: "Privacy",
+                            detail: "Everything stays on this phone. The app has no accounts and no network access — remotes, captured signals and device settings never leave the device.")
+                    .emwRow()
+            } header: {
+                Text("Support & information").emwLabel()
+            }
         }
-        .navigationTitle("Settings")
-        .navigationBarTitleDisplayMode(.inline)
+        .emwList("Settings")
         .confirmationDialog(
             "Refresh Time",
             isPresented: $showingRefreshTimePicker,
@@ -142,26 +97,55 @@ struct SettingsView: View {
     }
 }
 
+private struct SettingText: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: EMWSpace.xs) {
+            Text(title).emwBody()
+            Text(detail).emwMeta()
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, EMWSpace.xs)
+    }
+}
+
+private struct SettingRow: View {
+    let title: String
+    let detail: String
+    let value: String
+
+    var body: some View {
+        HStack(spacing: EMWSpace.md) {
+            SettingText(title: title, detail: detail)
+            Spacer()
+            Text(value)
+                .font(EMWFont.monoBody)
+                .foregroundStyle(EMWColor.aquaBright)
+        }
+    }
+}
+
 #Preview {
-    NavigationView {
+    NavigationStack {
         SettingsView()
     }
 }
 
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
-    
+
     var body: some View {
-        NavigationView {
+        NavigationStack {
             SettingsView()
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Done") {
-                            dismiss()
-                        }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                            .foregroundStyle(EMWColor.aquaBright)
                     }
                 }
         }
-        .navigationViewStyle(StackNavigationViewStyle())
+        .preferredColorScheme(.dark)
     }
 }
