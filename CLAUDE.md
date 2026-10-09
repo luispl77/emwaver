@@ -40,12 +40,13 @@ plugs into a phone, plus the two native apps that drive it.
   while removing the sidecar that used it, and wrote down where each number came
   from; that was a citation, not a dependency, and nothing of it ships, runs, or
   gets consulted at build time.
-- **No sales until the *atividade* is open.** The legal pages state that Luís
-  sells as a Portuguese sole trader; the registration behind that statement was
-  not confirmed open as of 2026-09-02. Publishing the pages is harmless, taking
-  money is not. Do not enable a store, a checkout, or a pre-order on emwaver.ai
-  until `#tax-obligations` confirms it — correct legal copy is not a substitute
-  for the registration.
+- **The store is built and switched off.** Luís asked for it on 2026-10-09. It
+  is a Stripe Payment Link on his **personal** Stripe account, never the LLC's.
+  `web/lib/emwaver/store.ts` is the switch. Leave it `null` until the five gates
+  in `docs/store.md` clear: activity scope (his *atividade* is *consultor* and
+  needs a retail CAE), VAT position, Portuguese invoicing, RED/CE and WEEE, and
+  boards that exist. The site stays static. The store is a link, not a checkout
+  server, a webhook or an orders database.
 - **One seller, one constant:** the site names its seller in
   `web/lib/emwaver/seller.ts` and nowhere else. The exact registered activity
   name is still pending the tax review; when it arrives it is a one-line edit.
@@ -55,7 +56,7 @@ plugs into a phone, plus the two native apps that drive it.
 
 ### What was removed, and must not come back
 
-The `.emw` JavaScript/JSX script engine, the AI agent, the Stripe store, the
+The `.emw` JavaScript/JSX script engine, the AI agent, the old server-side Stripe store, the
 WebSocket relay and pairing, Continual sign-in, the browser `/air` workspaces,
 the IR API and its IrpTransmogrifier sidecar, the ESP32-S3 Air as the product
 board, RFID, and general-purpose GPIO/ADC/UART/

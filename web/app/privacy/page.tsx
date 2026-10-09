@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Privacy policy for the EMWaver app and public website.",
 };
 
-const lastUpdated = "September 2, 2026";
+const lastUpdated = "October 9, 2026";
 
 function PolicySection({
   title,
@@ -117,6 +117,17 @@ export default function PrivacyPage() {
               EMWaver may link to third-party websites. Those services have their own privacy
               practices. The public website may also produce ordinary hosting and security logs, such
               as IP address, user agent, requested URL, and request time, as part of operating the site.
+            </p>
+          </PolicySection>
+
+          <PolicySection title="Buying a Board">
+            <p>
+              Orders are paid through Stripe, which processes your card under its own privacy policy;
+              card details never reach us. From an order we receive your name, email address, shipping
+              address, phone number if you give one, and what you bought. We use them only to ship the
+              board, issue the invoice, and handle returns and guarantee claims, and we keep them for
+              as long as Portuguese tax law requires invoices and their records to be kept. None of it
+              is linked to the apps, which still have no account to link it to.
             </p>
           </PolicySection>
 

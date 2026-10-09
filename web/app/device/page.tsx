@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
+import { STORE, storeOpen } from "@/lib/emwaver/store";
 
 export const metadata = {
   title: "The EMWaver device",
@@ -54,7 +55,7 @@ export default function DevicePage() {
       <main className="mx-auto w-full max-w-5xl px-6 pb-24 pt-12">
         <section className="pb-14">
           <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--aqua)]">
-            Coming soon
+            {storeOpen ? "Available now" : "Coming soon"}
           </div>
 
           <h1 className="mt-5 text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
@@ -73,25 +74,54 @@ export default function DevicePage() {
             it is plugged in.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              href="/support/"
-              className="rounded-full bg-[color:var(--ink)] px-5 py-2.5 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
-            >
-              Get told when it ships
-            </Link>
-            <Link
-              href="/docs/"
-              className="rounded-full border border-[color:var(--line)] px-5 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--ink)]"
-            >
-              Read the docs
-            </Link>
-          </div>
+          {storeOpen ? (
+            <>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a
+                  href={STORE.checkoutUrl!}
+                  className="rounded-full bg-[color:var(--aqua)] px-5 py-2.5 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
+                >
+                  Buy — {STORE.priceLabel}
+                </a>
+                <Link
+                  href="/docs/"
+                  className="rounded-full border border-[color:var(--line)] px-5 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--ink)]"
+                >
+                  Read the docs
+                </Link>
+              </div>
+              <p className="mt-6 text-sm text-[color:var(--ink-dim)]">
+                Checkout is handled by Stripe. Ships from Portugal; delivery cost is shown at checkout
+                before you pay. See the{" "}
+                <Link href="/terms/" className="underline underline-offset-4">
+                  terms of sale
+                </Link>{" "}
+                for returns and the 14-day right of withdrawal.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/support/"
+                  className="rounded-full bg-[color:var(--ink)] px-5 py-2.5 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
+                >
+                  Get told when it ships
+                </Link>
+                <Link
+                  href="/docs/"
+                  className="rounded-full border border-[color:var(--line)] px-5 py-2.5 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--ink)]"
+                >
+                  Read the docs
+                </Link>
+              </div>
 
-          <p className="mt-6 text-sm text-[color:var(--ink-dim)]">
-            Not for sale yet. The board is headed for radio certification on the EU 433 MHz band, and
-            the apps are being finished against the existing prototypes.
-          </p>
+              <p className="mt-6 text-sm text-[color:var(--ink-dim)]">
+                Not for sale yet. The board is headed for radio certification on the EU 433 MHz band,
+                and the apps are being finished against the existing prototypes.
+              </p>
+            </>
+          )}
 
           <figure className="mt-10">
             <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl border border-[color:var(--line)] bg-black">

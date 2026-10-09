@@ -6,6 +6,7 @@ import { SELLER_NAME } from "@/lib/emwaver/seller";
 const links = [
   { href: "/device", label: "Device" },
   { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
   { href: "/support", label: "Support" },
   { href: "/docs", label: "Docs" },
 ];

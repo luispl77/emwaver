@@ -44,9 +44,14 @@ The Azure Container App path was retired 2026-07-06.
 
 Download buttons point to GitHub Release assets under `releases/latest/download` instead of serving binary installers from the static site. GitHub resolves this against the release marked **Latest**, not merely the newest tag; public release tags should use bare SemVer such as `1.0.2`.
 
-## No accounts, no API, no store
+## No accounts, no API, and the store is a link
 
 The site is stateless. Sign-in, the shared `core.users`/wallet tables, the
-`continual-core` package, the Stripe carrier store and the `/api/*` routes were
-all removed with the 2026-07-25 pivot and the 2026-08-10 IR API removal. There is
-no database, no session cookie and no per-user volume — see the repo `CLAUDE.md`.
+`continual-core` package, the server-side Stripe carrier store and the `/api/*`
+routes were all removed with the 2026-07-25 pivot and the 2026-08-10 IR API
+removal. There is no database, no session cookie and no per-user volume — see
+the repo `CLAUDE.md`.
+
+The device store (2026-10-09) adds no state either. It is a Stripe Payment Link
+whose URL sits in `lib/emwaver/store.ts`; `/device` shows the buy button only
+when that is set. Setup and the gates before it may be set: `docs/store.md`.
