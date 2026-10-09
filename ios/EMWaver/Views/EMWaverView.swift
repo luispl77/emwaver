@@ -5,12 +5,7 @@
  */
 
 import SwiftUI
-
-#if os(iOS) || os(tvOS) || os(visionOS)
 import UIKit
-#elseif os(macOS)
-import AppKit
-#endif
 
 struct EMWaverView: View {
     @EnvironmentObject var bleManager: USBManager
@@ -23,47 +18,38 @@ struct EMWaverView: View {
     @State private var boardName = ""
     @State private var showingSettingsSheet = false
 
-    private static let shellBackground = Color.black
-    private static let shellText = Color(red: 0, green: 1, blue: 0) // Green
-
-    private static var platformBackground: Color {
-#if os(iOS) || os(tvOS) || os(visionOS)
-        return Color(UIColor.systemBackground)
-#elseif os(macOS)
-        return Color(NSColor.windowBackgroundColor)
-#else
-        return Color.white
-#endif
-    }
-    
     var body: some View {
-        VStack(spacing: 0) {
-            connectionRow
-                .padding(.vertical, 8)
-                .background(Self.platformBackground)
-            
-            Divider()
-            
-            shellSection
-                .frame(maxHeight: .infinity)
+        ScrollView {
+            VStack(spacing: EMWSpace.cardGap) {
+                deviceCard
+                terminalCard
+            }
+            .padding(EMWSpace.gutter)
         }
-        .background(Self.platformBackground)
-        .navigationTitle("EMWaver")
-        .navigationBarTitleDisplayMode(.inline)
+        .scrollDismissesKeyboard(.interactively)
+        .emwScreen("")
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            // Home shows the wordmark; the other four screens are sections and
+            // keep a text title.
+            ToolbarItem(placement: .topBarLeading) {
+                Image("Wordmark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 26)
+                    .accessibilityLabel("EMWaver")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Settings") { showingSettingsSheet = true }
-                    Button("Update firmware") { openFlasher() }
-                    Button("Clear Shell", role: .destructive) {
+                    Button("Clear terminal", role: .destructive) {
                         shellLog = ""
                         bleManager.bufferClear()
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    Image(systemName: "ellipsis")
+                        .foregroundStyle(EMWColor.inkDim)
                 }
             }
-
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Done") { isShellFocused = false }
@@ -72,159 +58,136 @@ struct EMWaverView: View {
         .sheet(isPresented: $showingSettingsSheet) {
             SettingsSheet()
         }
-        .onChange(of: bleManager.isConnected) { connected in
+        .onChange(of: bleManager.isConnected) { _, connected in
             if !connected {
                 firmwareVersion = "Unknown"
                 boardName = ""
             } else {
-                // Wait a bit for connection to stabilize
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                     refreshDeviceIdentity()
                 }
             }
         }
-
+        .task { refreshDeviceIdentity() }
     }
 
-    private var connectionRow: some View {
-        HStack(spacing: 12) {
-            Panel {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Circle()
-                            .fill(connectionStatusColor)
-                            .frame(width: 8, height: 8)
-                        Text(connectionStatusText)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Spacer()
-                    }
+    // MARK: - Device
 
-                    Button {
-                        if bleManager.isConnected {
-                            bleManager.disconnect()
-                        } else {
-                            bleManager.startScan()
-                        }
-                    } label: {
-                        Text(bleManager.isConnected ? "Disconnect" : "Connect")
-                            .font(.caption).bold()
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(bleManager.isConnected ? .red : .blue)
-                    .controlSize(.small)
-                }
+    private var deviceCard: some View {
+        VStack(alignment: .leading, spacing: EMWSpace.sm) {
+            HStack {
+                Text("Device").emwLabel()
+                Spacer()
+                StatusChip(text: chipText, tone: chipTone)
             }
-            .frame(maxWidth: .infinity)
 
-            Panel {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Firmware")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+            // The board is the one thing on this screen worth reading first, so
+            // it always says something — never blank while idle.
+            Text(boardHeadline)
+                .emwReadout(large: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
 
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(firmwareVersion)
-                                .font(.callout).bold()
-                                .foregroundColor(firmwareVersion == "Unknown" ? .secondary : .blue)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            if !boardName.isEmpty {
-                                Text(boardName)
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                        
-                        Spacer()
-                        
-                        Button {
-                            firmwareVersion = "Unknown"
-                            refreshDeviceIdentity()
-                        } label: {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.caption)
-                        }
-                        .disabled(!bleManager.isConnected)
+            HStack(alignment: .firstTextBaseline) {
+                Text(detailText).emwMeta()
+                Spacer()
+                Text(versionText).emwReadout()
+            }
+
+            Rectangle().fill(EMWColor.line2).frame(height: 1)
+                .padding(.vertical, EMWSpace.xs)
+
+            HStack(spacing: EMWSpace.sm) {
+                Button(bleManager.isConnected ? "Disconnect" : "Connect") {
+                    if bleManager.isConnected {
+                        bleManager.disconnect()
+                    } else {
+                        bleManager.startScan()
                     }
                 }
+                .buttonStyle(EMWButtonStyle(kind: bleManager.isConnected ? .plain : .tint, expand: true))
+
+                // Warm: it takes you out of the app and rewrites the device.
+                Button("Update firmware", action: openFlasher)
+                    .buttonStyle(EMWButtonStyle(kind: .warm, expand: true))
             }
-            .frame(maxWidth: .infinity)
+
+            Text("Updates run at emwaver.ai/flash in Chrome on a computer or an Android phone. An iPhone cannot flash over USB.")
+                .emwMeta()
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal)
+        .emwCard()
     }
 
-    private var shellSection: some View {
-        VStack(spacing: 0) {
-            // Shell Output
+    private var chipText: String {
+        if bleManager.isConnected { return "Linked" }
+        if bleManager.isScanning { return "Searching" }
+        return "Idle"
+    }
+
+    private var chipTone: StatusChip.Tone {
+        bleManager.isConnected ? .sky : .muted
+    }
+
+    private var boardHeadline: String {
+        guard bleManager.isConnected else { return "No device" }
+        return boardName.isEmpty ? "Identifying…" : boardName
+    }
+
+    private var detailText: String {
+        bleManager.isConnected ? "USB-MIDI · class compliant" : "plug the board in"
+    }
+
+    private var versionText: String {
+        bleManager.isConnected && firmwareVersion != "Unknown" ? "v\(firmwareVersion)" : "—"
+    }
+
+    // MARK: - Terminal
+
+    private var terminalCard: some View {
+        VStack(alignment: .leading, spacing: EMWSpace.sm) {
+            Text("Terminal").emwLabel()
+
             ScrollViewReader { proxy in
                 ScrollView {
-                    Text(shellLog)
-                        .font(.system(.body, design: .monospaced))
-                        .foregroundColor(Self.shellText)
+                    Text(shellLog.isEmpty ? "Type help for the commands." : shellLog)
+                        .font(EMWFont.terminal)
+                        .lineSpacing(3)
+                        .foregroundStyle(shellLog.isEmpty ? EMWColor.inkGhost : EMWColor.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(8)
+                        .textSelection(.enabled)
+                        .padding(EMWSpace.md)
                         .id("bottom")
                 }
-                .background(Self.shellBackground)
-                .contentShape(Rectangle())
-                .onTapGesture { isShellFocused = false }
-                .onChange(of: shellLog) { _ in
+                .frame(height: 280)
+                .background(RoundedRectangle(cornerRadius: EMWRadius.well, style: .continuous)
+                    .fill(EMWColor.wellDeep))
+                .overlay(RoundedRectangle(cornerRadius: EMWRadius.well, style: .continuous)
+                    .strokeBorder(EMWColor.line, lineWidth: 1))
+                .onChange(of: shellLog) { _, _ in
                     proxy.scrollTo("bottom", anchor: .bottom)
                 }
             }
-            
-            // Shell Input
-            HStack(spacing: 0) {
-                Text("emw> ")
-                    .font(.system(.body, design: .monospaced))
-                    .foregroundColor(Self.shellText)
-                    .padding(.leading, 8)
-                
-                TextField("", text: $shellInput)
-                    .font(.system(.body, design: .monospaced))
-                    .foregroundColor(Self.shellText)
-                    .accentColor(Self.shellText)
+
+            HStack(spacing: EMWSpace.sm) {
+                TextField("", text: $shellInput,
+                          prompt: Text("cc1101 rf").foregroundStyle(EMWColor.inkFade))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled(true)
                     .submitLabel(.send)
-                    .onSubmit { sendCommand() }
+                    .onSubmit(sendCommand)
                     .focused($isShellFocused)
-                    .disableAutocorrection(true)
-                    .emw_disableAutocapitalization()
-                
-                Button {
-                    sendCommand()
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.title2)
-                        .foregroundColor(Self.shellText)
-                }
-                .padding(.horizontal, 8)
-                .disabled(shellInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !bleManager.isConnected)
+                    .tint(EMWColor.sky)
+                    .emwWell()
+
+                // The one solid button on this screen.
+                Button("Run", action: sendCommand)
+                    .buttonStyle(.emwSolid)
+                    .disabled(shellInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                              || !bleManager.isConnected)
             }
-            .padding(.vertical, 8)
-            .background(Self.shellBackground)
-            .overlay(
-                Rectangle()
-                    .frame(height: 1)
-                    .foregroundColor(.white.opacity(0.2)),
-                alignment: .top
-            )
         }
-    }
-
-    private var connectionStatusText: String {
-        if bleManager.isScanning { return "Scanning..." }
-        if bleManager.isConnected { return "Connected" }
-        return "Not connected"
-    }
-
-    private var connectionStatusColor: Color {
-        if bleManager.isScanning { return .orange }
-        if bleManager.isConnected { return .green }
-        return .red
+        .emwCard()
     }
 
     /// The terminal is app-side. The firmware has no command parser any more,
@@ -282,55 +245,10 @@ struct EMWaverView: View {
             UIApplication.shared.open(url)
         }
     }
-
-    private func asciiString(_ bytes: [UInt8]) -> String {
-        let trimmed = bytes.prefix { $0 != 0 }
-        let text = String(decoding: trimmed, as: UTF8.self)
-        return text.trimmingCharacters(in: .newlines)
-    }
-}
-
-private struct Panel<Content: View>: View {
-    @ViewBuilder var content: Content
-
-    private static var panelBackground: Color {
-#if os(iOS) || os(tvOS) || os(visionOS)
-        return Color(UIColor.systemBackground)
-#elseif os(macOS)
-        return Color(NSColor.windowBackgroundColor)
-#else
-        return Color.white
-#endif
-    }
-
-    var body: some View {
-        content
-            .padding(12)
-            .background(Self.panelBackground, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
-            )
-    }
-}
-
-private extension View {
-    @ViewBuilder
-    func emw_disableAutocapitalization() -> some View {
-#if os(iOS) || os(tvOS) || os(visionOS)
-        if #available(iOS 15.0, tvOS 15.0, *) {
-            self.textInputAutocapitalization(.never)
-        } else {
-            self.autocapitalization(.none)
-        }
-#else
-        self
-#endif
-    }
 }
 
 #Preview {
-    NavigationView {
+    NavigationStack {
         EMWaverView()
             .environmentObject(USBManager())
     }
