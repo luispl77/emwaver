@@ -15,70 +15,24 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var bleManager: USBManager
-    @State private var selection: String = "EMWaver"
+    @State private var selection: String = "Home"
     @State private var showWelcome: Bool = false
+
+    init() {
+        Self.applyBarAppearance()
+    }
 
     var body: some View {
         ZStack {
             TabView(selection: $selection) {
-                NavigationView {
-                    EMWaverView()
-                }
-                .navigationViewStyle(StackNavigationViewStyle())
-                .tabItem {
-                    Image("TabEMWaver").renderingMode(.template)
-                    Text("EMWaver")
-                }
-                .tag("EMWaver")
-
-                NavigationView {
-                    RemotesView()
-                }
-                .navigationViewStyle(StackNavigationViewStyle())
-                .tabItem {
-                    Image(systemName: "dial.min")
-                    Text("Remotes")
-                }
-                .tag("Remotes")
-
-                NavigationView {
-                    SamplerView()
-                }
-                .navigationViewStyle(StackNavigationViewStyle())
-                .tabItem {
-                    Image("TabSampler").renderingMode(.template)
-                    Text("Sampler")
-                }
-                .tag("Sampler")
-
-                NavigationView {
-                    ISMView()
-                }
-                .navigationViewStyle(StackNavigationViewStyle())
-                .tabItem {
-                    Image("TabISM").renderingMode(.template)
-                    Text("Sub-GHz")
-                }
-                .tag("SubGHz")
-
-                NavigationView {
-                    PacketModeView()
-                }
-                .navigationViewStyle(StackNavigationViewStyle())
-                .tabItem {
-                    Image(systemName: "shippingbox")
-                    Text("Packet")
-                }
-                .tag("Packet")
+                tab("Home", icon: "NavHome") { EMWaverView() }
+                tab("Remotes", icon: "NavRemotes") { RemotesView() }
+                tab("Sampler", icon: "NavSampler") { SamplerView() }
+                tab("Sub-GHz", icon: "NavSubGHz") { ISMView() }
+                tab("Packet", icon: "NavPacket") { PacketModeView() }
             }
-            .onAppear {
-                let appearance = UINavigationBarAppearance()
-                appearance.configureWithOpaqueBackground()
-                UINavigationBar.appearance().standardAppearance = appearance
-                UINavigationBar.appearance().compactAppearance = appearance
-                UINavigationBar.appearance().scrollEdgeAppearance = appearance
-                checkFirstLaunch()
-            }
+            .tint(EMWColor.sky)
+            .onAppear(perform: checkFirstLaunch)
 
             if showWelcome {
                 WelcomeView(onDismiss: {
@@ -91,6 +45,44 @@ struct ContentView: View {
                 .zIndex(1)
             }
         }
+        .preferredColorScheme(.dark)
+    }
+
+    private func tab<V: View>(_ title: String, icon: String, @ViewBuilder _ content: () -> V) -> some View {
+        NavigationStack { content() }
+            .tabItem {
+                Image(icon).renderingMode(.template)
+                Text(title)
+            }
+            .tag(title)
+    }
+
+    /// Transparent bars with a hairline instead of a shadow, over the graticule.
+    private static func applyBarAppearance() {
+        let nav = UINavigationBarAppearance()
+        nav.configureWithTransparentBackground()
+        nav.shadowColor = UIColor(EMWColor.line2)
+        nav.titleTextAttributes = [
+            .foregroundColor: UIColor(EMWColor.ink),
+            .font: UIFont(name: "SpaceGrotesk-Medium", size: 18) ?? .systemFont(ofSize: 18, weight: .medium),
+        ]
+        UINavigationBar.appearance().standardAppearance = nav
+        UINavigationBar.appearance().compactAppearance = nav
+        UINavigationBar.appearance().scrollEdgeAppearance = nav
+
+        let bar = UITabBarAppearance()
+        bar.configureWithTransparentBackground()
+        bar.backgroundColor = UIColor(EMWColor.navScrim)
+        bar.shadowColor = UIColor(EMWColor.line2)
+        let font = UIFont(name: "SpaceGrotesk-Medium", size: 11) ?? .systemFont(ofSize: 11, weight: .medium)
+        for item in [bar.stackedLayoutAppearance, bar.inlineLayoutAppearance, bar.compactInlineLayoutAppearance] {
+            item.normal.iconColor = UIColor(EMWColor.inkFade)
+            item.normal.titleTextAttributes = [.foregroundColor: UIColor(EMWColor.inkFade), .font: font]
+            item.selected.iconColor = UIColor(EMWColor.sky)
+            item.selected.titleTextAttributes = [.foregroundColor: UIColor(EMWColor.sky), .font: font]
+        }
+        UITabBar.appearance().standardAppearance = bar
+        UITabBar.appearance().scrollEdgeAppearance = bar
     }
 
     private func checkFirstLaunch() {
