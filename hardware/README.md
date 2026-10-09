@@ -3,16 +3,18 @@
 This is the hardware archive: the prototype boards EMWaver was built on, and
 the design files for each.
 
-The shipping device is not here yet. It is one merged board — 433 MHz and
-infrared, on a USB-C plug — and it is in design; its working parts list and
-open questions are in [merged-board](merged-board/README.md). The boards below
-are its ancestors and the current development targets.
+EMWaver is one device: the merged board, with 433 MHz and infrared on a USB-C
+plug (settled 2026-10-09). It is in design and not yet ordered. Its EasyEDA
+source, parts list and open questions are in
+[merged-board](merged-board/README.md). EasyEDA is the only source of truth for
+it. The other boards below are its ancestors and the current development
+targets.
 
 ## Boards
 
 | Board | Controller | Best for | Radio / peripheral |
 | --- | --- | --- | --- |
-| [Merged board](merged-board/README.md) | STM32F042G6U6 | **the shipping device — in design** | CC1101 433 MHz, IR TX (RX open) |
+| [Merged board](merged-board/README.md) | STM32F042G6U6 | **the device — in design, EasyEDA source in repo** | CC1101 433 MHz, IR RX/TX |
 | [EMWaver Air](emwaver-air/README.md) | ESP32-S3-MINI-1-N8 | all-in-one wireless board | CC1101 433 MHz, IR RX/TX, expansion |
 | [EMWaver Carrier](emwaver-carrier/README.md) | ESP32-S3 DevKit carrier | modular ESP32-S3 builds | CC1101 module, IR RX/TX, expansion |
 | [EMWaver Core](emwaver-core/README.md) | STM32F042G6U6 | compact USB control | IR RX/TX, GPIO blocks |

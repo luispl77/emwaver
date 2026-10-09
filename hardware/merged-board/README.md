@@ -1,22 +1,61 @@
 # Merged Board (working document)
 
+**The** EMWaver device. Settled by Luís on 2026-10-09: there is one device,
+and it is this board, ISM 433 MHz plus IR. Shipping the ISM Waver without IR
+is off the table. One board, one certification programme.
+
 The shipping EMWaver device: one board that does 433 MHz and infrared, on a
 USB-C plug that seats in a phone. It merges the two existing prototypes — the
 **ISM Waver** (STM32F042 + CC1101, 315/433 dual band) and the **Infrared
 Waver** (STM32F042 + IR receive/transmit) — into a single design by dropping
 the 315 MHz branch and putting the IR block in the space it frees.
 
-**Status: in design**, with an external engineer drawing the schematic and
-layout as of 2026-08-01. The IR receiver and component positions are placed.
-This document is the costed parts list; the full specification handed to that
-engineer is **[DESIGN_BRIEF.md](DESIGN_BRIEF.md)** — block-by-block circuits,
-values, pin map, layout and certification constraints. Nothing is ordered.
+**Status: in design, not ordered.** Schematic and layout are drawn and routed
+in EasyEDA. **The IR block is not yet wired to the MCU** (see §0). This
+document is the costed parts list. The full specification handed to the
+engineer is **[DESIGN_BRIEF.md](DESIGN_BRIEF.md)**: block-by-block circuits,
+values, pin map, layout and certification constraints.
 
-Design lives in EasyEDA on Luís's machine. Note that `hardware/` in this repo
-holds only *outputs* — Gerbers, PDFs, BOM and pick-and-place CSVs, case STLs —
-and no EasyEDA source project for any board. That means no one else can open or
-fork these designs, and this one will inherit that unless the source is
-exported into the repo.
+## Source
+
+**EasyEDA is the only source of truth for this board.** KiCad was tried on
+2026-08-30 and retired; it is in git history only. The source is in
+[`easyeda/`](easyeda/), taken from Luís's EasyEDA backup of 2026-10-09:
+
+- `EMWaver-schematic.json`: sheet `EMWAVER_MEDIUM_SCHEMATIC copy`
+- `EMWaver-pcb.json`: board `PCB_ISM_WAVER copy`
+
+To open them, use EasyEDA Standard → File → Open → EasyEDA… and pick the
+JSON. After any change in EasyEDA, re-export both files and replace them here.
+
+## 0) Check of the 2026-10-09 board
+
+The board was checked with a script against the JSON, at fab rules: 0.152 mm
+clearance and 0.2 mm copper-to-edge. Run on the 08-30 board first, the same
+script reproduced every fault found there, so its clean results here can be
+trusted.
+
+- **Fixed since 08-30:**
+  - GDO2 is now routed to STM32 pin 9. On 08-30 it was the one unrouted net.
+  - The two SPI-lane clearance faults are gone (NSS track against the SCK
+    via, GDO2 track against the NSS via).
+  - R4 is now clear of the board edge.
+- **Clean:** no clearance faults, and no unconnected nets other than GND.
+  GND relies on the bottom pour, which the script does not model, so check
+  it with EasyEDA's DRC after rebuilding the pour.
+- **Left open on purpose:** the SW2 mechanical tab is 0.181 mm from the edge,
+  against a 0.2 mm rule. It is an unconnected pad, and the switch has to line
+  up with the case.
+- **Blocking: IR is not connected to the MCU.** STM32 pins 6 (PA0) and 7
+  (PA1) have no net in either the schematic or the PCB. The `IR_TX` net runs
+  only from R2 to R6, the gate drive of Q1. The `IR_RX` net runs only from the
+  receiver output Q2 to R5 and to the R8/LED1 indicator. The schematic has no
+  `IR_TX` or `IR_RX` net port at the MCU. As drawn, the board would make IR
+  that the firmware cannot reach. Wire PA0 → `IR_TX` and PA1 → `IR_RX`, then
+  route them, before ordering.
+- **IR receiver part:** the board uses the TONYU DYWH-IRM-H238T/2T
+  (C47416409), not the Everlight IRM-H238T/TR2 (C131215) recommended below.
+  They are the same footprint family. Everlight has 5× the stock.
 
 ---
 
@@ -135,8 +174,8 @@ Proposed resolution:
 
 | Pin | Function |
 | --- | --- |
-| PA0 | IR_TX (TIM2_CH1 — 38 kHz carrier) |
-| PA1 | IR_RX (DNP if the receiver is cut) |
+| PA0 | IR_TX (TIM2_CH1 — 38 kHz carrier) — **not yet wired on the 2026-10-09 board** |
+| PA1 | IR_RX — **not yet wired on the 2026-10-09 board** |
 | PA2 | CC1101 GDO0 |
 | PA3 | CC1101 GDO2 |
 | PA4 | CC1101 NSS |
@@ -144,6 +183,9 @@ Proposed resolution:
 | PA6 | CC1101 MISO |
 | PA7 | CC1101 MOSI |
 | PA11 / PA12 | USB D− / D+ |
+
+The 2026-10-09 PCB matches this for the radio and USB pins (STM32 pins 8–13,
+19, 20).
 
 `VCTL` (PB0 on the ISM Waver) is freed by the 315 removal.
 
@@ -155,9 +197,11 @@ constants move when there is a board to move them for.
 
 ## 6) Before ordering
 
-1. Confirm the receiver decision and, if shipping, its exact part.
+1. Wire IR to the MCU (§0): PA0 → `IR_TX`, PA1 → `IR_RX`.
+1. Confirm the receiver part: TONYU on the board, Everlight recommended.
 2. Re-tune the 433 matching network for whichever antenna is chosen.
 3. Confirm plug vs receptacle.
 4. Check CC1101 and antenna availability at the real quantity.
 5. Preserve antenna keepout, and keep the IR emitter's ground pour clear of it.
-6. Export the EasyEDA source into this repo alongside the outputs.
+6. Re-export the EasyEDA source into [`easyeda/`](easyeda/) after the final
+   changes, so that what is ordered is what is in the repo.

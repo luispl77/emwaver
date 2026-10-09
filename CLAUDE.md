@@ -73,7 +73,10 @@ peripheral server.
 - `stm/emwaver-firmware/` — the STM32F042 firmware, shared by both boards.
 - `web/` — emwaver.ai: public pages and the `/flash` WebUSB recovery tool.
   Stateless, and serves no API.
-- `hardware/` — hardware design archive.
+- `hardware/` — hardware design archive. The device's board source is the
+  EasyEDA export in `hardware/merged-board/easyeda/`. **EasyEDA is the only
+  source of truth for the board.** KiCad was retired on 2026-10-09; do not
+  reintroduce it.
 - `docs/reference-scripts/` — historical `.emw` scripts, reference only.
 - `.claude/skills/deploy-emwaver-ai-site/` — deploy helper for emwaver.ai.
 

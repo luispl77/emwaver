@@ -37,8 +37,9 @@ One board, two jobs:
 
 The shipping board merges the two existing prototypes (the Infrared Waver and
 the dual-band ISM Waver) into a single 433 MHz + IR design with no GPIO headers
-and a USB-C plug that seats directly in a phone. It is in radio certification;
-its design files are not published.
+and a USB-C plug that seats directly in a phone. It is the only device. It is
+in design and not yet ordered, and its EasyEDA source is in
+[`hardware/merged-board`](hardware/merged-board/README.md).
 
 Development runs on the two prototype boards, whose design files are in
 [`hardware/`](hardware/README.md).
