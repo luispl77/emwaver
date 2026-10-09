@@ -38,20 +38,24 @@ struct IrBrowseView: View {
         List {
             if let error {
                 Section {
-                    Text(error).foregroundColor(.red)
+                    Text(error).foregroundStyle(EMWColor.danger)
                 }
             }
 
             if query.isEmpty {
                 Section("Brands") {
                     if loading {
-                        HStack { ProgressView(); Text("Loading database…").foregroundColor(.secondary) }
+                        HStack { ProgressView(); Text("Loading database…").emwMeta() }
+                            .emwRow()
                     }
                     ForEach(brands, id: \.self) { brand in
-                        NavigationLink(brand) {
+                        NavigationLink {
                             BrandRemotesView(catalog: catalog, brand: brand, store: store, onAdded: dismiss.callAsFunction)
+                        } label: {
+                            Text(brand).emwBody()
                         }
                     }
+                    .emwRow()
                 }
             } else {
                 Section {
@@ -62,6 +66,7 @@ struct IrBrowseView: View {
                             ListingRow(listing: listing)
                         }
                     }
+                    .emwRow()
                 } header: {
                     Text(results.isEmpty ? "No matches" : "Results")
                 } footer: {
@@ -74,8 +79,7 @@ struct IrBrowseView: View {
             }
         }
         .searchable(text: $query, prompt: "Search brand or model")
-        .navigationTitle("Add a remote")
-        .navigationBarTitleDisplayMode(.inline)
+        .emwList("Add a remote")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close") { dismiss() }
@@ -119,10 +123,8 @@ private struct ListingRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(listing.displayName)
-            Text("\(listing.keyCount) keys")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            Text(listing.displayName).emwBody()
+            Text("\(listing.keyCount) keys").emwMeta()
         }
     }
 }
@@ -139,7 +141,7 @@ private struct BrandRemotesView: View {
 
     var body: some View {
         List {
-            if let error { Text(error).foregroundColor(.red) }
+            if let error { Text(error).foregroundStyle(EMWColor.danger) }
             ForEach(listings) { listing in
                 NavigationLink {
                     RemoteKeysView(catalog: catalog, listing: listing, store: store, onAdded: onAdded)
@@ -147,9 +149,9 @@ private struct BrandRemotesView: View {
                     ListingRow(listing: listing)
                 }
             }
+            .emwRow()
         }
-        .navigationTitle(brand)
-        .navigationBarTitleDisplayMode(.inline)
+        .emwList(brand)
         .task {
             do { listings = try await catalog.remotes(brand: brand) }
             catch { self.error = error.localizedDescription }
@@ -173,21 +175,19 @@ private struct RemoteKeysView: View {
 
     var body: some View {
         List {
-            if let error { Text(error).foregroundColor(.red) }
+            if let error { Text(error).foregroundStyle(EMWColor.danger) }
             Section("Keys") {
                 ForEach(keys) { key in
                     HStack {
-                        Text(key.name)
+                        Text(key.name).emwBody()
                         Spacer()
-                        Text("\(key.protocolName) \(key.code)")
-                            .font(.caption.monospaced())
-                            .foregroundColor(.secondary)
+                        Text("\(key.protocolName) \(key.code)").emwMono()
                     }
                 }
+                .emwRow()
             }
         }
-        .navigationTitle(listing.displayName)
-        .navigationBarTitleDisplayMode(.inline)
+        .emwList(listing.displayName)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(saving ? "Adding…" : "Add remote") { add() }

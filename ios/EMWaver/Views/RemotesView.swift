@@ -6,24 +6,16 @@
 
 import SwiftUI
 
-/// Remotes: the list of saved remotes above a grid of keys.
+/// Remotes: the saved remotes above a grid of keys.
 ///
-/// This is the old buttons screen, with the one change that matters -- a key is
-/// a {protocol, code} frame or a raw capture, and pressing it renders on device
-/// and dispatches an opcode. There is no script behind a key any more, and no
-/// network call either.
+/// A key is a {protocol, code} frame or a raw capture, and pressing it renders on
+/// device and dispatches an opcode. There is no script behind a key and no
+/// network call.
 ///
-/// The card look is the Infrared Waver one, taken from that app's
-/// `item_button.xml` and `ButtonGridAdapter` (cloned at `irwaver/`): a
-/// three-column grid of square cards, 8pt corners, a soft elevation shadow, the
-/// label centred and large, and corner markers hidden until they apply. The
-/// colour is on the card and the label sits on top of it.
-///
-/// Only the appearance is borrowed. Its data layer is not: that app baked a
-/// colour column into imported CSV and froze it at import time, whereas the
-/// colour here is computed at display time by ``IrKeyColor``, so it applies to
-/// remotes that were saved before the rule existed and to hand-captured ones
-/// that never went through an import at all.
+/// Keys are square, and a coloured key is a tint: a 12% wash of its hue, a 30%
+/// hairline of the same hue, and the hue as the label — the Android
+/// `RemoteKeyAdapter.paint()` rule. Digits, navigation and transport stay plain;
+/// they are two thirds of a remote, and colouring everything colours nothing.
 struct RemotesView: View {
     @EnvironmentObject var bleManager: USBManager
 
@@ -31,40 +23,42 @@ struct RemotesView: View {
 
     @State private var remoteNames: [String] = []
     @State private var current: Remote?
+    @State private var listOpen = true
     @State private var status: String = ""
     @State private var statusIsError = false
     @State private var showingBrowser = false
     @State private var showingNewRemote = false
     @State private var newRemoteName = ""
 
-    /// Three columns, as the original grid had.
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: EMWSpace.sm), count: 3)
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: EMWSpace.cardGap) {
             remotesSection
             keysSection
             if !status.isEmpty {
                 Text(status)
-                    .font(.footnote)
-                    .foregroundColor(statusIsError ? .red : .secondary)
+                    .font(EMWFont.monoSmall)
+                    .foregroundStyle(statusIsError ? EMWColor.danger : EMWColor.inkFade)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding()
-        .navigationTitle("Remotes")
+        .padding(EMWSpace.gutter)
+        .emwScreen("Remotes")
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Add a remote") { showingBrowser = true }
                     Button("New remote") { showingNewRemote = true }
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    Image(systemName: "plus")
+                        .foregroundStyle(EMWColor.aquaBright)
                 }
             }
         }
         .sheet(isPresented: $showingBrowser, onDismiss: refresh) {
-            NavigationView { IrBrowseView(store: store) }
+            NavigationStack { IrBrowseView(store: store) }
+                .preferredColorScheme(.dark)
         }
         .alert("New remote", isPresented: $showingNewRemote) {
             TextField("Remote name", text: $newRemoteName)
@@ -77,84 +71,93 @@ struct RemotesView: View {
     // MARK: - Sections
 
     private var remotesSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Available Remotes (\(remoteNames.count))")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
+        VStack(alignment: .leading, spacing: EMWSpace.sm) {
+            HStack {
+                Text("Remote").emwLabel()
+                Spacer()
+                Text("\(remoteNames.count) saved").emwMeta()
+            }
 
             if remoteNames.isEmpty {
                 Text("Browse the built-in catalogue to add your first remote.")
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 8)
+                    .emwBody()
+                    .foregroundStyle(EMWColor.inkDim)
+                Button("Add a remote") { showingBrowser = true }
+                    .buttonStyle(EMWButtonStyle(expand: true))
             } else {
-                List {
-                    ForEach(remoteNames, id: \.self) { name in
-                        Button(name) { open(name) }
-                            .foregroundColor(current?.name == name ? .accentColor : .primary)
+                // The picker: tapping the current name opens and closes the list.
+                Button {
+                    withAnimation(.easeOut(duration: 0.2)) { listOpen.toggle() }
+                } label: {
+                    HStack {
+                        Text(current?.name ?? "Choose a remote")
+                            .emwReadout()
+                            .foregroundStyle(current == nil ? EMWColor.inkDim : EMWColor.ink)
+                            .lineLimit(1)
+                        Spacer()
+                        Image("Chevron")
+                            .renderingMode(.template)
+                            .foregroundStyle(EMWColor.inkFade)
+                            .rotationEffect(.degrees(listOpen ? 180 : 0))
                     }
-                    .onDelete(perform: deleteRemotes)
+                    .contentShape(Rectangle())
                 }
-                .listStyle(.plain)
-                // A quarter of the screen, matching the original layout.
-                .frame(height: UIScreen.main.bounds.height * 0.25)
+                .buttonStyle(.plain)
+
+                if listOpen {
+                    List {
+                        ForEach(remoteNames, id: \.self) { name in
+                            Button {
+                                open(name)
+                                withAnimation(.easeOut(duration: 0.2)) { listOpen = false }
+                            } label: {
+                                Text(name)
+                                    .font(EMWFont.body)
+                                    .foregroundStyle(current?.name == name ? EMWColor.sky : EMWColor.ink)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .listRowBackground(Color.clear)
+                            .listRowSeparatorTint(EMWColor.line2)
+                            .listRowInsets(EdgeInsets(top: 0, leading: EMWSpace.md,
+                                                      bottom: 0, trailing: EMWSpace.md))
+                        }
+                        .onDelete(perform: deleteRemotes)
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .environment(\.defaultMinListRowHeight, 40)
+                    .frame(height: min(CGFloat(remoteNames.count) * 40, 220))
+                    .background(RoundedRectangle(cornerRadius: EMWRadius.well, style: .continuous)
+                        .fill(EMWColor.well))
+                    .clipShape(RoundedRectangle(cornerRadius: EMWRadius.well, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: EMWRadius.well, style: .continuous)
+                        .strokeBorder(EMWColor.line, lineWidth: 1))
+                }
             }
         }
+        .emwCard()
     }
 
     private var keysSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Button Grid [\(current?.name ?? "No remote selected")]")
-                .font(.headline)
-                .foregroundColor(.accentColor)
+        VStack(alignment: .leading, spacing: EMWSpace.sm) {
+            Text(current.map { "Keys · \($0.name)" } ?? "Keys · no remote selected")
+                .emwLabel()
                 .lineLimit(1)
 
             ScrollView {
-                LazyVGrid(columns: columns, spacing: 8) {
+                LazyVGrid(columns: columns, spacing: EMWSpace.sm) {
                     ForEach(current?.buttons ?? []) { key in
                         Button {
-                            // The original grid gave a medium impact on press.
                             // On a remote the tap is the only feedback there is
                             // until the appliance responds, so it earns its place.
                             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                             press(key)
                         } label: {
-                            ZStack {
-                                Text(key.name)
-                                    .font(.title3)
-                                    .minimumScaleFactor(0.5)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.center)
-                                    .foregroundColor(Self.tileLabelColor(key))
-                                    .padding(4)
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                                // Corner markers stay hidden until they apply, as
-                                // the original did — a grid of badges on every
-                                // card is noise, and the point of the card is the
-                                // label.
-                                if key.isRaw {
-                                    Image(systemName: "waveform")
-                                        .font(.caption)
-                                        .foregroundColor(Self.tileLabelColor(key).opacity(0.7))
-                                        .padding(6)
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity,
-                                               alignment: .topTrailing)
-                                }
-                            }
-                            // Square, because the original computed each card's
-                            // height from the column width. A 40-key remote reads
-                            // as a keypad that way; short wide strips read as a list.
-                            .aspectRatio(1, contentMode: .fit)
-                            .background(Self.tileColor(key))
-                            .cornerRadius(8)
-                            .shadow(color: .black.opacity(0.18), radius: 2, y: 2)
+                            KeyCap(key: key)
                         }
-                        .buttonStyle(TilePressStyle())
+                        .buttonStyle(KeyPressStyle())
                     }
                 }
-                .padding(.vertical, 8)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -169,6 +172,7 @@ struct RemotesView: View {
         } else if current != nil {
             current = nil
         }
+        listOpen = current == nil
     }
 
     private func open(_ name: String) {
@@ -224,83 +228,87 @@ struct RemotesView: View {
         }
     }
 
-    /// The fill for a key.
-    ///
-    /// An explicit `Remote.Key.color` wins: if someone has coloured a key that
-    /// is a decision, and the automatic rule does not overrule it. Everything
-    /// else is classified from the name by ``IrKeyColor`` — see
-    /// docs/ir-key-colors.md, which Android implements from the same table.
-    private static func tileColor(_ key: Remote.Key) -> Color {
-        if let chosen = namedColor(key.color) {
-            return chosen
-        }
-        switch IrKeyColor.token(for: key.name) {
-        case .power, .record:      return .red
-        case .mute:                return .orange
-        case .volume:              return .accentColor
-        case .channel:             return .accentColor.opacity(0.7)
-        case .confirm:             return .green
-        case .teletextRed:         return .red
-        case .teletextGreen:       return .green
-        case .teletextYellow:      return .yellow
-        case .teletextBlue:        return .blue
-        // Surface, not a colour: these are the majority of a remote, and
-        // colouring them too would leave nothing standing out.
-        case .digit, .navigation, .transport, .neutral:
-            return Color(.secondarySystemFill)
-        }
-    }
-
-    /// Label colour has to follow the fill, not the theme — white on the yellow
-    /// teletext key is unreadable, and the surface fill needs the normal text
-    /// colour rather than white.
-    private static func tileLabelColor(_ key: Remote.Key) -> Color {
-        if namedColor(key.color) != nil { return .white }
-        switch IrKeyColor.token(for: key.name) {
-        case .teletextYellow:
-            return .black
-        case .digit, .navigation, .transport, .neutral:
-            return .primary
-        default:
-            return .white
-        }
-    }
-
-    /// The old grid stored a colour name per key. Only names it understood are
-    /// honoured, so an empty or unknown value falls through to the automatic rule.
-    private static func namedColor(_ name: String) -> Color? {
-        switch name.lowercased() {
-        case "red": return .red
-        case "orange": return .orange
-        case "yellow": return .yellow
-        case "green": return .green
-        case "mint": return .mint
-        case "teal": return .teal
-        case "cyan": return .cyan
-        case "indigo": return .indigo
-        case "purple": return .purple
-        case "pink": return .pink
-        case "brown": return .brown
-        case "gray", "grey": return .gray
-        case "black": return .black
-        case "blue": return .blue
-        default: return nil
-        }
-    }
-
-    /// The original card had a Material ripple. There is no ripple on iOS, so
-    /// this is the equivalent acknowledgement: a quick shrink under the finger.
-    private struct TilePressStyle: ButtonStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label
-                .scaleEffect(configuration.isPressed ? 0.96 : 1)
-                .opacity(configuration.isPressed ? 0.85 : 1)
-                .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-        }
-    }
-
     private func show(_ message: String, isError: Bool) {
         status = message
         statusIsError = isError
     }
 }
+
+/// One square key. Fill, stroke and label all come from one hue, or from the
+/// plain surface when the key has none.
+private struct KeyCap: View {
+    let key: Remote.Key
+
+    var body: some View {
+        let hue = KeyCap.hue(for: key)
+        let shape = RoundedRectangle(cornerRadius: EMWRadius.key, style: .continuous)
+        Text(key.name)
+            .font(EMWFont.displayBold(20))
+            .tracking(-0.2)
+            .minimumScaleFactor(0.5)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(hue ?? EMWColor.ink)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .aspectRatio(1, contentMode: .fit)
+            .background(shape.fill(hue?.opacity(0.12) ?? EMWColor.surface))
+            .overlay(shape.strokeBorder(hue?.opacity(0.30) ?? EMWColor.line, lineWidth: 1))
+            .overlay(alignment: .topTrailing) {
+                // The one marker that carries information: this key is a capture
+                // off a real remote rather than a code from the bundle.
+                if key.isRaw {
+                    Circle()
+                        .fill(hue ?? EMWColor.ink)
+                        .frame(width: 5, height: 5)
+                        .padding(8)
+                }
+            }
+    }
+
+    /// An explicit `Remote.Key.color` wins over the name rule — that is a
+    /// decision, not a guess. Otherwise ``IrKeyColor`` classifies the name, per
+    /// docs/ir-key-colors.md. The hues match android res/values/colors.xml.
+    static func hue(for key: Remote.Key) -> Color? {
+        if let chosen = namedHue(key.color) { return chosen }
+        switch IrKeyColor.token(for: key.name) {
+        case .power, .record: return EMWColor.danger
+        case .mute: return EMWColor.copper
+        case .volume: return EMWColor.aqua
+        case .channel: return EMWColor.sky
+        case .confirm: return EMWColor.confirm
+        case .teletextRed: return Color(argb: 0xFFFF6B7A)
+        case .teletextGreen: return Color(argb: 0xFF4ADE80)
+        case .teletextYellow: return Color(argb: 0xFFFACC15)
+        case .teletextBlue: return Color(argb: 0xFF5AB8FF)
+        case .digit, .navigation, .transport, .neutral: return nil
+        }
+    }
+
+    private static func namedHue(_ name: String) -> Color? {
+        switch name.lowercased() {
+        case "red": return EMWColor.danger
+        case "green": return EMWColor.confirm
+        case "orange": return EMWColor.copper
+        case "yellow": return Color(argb: 0xFFFACC15)
+        case "blue": return EMWColor.aqua
+        case "cyan", "teal": return EMWColor.sky
+        case "mint": return EMWColor.confirm
+        case "indigo", "purple": return .purple
+        case "pink": return .pink
+        case "brown": return .brown
+        default: return nil
+        }
+    }
+}
+
+/// A quick shrink under the finger — iOS has no ripple.
+private struct KeyPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+

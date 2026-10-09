@@ -162,6 +162,20 @@ extension View {
                 .strokeBorder(EMWColor.line, lineWidth: 1))
     }
 
+    /// A system List on the graticule: rows become 5% cards, separators hairlines.
+    func emwList(_ title: String) -> some View {
+        self.scrollContentBackground(.hidden)
+            .background(GraticuleBackground())
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+    }
+
+    func emwRow() -> some View {
+        self.listRowBackground(EMWColor.surface)
+            .listRowSeparatorTint(EMWColor.line2)
+    }
+
     /// Every screen: graticule behind, transparent nav bar, gutter on the scroll.
     func emwScreen(_ title: String) -> some View {
         self.background(GraticuleBackground())
