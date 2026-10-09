@@ -176,6 +176,31 @@ extension View {
             .listRowSeparatorTint(EMWColor.line2)
     }
 
+    /// The well's fill and hairline without its padding or height — for logs,
+    /// hex dumps and charts that size themselves.
+    func emwInset(deep: Bool = true) -> some View {
+        self.background(RoundedRectangle(cornerRadius: EMWRadius.well, style: .continuous)
+                .fill(deep ? EMWColor.wellDeep : EMWColor.well))
+            .clipShape(RoundedRectangle(cornerRadius: EMWRadius.well, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: EMWRadius.well, style: .continuous)
+                .strokeBorder(EMWColor.line, lineWidth: 1))
+    }
+
+    /// The busy spinner, on a card rather than a system material.
+    func emwBusy(_ busy: Bool) -> some View {
+        overlay {
+            if busy {
+                ProgressView()
+                    .tint(EMWColor.sky)
+                    .padding(24)
+                    .background(RoundedRectangle(cornerRadius: EMWRadius.card, style: .continuous)
+                        .fill(EMWColor.paper2))
+                    .overlay(RoundedRectangle(cornerRadius: EMWRadius.card, style: .continuous)
+                        .strokeBorder(EMWColor.line, lineWidth: 1))
+            }
+        }
+    }
+
     /// Every screen: graticule behind, transparent nav bar, gutter on the scroll.
     func emwScreen(_ title: String) -> some View {
         self.background(GraticuleBackground())
@@ -345,3 +370,58 @@ struct EMWSegmented<T: Hashable>: View {
             .strokeBorder(EMWColor.line, lineWidth: 1))
     }
 }
+
+/// A labelled input well.
+struct EMWField: View {
+    let label: String
+    @Binding var text: String
+    var placeholder = ""
+    var keyboard: UIKeyboardType = .default
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: EMWSpace.xs) {
+            Text(label).emwLabel()
+            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(EMWColor.inkFade))
+                .keyboardType(keyboard)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled(true)
+                .tint(EMWColor.sky)
+                .emwWell()
+        }
+    }
+}
+
+/// A labelled dropdown in the same well as a text field.
+struct EMWPickerField<T: Hashable>: View {
+    let label: String
+    let options: [(T, String)]
+    @Binding var selection: T
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: EMWSpace.xs) {
+            Text(label).emwLabel()
+            Menu {
+                ForEach(options.indices, id: \.self) { i in
+                    Button(options[i].1) { selection = options[i].0 }
+                }
+            } label: {
+                HStack {
+                    Text(title)
+                    Spacer()
+                    Image("Chevron")
+                        .renderingMode(.template)
+                        .resizable()
+                        .frame(width: 14, height: 14)
+                        .foregroundStyle(EMWColor.inkFade)
+                }
+                .frame(maxWidth: .infinity)
+                .emwWell()
+            }
+        }
+    }
+
+    private var title: String {
+        options.first(where: { $0.0 == selection })?.1 ?? ""
+    }
+}
+

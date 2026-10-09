@@ -44,147 +44,100 @@ struct PacketModeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: EMWSpace.cardGap) {
                 if !bleManager.isConnected {
                     HStack {
-                        Circle().fill(.red).frame(width: 10, height: 10)
-                        Text("Not Connected")
-                            .font(.subheadline)
+                        Text("Plug the board in to use packet mode.").emwBody()
+                            .foregroundStyle(EMWColor.inkDim)
                         Spacer()
+                        StatusChip(text: "Idle", tone: .muted)
                     }
-                    .padding()
-                    .background(Color(.systemGray6))
-                    .cornerRadius(8)
+                    .emwCard()
                 }
 
-                GroupBox(label: Label("Radio", systemImage: "dot.radiowaves.left.and.right")) {
-                    VStack(spacing: 12) {
-                        HStack {
-                            LabeledContent("Frequency (MHz)") {
-                                TextField("433.92", text: $frequencyMHz)
-                                    .keyboardType(.decimalPad)
-                                    .multilineTextAlignment(.trailing)
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(width: 120)
-                            }
-                        }
-                        HStack {
-                            LabeledContent("Data rate (bps)") {
-                                TextField("2500", text: $dataRateBps)
-                                    .keyboardType(.numberPad)
-                                    .multilineTextAlignment(.trailing)
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(width: 120)
-                            }
-                        }
-                        HStack {
-                            LabeledContent("Modulation") {
-                                Picker("Modulation", selection: $modulation) {
-                                    ForEach(Modulation.allCases) { item in
-                                        Text(item.rawValue).tag(item)
-                                    }
-                                }
-                                .pickerStyle(.menu)
-                            }
-                        }
-                        HStack {
-                            LabeledContent("Power (dBm)") {
-                                TextField("10", text: $powerDbm)
-                                    .keyboardType(.numberPad)
-                                    .multilineTextAlignment(.trailing)
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(width: 120)
-                            }
-                        }
+                EMWSection(label: "Radio") {
+                    HStack(spacing: EMWSpace.sm) {
+                        EMWField(label: "Frequency · MHz", text: $frequencyMHz,
+                                 placeholder: "433.92", keyboard: .decimalPad)
+                        EMWField(label: "Data rate · bps", text: $dataRateBps,
+                                 placeholder: "2500", keyboard: .numberPad)
                     }
-                    .padding(.vertical, 4)
-                }
-
-                GroupBox(label: Label("Packet", systemImage: "shippingbox")) {
-                    VStack(spacing: 12) {
-                        LabeledContent("Sync (2 bytes)") {
-                            TextField("CB 8A", text: $syncWord)
-                                .textInputAutocapitalization(.characters)
-                                .autocorrectionDisabled()
-                                .multilineTextAlignment(.trailing)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 140)
-                        }
-                        LabeledContent("TX delay (ms)") {
-                            TextField("50", text: $txDelayMs)
-                                .keyboardType(.numberPad)
-                                .multilineTextAlignment(.trailing)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 120)
-                        }
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("TX payload (hex)")
-                                .font(.subheadline)
-                            TextEditor(text: $payloadHex)
-                                .font(.system(.body, design: .monospaced))
-                                .frame(minHeight: 120)
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.separator)))
-                        }
+                    HStack(spacing: EMWSpace.sm) {
+                        EMWPickerField(label: "Modulation",
+                                       options: Modulation.allCases.map { ($0, $0.rawValue) },
+                                       selection: $modulation)
+                        EMWField(label: "Power · dBm", text: $powerDbm,
+                                 placeholder: "10", keyboard: .numbersAndPunctuation)
                     }
-                    .padding(.vertical, 4)
                 }
 
-                HStack(spacing: 12) {
-                    Button("Init") { Task { await initRadio() } }
-                        .buttonStyle(.bordered)
-                        .disabled(isBusy || !bleManager.isConnected)
-                    Button("Start RX") { Task { await startRx() } }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isBusy || !bleManager.isConnected)
-                    Button("Poll RX") { Task { await pollRx() } }
-                        .buttonStyle(.bordered)
-                        .disabled(isBusy || !bleManager.isConnected)
+                EMWSection(label: "Packet") {
+                    HStack(spacing: EMWSpace.sm) {
+                        EMWField(label: "Sync word", text: $syncWord, placeholder: "CB 8A")
+                        EMWField(label: "TX delay · ms", text: $txDelayMs,
+                                 placeholder: "50", keyboard: .numberPad)
+                    }
+                    Text("TX payload · hex").emwLabel()
+                        .padding(.top, EMWSpace.xs)
+                    TextEditor(text: $payloadHex)
+                        .font(EMWFont.monoBody)
+                        .foregroundStyle(EMWColor.ink)
+                        .scrollContentBackground(.hidden)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled(true)
+                        .tint(EMWColor.sky)
+                        .padding(EMWSpace.sm)
+                        .frame(minHeight: 120)
+                        .emwInset(deep: false)
                 }
 
-                HStack(spacing: 12) {
+                EMWSection(label: "Mode") {
+                    HStack(spacing: EMWSpace.sm) {
+                        Button("Init") { Task { await initRadio() } }
+                            .buttonStyle(EMWButtonStyle(kind: .plain, expand: true))
+                        Button("Start RX") { Task { await startRx() } }
+                            .buttonStyle(EMWButtonStyle(expand: true))
+                        Button("Poll RX") { Task { await pollRx() } }
+                            .buttonStyle(EMWButtonStyle(expand: true))
+                    }
+                    .disabled(isBusy || !bleManager.isConnected)
+
+                    // The one solid button on this screen.
                     Button("Send TX") { Task { await sendTx() } }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(EMWButtonStyle(kind: .solid, expand: true))
                         .disabled(isBusy || !bleManager.isConnected)
-                    Button("Clear Log") { logText = "" }
-                        .buttonStyle(.bordered)
                 }
 
-                if !statusText.isEmpty {
-                    Text(statusText)
-                        .foregroundColor(statusIsError ? .red : .green)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(statusIsError ? Color.red.opacity(0.1) : Color.green.opacity(0.1))
-                        .cornerRadius(8)
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Log")
-                        .font(.subheadline)
+                VStack(alignment: .leading, spacing: EMWSpace.sm) {
+                    HStack {
+                        Text("Log").emwLabel()
+                        Spacer()
+                        Button("Clear") { logText = "" }
+                            .buttonStyle(EMWButtonStyle(kind: .plain, small: true))
+                    }
+                    if !statusText.isEmpty {
+                        Text(statusText)
+                            .font(EMWFont.monoSmall)
+                            .foregroundStyle(statusIsError ? EMWColor.danger : EMWColor.sky)
+                    }
                     ScrollView {
                         Text(logText.isEmpty ? "—" : logText)
-                            .font(.system(.footnote, design: .monospaced))
+                            .font(EMWFont.terminal)
+                            .foregroundStyle(logText.isEmpty ? EMWColor.inkGhost : EMWColor.ink)
+                            .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
+                            .padding(EMWSpace.md)
                     }
                     .frame(minHeight: 160, maxHeight: 240)
-                    .background(Color(.secondarySystemBackground))
-                    .foregroundColor(.primary)
-                    .cornerRadius(8)
+                    .emwInset()
                 }
+                .emwCard()
             }
-            .padding()
+            .padding(EMWSpace.gutter)
         }
-        .navigationTitle("Packet Mode")
-        .navigationBarTitleDisplayMode(.inline)
-        .overlay {
-            if isBusy {
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .padding(24)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-        }
+        .scrollDismissesKeyboard(.interactively)
+        .emwScreen("Packet")
+        .emwBusy(isBusy)
     }
 
     // MARK: - Actions
@@ -334,7 +287,7 @@ struct PacketModeView: View {
 }
 
 #Preview {
-    NavigationView {
+    NavigationStack {
         PacketModeView()
             .environmentObject(USBManager())
     }
