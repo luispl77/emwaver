@@ -52,6 +52,25 @@ struct LineChartViewController: UIViewControllerRepresentable {
         chartView.leftAxis.axisMaximum = 384
         chartView.rightAxis.enabled = false
         chartView.xAxis.labelPosition = .bottom
+
+        // A scope, not a chart: faint graticule, dim numbers, transparent so the
+        // well behind it is the only surface.
+        let axisText = UIColor(EMWColor.inkFade)
+        let axisLine = UIColor(EMWColor.line)
+        let grid = UIColor(EMWColor.line2)
+        let axisFont = UIFont(name: "IBMPlexMono-Regular", size: 9) ?? .monospacedSystemFont(ofSize: 9, weight: .regular)
+        chartView.backgroundColor = .clear
+        chartView.noDataTextColor = axisText
+        chartView.noDataFont = axisFont
+        chartView.legend.textColor = axisText
+        chartView.legend.font = axisFont
+        for axis in [chartView.xAxis, chartView.leftAxis] as [AxisBase] {
+            axis.labelTextColor = axisText
+            axis.labelFont = axisFont
+            axis.axisLineColor = axisLine
+            axis.gridColor = grid
+        }
+        chartView.leftAxis.zeroLineColor = axisLine
         chartView.dragEnabled = true
         chartView.pinchZoomEnabled = true
         chartView.dragDecelerationEnabled = false
@@ -164,14 +183,11 @@ struct LineChartViewController: UIViewControllerRepresentable {
 
     private func updateChartData(chartView: LineChartView) {
         let dataSet = LineChartDataSet(entries: entries, label: "Demodulator")
-        dataSet.drawCirclesEnabled = true
-        dataSet.circleRadius = 2
+        dataSet.drawCirclesEnabled = false
         dataSet.drawValuesEnabled = false
-        let color = UIColor(red: 0, green: 135.0 / 255.0, blue: 1, alpha: 1)
-        dataSet.setColor(color)
-        dataSet.setCircleColor(color)
-        dataSet.lineWidth = 3
-        dataSet.drawCircleHoleEnabled = false
+        dataSet.setColor(UIColor(EMWColor.aqua))
+        dataSet.highlightColor = UIColor(EMWColor.aquaBright)
+        dataSet.lineWidth = 2
         dataSet.mode = .linear
 
         chartView.data = LineChartData(dataSet: dataSet)
@@ -247,109 +263,122 @@ struct SamplerView: View {
     private static let maxTransmitPin: UInt8 = 3
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    chartSection
-                    signalPickerSection
+        ScrollView {
+            VStack(spacing: EMWSpace.cardGap) {
+                captureSection
+                transportSection
+                sourceSection
+                carrierSection
+                signalSection
+            }
+            .padding(EMWSpace.gutter)
+        }
+        .scrollDisabled(isChartInteracting)
+        .scrollDismissesKeyboard(.interactively)
+        .emwScreen("Sampler")
+        .toolbar { toolbarContent }
+        .onAppear { 
+            handleAppear()
+            viewModel.refreshSignalList()
+            loadLastSelectedSignal()
+            syncPwmTextIfNeeded()
+        }
+        .onChange(of: bleManager.isConnected) { handleConnectionChange($0) }
+        .onChange(of: invertCaptureDuringRecording) { _ in
+            syncInvertCaptureIfRecording()
+        }
+        .onDisappear { stopScheduler() }
+        .onChange(of: selectedSignalIndex) { newValue in
+            handleSignalSelection(index: newValue)
+        }
+        .onChange(of: viewModel.signalNames) { _ in
+            // Update picker selection when signal list changes
+            if let currentName = viewModel.currentSignalName,
+               let index = viewModel.signalNames.firstIndex(of: currentName) {
+                if selectedSignalIndex != index + 1 {
+                    selectedSignalIndex = index + 1
                 }
-                .padding(.vertical, 16)
+            } else if viewModel.signalNames.isEmpty && selectedSignalIndex != 0 {
+                selectedSignalIndex = 0
             }
-            .scrollDisabled(isChartInteracting)
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle("Sampler")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbarContent }
-            .onAppear { 
-                handleAppear()
-                viewModel.refreshSignalList()
-                loadLastSelectedSignal()
-                syncPwmTextIfNeeded()
+        }
+        .alert(item: $viewModel.notice) { notice in
+            Alert(title: Text(notice.title), message: Text(notice.message), dismissButton: .default(Text("OK")))
+        }
+        .sheet(isPresented: $showingSettingsSheet) {
+            SettingsSheet()
+        }
+        .sheet(item: $namePrompt) { prompt in
+            NamePromptSheet(prompt: prompt) { value in
+                handleNamePrompt(prompt: prompt, value: value)
+            } onCancel: {
+                namePrompt = nil
             }
-            .onChange(of: bleManager.isConnected) { handleConnectionChange($0) }
-            .onChange(of: invertCaptureDuringRecording) { _ in
-                syncInvertCaptureIfRecording()
+        }
+        .confirmationDialog("Delete signal?", isPresented: $showingDeleteConfirmation, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                performDelete()
             }
-            .onDisappear { stopScheduler() }
-            .onChange(of: selectedSignalIndex) { newValue in
-                handleSignalSelection(index: newValue)
+            Button("Cancel", role: .cancel) {
+                showingDeleteConfirmation = false
             }
-            .onChange(of: viewModel.signalNames) { _ in
-                // Update picker selection when signal list changes
-                if let currentName = viewModel.currentSignalName,
-                   let index = viewModel.signalNames.firstIndex(of: currentName) {
-                    if selectedSignalIndex != index + 1 {
-                        selectedSignalIndex = index + 1
-                    }
-                } else if viewModel.signalNames.isEmpty && selectedSignalIndex != 0 {
-                    selectedSignalIndex = 0
+        }
+        .fileImporter(
+            isPresented: $showingFileImporter,
+            allowedContentTypes: [.rawSignal, .data],
+            allowsMultipleSelection: false
+        ) { result in
+            if case let .success(urls) = result, let url = urls.first {
+                importSignal(from: url)
+            } else if case let .failure(error) = result {
+                showToast("Error importing file: \(error.localizedDescription)")
+            }
+        }
+        .fileExporter(
+            isPresented: $showingFileExporter,
+            document: SignalDocument(bleManager.getBuffer()),
+            contentType: .rawSignal,
+            defaultFilename: exportFileName
+        ) { result in
+            switch result {
+            case .success:
+                showToast("Signal exported successfully")
+            case let .failure(error):
+                showToast("Error exporting signal: \(error.localizedDescription)")
+            }
+        }
+        .alert("Export Signal", isPresented: $showingExportDialog) {
+            TextField("Filename", text: $exportFileName)
+                .submitLabel(.done)
+                .autocapitalization(.none)
+                .disableAutocorrection(true)
+            Button("Cancel", role: .cancel) {}
+            Button("Export") {
+                if !exportFileName.lowercased().hasSuffix(".raw") {
+                    exportFileName += ".raw"
                 }
+                showingFileExporter = true
             }
-            .alert(item: $viewModel.notice) { notice in
-                Alert(title: Text(notice.title), message: Text(notice.message), dismissButton: .default(Text("OK")))
-            }
-            .sheet(isPresented: $showingSettingsSheet) {
-                SettingsSheet()
-            }
-            .sheet(item: $namePrompt) { prompt in
-                NamePromptSheet(prompt: prompt) { value in
-                    handleNamePrompt(prompt: prompt, value: value)
-                } onCancel: {
-                    namePrompt = nil
-                }
-            }
-            .confirmationDialog("Delete signal?", isPresented: $showingDeleteConfirmation, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
-                    performDelete()
-                }
-                Button("Cancel", role: .cancel) {
-                    showingDeleteConfirmation = false
-                }
-            }
-            .fileImporter(
-                isPresented: $showingFileImporter,
-                allowedContentTypes: [.rawSignal, .data],
-                allowsMultipleSelection: false
-            ) { result in
-                if case let .success(urls) = result, let url = urls.first {
-                    importSignal(from: url)
-                } else if case let .failure(error) = result {
-                    showToast("Error importing file: \(error.localizedDescription)")
-                }
-            }
-            .fileExporter(
-                isPresented: $showingFileExporter,
-                document: SignalDocument(bleManager.getBuffer()),
-                contentType: .rawSignal,
-                defaultFilename: exportFileName
-            ) { result in
-                switch result {
-                case .success:
-                    showToast("Signal exported successfully")
-                case let .failure(error):
-                    showToast("Error exporting signal: \(error.localizedDescription)")
-                }
-            }
-            .alert("Export Signal", isPresented: $showingExportDialog) {
-                TextField("Filename", text: $exportFileName)
-                    .submitLabel(.done)
-                    .autocapitalization(.none)
-                    .disableAutocorrection(true)
-                Button("Cancel", role: .cancel) {}
-                Button("Export") {
-                    if !exportFileName.lowercased().hasSuffix(".raw") {
-                        exportFileName += ".raw"
-                    }
-                    showingFileExporter = true
-                }
-            } message: {
-                Text("Enter a name for the signal file.")
-            }
+        } message: {
+            Text("Enter a name for the signal file.")
         }
     }
 
-    private var chartSection: some View {
-        VStack(spacing: 12) {
+    private var bufferBytes: Int { bleManager.getBuffer().count }
+
+    private var captureSection: some View {
+        VStack(alignment: .leading, spacing: EMWSpace.sm) {
+            HStack {
+                Text("Capture").emwLabel()
+                Spacer()
+                if isRecording {
+                    StatusChip(text: "REC", tone: .danger)
+                } else {
+                    StatusChip(text: bleManager.isConnected ? "Linked" : "No device",
+                               tone: bleManager.isConnected ? .sky : .muted)
+                }
+            }
+
             LineChartViewController(
                 entries: chartEntries,
                 onChartScale: { _, _ in chartGestured() },
@@ -364,156 +393,130 @@ struct SamplerView: View {
                     isChartInteracting = interacting
                 }
             )
-            .frame(height: 360)
-            .padding(.horizontal, 0)
+            .frame(height: 260)
+            .padding(EMWSpace.xs)
+            .emwInset()
 
-            HStack(spacing: 12) {
-                Button {
-                    isRecording ? stopRecording() : startRecording()
-                } label: {
-                    HStack {
-                        Image(systemName: isRecording ? "stop.circle.fill" : "record.circle")
-                        Text(isRecording ? "Stop" : "Record")
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(isRecording ? .red : .blue)
-
-                Button {
-                    retransmitSignal()
-                } label: {
-                    HStack {
-                        Image(systemName: "arrow.up.circle")
-                        Text("Transmit")
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.green)
-            .disabled(bleManager.getBuffer().isEmpty)
-            }
-            .padding(.horizontal, 8)
-
-            Button(action: getTimings) {
-                Label("Timings", systemImage: "waveform")
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .disabled(bleManager.getBuffer().isEmpty)
-            .padding(.horizontal, 8)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Pin")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-
-                Picker(selection: $selectedPinIndex) {
-                    ForEach(Array(pins.enumerated()), id: \.offset) { index, title in
-                        Text(title).tag(index)
-                    }
-                } label: {
-                    Text(pins[safe: selectedPinIndex] ?? "")
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Toggle("TX PWM (Infrared)", isOn: $pwmEnabled)
-                        .onChange(of: pwmEnabled) { _ in
-                            syncPwmTextIfNeeded()
-                        }
-
-                    if pwmEnabled {
-                        VStack(alignment: .leading, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("Frequency (Hz)")
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-
-                                TextField("38000", text: $pwmFreqText)
-                                    .keyboardType(.numberPad)
-                                    .textFieldStyle(.roundedBorder)
-                                    .focused($focusedField, equals: .pwmFreq)
-                                    .onChange(of: pwmFreqText) { newValue in
-                                        if let value = parsePwmInt(newValue) {
-                                            pwmFreqHz = value
-                                        }
-                                    }
-                            }
-
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("Duty Cycle")
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-
-                                Picker("Duty Cycle", selection: $pwmDutyPercent) {
-                                    Text("50%").tag(50)
-                                    Text("100%").tag(100)
-                                }
-                                .pickerStyle(.segmented)
-                                .onChange(of: pwmDutyPercent) { newValue in
-                                    if newValue != 50 && newValue != 100 {
-                                        pwmDutyPercent = 100
-                                    }
-                                    pwmDutyText = String(pwmDutyPercent)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            Text("\(bufferBytes) B · \(bufferBytes * 8) samples · \(Self.tickUs) µs tick")
+                .emwMeta()
+                .lineLimit(1)
+                .textSelection(.enabled)
         }
-        .padding(.vertical, 12)
-        .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 12))
-        .padding(.horizontal, 8)
+        .emwCard()
     }
 
-    private var signalPickerSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Signal")
-                .font(.headline)
-            
-            Picker(selection: $selectedSignalIndex) {
-                Text("New signal...").tag(0)
+    // Record is the one solid button on the screen; while recording it becomes Stop.
+    private var transportSection: some View {
+        Button {
+            isRecording ? stopRecording() : startRecording()
+        } label: {
+            Label(isRecording ? "Stop" : "Record",
+                  systemImage: isRecording ? "stop.fill" : "record.circle")
+        }
+        .buttonStyle(EMWButtonStyle(kind: isRecording ? .danger : .solid, expand: true))
+    }
+
+    // "Pin": the board has no GPIO headers, and the firmware takes a pin.
+    private var sourceSection: some View {
+        EMWSection(label: "Source") {
+            EMWPickerField(label: "Pin",
+                           options: pins.indices.map { ($0, pins[$0]) },
+                           selection: $selectedPinIndex)
+
+            Button {
+                retransmitSignal()
+            } label: {
+                Label("Retransmit", systemImage: "arrow.up.circle")
+            }
+            .buttonStyle(EMWButtonStyle(expand: true))
+            .disabled(bufferBytes == 0)
+            .padding(.top, EMWSpace.xs)
+        }
+    }
+
+    private var carrierSection: some View {
+        EMWSection(label: "Carrier") {
+            Toggle(isOn: $pwmEnabled) {
+                Text("PWM carrier (IR)").emwBody()
+            }
+            .tint(EMWColor.aqua)
+            .onChange(of: pwmEnabled) { _ in
+                syncPwmTextIfNeeded()
+            }
+
+            if pwmEnabled {
+                HStack(alignment: .top, spacing: EMWSpace.sm) {
+                    VStack(alignment: .leading, spacing: EMWSpace.xs) {
+                        Text("Freq · Hz").emwLabel()
+                        TextField("", text: $pwmFreqText,
+                                  prompt: Text("38000").foregroundStyle(EMWColor.inkFade))
+                            .keyboardType(.numberPad)
+                            .focused($focusedField, equals: .pwmFreq)
+                            .tint(EMWColor.sky)
+                            .emwWell()
+                            .onChange(of: pwmFreqText) { newValue in
+                                if let value = parsePwmInt(newValue) {
+                                    pwmFreqHz = value
+                                }
+                            }
+                    }
+                    VStack(alignment: .leading, spacing: EMWSpace.xs) {
+                        Text("Duty · %").emwLabel()
+                        EMWSegmented(options: [(50, "50"), (100, "100")], selection: $pwmDutyPercent)
+                            .frame(minHeight: EMWSize.well)
+                            .onChange(of: pwmDutyPercent) { newValue in
+                                if newValue != 50 && newValue != 100 {
+                                    pwmDutyPercent = 100
+                                }
+                                pwmDutyText = String(pwmDutyPercent)
+                            }
+                    }
+                }
+                .padding(.top, EMWSpace.xs)
+            }
+        }
+    }
+
+    private var signalSection: some View {
+        EMWSection(label: "Signal") {
+            Menu {
+                Button("New signal…") { selectedSignalIndex = 0 }
                 ForEach(Array(viewModel.signalNames.enumerated()), id: \.offset) { index, name in
-                    Text(name).tag(index + 1)
+                    Button(name) { selectedSignalIndex = index + 1 }
                 }
             } label: {
-                Text(signalPickerLabel)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            
-            if let currentName = viewModel.currentSignalName {
-                HStack {
-                    Text(currentName)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                    if viewModel.hasUnsavedChanges {
-                        Text("*")
-                            .font(.subheadline)
-                            .foregroundColor(.orange)
+                HStack(spacing: EMWSpace.xs) {
+                    Text(signalPickerLabel)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    if viewModel.currentSignalName != nil && viewModel.hasUnsavedChanges {
+                        Text("unsaved")
+                            .font(EMWFont.chip)
+                            .foregroundStyle(EMWColor.copper)
                     }
+                    Spacer()
+                    Image("Chevron")
+                        .renderingMode(.template)
+                        .resizable()
+                        .frame(width: 14, height: 14)
+                        .foregroundStyle(EMWColor.inkFade)
                 }
+                .frame(maxWidth: .infinity)
+                .emwWell()
             }
-        }
-        .padding()
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 12))
-        .padding(.horizontal)
-    }
 
+            Button(action: getTimings) {
+                Label("Get timings", systemImage: "waveform")
+            }
+            .buttonStyle(EMWButtonStyle(expand: true))
+            .disabled(bufferBytes == 0)
+            .padding(.top, EMWSpace.xs)
+        }
+    }
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+        ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 Button("New Signal", action: createNewSignal)
                 Button("Save Signal", action: showSavePrompt)
@@ -529,7 +532,8 @@ struct SamplerView: View {
                     .disabled(bleManager.getBuffer().isEmpty)
                 Button("Settings", action: { showingSettingsSheet = true })
             } label: {
-                Image(systemName: "ellipsis.circle")
+                Image(systemName: "ellipsis")
+                    .foregroundStyle(EMWColor.inkDim)
             }
         }
 
@@ -543,13 +547,13 @@ struct SamplerView: View {
 
     private var signalPickerLabel: String {
         if selectedSignalIndex == 0 {
-            return "New signal..."
+            return "New signal…"
         }
         let index = selectedSignalIndex - 1
         if index >= 0, index < viewModel.signalNames.count {
             return viewModel.signalNames[index]
         }
-        return "Select signal..."
+        return "Select signal…"
     }
 
     private func handleAppear() {
@@ -1002,24 +1006,31 @@ private struct NamePromptSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section(footer: Text(prompt.message)) {
-                    TextField("Name", text: $value)
-                        .autocapitalization(.none)
-                        .disableAutocorrection(true)
-                }
+            VStack(alignment: .leading, spacing: EMWSpace.sm) {
+                Text("Name").emwLabel()
+                TextField("", text: $value)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled(true)
+                    .tint(EMWColor.sky)
+                    .emwWell()
+                    .onSubmit { onSubmit(value) }
+                Text(prompt.message).emwMeta()
+                Spacer()
             }
-            .navigationTitle(prompt.title)
+            .padding(EMWSpace.gutter)
+            .emwScreen(prompt.title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
+                        .foregroundStyle(EMWColor.inkDim)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        onSubmit(value)
-                    }
+                    Button("Save") { onSubmit(value) }
+                        .foregroundStyle(EMWColor.aquaBright)
                 }
             }
         }
+        .presentationDetents([.height(240)])
+        .preferredColorScheme(.dark)
     }
 }
