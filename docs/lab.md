@@ -1,287 +1,247 @@
-# EMWaver Lab — spec (draft)
+# EMWaver Lab — spec (draft 2)
 
-**Status: draft for Luís to review, 2026-10-13. Nothing in here is built yet.**
-Section 2 lists the decisions that need an answer before work starts.
+**Status: draft for Luís, 2026-10-13. Nothing here is built.** It replaces the first
+draft (`ac5de7b9`, a static `/lab` page that only flashed committed images). Luís
+changed the direction on 2026-10-13 (#emwaver-queue 15550, 15551):
+
+> deploy this kernel such that on web it can build any UI/UX that we need, pair that
+> with building and flashing firmware to various MCUs … we would run this on a Linux
+> machine, and then the rest is limited to WebUSB and Web BLE or whatever web stuff
+> we have there.
+
+§2 lists the decisions to make before work starts. Each one has a default.
 
 ## 1. What it is
 
-A page on the emwaver site where we plug a board into a computer and, from the
-browser:
+A **kernel shell** on a Linux machine. It is one agent with a board (chat) and a web
+page. You describe what you want, and the agent does two things:
 
-1. **Flash** it with any firmware image we have built.
-2. **Talk** to it through small browser apps written against that firmware.
-3. **Run experiments** and keep the results.
+1. **Builds the UI.** It writes and builds a web app, served by the shell, the same
+   way the Naten shell's agent builds apps: React and esbuild in front, a small
+   backend behind.
+2. **Builds the firmware.** It writes and compiles firmware for the target MCU on the
+   Linux machine, using toolchains installed there.
 
-It starts with one board and one app: a **Black Pill (STM32F401/F411) wired to an
-RC522 module**, and an **RFID reader** app. After that, each new firmware we build
-is one more catalogue entry, and each new thing we want to do with a board is one
-more app.
-
-It is a development bench, not a product surface. The iOS and Android apps stay
-the product. Nothing here is linked from the public navigation until we decide
-it should be.
+**The hardware is never plugged into the server.** It is plugged into the computer
+or phone running the browser, and the page reaches it through the browser's own
+device APIs. The page flashes the image the agent built, then feeds what the board
+says back to the agent. That closes the loop: **write → build → flash → read the
+output → fix**, the same loop the agent already runs for web code.
 
 ### What it is not
 
-- **Not an in-browser compiler.** Firmware is built on a dev machine with `make`
-  and committed as an image, the way `firmware/emwaver.bin` already is. The lab
-  flashes images; it does not build them. (It also flashes a local `.bin` you
-  pick, for builds that are not committed yet.)
-- **Not a backend.** The site stays a static export: no API, no accounts, no
-  database. Firmware images are static files. Experiment results stay in the
-  browser and export as files.
-- **Not the `.emw` script engine coming back.** Apps are hardcoded screens against
-  fixed opcodes.
+- **Not emwaver.ai.** emwaver.ai stays a static site with no API. The lab is a
+  separate deployment behind a sign-in gate, with its own host.
+- **Not the product.** The iOS and Android apps and the F042 firmware stay the
+  product. The lab is where boards and firmware get developed and tested.
+- **Not the `.emw` script engine.** The agent writes real firmware and real apps
+  as source in a folder, under git. Nothing interprets user scripts on a device.
 
-## 2. Decisions needed
+## 2. Decisions
 
-| # | Question | Recommendation |
+| # | Question | Default |
 |---|---|---|
-| 1 | **How do browser apps talk to a running board?** | WebUSB for the Black Pill, Web MIDI for existing EMWaver boards, one protocol over both. See 4.2. |
-| 2 | **Which Black Pill?** F401CCU6 or F411CEU6 | One image that runs on both (84 MHz, F401 limits). Confirm which board is on the desk so the first bring-up is against the right one. |
-| 3 | **RC522 wiring** | The table in 5.1 — same MCU pins as the RFID Waver, so the driver is shared unchanged. |
-| 4 | **Route name** | `/lab`. Unlisted and `noindex` until we say otherwise. |
-| 5 | **USB identity for lab firmware** | Needs a VID/PID. The current firmware borrows ST's `0483:5740`. For the lab I propose the pid.codes test pair `1209:0001`, with a real allocation before anything leaves the bench. |
-| 6 | **Does `/flash` stay?** | Yes, unchanged for end users. The lab reuses its DFU code. |
+| 1 | **Where the shell's code lives** | A new repo `lab` with the kernel as its `kernel/` submodule, built and released the way agent-core's Naten shell is. EMWaver's firmware and docs stay in `emwaver` and are pulled in as a second submodule. Ownership is the same question as the kernel's own: the default is that the kernel stays Continual MI's and is licensed to this, like MGPT. |
+| 2 | **Which Linux machine** | The dev box to start, as its own systemd unit beside `kernel-watch`. A separate box once it works. |
+| 3 | **Host and sign-in** | `lab.emwaver.ai` behind Cloudflare Access, with Luís's email only. Identity is the Access header, through the kernel's identity hook. |
+| 4 | **Toolchains in v1** | STM32 (`arm-none-eabi-gcc` + `make`, already on the box) and ESP32 (ESP-IDF; Arduino-ESP32 as a component if needed). RP2040 and nRF52 come next, then AVR. |
+| 5 | **Browsers** | Chrome or Edge on desktop. Android Chrome works for WebUSB and Web Bluetooth. Safari and iOS have none of these APIs. |
+| 6 | **First target** | Black Pill (STM32F401/F411) + RC522. The RFID reader UI is the first thing the agent builds, against the existing `0x90` opcodes (§6). |
 
-## 3. What exists today
+## 3. What the browser can reach
 
-| Piece | State |
-|---|---|
-| `web/app/flash` + `web/lib/emwaver/dfu.ts` | WebUSB DfuSe flasher, working, F042 only (mass erase, one image) |
-| `stm/emwaver-firmware` | F042 firmware; MFRC522 driver and `0x90` RFID opcodes added today, **not yet run on hardware** |
-| `tools/emw-cli` | macOS debug CLI over CoreMIDI, **not yet run against a board** |
-| `firmware/emwaver.bin` | Committed image, **now older than the firmware source** (predates the RFID opcodes) |
-| Black Pill firmware | Does not exist |
-| Lab page | Does not exist |
+Everything device-side goes through one of these APIs. They decide what the lab
+can and cannot do.
 
-The GPIO Waver plugged in today did not enumerate (the Mac saw it on the CC line
-but never on the data lines), so the F042 RFID path is still unproven. The Black
-Pill route does not depend on fixing that.
+| API | Reaches | Flash with | Talk with |
+|---|---|---|---|
+| **WebUSB** | Vendor-class USB, and DFU in particular | STM32 ROM DFU (DfuSe, already written: `web/lib/emwaver/dfu.ts`); RP2040 via PICOBOOT | Bulk endpoints on lab firmware |
+| **Web Serial** | USB CDC and USB–UART bridges (CP210x, CH34x, FTDI) | ESP32 (`esptool-js`); AVR (STK500); STM32 UART bootloader | Text or binary over UART: the default debug channel |
+| **Web Bluetooth** | BLE GATT | nRF52 over BLE DFU; ESP32 OTA over a GATT service we define | GATT characteristics |
+| **Web MIDI** | Class-compliant USB-MIDI | — | EMWaver product boards (F042), SysEx frames as the apps send them |
+| **WebHID** | HID devices | — | HID reports, rarely needed |
+
+These rules shape the design:
+
+- **A device has to be picked in the browser once.** After that, the page can
+  reopen it without a gesture (`navigator.usb.getDevices()` and
+  `navigator.serial.getPorts()`).
+- **A board that re-enumerates in DFU mode needs a second pick.** Its VID/PID
+  changes, so the page has to ask for the bootloader the first time too. Once that
+  permission is granted it persists, so later flashes are hands-off.
+- **Web Bluetooth always needs a gesture** to pick a device, and remembered devices
+  are still behind a flag. A BLE flash will always ask for one tap.
+- **Chrome won't let WebUSB claim audio-class interfaces.** The product boards are
+  USB-MIDI, so the page reaches them only through Web MIDI. Lab firmware should
+  expose a CDC serial port, or a vendor interface, instead.
+- **The page has to stay open.** When the tab closes, the agent loses the hardware.
+  It must say so and wait, not guess.
 
 ## 4. Architecture
 
 ```
-            firmware/catalog.json + images          (committed)
-                       │  build step copies + hashes
-                       ▼
-   ┌──────────────────────── /lab (static page) ────────────────────────┐
-   │  Catalogue  →  Flasher (WebUSB DFU)                                │
-   │                                                                    │
-   │  Connect    →  Transport ── WebUSB bulk  (lab firmware)            │
-   │                          └─ Web MIDI     (EMWaver product boards)  │
-   │                    │                                               │
-   │                    ▼  36-byte frames, same opcodes                 │
-   │  Apps:  Console · RFID reader · (next ones)                        │
-   └────────────────────────────────────────────────────────────────────┘
+ Linux machine (kernel shell)                        Your computer / phone
+┌──────────────────────────────────────┐     ┌──────────────────────────────────┐
+│ kernel loop + boards runtime          │     │ lab page (Chrome)                │
+│                                       │     │                                  │
+│ tools:  app_build ─→ the UI it serves ├────→│ the app the agent built           │
+│         fw_build  ─→ image + sha256   │     │                                  │
+│         device_*  ─→ requests ────────┼────→│ device bridge                    │
+│                                       │     │   WebUSB · Web Serial · Web BLE  │
+│ attach "device" ←── serial / results ─┼←────│   Web MIDI                       │
+│                                       │     │        │                         │
+│ toolchains: arm-gcc, ESP-IDF, …       │     │        ▼                         │
+│ project folder (git)                  │     │   the board on your desk         │
+└──────────────────────────────────────┘     └──────────────────────────────────┘
 ```
 
-### 4.1 Firmware catalogue
+### 4.1 The shell
 
-`firmware/catalog.json` is the list of everything flashable. One entry per image:
+It is shaped like agent-core's Naten shell (`shell/server.py`, `shell/apps.py`):
+it imports `kernel`, adds routes through the runtime's `route` hook, and builds its
+own binary. Its pieces:
 
-```json
-{
-  "id": "blackpill-rc522",
-  "name": "Black Pill + RC522",
-  "mcu": "STM32F401CC / STM32F411CE",
-  "image": "blackpill-rc522.bin",
-  "address": "0x08000000",
-  "erase": "sectors",
-  "transport": "webusb",
-  "apps": ["console", "rfid"],
-  "source": "stm/blackpill-firmware",
-  "builtFrom": "<commit>"
-}
-```
+- **App building.** The pinned stack (React 19, esbuild) and `app_build`, the same
+  contract as the Naten shell's. The agent's app is served at `/app/`.
+- **The lab page** at `/`. It holds the board (chat with the agent), the
+  device bridge, and the agent's app in a pane beside them. The bridge lives in
+  the lab page, not in the agent's app, so a broken app can never take flashing
+  down with it. The app reaches devices through a small SDK (`lab.device.*`)
+  that forwards to the bridge.
+- **The project folder.** One git repo per experiment, which is what the agent works
+  in: `web/` for the UI, `fw/<target>/` for the firmware, `notes.md`.
 
-- `web/scripts/copy-firmware.mjs` already copies `emwaver.bin` into the static
-  export and writes its SHA-256. It grows to do the same for every catalogue
-  entry and emit `public/firmware/catalog.json`.
-- The page re-hashes each image after download and refuses to flash on mismatch,
-  as `/flash` does now.
-- **Adding a firmware** = build it, drop the `.bin` in `firmware/`, add an entry.
-  No page code changes unless it needs a new app.
-- `erase` matters: the F042 takes a mass erase; the F4 has 16/64/128 KB sectors
-  and should erase only the ones the image covers. `dfu.ts` gains a sector-erase
-  path; the F042 path is untouched.
+### 4.2 Agent tools the shell adds
 
-### 4.2 Talking to a running board
-
-The protocol does not change: a **36-byte frame** = 18-byte command lane
-(`[opcode, args…]` → `[status, payload…]`) + 18-byte stream lane, exactly as
-`emw_proto.h` defines it. What differs per board is how the frame crosses USB.
-
-| | Lab firmware (Black Pill) | Product firmware (F042 boards) |
+| Tool | Does | Returns |
 |---|---|---|
-| USB interface | vendor-specific, two bulk endpoints | class-compliant USB-MIDI |
-| Browser API | **WebUSB** | **Web MIDI** (SysEx) |
-| Frame on the wire | 36 raw bytes | 36 bytes, 7-bit encoded in SysEx |
+| `fw_build(target)` | Runs that target's build (`make`, `idf.py build`, …) in `fw/<target>/`, inside a sandbox | ok + image path, size and sha256, plus the flash/RAM budget; or the compiler errors |
+| `device_list()` | What the open page has connected right now | devices with API, VID/PID or name, and which target they match |
+| `device_flash(target, image)` | Asks the page to flash. The page fetches the image from the shell, checks the sha256, and flashes over the matching API | ok / the step that failed / "page not open" |
+| `device_send(device, data)` | Writes to a serial port, bulk endpoint, GATT characteristic or MIDI port | ok, and the reply if one is expected |
+| `device_log(device, lines)` | The last N lines the board printed | text |
 
-Why two: Chrome refuses to let WebUSB claim audio-class interfaces, and USB-MIDI
-is audio class. So a page cannot reach the product firmware over WebUSB at all —
-that firmware is MIDI because iOS requires it. Web MIDI reaches it fine.
+**Device output comes back as an attach.** The page streams everything the board
+prints to the shell. The shell writes it to `devices/<id>.log` and wakes the
+agent only on events: flash done or failed, the board reset, a line matching a
+pattern the agent armed, or a device that connected or went away. It never wakes
+per line. The kernel stops an attach that prints more than 60 lines a minute, and
+a chatty UART would hit that in a second. The agent reads the log with
+`device_log` or `read`.
 
-For new lab firmware there is no iOS constraint, so it uses plain WebUSB: no
-SysEx encoding, no MIDI permission prompt, and the same API the flasher uses.
+### 4.3 Toolchains
 
-The page hides this behind one `Transport` interface (`send(request) →
-response`, plus a stream callback). Apps never know which is underneath, so the
-RFID reader works on a Black Pill and on an RFID Waver alike.
+These are installed on the Linux machine under `/opt/lab/toolchains/`, with their
+versions pinned in one script (`deploy/toolchains.sh`), the same way `stack.sh`
+pins the web stack:
 
-*Alternative considered:* make the Black Pill speak USB-MIDI too, reusing the
-existing class code and the `emw` CLI as-is. Less new firmware, but every future
-lab firmware inherits the 7-bit SysEx tunnel for no reason. Say so if you prefer
-it — it is a smaller first step.
+- `arm-none-eabi-gcc` and `make`, plus the ST HAL/CMSIS subsets as vendored source,
+  as `stm/emwaver-firmware` already does.
+- ESP-IDF at one pinned version.
+- Later: pico-sdk, nRF Connect SDK (Zephyr) or the Adafruit nRF52 core, avr-gcc.
 
-### 4.3 Apps
+A **target** is a small manifest in the experiment
+(`fw/<target>/target.json`). It names the toolchain, the build command, the
+artefact, the flash method and its options (address, erase mode, baud), and the
+VID/PID or name the page should look for. Adding an MCU means adding a toolchain
+and a flash method once. After that it's only manifests.
 
-An app is a React component given a connected `Transport`. The catalogue entry
-says which apps a firmware supports; the page shows those once a board connects
-and answers `BOARD_GET`.
+### 4.4 Device bridge in the page
 
-v1 apps:
+One `Transport` interface over the APIs in §3 (`open`, `send`, `onData`,
+`close`), plus one flasher per method:
 
-- **Console** — send any opcode as hex, see the reply; named shortcuts for the
-  core ones (version, board, UID, enter DFU). Every exchange is logged with a
-  timestamp. This is the tool for firmware that has no app yet.
-- **RFID reader** — section 6.
+- **`dfuse`**: the existing `dfu.ts`, generalised. It gains sector erase for F4
+  parts; mass erase stays for the F042.
+- **`esptool`**: esptool-js, a dependency of the page.
+- **`picoboot`** and **`ble-dfu`**: later.
 
-## 5. Black Pill + RC522 firmware
+The page is plain code shipped with the shell, not something the agent rewrites.
+The agent changes its own app, not the bridge it depends on.
 
-New project `stm/blackpill-firmware/`, built with `make` like the F042 one.
+## 5. Black Pill + RC522 (first target)
 
-### 5.1 Wiring
+This section is kept from draft 1. It's still the first board, and the shared
+driver idea still holds.
 
-Standard RC522 breakout, powered from the Black Pill's **3V3** pin (not 5 V).
+- **Board:** a Black Pill F401CC / F411CE, with one image for both (F401
+  limits). It has a 25 MHz crystal, USB on PA11/PA12, and the LED on PC13. The
+  LED blinks fast if the clock fails to start.
+- **RC522 wiring:** the same MCU pins as the RFID Waver, so `emw_mfrc522.c` is
+  compiled into both firmwares from one source. Power it from **3V3**.
 
-| RC522 pin | Black Pill pin | Note |
-|---|---|---|
-| SDA (SS) | PA4 | chip select, idles high |
-| SCK | PA5 | SPI1 |
-| MOSI | PA7 | SPI1 |
-| MISO | PA6 | SPI1 |
-| RST | PA3 | low = power-down |
-| IRQ | — | unused, the driver polls |
-| 3.3V / GND | 3V3 / G | |
-
-These are the same MCU pins the RFID Waver uses, deliberately: `emw_mfrc522.c` is
-compiled into both firmwares from one source file.
-
-Board facts used: 25 MHz crystal, USB on PA11/PA12, LED on PC13 (blinks fast if
-the clock fails to start, since USB cannot report anything at that point).
-
-### 5.2 What is shared and what is new
-
-| Shared with `stm/emwaver-firmware` (same files, not copies) | New for the Black Pill |
+| RC522 | Black Pill |
 |---|---|
-| `emw_proto.h` opcode contract | clock, GPIO, SPI init for the F4 |
-| `emw_mfrc522.c/.h` driver | USB vendor interface (bulk in/out) |
-| ST USB device core library | USB low-level glue for the F4's OTG core |
-| RFID opcode dispatcher (moved out of `main.c` so both call it) | small `main.c`: core opcodes + RFID |
+| SDA (SS) | PA4 |
+| SCK | PA5 |
+| MOSI | PA7 |
+| MISO | PA6 |
+| RST | PA3 |
+| IRQ | — (polled) |
+| 3.3V / GND | 3V3 / G |
 
-ST's F4 HAL and CMSIS device files get vendored (the subset used, about what the
-F0 project already carries). They are BSD-3-Clause, same as the F0 ones in the
-tree.
+- **USB:** a CDC serial port, so Web Serial reaches it with no driver on any OS.
+  It carries the 36-byte EMWaver frame from `emw_proto.h`, framed for a byte
+  stream.
+- **Opcodes:** `VERSION`, `BOARD_GET`, `HARDWARE_UID_GET`, `ENTER_DFU`, and the
+  `0x90` RFID group.
+- **Updating is non-destructive.** On the F4, `ENTER_DFU` sets a flag, resets
+  and jumps to the ROM bootloader. A cancelled flash leaves the old firmware in
+  place. BOOT0 + reset stays the fallback.
 
-### 5.3 Opcodes in v1
+## 6. The first experiment
 
-`VERSION`, `BOARD_GET` (answers `blackpill-f401` or `blackpill-f411`, read from
-the chip ID), `HARDWARE_UID_GET`, `ENTER_DFU`, and the whole `0x90` RFID group
-(INIT, FIELD, SELECT, READ, STAGE, WRITE). Nothing else — no sampler, PWM or
-CC1101 on this board until an experiment needs them.
+Steps 1–4 below run once the shell exists. The point is that **the agent does
+them**, and the plan is only the prompt:
 
-### 5.4 Entering the bootloader
+> Build the Black Pill RC522 firmware in `fw/blackpill/`. Flash it, check it answers
+> `BOARD_GET`, then build me a page that scans a card, dumps a 1K card sector by
+> sector, writes a block (confirming before trailers or block 0), and saves dumps as
+> JSON.
 
-On the F042, `ENTER_DFU` erases the start of flash, which is destructive. The F4
-does not need that: the firmware sets a flag, resets, and jumps to the ROM
-bootloader. So on the Black Pill, **"Update" from the page is one click and
-non-destructive** — no BOOT0 button, and a cancelled flash leaves the old
-firmware intact.
+It is limited to cards we own or are authorised to test, and the app says so.
+Out of scope for the app: key recovery and Gen1a backdoor writes.
 
-BOOT0 + reset remains the fallback for a blank or broken board.
-
-## 6. RFID reader app (v1)
-
-One screen:
-
-- **Card** — Scan: ATQA, UID, SAK, and the card type they imply. Optional
-  auto-poll while the tab is open.
-- **Read** — one block, or the whole card (64 blocks for a 1K). Key A or B, key
-  as 12 hex digits, default `FFFFFFFFFFFF`. Blocks that fail show *why* (no card,
-  wrong key, NAK) using the firmware's status codes, not a generic error.
-- **Dump view** — sector-grouped hex, trailer blocks and the UID block marked.
-- **Write** — one block from hex input. Writing a sector trailer or block 0 asks
-  for confirmation, because a bad trailer bricks the sector.
-- **Clone** — write a saved dump to the card in the field, data blocks first,
-  with a per-block result list. Block 0 only succeeds on Gen2/CUID magic cards.
-- **Save / load** — dumps export as `.json` (with UID, keys used, timestamp) and
-  raw `.mfd`. Stored in the browser only.
-
-Not in v1: key recovery of any kind, Gen1a magic-card backdoor writes, 7-byte
-UID cards (Ultralight/NTAG/DESFire). The firmware reports those as unsupported
-rather than misreading them.
-
-Use is limited to cards we own or are authorised to test; the page says so.
-
-## 7. Web layout
-
-```
-web/app/lab/page.tsx            shell, noindex
-web/app/lab/LabClient.tsx       catalogue · flash · connect · app tabs
-web/app/lab/apps/Console.tsx
-web/app/lab/apps/RfidReader.tsx
-web/lib/emwaver/dfu.ts          + sector erase, + non-F042 targets
-web/lib/emwaver/lab/transport.ts   Transport interface
-web/lib/emwaver/lab/webusb.ts      bulk transport
-web/lib/emwaver/lab/webmidi.ts     SysEx transport
-web/lib/emwaver/lab/device.ts      typed opcodes (core + RFID)
-web/lib/emwaver/lab/catalog.ts     manifest types + hash check
-firmware/catalog.json           the list
-```
-
-Chrome or Edge on desktop only (WebUSB and Web MIDI). Styling follows the
-existing site tokens and the `/flash` page.
-
-## 8. Repo policy changes this implies
-
-`CLAUDE.md` currently says there is "no browser control panel" and lists RFID
-among things removed. RFID was already reversed today. If this spec is accepted,
-`CLAUDE.md` and `docs/CURRENT.md` get:
-
-- `/lab` named as a development bench, explicitly not a product surface;
-- `stm/blackpill-firmware/` and `firmware/catalog.json` in the repo map;
-- the rule that lab firmware reuses the opcode contract instead of inventing one.
-
-The "site holds no state, serves no API" rule is unchanged and the lab obeys it.
-
-## 9. Order of work
+## 7. Order of work
 
 | Step | Output | Proves |
 |---|---|---|
-| 1 | Black Pill firmware builds; flashed with `dfu-util`; enumerates | clock + USB on the F4 |
-| 2 | Console app over WebUSB: `VERSION`, `BOARD_GET` round-trip | transport end to end |
-| 3 | `rfid init` / `select` / `read` against a real card | the MFRC522 driver on hardware, for the first time |
-| 4 | Catalogue + flasher in `/lab`, sector erase, one-click update | flashing from the page |
-| 5 | RFID reader app: dump, write, clone, save | the first real experiment |
-| 6 | Web MIDI transport; same app against an RFID Waver | one app, two boards |
-| 7 | Rebuild `firmware/emwaver.bin` once step 6 passes | the committed F042 image is honest again |
+| 1 | Lab shell skeleton: kernel + board + app building, running on the dev box behind Access | The kernel serves a product shell other than Naten's |
+| 2 | Device bridge over Web Serial: connect, a log streamed to the shell, the `device` attach, `device_send`/`device_log` | The output loop back to the agent |
+| 3 | `fw_build` + `device_flash` for STM32 DFU (WebUSB, `dfu.ts`) and ESP32 (esptool-js) | Build on Linux, flash in the browser |
+| 4 | The first experiment (§6) | The whole loop on real hardware, and the MFRC522 driver's first run |
+| 5 | Web Bluetooth transport; Web MIDI transport for EMWaver product boards | One bridge, every API |
+| 6 | RP2040 and nRF52 targets | "Various MCUs" |
 
-Steps 1–3 need the Black Pill and RC522 on the desk. Step 7 is deliberately
-last: the F042 image should not be replaced with RFID-enabled firmware until
-that firmware has read a card.
+Steps 1–3 need no hardware beyond a board that prints over serial. Step 4 needs
+the Black Pill and the RC522 on the desk.
 
-## 10. Risks
+## 8. Risks
 
-- **Black Pill DFU entry is known to be flaky** on some boards (the ROM
-  bootloader can misdetect its interface when PA10 floats). If BOOT0 + reset does
-  not enumerate, a pull-down on PA10 is the usual fix.
-- **Windows needs a driver binding** for both the ROM bootloader (Zadig, as
-  `/flash` already notes) and a vendor WebUSB interface. macOS and Linux need
-  nothing. The firmware can advertise WinUSB itself later.
-- **Clone RC522 modules vary.** Some report an unknown version byte or have poor
-  range. The firmware accepts the three known versions; the console shows the
-  raw byte so an odd module is diagnosable.
-- **Unlisted is not private.** Once deployed, `/lab` is reachable by anyone with
-  the URL. It can only act on a board physically plugged into that person's
-  computer, but the firmware images are public downloads.
+- **The tab is the hardware.** If it closes, sleeps or loses permission, the agent
+  is blind. The shell reports "page not open" instead of timing out silently.
+- **Flash methods brick boards in ways web code doesn't.** Each flasher verifies
+  the image's sha256 before writing, refuses a target/device mismatch, and
+  leaves the bootloader alone. A wrong ESP32 offset or a full F042 erase is
+  recoverable over ROM DFU or serial. Writing option bytes is never allowed.
+- **Windows needs driver binding** (Zadig) for the STM32 ROM DFU. Lab firmware uses
+  CDC, so the serial path needs nothing. macOS and Linux need nothing at all.
+- **Black Pill DFU entry is flaky** on some boards when PA10 floats. A pull-down on
+  PA10 fixes it.
+- **Clone RC522 modules vary.** The firmware accepts the three known version bytes,
+  and the console shows the raw byte.
+- **The agent runs a compiler and a shell on a machine.** That is the kernel's
+  normal sandbox, but the lab is reachable from the internet, so Access with
+  named emails only is a requirement, not a default.
+
+## 9. Repo policy this implies
+
+`CLAUDE.md` says there is "no browser control panel" and that new capability
+ships as a hardcoded screen in the two apps. That still holds for the
+**product**. If this is accepted:
+
+- `CLAUDE.md` gets a line naming the lab as a development bench in its own repo,
+  never linked from emwaver.ai and never a product surface.
+- Firmware the lab produces for EMWaver boards still lands in
+  `stm/emwaver-firmware` through a normal commit, and the published
+  `firmware/emwaver.bin` still changes only after a test on hardware.
