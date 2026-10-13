@@ -990,7 +990,7 @@ function renderSettings(){
 // background film: real footage behind Home. Muted, looped, never on reduced motion or Save-Data; paused off Home.
 (()=>{
   const bg=document.getElementById('bgv'),v=bg.querySelector('video'),home=document.getElementById('home');
-  const BG='https://media.emwaver.ai/lab/bg1/emwaver-bg.mp4';
+  const BG='https://media.emwaver.ai/lab/bg2/emwaver-bg.mp4';
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
     const on=!still&&document.body.dataset.view==='home'&&!document.hidden&&!film.open;
@@ -1006,6 +1006,9 @@ function renderSettings(){
   film.addEventListener('click',e=>{if(e.target===film)film.close();});
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view']});
   document.addEventListener('visibilitychange',sync);
+  // a browser that refused autoplay (iOS Low Power Mode) gets another go on the first touch; a stall resumes
+  ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{if(v.paused)sync();},{passive:true}));
+  v.addEventListener('pause',()=>setTimeout(()=>{if(v.paused)sync();},400));
   sync();
 })();
 </script>
