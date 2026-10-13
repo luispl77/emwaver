@@ -11,8 +11,18 @@ firmware, the iOS and Android apps, and **emwaver.ai**.
 
 ## 1) Product Direction
 
-EMWaver is a closed-source **IR + Sub-GHz specialist**: a pocket-sized board that
-plugs into a phone, plus the two native apps that drive it.
+**EMWaver Lab leads (Luís, 2026-10-13, #emwaver-queue 20096).** The Lab
+(`lab/`, `docs/lab.md`, lab.emwaver.ai) is the main product. You describe the
+electronics you want and plug in an STM32, Arduino or ESP32 board, and an agent
+writes the firmware and the web app and flashes the board from the browser.
+emwaver.ai leads with it, and the device below is "coming soon". The Lab is a
+hosted service, early access by invitation. A paid subscription is being specced
+(subscribers on Luís's API key, model not named; admins on his Claude login).
+Selling it is a sale like the store, behind the same gates in `docs/store.md`.
+The site itself stays static: the Lab is its own process, never part of `web/`.
+
+The device: EMWaver is a closed-source **IR + Sub-GHz specialist**, a pocket-sized
+board that plugs into a phone, plus the two native apps that drive it.
 
 - **One device:** an STM32F042G6U6 board with a CC1101 433 MHz radio and IR
   receive/transmit, on a USB-C plug. The shipping board merges the two existing
@@ -78,7 +88,7 @@ peripheral server.
   (ISM, infrared, and the RFID Waver add-on on a GPIO Waver).
 - `lab/` — EMWaver Lab (`docs/lab.md`), the development bench. It is a shell on the kernel alone (submodule
   `lab/kernel`, no agent-core) on the dev box at `lab.emwaver.ai`, building firmware and web pages and reaching boards only through the browser
-  (WebUSB, Web Serial). It is never linked from emwaver.ai and is not a product surface. Its state lives in
+  (WebUSB, Web Serial). It is the main product (see §1), linked from emwaver.ai. Its state lives in
   `~/.continualmi/lab`, never in `web/`.
 - `tools/emw-cli/` — macOS command-line debug tool (CoreMIDI). Debugging only;
   not a product surface and not a desktop app.

@@ -54,11 +54,12 @@ output → fix**, the same loop the agent already runs for web code.
 
 ### What it is not
 
-- **Not the public site.** The lab lives in this repo and is served from
-  emwaver.ai (Luís, 15559), but as its own process at `emwaver.ai/lab/`, behind
-  Cloudflare Access. The public pages stay a static export with no API.
-- **Not the product.** The iOS and Android apps and the F042 firmware stay the
-  product. The lab is where boards and firmware get developed and tested.
+- **Not the public site.** The lab lives in this repo but runs as its own process at
+  `lab.emwaver.ai`, behind Cloudflare Access. The public pages stay a static export
+  with no API; since 2026-10-13 (20096) they lead with the Lab and link to it.
+- **The main product, since 2026-10-13 (Luís, 20096).** It was first meant as a bench
+  beside the product. Now it leads, and the IR + ISM device is "coming soon". A paid
+  subscription is being specced (#emwaver-queue 20096, 20098).
 - **Not the `.emw` script engine.** The agent writes real firmware and real apps
   as source in a folder, under git. Nothing interprets user scripts on a device.
 
