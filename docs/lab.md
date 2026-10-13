@@ -30,8 +30,9 @@ output → fix**, the same loop the agent already runs for web code.
 
 ### What it is not
 
-- **Not emwaver.ai.** emwaver.ai stays a static site with no API. The lab is a
-  separate deployment behind a sign-in gate, with its own host.
+- **Not the public site.** The lab lives in this repo and is served from
+  emwaver.ai (Luís, 15559), but as its own process at `emwaver.ai/lab/`, behind
+  Cloudflare Access. The public pages stay a static export with no API.
 - **Not the product.** The iOS and Android apps and the F042 firmware stay the
   product. The lab is where boards and firmware get developed and tested.
 - **Not the `.emw` script engine.** The agent writes real firmware and real apps
@@ -41,9 +42,9 @@ output → fix**, the same loop the agent already runs for web code.
 
 | # | Question | Default |
 |---|---|---|
-| 1 | **Where the shell's code lives** | A new repo `lab` with the kernel as its `kernel/` submodule, built and released the way agent-core's Naten shell is. EMWaver's firmware and docs stay in `emwaver` and are pulled in as a second submodule. Ownership is the same question as the kernel's own: the default is that the kernel stays Continual MI's and is licensed to this, like MGPT. |
-| 2 | **Which Linux machine** | The dev box to start, as its own systemd unit beside `kernel-watch`. A separate box once it works. |
-| 3 | **Host and sign-in** | `lab.emwaver.ai` behind Cloudflare Access, with Luís's email only. Identity is the Access header, through the kernel's identity hook. |
+| 1 | **Where the shell's code lives** | **Decided 2026-10-13 (Luís, 15559): in this repo**, under `lab/`: the shell (`lab/shell/`), the page and device bridge (`lab/page/`), toolchain pins (`lab/deploy/`). The kernel comes in as a submodule at `lab/kernel`, the way agent-core takes it. Open: the kernel is a private Continual MI repo and EMWaver is now Luís's personally; the default is that EMWaver uses it under licence, as Coreth uses MGPT. |
+| 2 | **Which Linux machine** | **Decided (15559): the emwaver.ai VPS**, as a second systemd unit beside `emwaver.service`, deployed by the same release script. The dev box runs it for development. |
+| 3 | **Host and sign-in** | `emwaver.ai/lab/`, which Caddy proxies to the lab unit, with a Cloudflare Access app on that path, for Luís's email only. Identity is the Access header, through the kernel's identity hook. |
 | 4 | **Toolchains in v1** | STM32 (`arm-none-eabi-gcc` + `make`, already on the box) and ESP32 (ESP-IDF; Arduino-ESP32 as a component if needed). RP2040 and nRF52 come next, then AVR. |
 | 5 | **Browsers** | Chrome or Edge on desktop. Android Chrome works for WebUSB and Web Bluetooth. Safari and iOS have none of these APIs. |
 | 6 | **First target** | Black Pill (STM32F401/F411) + RC522. The RFID reader UI is the first thing the agent builds, against the existing `0x90` opcodes (§6). |
@@ -206,7 +207,7 @@ Out of scope for the app: key recovery and Gen1a backdoor writes.
 
 | Step | Output | Proves |
 |---|---|---|
-| 1 | Lab shell skeleton: kernel + board + app building, running on the dev box behind Access | The kernel serves a product shell other than Naten's |
+| 1 | `lab/` shell skeleton: kernel submodule + board + app building, running on the dev box; then on the VPS at `emwaver.ai/lab/` behind Access | The kernel serves a product shell other than Naten's |
 | 2 | Device bridge over Web Serial: connect, a log streamed to the shell, the `device` attach, `device_send`/`device_log` | The output loop back to the agent |
 | 3 | `fw_build` + `device_flash` for STM32 DFU (WebUSB, `dfu.ts`) and ESP32 (esptool-js) | Build on Linux, flash in the browser |
 | 4 | The first experiment (§6) | The whole loop on real hardware, and the MFRC522 driver's first run |
@@ -236,12 +237,14 @@ the Black Pill and the RC522 on the desk.
 
 ## 9. Repo policy this implies
 
-`CLAUDE.md` says there is "no browser control panel" and that new capability
-ships as a hardcoded screen in the two apps. That still holds for the
-**product**. If this is accepted:
+`CLAUDE.md` says there is "no browser control panel", that the web app holds no
+state, and that new capability ships as a hardcoded screen in the two apps. All
+of that still holds for the **product**. When the lab is built:
 
-- `CLAUDE.md` gets a line naming the lab as a development bench in its own repo,
-  never linked from emwaver.ai and never a product surface.
+- `CLAUDE.md` and the repo map name `lab/` as a development bench: served at
+  `emwaver.ai/lab/` behind Access, never linked from the public pages, never a
+  product surface. Its state (projects, boards, logs) lives under the lab unit's
+  own directory on the VPS, never in `web/`.
 - Firmware the lab produces for EMWaver boards still lands in
   `stm/emwaver-firmware` through a normal commit, and the published
   `firmware/emwaver.bin` still changes only after a test on hardware.
