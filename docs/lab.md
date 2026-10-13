@@ -1,6 +1,6 @@
 # EMWaver Lab — spec (draft 2)
 
-**Status: draft for Luís, 2026-10-13. Nothing here is built.** It replaces the first
+**Status, 2026-10-13: steps 1–3 built and running on the dev box (`lab/`, unit `emwaver-lab`, 127.0.0.1:3470). Not reachable from outside until `lab.emwaver.ai` is routed to it.** It replaces the first
 draft (`ac5de7b9`, a static `/lab` page that only flashed committed images). Luís
 changed the direction on 2026-10-13 (#emwaver-queue 15550, 15551):
 
@@ -42,12 +42,12 @@ output → fix**, the same loop the agent already runs for web code.
 
 | # | Question | Default |
 |---|---|---|
-| 1 | **Where the shell's code lives** | **Decided 2026-10-13 (Luís, 15559): in this repo**, under `lab/`: the shell (`lab/shell/`), the page and device bridge (`lab/page/`), toolchain pins (`lab/deploy/`). The kernel comes in as a submodule at `lab/kernel`, the way agent-core takes it. Open: the kernel is a private Continual MI repo and EMWaver is now Luís's personally; the default is that EMWaver uses it under licence, as Coreth uses MGPT. |
-| 2 | **Which Linux machine** | **Decided (15559): the emwaver.ai VPS**, as a second systemd unit beside `emwaver.service`, deployed by the same release script. The dev box runs it for development. |
-| 3 | **Host and sign-in** | `emwaver.ai/lab/`, which Caddy proxies to the lab unit, with a Cloudflare Access app on that path, for Luís's email only. Identity is the Access header, through the kernel's identity hook. |
-| 4 | **Toolchains in v1** | STM32 (`arm-none-eabi-gcc` + `make`, already on the box) and ESP32 (ESP-IDF; Arduino-ESP32 as a component if needed). RP2040 and nRF52 come next, then AVR. |
+| 1 | **Where the shell's code lives** | **Decided 2026-10-13 (Luís, 15559): in this repo**, under `lab/` (map in `lab/README.md`). It takes **agent-core** as a submodule at `lab/agent-core`, which brings the kernel inside it. The lab reuses the Naten shell's `Runtime` and app building rather than copying them; `lab/labshell.py` subclasses the Naten shell for its window, settings and console. Open: the kernel is a private Continual MI repo and EMWaver is now Luís's personally; the default is that EMWaver uses it under licence, as Coreth uses MGPT. |
+| 2 | **Which Linux machine** | **Decided (Luís, 15563): this dev box**, as the user unit `emwaver-lab`, sandboxed by `lab/run.sh`: pasta for the network (internet yes, the box's loopback no) and bwrap for the disk. |
+| 3 | **Host and sign-in** | **Decided (15566): `lab.emwaver.ai`**, through the console gate to 127.0.0.1:3470, the same way the Watch is served. Identity is the gate's email header, limited to `LAB_PEOPLE`. Model logins are people's own Claude or ChatGPT accounts, kept in the lab's state (15567). |
+| 4 | **Toolchains in v1** | **Decided (15563): STM32 only, Black Pill first.** `arm-none-eabi-gcc` 14.2 is on the box. ESP32, RP2040 and nRF52 come later. |
 | 5 | **Browsers** | Chrome or Edge on desktop. Android Chrome works for WebUSB and Web Bluetooth. Safari and iOS have none of these APIs. |
-| 6 | **First target** | Black Pill (STM32F401/F411) + RC522. The RFID reader UI is the first thing the agent builds, against the existing `0x90` opcodes (§6). |
+| 6 | **First target** | **Black Pill F411CEU6 + RC522** (15569), with Luís doing the wiring. The pins are in §5. |
 
 ## 3. What the browser can reach
 

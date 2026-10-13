@@ -1,0 +1,5 @@
+#!/bin/sh
+# The box's ARM GCC is an unpacked Debian package with newlib beside it, not in a sysroot: point the driver at it.
+# The multilib for -mcpu/-mfpu/-mfloat-abi is then picked as usual.
+R=${LAB_ARM:?set LAB_ARM to the usr directory of the ARM toolchain}
+exec "$R/bin/arm-none-eabi-gcc" -B"$R/lib/arm-none-eabi/newlib/" -isystem "$R/include/newlib" "$@"
