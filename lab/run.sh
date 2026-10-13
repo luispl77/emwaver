@@ -23,5 +23,5 @@ exec pasta --config-net --no-map-gw -T none -U none --dns-forward 169.254.0.53 -
     --clearenv --setenv HOME "$STATE/home" --setenv LANG C.UTF-8 --setenv LAB_STATE "$STATE" --setenv LAB_PORT "$PORT" \
     --setenv LAB_URL "${LAB_URL:-https://lab.emwaver.ai}" --setenv KERNEL_STACK "$STATE/stack" --setenv LAB_ARM "$ARM/usr" \
     --setenv PATH "/src/emwaver/lab/bin:$ARM/usr/bin:/usr/local/bin:/usr/bin:/bin" \
-    --setenv PYTHONDONTWRITEBYTECODE 1 \
+    --setenv PYTHONDONTWRITEBYTECODE 1 --setenv LAB_ACCESS_AUD "${LAB_ACCESS_AUD:-}" --setenv LAB_PEOPLE "${LAB_PEOPLE:-luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com}" \
     -- python3 /src/emwaver/lab/main.py

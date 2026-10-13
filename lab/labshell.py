@@ -22,6 +22,8 @@ from shell.naten import Naten
 LAB = os.path.dirname(os.path.abspath(__file__))
 S = {"type": "string"}
 PEOPLE = {e.strip().lower() for e in os.environ.get("LAB_PEOPLE", "luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com").split(",") if e.strip()}
+TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
+AUD = os.environ.get("LAB_ACCESS_AUD", "")  # the "EMWaver Lab" Access application's audience tag
 PAGE_GONE = 20  # seconds without a poll from a page before the agent is told no page is open
 
 
@@ -177,11 +179,65 @@ def fw_build(folder, a):
             + truncate(out, tail=True, lines=25))
 
 
+def _b64(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+class Access:
+    """Cloudflare Access JWTs, verified with the stdlib (RS256 by modular exponentiation, as the console gate does).
+    The header can't be trusted on its own: anything on the compose network can reach the relay."""
+
+    def __init__(self, team, aud):
+        self.team, self.aud, self.keys, self.fetched, self.lock = team, aud, {}, 0.0, threading.Lock()
+
+    def refresh(self, force=False):
+        with self.lock:
+            age = time.time() - self.fetched
+            if self.keys and (age < 43200 if not force else age < 60):
+                return
+            import urllib.request
+            with urllib.request.urlopen(f"https://{self.team}/cdn-cgi/access/certs", timeout=10) as r:
+                data = json.load(r)
+            keys = {k["kid"]: (int.from_bytes(_b64(k["n"]), "big"), int.from_bytes(_b64(k["e"]), "big"))
+                    for k in data.get("keys", []) if k.get("kty") == "RSA"}
+            if keys:
+                self.keys, self.fetched = keys, time.time()
+
+    def email(self, token):
+        parts = (token or "").split(".")
+        if len(parts) != 3 or not self.aud:
+            return ""
+        try:
+            header, payload, sig = json.loads(_b64(parts[0])), json.loads(_b64(parts[1])), _b64(parts[2])
+            if header.get("alg") != "RS256":
+                return ""
+            self.refresh()
+            if header.get("kid") not in self.keys:
+                self.refresh(force=True)
+        except (ValueError, OSError):
+            return ""
+        key = self.keys.get(header.get("kid"))
+        if not key:
+            return ""
+        n, e = key
+        k = (n.bit_length() + 7) // 8
+        if len(sig) != k:
+            return ""
+        info = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256(f"{parts[0]}.{parts[1]}".encode()).digest()
+        if pow(int.from_bytes(sig, "big"), e, n).to_bytes(k, "big") != b"\x00\x01" + b"\xff" * (k - len(info) - 3) + b"\x00" + info:
+            return ""
+        aud = payload.get("aud")
+        if payload.get("exp", 0) <= time.time() or payload.get("iss") != f"https://{self.team}" or self.aud not in (aud if isinstance(aud, list) else [aud]):
+            return ""
+        return (payload.get("email") or "").lower()
+
+
 class Lab(Naten):
     """Naten's window, settings and console; the gate's identity; the device bridge."""
 
     def __init__(self, runtime):
         super().__init__(runtime)
+        self.access = Access(TEAM, AUD)
         self.devices = Devices(runtime.folder, self.wake)
         self.devices.tools(runtime.kernel.tools)
         runtime.kernel.tools.add(spec("fw_build", "Build fw/<target>/ with the command in its target.json, on this machine's "
@@ -195,10 +251,13 @@ class Lab(Naten):
     # -- identity: the gate in front signs people in; we only read who it says
 
     def identity(self, headers, local):
-        # `local` is not checked: inside pasta's namespace the gate's connections arrive from the host's address, not
-        # loopback. What makes the header trustworthy is that pasta forwards only the host's 127.0.0.1:$LAB_PORT,
-        # the same loopback trust the kernel Watch gives the gate.
-        email = (headers.get("X-Watch-Email") or headers.get("Cf-Access-Authenticated-User-Email") or headers.get("X-Kernel-Email") or "").strip().lower()
+        """The Cloudflare Access JWT, verified here; then the person must be in LAB_PEOPLE. LAB_TRUST_HEADER=1 (only for
+        a check on the box itself) takes X-Kernel-Email at its word instead."""
+        if os.environ.get("LAB_TRUST_HEADER") == "1":
+            email = (headers.get("X-Kernel-Email") or "").strip().lower()
+        else:
+            cookie = re.search(r"(?:^|;\s*)CF_Authorization=([^;\s]+)", headers.get("Cookie") or "")
+            email = self.access.email(headers.get("Cf-Access-Jwt-Assertion") or (cookie[1] if cookie else ""))
         if email not in PEOPLE:
             return ""
         if not self.db.q("SELECT 1 FROM entities WHERE email = ?", email):
