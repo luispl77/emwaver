@@ -148,3 +148,4 @@ web/tsconfig.tsbuildinfo
 .claude/
 !.claude/skills/
 !.claude/skills/**
+.vidwork/
