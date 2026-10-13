@@ -86,8 +86,8 @@ final class Transport {
         sysex.append(b)
         guard b == 0xF7 else { return }
         defer { sysex.removeAll(keepingCapacity: true) }
-        guard sysex.count == 49, sysex[1] == 0x7D, Array(sysex[2..<5]) == Array("EMW".utf8),
-              let raw = Transport.decode(Array(sysex[5..<48])) else { return }
+        guard sysex.count == 48, sysex[1] == 0x7D, Array(sysex[2..<5]) == Array("EMW".utf8),
+              let raw = Transport.decode(Array(sysex[5..<47])) else { return }
         lock.lock(); frames.append(raw); lock.signal(); lock.unlock()
     }
 
