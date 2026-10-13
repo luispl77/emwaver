@@ -58,8 +58,9 @@ where the Java is the reference.
 
 The `.emw` script engine, the AI agent, the Stripe store, the WebSocket relay
 and pairing, Continual sign-in, the browser `/air` workspaces, the ESP32-S3 Air
-as the product board, RFID, and general-purpose GPIO/ADC/UART/I2C device
-commands. New capability ships as a hardcoded screen in the two apps and a
+as the product board, and general-purpose GPIO/ADC/UART/I2C device commands.
+RFID is returning on iOS/Android as a dedicated opcode group (see
+`docs/rfid-gpio-waver.md`). New capability ships as a hardcoded screen in the two apps and a
 dedicated opcode in firmware — never as user scripts, and never as another
 peripheral server.
 
@@ -101,5 +102,6 @@ folder README for implementation details.
 | `docs/PLANNING.md` | Active priorities and next steps |
 | `docs/SCHEDULE.md` | Short-term execution tracker |
 | `docs/RELEASES.md` | Release state |
+| `docs/rfid-gpio-waver.md` | RFID Waver / GPIO Waver pins, firmware opcodes, `emw` debug tool |
 | `docs/timings-vectors.json` | Shared Timings conformance fixture (Java is the reference) |
 | `docs/reference-scripts/` | Historical `.emw` scripts — reference only, deliberately preserved |

@@ -83,5 +83,6 @@ as a cable-build drawing.
 
 ## Firmware
 
-RFID Waver is a passive add-on from the firmware perspective. Use it through a
-supported EMWaver host board and app-managed firmware.
+RFID Waver is driven by the shared EMWaver firmware (`EMW_OP_RFID`, `0x90`),
+which finds it with a boot-time MFRC522 probe. Pin map, opcodes and the `emw`
+debug tool are in [docs/rfid-gpio-waver.md](../../docs/rfid-gpio-waver.md).

@@ -90,6 +90,9 @@ Header footprints in the BOM:
 5. Test GPIO read/write, ADC on `PA0`-`PA7`, PWM on `PA0`-`PA3`, SPI, UART, and
    I2C as needed.
 
+Header pin-by-pin tables (U4 and U2) are in
+[docs/rfid-gpio-waver.md](../../docs/rfid-gpio-waver.md).
+
 ## Firmware
 
 Normal users should use app-managed firmware and should not need STM32CubeIDE or

@@ -59,8 +59,10 @@ plugs into a phone, plus the two native apps that drive it.
 The `.emw` JavaScript/JSX script engine, the AI agent, the old server-side Stripe store, the
 WebSocket relay and pairing, Continual sign-in, the browser `/air` workspaces,
 the IR API and its IrpTransmogrifier sidecar, the ESP32-S3 Air as the product
-board, RFID, and general-purpose GPIO/ADC/UART/
-I2C device commands. New capability ships as a hardcoded screen in the two apps
+board, and general-purpose GPIO/ADC/UART/
+I2C device commands. (RFID came back on 2026-10-13 as one opcode group and one
+screen per app — see `docs/rfid-gpio-waver.md`. It is not a reason to restore any
+of the rest.) New capability ships as a hardcoded screen in the two apps
 and a dedicated opcode in firmware — never as user scripts, and never as another
 peripheral server.
 
@@ -71,7 +73,10 @@ peripheral server.
 - `ios/` — iOS app. SwiftUI, Core MIDI. Xcode project uses filesystem-synchronised
   groups, so adding a file needs no `project.pbxproj` edit.
 - `android/` — Android app. Java, the platform `android.media.midi` APIs.
-- `stm/emwaver-firmware/` — the STM32F042 firmware, shared by both boards.
+- `stm/emwaver-firmware/` — the STM32F042 firmware, shared by every board
+  (ISM, infrared, and the RFID Waver add-on on a GPIO Waver).
+- `tools/emw-cli/` — macOS command-line debug tool (CoreMIDI). Debugging only;
+  not a product surface and not a desktop app.
 - `web/` — emwaver.ai: public pages and the `/flash` WebUSB recovery tool.
   Stateless, and serves no API.
 - `hardware/` — hardware design archive. The device's board source is the

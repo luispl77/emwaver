@@ -38,7 +38,7 @@
 // Reads the MCU factory-programmed 96-bit unique ID.
 #define EMW_OP_HARDWARE_UID_GET 0x08u
 
-// Returns a board slug: "emwaver", "ism-waver" or "infrared-waver". Boards share
+// Returns a board slug: "emwaver", "ism-waver", "rfid-waver" or "infrared-waver". Boards share
 // one MCU and one firmware, so the slug comes from boot-time probes (CC1101,
 // then the PA0 strap) rather than a build flag.
 #define EMW_OP_BOARD_GET 0x09u
@@ -99,3 +99,24 @@
 // EMW_CC1101_READ_ALL is larger than one response payload, so it is streamed
 // out with this marker in the first byte of the stream lane.
 #define EMW_STREAM_TAG_CC1101_SNAPSHOT 0xC1u
+
+// ---------------------------------------------------------------------------
+// RFID — RFID Waver only (MFRC522, 13.56 MHz, MIFARE Classic)
+//
+// Every block transaction is self-contained on the device (REQA, anticollision,
+// select, authenticate, transfer, halt), so the host never holds card state and
+// a card leaving the field mid-sequence cannot wedge anything. A 16-byte block
+// is the whole response payload; a write is too large for one request lane, so
+// the data is staged first and WRITE consumes it.
+// ---------------------------------------------------------------------------
+
+#define EMW_OP_RFID 0x90u
+
+#define EMW_RFID_INIT   0x00u // -> version (0x91/0x92/0xB2)
+#define EMW_RFID_FIELD  0x01u // (0|1) antenna off/on
+#define EMW_RFID_SELECT 0x02u // -> atqa[2], uid[4], sak
+#define EMW_RFID_READ   0x03u // (block, keyType 0x60|0x61, key[6]) -> data[16]
+#define EMW_RFID_STAGE  0x04u // (data[16]) stage the next write
+#define EMW_RFID_WRITE  0x05u // (block, keyType, key[6]) writes the staged block
+
+// ERR responses carry one payload byte: an mfrc522_status_t.

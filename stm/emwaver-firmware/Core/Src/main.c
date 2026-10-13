@@ -33,6 +33,7 @@
 #include "emwaver_usb_io.h"
 #include "emw_proto.h"
 #include "emw_cc1101.h"
+#include "emw_mfrc522.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -967,6 +968,10 @@ int main(void)
   // answers is what BOARD_GET reports and what gates the 0x50 opcode group.
   (void)cc1101_init(NULL, NULL);
   ir_tx_on_pa0 = cc1101_present() && pa0_pulled_low();
+  // No radio: an RFID Waver answers on the same SPI bus.
+  if (!cc1101_present()) {
+      (void)mfrc522_init(NULL);
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -1068,6 +1073,9 @@ int main(void)
                   command_send_ok(out, sizeof(out) - 1u);
               } else if (cc1101_present()) {
                   static const uint8_t out[] = "ism-waver";
+                  command_send_ok(out, sizeof(out) - 1u);
+              } else if (mfrc522_present()) {
+                  static const uint8_t out[] = "rfid-waver";
                   command_send_ok(out, sizeof(out) - 1u);
               } else {
                   static const uint8_t out[] = "infrared-waver";
@@ -1299,6 +1307,83 @@ int main(void)
                       HAL_GPIO_WritePin(GDO0_PORT, GDO0_PIN,
                                         midi_packet[2] != 0u ? GPIO_PIN_SET : GPIO_PIN_RESET);
                       command_send_ok(NULL, 0);
+                      break;
+                  }
+
+                  default:
+                      command_send_err(NULL);
+                      break;
+              }
+              break;
+          }
+
+          case EMW_OP_RFID: {
+              if (!mfrc522_present()) {
+                  command_send_err(NULL);
+                  break;
+              }
+
+              static uint8_t staged[16];
+              uint8_t sub = midi_packet[1];
+              uint8_t st = MFRC522_OK;
+              mfrc522_card_t card;
+
+              switch (sub) {
+                  case EMW_RFID_INIT: {
+                      uint8_t version = 0;
+                      if (mfrc522_init(&version)) {
+                          command_send_ok(&version, 1u);
+                      } else {
+                          command_send_err(NULL);
+                      }
+                      break;
+                  }
+
+                  case EMW_RFID_FIELD: {
+                      mfrc522_field(midi_packet[2] != 0u);
+                      command_send_ok(NULL, 0);
+                      break;
+                  }
+
+                  case EMW_RFID_SELECT: {
+                      st = (uint8_t)mfrc522_select(&card);
+                      if (st == MFRC522_OK) {
+                          uint8_t out[7] = {card.atqa[0], card.atqa[1],
+                                            card.uid[0], card.uid[1], card.uid[2], card.uid[3],
+                                            card.sak};
+                          command_send_ok(out, sizeof(out));
+                      } else {
+                          command_send_status(EMW_RESP_STATUS_ERR, &st, 1u);
+                      }
+                      break;
+                  }
+
+                  case EMW_RFID_READ: {
+                      uint8_t block[16];
+                      st = (uint8_t)mfrc522_read_block(midi_packet[2], midi_packet[3],
+                                                       &midi_packet[4], &card, block);
+                      if (st == MFRC522_OK) {
+                          command_send_ok(block, sizeof(block));
+                      } else {
+                          command_send_status(EMW_RESP_STATUS_ERR, &st, 1u);
+                      }
+                      break;
+                  }
+
+                  case EMW_RFID_STAGE: {
+                      memcpy(staged, &midi_packet[2], sizeof(staged));
+                      command_send_ok(NULL, 0);
+                      break;
+                  }
+
+                  case EMW_RFID_WRITE: {
+                      st = (uint8_t)mfrc522_write_block(midi_packet[2], midi_packet[3],
+                                                        &midi_packet[4], &card, staged);
+                      if (st == MFRC522_OK) {
+                          command_send_ok(NULL, 0);
+                      } else {
+                          command_send_status(EMW_RESP_STATUS_ERR, &st, 1u);
+                      }
                       break;
                   }
 
