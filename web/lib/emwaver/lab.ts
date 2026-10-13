@@ -9,3 +9,13 @@ export const LAB_URL = "/";
 export const LAB_ACCESS_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
   "EMWaver Lab access",
 )}`;
+
+// The Lab subscription as the public pages state it. The charge itself is the Stripe price that
+// scripts/stripe/setup-lab.mjs creates (lookup key emwaver-lab-monthly); change both together.
+// Sold through Stripe Managed Payments: Link (Stripe) is the merchant of record and handles VAT.
+export const LAB_PLAN = {
+  name: "EMWaver Lab",
+  priceEur: 20,
+  priceLabel: "€20 / month",
+  vat: "VAT included where it applies",
+} as const;

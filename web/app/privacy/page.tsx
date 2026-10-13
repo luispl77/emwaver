@@ -90,7 +90,6 @@ export default function PrivacyPage() {
             <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">Sign-in</h3>
             <p>
               You sign in through Cloudflare Access, with your email address and a one-time code.
-              Access to the Lab is by invitation while it is in early access.
             </p>
             <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">What the Lab stores</h3>
             <ul className="list-disc space-y-2 pl-5">
@@ -100,13 +99,40 @@ export default function PrivacyPage() {
               <li>
                 What your app pages send back from your board (device output).
               </li>
+              <li>
+                How much of your monthly allowance you have used: counts of the agent&apos;s work, per month.
+              </li>
+              <li>
+                If you subscribe: your subscription&apos;s status, renewal date and the payment
+                provider&apos;s customer and subscription references. Never your card details.
+              </li>
             </ul>
             <p>This is stored on our server in Germany.</p>
             <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">AI processing</h3>
             <p>
               Your messages and files are sent to the AI model provider that runs the agent, to
-              produce its replies. Today that is Anthropic, or OpenAI if you sign in with ChatGPT.
-              Those providers handle what they receive under their own privacy policies.
+              produce its replies: Anthropic or OpenAI. They process it under their own terms and
+              privacy policies. We do not use your content to train models.
+            </p>
+            <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">Payments</h3>
+            <p>
+              Subscriptions are sold through Link, operated by Stripe, as merchant of record. You
+              give your card and billing details to Link at checkout, and Link processes them under{" "}
+              <a
+                href="https://link.com/privacy"
+                className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+              >
+                its own privacy policy
+              </a>
+              . We receive your email, the subscription status and references, and payout reports.
+              We are required to keep billing records for the period tax law sets.
+            </p>
+            <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">Legal basis</h3>
+            <p>
+              We use this data to provide the service you signed up for (contract), to meet tax and
+              accounting duties (legal obligation), and to keep the service secure (legitimate
+              interest). You can ask for a copy of your data, its correction or deletion, and you can
+              complain to the CNPD (www.cnpd.pt).
             </p>
             <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">What the Lab never collects</h3>
             <p>
@@ -191,6 +217,11 @@ export default function PrivacyPage() {
               your device until you delete them through the app, remove local files, clear app data, or
               uninstall the app. Operating-system backups may include app-local data depending on your
               device and backup settings.
+            </p>
+            <p>
+              EMWaver Lab keeps your account, apps and chats while your account exists, and deletes
+              them within 30 days of a deletion request. Billing records are kept for the period
+              Portuguese tax law requires.
             </p>
           </PolicySection>
 

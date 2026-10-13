@@ -2,12 +2,12 @@ import Link from "next/link";
 import { LAB_URL } from "@/lib/emwaver/lab";
 import { SELLER_NAME } from "@/lib/emwaver/seller";
 
-// No Pricing entry: the store went with the rest of the accounts/billing surface,
-// and /pricing has no route — it was a 404 in the footer of every page.
 const links = [
+  { href: "/pricing", label: "Pricing" },
   { href: "/device", label: "Device" },
   { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
+  { href: "/terms/lab", label: "Lab terms" },
+  { href: "/terms", label: "Terms of sale" },
   { href: "/support", label: "Support" },
   { href: "/docs", label: "Docs" },
 ];
