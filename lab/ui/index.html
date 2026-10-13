@@ -990,7 +990,7 @@ function renderSettings(){
 // background film: real footage behind Home. Muted, looped, never on reduced motion or Save-Data; paused off Home.
 (()=>{
   const bg=document.getElementById('bgv'),v=bg.querySelector('video'),home=document.getElementById('home');
-  const BG='https://media.emwaver.ai/lab/bg2/emwaver-bg.mp4';
+  const BG='https://media.emwaver.ai/lab/bg3/emwaver-bg.mp4';
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
     const on=!still&&document.body.dataset.view==='home'&&!document.hidden&&!film.open;
