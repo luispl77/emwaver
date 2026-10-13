@@ -30,6 +30,7 @@ import com.emwaver.emwaverandroidapp.EmwDevice;
 import com.emwaver.emwaverandroidapp.EmwTerminal;
 import com.emwaver.emwaverandroidapp.R;
 import com.emwaver.emwaverandroidapp.USBService;
+import com.emwaver.emwaverandroidapp.rfid.RfidActivity;
 
 import java.util.Locale;
 
@@ -53,6 +54,7 @@ public class EMWaverFragment extends Fragment {
     private TextView deviceVersionStatusText;
     private TextView updateLabel;
     private Button updateButton;
+    private View rfidCard;
 
     private TextView boardText;
     private EditText terminalInput;
@@ -87,6 +89,10 @@ public class EMWaverFragment extends Fragment {
         if (updateButton != null) {
             updateButton.setOnClickListener(v -> openFlasher());
         }
+
+        rfidCard = root.findViewById(R.id.rfid_card);
+        root.findViewById(R.id.rfid_open_button).setOnClickListener(
+                v -> startActivity(new Intent(requireContext(), RfidActivity.class)));
 
         boardText = root.findViewById(R.id.device_board_text);
         terminalInput = root.findViewById(R.id.terminal_input);
@@ -269,6 +275,9 @@ public class EMWaverFragment extends Fragment {
             }
         }
 
+        rfidCard.setVisibility(
+                connected && EmwDevice.BOARD_RFID.equals(deviceBoard) ? View.VISIBLE : View.GONE);
+
         if (deviceVersionText != null) {
             deviceVersionText.setText(
                     connected && deviceEmwaverVersion != null ? "v" + deviceEmwaverVersion : "—");
@@ -390,6 +399,9 @@ public class EMWaverFragment extends Fragment {
         }
         if (EmwDevice.BOARD_INFRARED.equals(slug)) {
             return "Infrared Waver";
+        }
+        if (EmwDevice.BOARD_RFID.equals(slug)) {
+            return "RFID Waver — 13.56 MHz";
         }
         return slug;
     }

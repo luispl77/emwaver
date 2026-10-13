@@ -64,6 +64,18 @@ final class EmwDevice {
     static let transmitStart: UInt8 = 0x00
     static let transmitStop: UInt8 = 0x01
 
+    // MARK: - RFID (RFID Waver only)
+
+    static let opRfid: UInt8 = 0x90
+    static let rfidOpInit: UInt8 = 0x00
+    static let rfidOpField: UInt8 = 0x01
+    static let rfidOpSelect: UInt8 = 0x02
+    static let rfidOpRead: UInt8 = 0x03
+    static let rfidOpStage: UInt8 = 0x04
+    static let rfidOpWrite: UInt8 = 0x05
+    static let rfidKeyA: UInt8 = 0x60
+    static let rfidKeyB: UInt8 = 0x61
+
     static let statusOk: UInt8 = 0x80
     static let statusErr: UInt8 = 0x81
 
@@ -106,6 +118,7 @@ final class EmwDevice {
     static let boardIsm = "ism-waver"
     static let boardInfrared = "infrared-waver"
     static let boardEmwaver = "emwaver"
+    static let boardRfid = "rfid-waver"
 
     enum DeviceError: LocalizedError {
         case notConnected
@@ -123,6 +136,22 @@ final class EmwDevice {
             case .shortResponse(let what): return "Short \(what) response."
             }
         }
+    }
+
+    /// An ERR response from the 0x90 group. ``DeviceError/rejected`` drops the
+    /// ERR payload; here its first byte is the MFRC522 status, and `code` 0
+    /// means the device sent none (no reader on this board).
+    struct RfidError: LocalizedError {
+        let code: UInt8
+
+        var errorDescription: String? { MifareLogic.errorText(code: code) }
+    }
+
+    /// What ``rfidSelect()`` returns: the card in the field.
+    struct RfidCard {
+        var atqa: [UInt8]
+        var uid: [UInt8]
+        var sak: UInt8
     }
 
     /// Decoded radio state, as returned by GET_RF.
@@ -167,17 +196,36 @@ final class EmwDevice {
     /// byte). Throws when the device reports an error or does not answer.
     @discardableResult
     func call(_ command: [UInt8]) throws -> [UInt8] {
-        guard usb.isConnected else { throw DeviceError.notConnected }
-        guard let response = usb.sendCommand(Data(command), timeout: defaultTimeoutMs),
-              !response.isEmpty else {
-            throw DeviceError.noResponse
-        }
-        let bytes = [UInt8](response)
+        let bytes = try exchange(command)
         switch bytes[0] {
         case EmwDevice.statusOk:
             return Array(bytes.dropFirst())
         case EmwDevice.statusErr:
             throw DeviceError.rejected
+        default:
+            throw DeviceError.unexpectedStatus(bytes[0])
+        }
+    }
+
+    /// One round trip: the whole response, status byte included, never empty.
+    private func exchange(_ command: [UInt8]) throws -> [UInt8] {
+        guard usb.isConnected else { throw DeviceError.notConnected }
+        guard let response = usb.sendCommand(Data(command), timeout: defaultTimeoutMs),
+              !response.isEmpty else {
+            throw DeviceError.noResponse
+        }
+        return [UInt8](response)
+    }
+
+    /// Like ``call(_:)``, but an ERR response keeps its payload byte as an ``RfidError``.
+    @discardableResult
+    private func callRfid(_ command: [UInt8]) throws -> [UInt8] {
+        let bytes = try exchange(command)
+        switch bytes[0] {
+        case EmwDevice.statusOk:
+            return Array(bytes.dropFirst())
+        case EmwDevice.statusErr:
+            throw RfidError(code: bytes.count > 1 ? bytes[1] : 0)
         default:
             throw DeviceError.unexpectedStatus(bytes[0])
         }
@@ -208,7 +256,7 @@ final class EmwDevice {
         return "\(p[0]).\(p[1]).\(p[2])"
     }
 
-    /// `emwaver`, `ism-waver` or `infrared-waver`. Every board runs the same
+    /// `emwaver`, `ism-waver`, `infrared-waver` or `rfid-waver`. Every board runs the same
     /// firmware; the slug comes from boot-time probes (CC1101, then a PA0 strap).
     func board() throws -> String {
         let p = try call([EmwDevice.opBoardGet])
@@ -376,6 +424,39 @@ final class EmwDevice {
         guard length > 0 else { return nil }
         let data = Array(p.dropFirst(3).prefix(length))
         return Packet(data: data, rssi: p[1], lqi: p[2])
+    }
+
+    // MARK: - RFID
+
+    /// The MFRC522 version byte (0x91, 0x92 or 0xB2).
+    func rfidInit() throws -> UInt8 {
+        let p = try callRfid([EmwDevice.opRfid, EmwDevice.rfidOpInit])
+        guard let version = p.first else { throw DeviceError.shortResponse("RFID version") }
+        return version
+    }
+
+    func rfidField(_ on: Bool) throws {
+        try callRfid([EmwDevice.opRfid, EmwDevice.rfidOpField, on ? 1 : 0])
+    }
+
+    func rfidSelect() throws -> RfidCard {
+        let p = try callRfid([EmwDevice.opRfid, EmwDevice.rfidOpSelect])
+        guard p.count >= 7 else { throw DeviceError.shortResponse("RFID select") }
+        return RfidCard(atqa: Array(p[0..<2]), uid: Array(p[2..<6]), sak: p[6])
+    }
+
+    /// `keyType` is ``rfidKeyA`` or ``rfidKeyB``; `key` is 6 bytes.
+    func rfidRead(block: UInt8, keyType: UInt8, key: [UInt8]) throws -> [UInt8] {
+        let p = try callRfid([EmwDevice.opRfid, EmwDevice.rfidOpRead, block, keyType] + key)
+        guard p.count >= 16 else { throw DeviceError.shortResponse("RFID block") }
+        return Array(p.prefix(16))
+    }
+
+    /// Two frames: STAGE carries the 16 data bytes, WRITE the address and key
+    /// (26 bytes of arguments do not fit one 18-byte lane).
+    func rfidWrite(block: UInt8, keyType: UInt8, key: [UInt8], data: [UInt8]) throws {
+        try callRfid([EmwDevice.opRfid, EmwDevice.rfidOpStage] + data)
+        try callRfid([EmwDevice.opRfid, EmwDevice.rfidOpWrite, block, keyType] + key)
     }
 
     // MARK: - Capture / replay

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What FileProvider may hand to the share sheet: saved RFID dumps, nothing else. -->
+<paths>
+    <files-path name="rfid" path="rfid/" />
+</paths>

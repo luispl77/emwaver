@@ -16,12 +16,16 @@ struct EMWaverView: View {
 
     @State private var firmwareVersion = "Unknown"
     @State private var boardName = ""
+    @State private var boardSlug = ""
     @State private var showingSettingsSheet = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: EMWSpace.cardGap) {
                 deviceCard
+                if bleManager.isConnected && boardSlug == EmwDevice.boardRfid {
+                    rfidCard
+                }
                 terminalCard
             }
             .padding(EMWSpace.gutter)
@@ -62,6 +66,7 @@ struct EMWaverView: View {
             if !connected {
                 firmwareVersion = "Unknown"
                 boardName = ""
+                boardSlug = ""
             } else {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                     refreshDeviceIdentity()
@@ -140,6 +145,32 @@ struct EMWaverView: View {
 
     private var versionText: String {
         bleManager.isConnected && firmwareVersion != "Unknown" ? "v\(firmwareVersion)" : "—"
+    }
+
+    // MARK: - RFID
+
+    /// Only an RFID Waver has a reader, so only it gets this card.
+    private var rfidCard: some View {
+        NavigationLink {
+            RfidView()
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: EMWSpace.sm) {
+                    Text("RFID").emwLabel()
+                    Text("Read and copy cards").emwReadout()
+                    Text("MIFARE Classic · 13.56 MHz").emwMeta()
+                }
+                Spacer()
+                Image("Chevron")
+                    .renderingMode(.template)
+                    .resizable()
+                    .frame(width: 14, height: 14)
+                    .foregroundStyle(EMWColor.inkFade)
+                    .rotationEffect(.degrees(-90))
+            }
+            .emwCard()
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Terminal
@@ -223,6 +254,7 @@ struct EMWaverView: View {
             let board = (try? device.board()) ?? ""
             await MainActor.run {
                 firmwareVersion = version
+                boardSlug = board
                 boardName = EMWaverView.boardLabel(board)
             }
         }
@@ -233,6 +265,7 @@ struct EMWaverView: View {
         case EmwDevice.boardEmwaver: return "EMWaver — 433 MHz + IR"
         case EmwDevice.boardIsm: return "ISM Waver — 433 MHz"
         case EmwDevice.boardInfrared: return "Infrared Waver"
+        case EmwDevice.boardRfid: return "RFID Waver — 13.56 MHz"
         default: return slug
         }
     }

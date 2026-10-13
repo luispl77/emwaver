@@ -113,6 +113,34 @@
 
     </LinearLayout>
 
+    <!-- ══ RFID ═════════════════════════════════════════════════════════ -->
+    <!-- Only when BOARD_GET says rfid-waver; EMWaverFragment shows it. -->
+    <LinearLayout
+        android:id="@+id/rfid_card"
+        style="@style/Widget.EMW.Card"
+        android:layout_marginTop="@dimen/emw_card_gap"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            style="@style/Widget.EMW.Label"
+            android:text="RFID" />
+
+        <TextView
+            style="@style/Widget.EMW.Body"
+            android:layout_width="match_parent"
+            android:text="Scan, read, save and write MIFARE Classic cards."
+            android:textColor="@color/emw_ink_dim" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/rfid_open_button"
+            style="@style/Widget.EMW.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/emw_space_md"
+            android:text="Open RFID" />
+    </LinearLayout>
+
     <!-- ══ Terminal ═════════════════════════════════════════════════════ -->
     <LinearLayout
         style="@style/Widget.EMW.Card"

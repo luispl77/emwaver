@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RFID: scan, read, save and write MIFARE Classic 1K cards through the RFID
+  Waver. One scrolling column of cards, in the order docs/rfid-gpio-waver.md
+  lists them: notice, reader, key, read, dump, saved dumps, write, block.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rfid_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back_black"
+        app:navigationIconTint="@color/emw_ink"
+        app:title="RFID" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/emw_stroke"
+        android:background="@color/emw_line_2" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:padding="@dimen/emw_gutter"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- ══ 1. Notice ═══════════════════════════════════════════ -->
+            <LinearLayout style="@style/Widget.EMW.Card">
+
+                <TextView
+                    style="@style/Widget.EMW.Body"
+                    android:layout_width="match_parent"
+                    android:text="Read and copy only cards you own or are authorised to copy."
+                    android:textColor="@color/emw_copper" />
+            </LinearLayout>
+
+            <!-- ══ 2. Reader ═══════════════════════════════════════════ -->
+            <LinearLayout
+                style="@style/Widget.EMW.Card"
+                android:layout_marginTop="@dimen/emw_card_gap">
+
+                <TextView
+                    style="@style/Widget.EMW.Label"
+                    android:text="Reader" />
+
+                <TextView
+                    android:id="@+id/reader_text"
+                    style="@style/Widget.EMW.Readout"
+                    android:layout_width="match_parent"
+                    tools:text="MFRC522 0x92" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/scan_button"
+                    style="@style/Widget.EMW.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/emw_space_md"
+                    android:text="Scan card" />
+
+                <TextView
+                    android:id="@+id/scan_text"
+                    style="@style/Widget.EMW.Meta"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="@dimen/emw_space_sm"
+                    android:visibility="gone"
+                    tools:text="UID A1 B2 C3 D4 · ATQA 0400 · SAK 08\nMIFARE Classic 1K"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <!-- ══ 3. Key ══════════════════════════════════════════════ -->
+            <LinearLayout
+                style="@style/Widget.EMW.Card"
+                android:layout_marginTop="@dimen/emw_card_gap">
+
+                <TextView
+                    style="@style/Widget.EMW.Label"
+                    android:text="Key" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/key_type_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:checkedButton="@+id/key_a_button"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/key_a_button"
+                        style="@style/Widget.EMW.Button.Segment"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Key A" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/key_b_button"
+                        style="@style/Widget.EMW.Button.Segment"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Key B" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <EditText
+                    android:id="@+id/key_input"
+                    style="@style/Widget.EMW.Field"
+                    android:layout_marginTop="@dimen/emw_space_sm"
+                    android:digits="0123456789abcdefABCDEF"
+                    android:hint="12 hex digits"
+                    android:inputType="textCapCharacters|textNoSuggestions"
+                    android:maxLength="12"
+                    android:text="FFFFFFFFFFFF"
+                    android:autofillHints=""
+                    android:importantForAutofill="no" />
+            </LinearLayout>
+
+            <!-- ══ 4. Read card ════════════════════════════════════════ -->
+            <LinearLayout
+                style="@style/Widget.EMW.Card"
+                android:layout_marginTop="@dimen/emw_card_gap">
+
+                <TextView
+                    style="@style/Widget.EMW.Label"
+                    android:text="Read" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/read_button"
+                        style="@style/Widget.EMW.Button.Solid"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Read card" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cancel_button"
+                        style="@style/Widget.EMW.Button.Plain"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/emw_space_sm"
+                        android:text="Cancel"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/read_text"
+                    style="@style/Widget.EMW.Meta"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="@dimen/emw_space_sm"
+                    android:visibility="gone"
+                    tools:text="52 of 64 blocks read; sectors 3, 7 locked with this key"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <!-- ══ 5. Dump ═════════════════════════════════════════════ -->
+            <LinearLayout
+                style="@style/Widget.EMW.Card"
+                android:layout_marginTop="@dimen/emw_card_gap">
+
+                <TextView
+                    style="@style/Widget.EMW.Label"
+                    android:text="Dump" />
+
+                <TextView
+                    android:id="@+id/dump_title"
+                    style="@style/Widget.EMW.Meta"
+                    android:layout_width="match_parent"
+                    android:text="No dump loaded. Read a card or load a saved dump." />
+
+                <HorizontalScrollView
+                    android:id="@+id/dump_scroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/emw_space_sm"
+                    android:background="@drawable/emw_bg_well_deep"
+                    android:scrollbars="none"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <TextView
+                        android:id="@+id/dump_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:padding="@dimen/emw_space_md"
+                        android:textAppearance="@style/TextAppearance.EMW.Terminal"
+                        android:textSize="11sp" />
+                </HorizontalScrollView>
+            </LinearLayout>
+
+            <!-- ══ 6. Save and saved dumps ═════════════════════════════ -->
+            <LinearLayout
+                style="@style/Widget.EMW.Card"
+                android:layout_marginTop="@dimen/emw_card_gap">
+
+                <TextView
+                    style="@style/Widget.EMW.Label"
+                    android:text="Saved dumps" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/save_button"
+                    style="@style/Widget.EMW.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Save" />
+
+                <LinearLayout
+                    android:id="@+id/saved_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/saved_empty"
+                    style="@style/Widget.EMW.Meta"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="@dimen/emw_space_sm"
+                    android:text="Nothing saved yet." />
+            </LinearLayout>
+
+            <!-- ══ 7. Write to card ════════════════════════════════════ -->
+            <LinearLayout
+                style="@style/Widget.EMW.Card"
+                android:layout_marginTop="@dimen/emw_card_gap">
+
+                <TextView
+                    style="@style/Widget.EMW.Label"
+                    android:text="Write" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/include_block0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Include block 0 (magic Gen2 / CUID cards only)" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/include_trailers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Include sector trailers (keys and access bits)" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/write_button"
+                    style="@style/Widget.EMW.Button.Warm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/emw_space_md"
+                    android:text="Write to card" />
+
+                <TextView
+                    android:id="@+id/write_text"
+                    style="@style/Widget.EMW.Meta"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="@dimen/emw_space_sm"
+                    android:visibility="gone"
+                    tools:text="Wrote 45 blocks; 2 failed: 8 (Authentication failed (wrong key))"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <!-- ══ 8. Block (collapsed) ════════════════════════════════ -->
+            <LinearLayout
+                style="@style/Widget.EMW.Card"
+                android:layout_marginTop="@dimen/emw_card_gap">
+
+                <LinearLayout
+                    android:id="@+id/block_header"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/Widget.EMW.Label"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginBottom="0dp"
+                        android:text="Block" />
+
+                    <ImageView
+                        android:id="@+id/block_chevron"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/emw_ic_chevron" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/block_body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <EditText
+                        android:id="@+id/block_number"
+                        style="@style/Widget.EMW.Field"
+                        android:layout_marginTop="@dimen/emw_space_md"
+                        android:hint="Block 0–63"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:text="0"
+                        android:autofillHints=""
+                        android:importantForAutofill="no" />
+
+                    <EditText
+                        android:id="@+id/block_data"
+                        style="@style/Widget.EMW.Field"
+                        android:layout_marginTop="@dimen/emw_space_sm"
+                        android:digits="0123456789abcdefABCDEF"
+                        android:hint="32 hex digits"
+                        android:inputType="textCapCharacters|textNoSuggestions"
+                        android:maxLength="32"
+                        android:textSize="11sp"
+                        android:autofillHints=""
+                        android:importantForAutofill="no" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/emw_space_sm"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/block_read_button"
+                            style="@style/Widget.EMW.Button"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="@dimen/emw_space_sm"
+                            android:text="Read" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/block_write_button"
+                            style="@style/Widget.EMW.Button.Warm"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Write" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/block_text"
+                        style="@style/Widget.EMW.Meta"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="@dimen/emw_space_sm"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

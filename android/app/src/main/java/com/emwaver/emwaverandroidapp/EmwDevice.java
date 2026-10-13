@@ -6,6 +6,10 @@
 
 package com.emwaver.emwaverandroidapp;
 
+import com.emwaver.emwaverandroidapp.rfid.RfidLogic;
+
+import java.util.Arrays;
+
 /**
  * Typed access to the firmware's binary opcode protocol.
  *
@@ -63,6 +67,17 @@ public final class EmwDevice {
     public static final int TRANSMIT_START = 0x00;
     public static final int TRANSMIT_STOP = 0x01;
 
+    // ---- RFID (RFID Waver only; MFRC522, 13.56 MHz) --------------------
+    public static final int OP_RFID = 0x90;
+    public static final int RFID_INIT = 0x00;
+    public static final int RFID_FIELD = 0x01;
+    public static final int RFID_SELECT = 0x02;
+    public static final int RFID_READ = 0x03;
+    public static final int RFID_STAGE = 0x04;
+    public static final int RFID_WRITE = 0x05;
+    public static final int RFID_KEY_A = 0x60;
+    public static final int RFID_KEY_B = 0x61;
+
     public static final int STATUS_OK = 0x80;
     public static final int STATUS_ERR = 0x81;
 
@@ -102,6 +117,7 @@ public final class EmwDevice {
     public static final String BOARD_ISM = "ism-waver";
     public static final String BOARD_INFRARED = "infrared-waver";
     public static final String BOARD_EMWAVER = "emwaver";
+    public static final String BOARD_RFID = "rfid-waver";
 
     private static final int DEFAULT_TIMEOUT_MS = 2000;
 
@@ -123,18 +139,37 @@ public final class EmwDevice {
     // ---------------------------------------------------------------
 
     /**
+     * The 0x90 group's error: ERR carries one payload byte, the reason, which
+     * {@link #call} drops. Code 0 means the reader itself did not answer.
+     */
+    public static final class RfidException extends DeviceException {
+        public final int code;
+
+        public RfidException(int code) {
+            super(RfidLogic.errorText(code));
+            this.code = code;
+        }
+    }
+
+    /**
      * Send a command and return its payload (the response minus the status
      * byte). Throws when the device reports an error or does not answer.
      */
     public byte[] call(byte[] command, int expectedPayload) throws DeviceException {
-        // expectedPayload documents the caller's expectation; the transport
-        // always returns the whole response lane.
+        return send(command, false);
+    }
+
+    private byte[] send(byte[] command, boolean keepErrorCode) throws DeviceException {
+        // The transport always returns the whole response lane, zero-padded.
         byte[] response = connection.sendCommand(command, DEFAULT_TIMEOUT_MS);
         if (response == null || response.length < 1) {
             return failed("no response from device");
         }
         int status = response[0] & 0xFF;
         if (status != STATUS_OK) {
+            if (keepErrorCode && status == STATUS_ERR) {
+                throw new RfidException(response.length > 1 ? response[1] & 0xFF : 0);
+            }
             return failed(status == STATUS_ERR
                     ? "device rejected the command"
                     : "unexpected status 0x" + Integer.toHexString(status));
@@ -190,7 +225,7 @@ public final class EmwDevice {
     }
 
     /**
-     * "emwaver", "ism-waver" or "infrared-waver". Every board runs the same
+     * "emwaver", "ism-waver", "infrared-waver" or "rfid-waver". Every board runs the same
      * firmware; the slug comes from boot-time probes (CC1101, then a PA0 strap).
      */
     public String board() throws DeviceException {
@@ -430,6 +465,73 @@ public final class EmwDevice {
         packet.data = new byte[Math.min(len, Math.max(0, p.length - 3))];
         System.arraycopy(p, 3, packet.data, 0, packet.data.length);
         return packet;
+    }
+
+    // ---------------------------------------------------------------
+    // RFID
+    // ---------------------------------------------------------------
+
+    private byte[] rfidCall(int sub, int payloadBytes, int... args) throws DeviceException {
+        byte[] command = new byte[2 + args.length];
+        command[0] = (byte) OP_RFID;
+        command[1] = (byte) sub;
+        for (int i = 0; i < args.length; i++) {
+            command[2 + i] = (byte) args[i];
+        }
+        return rfidCall(command, payloadBytes);
+    }
+
+    private byte[] rfidCall(byte[] command, int payloadBytes) throws DeviceException {
+        byte[] p = send(command, true);
+        if (p.length < payloadBytes) {
+            throw new DeviceException("short RFID response");
+        }
+        return Arrays.copyOf(p, payloadBytes);
+    }
+
+    /** The MFRC522 version byte (0x91, 0x92 or 0xB2). */
+    public int rfidInit() throws DeviceException {
+        return rfidCall(RFID_INIT, 1)[0] & 0xFF;
+    }
+
+    public void rfidField(boolean on) throws DeviceException {
+        rfidCall(RFID_FIELD, 0, on ? 1 : 0);
+    }
+
+    /** ATQA[2], UID[4], SAK. */
+    public byte[] rfidSelect() throws DeviceException {
+        return rfidCall(RFID_SELECT, 7);
+    }
+
+    /** One block, authenticated with the key; keyType is {@link #RFID_KEY_A} or {@link #RFID_KEY_B}. */
+    public byte[] rfidRead(int block, int keyType, byte[] key) throws DeviceException {
+        return rfidCall(rfidBlockCommand(RFID_READ, block, keyType, key), 16);
+    }
+
+    /** STAGE the 16 data bytes, then WRITE them to the block: a write is 26 bytes of arguments. */
+    public void rfidWrite(int block, int keyType, byte[] key, byte[] data) throws DeviceException {
+        if (data.length != 16) {
+            throw new IllegalArgumentException("a block is 16 bytes");
+        }
+        byte[] stage = new byte[2 + 16];
+        stage[0] = (byte) OP_RFID;
+        stage[1] = (byte) RFID_STAGE;
+        System.arraycopy(data, 0, stage, 2, 16);
+        rfidCall(stage, 0);
+        rfidCall(rfidBlockCommand(RFID_WRITE, block, keyType, key), 0);
+    }
+
+    private static byte[] rfidBlockCommand(int sub, int block, int keyType, byte[] key) {
+        if (key.length != 6) {
+            throw new IllegalArgumentException("a key is 6 bytes");
+        }
+        byte[] command = new byte[4 + 6];
+        command[0] = (byte) OP_RFID;
+        command[1] = (byte) sub;
+        command[2] = (byte) block;
+        command[3] = (byte) keyType;
+        System.arraycopy(key, 0, command, 4, 6);
+        return command;
     }
 
     // ---------------------------------------------------------------

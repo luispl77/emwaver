@@ -71,6 +71,88 @@ remember from the 2025 version:
   Everything else is the user's to supply.
 - Use it on cards you own or are authorised to copy.
 
+## The RFID screen (iOS and Android, identical)
+
+One screen per app, `RfidActivity` on Android and `RfidView` on iOS. It is not a sixth tab, because Android's
+bottom bar holds five, and an RFID Waver has no radio for Sampler, Sub-GHz or Packet anyway. **Home shows an
+RFID card only when `BOARD_GET` says `rfid-waver`**, and the card opens the screen.
+
+### Device calls (`EmwDevice`, both apps)
+
+| Call | Frames | Returns |
+|---|---|---|
+| `rfidInit()` | `90 00` | the chip version byte |
+| `rfidField(on)` | `90 01 on` | — |
+| `rfidSelect()` | `90 02` | ATQA[2], UID[4], SAK (the first 7 payload bytes) |
+| `rfidRead(block, keyType, key)` | `90 03 block keyType key[6]` | the first 16 payload bytes |
+| `rfidWrite(block, keyType, key, data)` | `90 04 data[16]`, then `90 05 block keyType key[6]` | — |
+
+An ERR response carries its code in payload byte 0. The RFID calls raise an error that keeps the code, which
+the plain `call` drops. These are the strings both apps show:
+
+| Code | Text |
+|---|---|
+| 1 | No card in the field |
+| 2 | Communication error |
+| 3 | UID check failed |
+| 4 | 7- and 10-byte UID cards are not supported |
+| 5 | Authentication failed (wrong key) |
+| 6 | The card refused the write |
+| none / 0 | No RFID reader answered |
+
+### The screen, top to bottom
+
+1. **Notice**: "Read and copy only cards you own or are authorised to copy."
+2. **Reader.** On open the screen calls `rfidInit()` and shows `MFRC522 0x92`, or "No RFID reader answered".
+   **Scan card** calls `rfidSelect()` and shows:
+   - the UID as hex pairs, plus ATQA and SAK;
+   - the type from the SAK: `08` is MIFARE Classic 1K, `18` is MIFARE Classic 4K (only the first 1K is
+     read), `09` is MIFARE Mini, and anything else is "Unknown card (SAK xx)".
+3. **Key.** Key A or B (segmented), plus a 12-hex-digit key, default `FFFFFFFFFFFF`. Read and write both use
+   it.
+4. **Read card** reads the 64 blocks of a 1K, sector by sector, with a progress line and Cancel.
+   - On code 1 the read stops: "The card left the field at block N".
+   - On code 5 at a sector's first block, the rest of that sector is skipped and marked unread.
+   - Any other error leaves that block unread, and the read carries on.
+   - Trailers read back with key A as zeros. When the read used key A, the app writes that key into bytes
+     0–5 of each trailer it read, so that writing the dump back cannot lock the user out of their own key.
+   - The result is a dump. A summary says "52 of 64 blocks read; sectors 3, 7 locked with this key".
+5. **Dump.** 16 sectors, each with 4 rows of 16 hex bytes in a monospace font:
+   - trailers (`block % 4 == 3`) are tinted;
+   - block 0 is labelled "manufacturer";
+   - unread blocks show `-- unread --`.
+6. **Save** asks for a name (default: the UID), then stores the dump on the phone. **Saved dumps** lists
+   each one with name, UID, date and blocks read. From the list you can:
+   - tap a dump to load it;
+   - delete it, with a confirm;
+   - share it as a `.json` file (Android share sheet, iOS `ShareLink`).
+7. **Write to card** writes the loaded dump to the card in the field, with the key from step 3 (a blank card
+   is `FFFFFFFFFFFF`, key A).
+   - **Toggles:**
+     - "Include block 0 (magic Gen2 / CUID cards only)", off by default;
+     - "Include sector trailers (keys and access bits)", off by default.
+   - Unread blocks are always skipped. Within each sector the data blocks are written before the trailer.
+   - **Confirms:** "Write N blocks to the card in the field? This overwrites them." When trailers are on, a
+     second confirm follows: "A wrong trailer locks its sector for good. Write the trailers too?"
+   - **Errors and result:** code 1 stops the write, and any other code is recorded and the write carries
+     on. The result reads "Wrote 45 blocks; 2 failed: 8 (Authentication failed (wrong key)), …".
+8. **Block** (collapsed by default) works on a single block, 0–63.
+   - **Read** shows the block's 32 hex digits in the data field.
+   - **Write** writes the 32 hex digits from that field. It confirms first when the block is 0 or a trailer.
+
+Every device call runs off the main thread, one at a time, and the buttons are disabled while one runs.
+
+### Dump file (same JSON in both apps)
+
+One file per dump: `files/rfid/<id>.json` on Android, `Documents/rfid/<id>.json` on iOS.
+
+```json
+{"format": "emwaver-mifare-1k", "version": 1, "name": "Office badge",
+ "uid": "A1B2C3D4", "atqa": "0400", "sak": "08", "created": "2026-10-13T12:00:00Z",
+ "keyType": "A", "key": "FFFFFFFFFFFF",
+ "blocks": ["32 uppercase hex digits, or null when unread", "… 64 entries"]}
+```
+
 ## Pins
 
 Both boards use the same STM32F042G6U6. The schematics are the authority
@@ -167,8 +249,9 @@ Not a product surface and nothing in the apps depends on it.
 |---|---|
 | Firmware driver + opcodes | builds; **not run on hardware** |
 | `emw` CLI | builds; codec cross-checked, **not run against a board** |
-| iOS / Android RFID screen | not started |
+| Android RFID screen | builds, `RfidLogicTest` passes; **not run on a device** |
+| iOS RFID screen | written, **not compiled** (needs Luís's Mac) |
 | Gen1a magic-card backdoor | not started |
 
 The next step is bring-up: flash an RFID Waver, run `emw rfid init` then
-`select` then `read`, and only then build the screens against a proven protocol.
+`select` then `read`, then the screens: Home shows the RFID card once the board says `rfid-waver`.

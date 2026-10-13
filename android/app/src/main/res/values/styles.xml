@@ -122,11 +122,23 @@
         <item name="iconTint">@color/emw_danger</item>
     </style>
 
+    <!-- One half of a MaterialButtonToggleGroup: Key A / Key B. -->
+    <style name="Widget.EMW.Button.Segment" parent="Widget.EMW.Button">
+        <item name="backgroundTint">@color/emw_segment_bg</item>
+        <item name="android:minHeight">@dimen/emw_segment_height</item>
+    </style>
+
     <style name="Widget.EMW.Button.Small" parent="Widget.EMW.Button">
         <item name="android:minHeight">@dimen/emw_button_height_sm</item>
         <item name="android:textSize">13sp</item>
         <item name="android:paddingStart">@dimen/emw_space_md</item>
         <item name="android:paddingEnd">@dimen/emw_space_md</item>
+    </style>
+
+    <style name="Widget.EMW.Button.Small.Danger" parent="Widget.EMW.Button.Small">
+        <item name="android:textColor">@color/emw_danger</item>
+        <item name="backgroundTint">@color/emw_danger_tint</item>
+        <item name="strokeColor">@color/emw_danger_border</item>
     </style>
 
     <style name="Widget.EMW.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">

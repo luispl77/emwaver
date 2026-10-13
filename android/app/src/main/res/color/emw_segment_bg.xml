@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A segment of a segmented control: the active one is the accent tint. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/emw_aqua_tint_2" android:state_checked="true" />
+    <item android:color="@color/emw_surface_2" />
+</selector>

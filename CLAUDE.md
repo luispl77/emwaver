@@ -25,7 +25,8 @@ plugs into a phone, plus the two native apps that drive it.
   Core MIDI with no MFi chip and no certification, and Android needs no driver.
   No Wi-Fi, no Bluetooth, no relay, no pairing.
 - **Five screens, both platforms:** Home (connection, board, firmware version,
-  and the terminal), Remotes, Sampler, Sub-GHz, Packet.
+  and the terminal), Remotes, Sampler, Sub-GHz, Packet. Plus RFID, which is not a tab: Home
+  opens it when the board is an RFID Waver (`docs/rfid-gpio-waver.md`).
 - **Fully local, no accounts, no network.** Neither app makes a single network
   call. Remotes, captured signals and device state never leave the phone. The IR
   API on emwaver.ai was the last one and it was removed on 2026-08-10; do not
