@@ -29,14 +29,14 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 LAB = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(LAB, "kernel"))
 
-from kernel.boards import store  # noqa: E402
 from kernel.boards.session import Session  # noqa: E402
 from kernel.harness.knowledge import Knowledge, load  # noqa: E402
 from kernel.harness.login import Logins  # noqa: E402
 
 NAME = "EMWaver SI"  # the agent, as people see it on their board (Luís 20103)
 TITLE = "EMWaver"
-OLD_NAME = "EMWaver Lab"  # the agent's name before 2026-10-13: its read cursor moves to NAME once
+PLACEHOLDER = ("<!doctype html><meta charset=utf-8><title>Building</title><body style=\"background:#0a0f16;color:#8a96a8;"
+               "font:15px system-ui;display:grid;place-items:center;height:100vh;margin:0\">EMWaver SI is building this app.</body>")
 SESSION = "emw_session"  # the verified Access JWT, re-set by /login on path / so every route sees it
 TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
 AUD = os.environ.get("LAB_ACCESS_AUD", "")
@@ -45,7 +45,7 @@ UI = os.path.join(LAB, "ui")
 TEMPLATES = os.path.join(LAB, "templates")
 APP_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 # What a template never carries: build output, fetched vendor code, images built from source.
-SKIP = shutil.ignore_patterns("build", "vendor", "node_modules", ".git", "*.bin", "*.elf", "*.map", "*.hex", "*.o", "*.d", "__pycache__")
+SKIP = shutil.ignore_patterns("memory", "workspace", "build", "vendor", "node_modules", ".git", "*.bin", "*.elf", "*.map", "*.hex", "*.o", "*.d", "__pycache__")
 
 
 def b64url(s):
@@ -99,22 +99,71 @@ class Access:
 
 
 class Lab:
+    """One kernel entity per app, per person (Luis 20215, 20218): users/<who>/apps/<name>/ is that entity's folder
+    (AGENTS.md, memory/, web/, fw/, workspace/) and users/<who>/entities/<name>/ its kernel state (kernel.db,
+    attaches). The app's chat is its owner's board in that entity. The model logins are shared by all of them."""
+
     def __init__(self, state, port):
         self.state, self.port = state, port
-        self.folder = os.path.join(state, "app")
-        self.apps = os.path.join(self.folder, "apps")
-        os.makedirs(self.apps, exist_ok=True)
-        if not os.path.isfile(os.path.join(self.folder, "AGENTS.md")):
-            shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(self.folder, "AGENTS.md"))
-        db = store.connect(os.path.join(state, "kernel.db"))
-        if store.read_cursor(db, OLD_NAME) and not store.read_cursor(db, NAME):
-            store.mark_read(db, NAME, store.read_cursor(db, OLD_NAME))
-            db.commit()
-        db.close()
+        self.users = os.path.join(state, "users")
+        os.makedirs(self.users, exist_ok=True)
         self.logins = Logins(state, default=os.environ.get("LAB_MODEL", "claude-sonnet-5-5"))
-        knowledge = Knowledge(self.folder, NAME, load(os.path.join(LAB, "knowledge")), prompt="prompt.md")
-        self.agent = Session(self.folder, NAME, knowledge, None, state, logins=self.logins, readable=["/src/emwaver"])
-        self.boards, self.access = self.agent.boards, Access(TEAM, AUD)
+        self.pack = load(os.path.join(LAB, "knowledge"))
+        self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
+
+    @staticmethod
+    def who(email):
+        return re.sub(r"[^a-z0-9]+", "-", email.lower()).strip("-")
+
+    def apps(self, email):
+        path = os.path.join(self.users, self.who(email), "apps")
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    def session(self, email, name):
+        """The person's app's entity, started on first use; None when they have no such app."""
+        with self.lock:
+            key = (self.who(email), name)
+            if key in self.sessions:
+                return self.sessions[key]
+            folder = os.path.join(self.apps(email), name)
+            if not self.describe(self.apps(email), name):
+                return None
+            if not os.path.isfile(os.path.join(folder, "AGENTS.md")):
+                shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(folder, "AGENTS.md"))
+            state = os.path.join(self.users, self.who(email), "entities", name)
+            os.makedirs(state, exist_ok=True)
+            pack = {k: v.replace("{app}", name) if k == "prompt.md" else v for k, v in self.pack.items()}
+            s = Session(folder, NAME, Knowledge(folder, NAME, pack, prompt="prompt.md"), None, state, logins=self.logins,
+                        readable=["/src/emwaver"])
+            s.start()
+            self.sessions[key] = s
+            return s
+
+    def create(self, email, name, title, description, template=None):
+        """A new app folder: a template's copy, or a placeholder page its entity replaces. Then its entity."""
+        folder = os.path.join(self.apps(email), name)
+        if template:
+            shutil.copytree(os.path.join(TEMPLATES, template), folder, ignore=SKIP)
+        else:
+            os.makedirs(os.path.join(folder, "web"))
+            with open(os.path.join(folder, "web", "index.html"), "w", encoding="utf-8") as f:
+                f.write(PLACEHOLDER)
+        meta_path, meta = os.path.join(folder, "app.json"), {}
+        if os.path.isfile(meta_path):
+            with open(meta_path, encoding="utf-8") as f:
+                meta = json.load(f)
+        meta.update({k: v for k, v in (("title", title), ("description", description)) if v})
+        with open(meta_path, "w", encoding="utf-8") as f:
+            json.dump(meta, f, indent=2, ensure_ascii=False)
+        return self.session(email, name)
+
+    def free_name(self, email, text):
+        base = "-".join(re.findall(r"[a-z0-9]+", text.lower())[:4])[:32].strip("-") or "app"
+        name, n = base, 2
+        while os.path.exists(os.path.join(self.apps(email), name)):
+            name, n = f"{base}-{n}", n + 1
+        return name
 
     @staticmethod
     def describe(root, name):
@@ -147,10 +196,13 @@ class Lab:
 
     def user(self, headers):
         token = self.token(headers)
-        return self.boards.person(self.access.email(token), role="operator") if token else None
+        email = self.access.email(token) if token else ""
+        return {"email": email, "name": email.split("@")[0]} if email else None
 
     def serve(self):
-        self.agent.start()
+        for who in sorted(os.listdir(self.users)):  # every app's entity runs, so its attaches and pending turns resume
+            for a in self.listed(os.path.join(self.users, who, "apps")):
+                self.session(who, a["name"])
         lab = self
         ThreadingHTTPServer(("0.0.0.0", self.port), type("H", (Handler,), {"lab": lab})).serve_forever()
 
@@ -227,9 +279,9 @@ class Handler(BaseHTTPRequestHandler):
         if found:
             if found[2] is None:
                 return self.send(301, "", headers=[("Location", f"/app/{found[1]}/")])
-            return self.static(os.path.join(lab.apps, found[1], "web"), unquote(found[2][1:]))
+            return self.static(os.path.join(lab.apps(user["email"]), found[1], "web"), unquote(found[2][1:]))
         if path == "/api/apps":
-            return self.send(200, {"apps": lab.listed(lab.apps), "templates": lab.listed(TEMPLATES)})
+            return self.send(200, {"apps": lab.listed(lab.apps(user["email"])), "templates": lab.listed(TEMPLATES)})
         if path == "/api/me":
             lg = lab.logins
             return self.send(200, {"email": user["email"], "name": user["name"] or user["email"], "title": TITLE, "agent": NAME, "signed_in": True,
@@ -237,24 +289,18 @@ class Handler(BaseHTTPRequestHandler):
                                    "chatgpt": lg.who("chatgpt"), "pending": {k: v for k, v in lg.pending.items() if k in ("kind", "url", "code")}})
         if path.startswith("/api/login/"):
             return self.login(path[11:], method)
-        bid = lab.boards.own(user)
-        if path == "/api/messages":
-            since, seen = int(args.get("since", 0) or 0), lab.boards.version
-            rows = lab.boards.messages(bid, since)
-            if not rows and since and args.get("wait"):
-                lab.boards.wait(seen)
-                rows = lab.boards.messages(bid, since)
-            return self.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "files")} for m in rows],
-                                   "working": lab.boards.working.get(bid)})
-        if path == "/api/post" and method == "POST":
-            body = self.body() or {}
-            text = str(body.get("text", "")).strip()
-            uploads = [(f.get("name"), base64.b64decode(f.get("b64", ""))) for f in (body.get("files") or [])[:20]]
-            if not text and not uploads:
-                return self.send(400, {"error": "empty message"})
-            mid = lab.boards.post(bid, user["name"] or user["email"], "human", text, uploads)
-            lab.agent.wake(bid)
-            return self.send(200, {"id": mid})
+        if path == "/api/apps/create" and method == "POST":  # Build on home: a new app, its entity, the request in its chat
+            text = str((self.body() or {}).get("text", "")).strip()
+            if not text:
+                return self.send(400, {"error": "say what to build"})
+            ask = re.sub(r"^Board connected:[^\n]*\n?", "", text).strip() or text
+            first = ask.split("\n")[0]
+            name = lab.free_name(user["email"], first)
+            sess = lab.create(user["email"], name, first[:60].rstrip("."), first[:200])
+            bid = sess.boards.own(sess.boards.person(user["email"], role="operator"))
+            sess.boards.post(bid, user["name"], "human", text)
+            sess.wake(bid)
+            return self.send(200, {"name": name})
         if path == "/api/apps/new" and method == "POST":
             body = self.body(4096) or {}
             name, template = str(body.get("name", "")), str(body.get("template", ""))
@@ -263,36 +309,63 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {"error": "no such template"})
             if not APP_NAME.fullmatch(name):
                 return self.send(400, {"error": "a name is lowercase letters, digits and dashes, up to 40"})
-            if os.path.exists(os.path.join(lab.apps, name)):
+            if os.path.exists(os.path.join(lab.apps(user["email"]), name)):
                 return self.send(400, {"error": f"there is already an app called {name}"})
-            shutil.copytree(os.path.join(TEMPLATES, template), os.path.join(lab.apps, name), ignore=SKIP)
-            lab.boards.post(bid, user["name"] or user["email"], "human",
-                            f"I started a new app, apps/{name}/, from the {source['title']} template. Build what it needs "
-                            f"(its firmware, from fw/ and its README) so the page at /app/{name}/ can flash it.")
-            lab.agent.wake(bid)
+            sess = lab.create(user["email"], name, None, None, template)
+            bid = sess.boards.own(sess.boards.person(user["email"], role="operator"))
+            sess.boards.post(bid, user["name"], "human", f"I started this app from the {source['title']} template. Build what "
+                             "it needs (its firmware, from fw/ and its README) so its page can flash it.")
+            sess.wake(bid)
             return self.send(200, {"name": name})
+        app = str(args.get("app") or "")
+        sess = lab.session(user["email"], app) if APP_NAME.fullmatch(app) else None
+        if path in ("/api/messages", "/api/post") or path.startswith("/api/file/"):
+            if not sess:
+                return self.send(404, {"error": "no such app"})
+            boards = sess.boards
+            person = boards.person(user["email"], role="operator")
+            bid = boards.own(person)
+        if path == "/api/messages":
+            since, seen = int(args.get("since", 0) or 0), boards.version
+            rows = boards.messages(bid, since)
+            if not rows and since and args.get("wait"):
+                boards.wait(seen)
+                rows = boards.messages(bid, since)
+            return self.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "files")} for m in rows],
+                                   "working": boards.working.get(bid)})
+        if path == "/api/post" and method == "POST":
+            body = self.body() or {}
+            text = str(body.get("text", "")).strip()
+            uploads = [(f.get("name"), base64.b64decode(f.get("b64", ""))) for f in (body.get("files") or [])[:20]]
+            if not text and not uploads:
+                return self.send(400, {"error": "empty message"})
+            mid = boards.post(bid, person["name"], "human", text, uploads)
+            sess.wake(bid)
+            return self.send(200, {"id": mid})
         if path == "/api/templates/save" and method == "POST":
             name = str((self.body(4096) or {}).get("app", ""))
-            if not lab.describe(lab.apps, name):
+            if not lab.describe(lab.apps(user["email"]), name):
                 return self.send(400, {"error": "no such app"})
             target = os.path.join(TEMPLATES, name)
             if os.path.isdir(target):
                 shutil.rmtree(target)
-            shutil.copytree(os.path.join(lab.apps, name), target, ignore=SKIP)
+            shutil.copytree(os.path.join(lab.apps(user["email"]), name), target, ignore=SKIP)
             return self.send(200, {"ok": True})
         if path.startswith("/api/file/"):
-            row = lab.boards.file(int(path[10:] or 0), user)
-            full = row and lab.boards.inside(row["path"])
+            row = boards.file(int(path[10:] or 0), person)
+            full = row and boards.inside(row["path"])
             if not full or not os.path.isfile(full):
                 return self.send(404, "not found")
             with open(full, "rb") as f:
                 return self.send(200, f.read(), mimetypes.guess_type(row["name"])[0] or "application/octet-stream")
         if path == "/api/stream" and method == "POST":  # a page's device output, appended to a file the agent can tail
             name = re.sub(r"[^\w.-]", "_", args.get("name", "device"))[:60]
+            if not lab.describe(lab.apps(user["email"]), name):
+                return self.send(404, {"error": "no such app"})
             size = int(self.headers.get("Content-Length") or 0)
             if size > 1 << 20:
                 return self.send(413, {"error": "too large"})
-            folder = os.path.join(lab.folder, "workspace", "streams")
+            folder = os.path.join(lab.apps(user["email"]), name, "workspace", "streams")
             os.makedirs(folder, exist_ok=True)
             with open(os.path.join(folder, name + ".log"), "ab") as f:
                 f.write(self.rfile.read(size))

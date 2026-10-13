@@ -26,8 +26,12 @@ Web Serial and Web Bluetooth themselves, and compiles firmware with bash.
 | `deploy/` | the systemd user unit, and the host side (Caddy, relay, Access) in `deploy/host/` |
 | `kernel/` | submodule: the kernel (harness, boards) |
 
-**State** lives in `~/.continualmi/lab`: the agent's folder `app/` (its `apps/<name>/`, `workspace/streams/`),
-`kernel.db` and the logins. The unit runs straight from this working tree, so a commit here goes live at the
+**One kernel entity per app, per person (Luís 20215, 20218).** Each app is its own agent with its own folder,
+memory and chat: `users/<who>/apps/<name>/` (AGENTS.md, memory/, app.json, web/, fw/, workspace/) and its kernel
+state in `users/<who>/entities/<name>/` (kernel.db, attaches). Build on Home makes a new app and puts the request
+in its chat; the chat shows beside the app, never on Home. People see only their own apps.
+
+**State** lives in `~/.continualmi/lab`: `users/`, the shared model logins and `arduino/`. The unit runs straight from this working tree, so a commit here goes live at the
 next `systemctl --user restart emwaver-lab`.
 
 **Checks.** The page is public: `/` and `/ui/*` are 200, `/api/apps` lists only templates, every other `/api/*`

@@ -7,7 +7,7 @@ description: Building firmware here and flashing it from your own page over WebU
 
 ## The loop, all of it yours
 
-1. Write the firmware in `apps/<app>/fw/<target>/` and build it with `make`. Start from a template in
+1. Write the firmware in `fw/<target>/` (your folder is the app) and build it with `make`. Start from a template in
    `/src/emwaver/lab/templates/` when one fits: `blackpill-rfid` is a working F411 CDC + DfuSe + RC522 base. The output has to be a raw `.bin`
    (`arm-none-eabi-objcopy -O binary`). Check its size against the part's flash and RAM.
 2. `make` copies the `.bin` into the app's `web/fw/<target>.bin`. The lab serves `web/` as it is at

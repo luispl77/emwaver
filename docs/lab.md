@@ -22,6 +22,9 @@ what only a shell adds:
   are the person's apps and the templates. Templates are apps saved into this repo at `lab/templates/<name>/`,
   which is the only writable part of the repo inside the sandbox. Build output and vendor code are left out, and
   each firmware fetches its vendor code pinned. The first one is `blackpill-rfid`.
+- **One kernel entity per app, per person (Luís 20215, 20218):** every app is its own agent (a kernel `Session`
+  with its own folder, memory, chat and attaches) under `users/<who>/`. Home has no chat; Build creates an app
+  and its chat opens beside it.
 - **The way back:** a page POSTs device output to `/api/stream?name=`. The output lands in
   `workspace/streams/<name>.log`, and the agent attaches a `tail -f | grep` to it.
 

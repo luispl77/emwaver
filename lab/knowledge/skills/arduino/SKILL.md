@@ -11,7 +11,7 @@ description: Arduino (AVR) and ESP32 boards — compiling sketches with arduino-
 `$LAB_STATE/arduino`. That folder is yours: `arduino-cli lib install <name>` and `core install` work. The
 cores already installed are `arduino:avr` and `esp32:esp32`.
 
-- Each sketch lives in its own folder, named after it: `apps/<app>/fw/<sketch>/<sketch>.ino`.
+- Each sketch lives in its own folder, named after it: `fw/<sketch>/<sketch>.ino` (your folder is the app).
 - **Compile:** `arduino-cli compile -b <fqbn> --output-dir ../../web/fw <sketch>/`. The build lands where the
   page fetches it. Read the size line it prints.
 - **FQBNs:**

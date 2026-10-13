@@ -56,7 +56,7 @@ body[data-view="app"] #appTitle{display:block}
 #signInBtn:hover{color:var(--ink);background:var(--card)}
 body:not([data-auth]) #main,body:not([data-auth]) #top>*:not(.brand){visibility:hidden}
 body[data-auth="out"] #signInBtn{display:inline-flex}
-body[data-auth="out"] #settingsBtn,body[data-auth="out"] #modelPill,body[data-auth="out"] #who,body[data-auth="out"] #homeBtn,body[data-auth="out"] #chatBtn,body[data-auth="out"] #appTitle,
+body[data-auth="out"] #settingsBtn,body[data-auth="out"] #modelPill,body[data-auth="out"] #who,body[data-auth="out"] #homeBtn,body[data-auth="out"] #appTitle,
 body[data-auth="out"] #boardPane,body[data-auth="out"] #grip,body[data-auth="out"] #tabs,body[data-auth="out"] #appBar{display:none!important}
 body[data-auth="out"] #appPane{display:flex!important;padding:0}
 #modelPill{font-family:var(--mono);font-size:12px;color:var(--inkDim);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
@@ -286,25 +286,14 @@ body.collapsed #reopen{display:inline-flex}
   body.collapsed[data-tab="board"] #appPane{display:none}
   #text{font-size:16px}
 }
-/* views: home = the prompt and your apps, no board; chat = the board alone; app = the app with the board beside it */
-#chatBtn{position:relative}
-#chatDot{display:none;position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--aqua)}
-#chatBtn.unread #chatDot{display:block}
-body[data-view="chat"] #chatBtn{border-color:var(--aqua)}
-body[data-view="chat"] #homeBtn{border-color:var(--line)}
-body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="home"] #tabs,
-body[data-view="chat"] #appPane,body[data-view="chat"] #grip,body[data-view="chat"] #tabs,body[data-view="chat"] #collapse{display:none!important}
-body[data-view="chat"] #boardPane{display:flex!important;flex:1;width:auto;max-width:880px;margin:0 auto;padding:10px 16px 16px}
-body[data-view="chat"] #boardCard{background:transparent;border:0}
-body[data-view="chat"] #boardHead{border-bottom:0}
-@media (max-width:899px){body[data-view="chat"] #boardPane{position:absolute;inset:0;max-width:none;padding:10px}}
+/* views: home = the prompt and your apps, no chat; app = the app with its own chat beside it (one agent per app) */
+body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="home"] #tabs{display:none!important}
 </style>
 </head>
 <body data-tab="app" data-view="home">
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
-  <button class="btn sm" id="chatBtn" title="Your conversation with EMWaver SI">Chat<i id="chatDot"></i></button>
   <span id="appTitle"></span>
   <div class="sp"></div>
   <a class="btn sm" id="signInBtn" href="/login?next=%2F">Sign in</a>
@@ -312,13 +301,13 @@ body[data-view="chat"] #boardHead{border-bottom:0}
   <button class="btn sm" id="settingsBtn">Settings</button>
   <span id="who"></span>
 </header>
-<div id="tabs"><button data-tab="app" class="on">App</button><button data-tab="board">Board</button></div>
+<div id="tabs"><button data-tab="app" class="on">App</button><button data-tab="board">Chat</button></div>
 <div id="banner"></div>
 <main id="main">
   <section id="appPane">
     <div id="appBar">
       <span class="micro" id="appLabel">Home</span>
-      <button class="btn sm" id="reopen">Show board</button>
+      <button class="btn sm" id="reopen">Show chat</button>
       <button class="btn sm" id="reload">Reload app</button>
       <button class="btn sm" id="saveTpl" title="Keep a copy of this app as a starting point">Save as template</button>
       <a class="btn sm" id="newtab" href="#" target="_blank" rel="noopener">Open in new tab</a>
@@ -368,7 +357,7 @@ body[data-view="chat"] #boardHead{border-bottom:0}
   <div id="grip" title="Drag to resize"></div>
   <section id="boardPane">
     <div id="boardCard">
-      <div id="boardHead"><span class="micro">Board</span><button class="btn sm" id="collapse" title="Collapse board">Hide</button></div>
+      <div id="boardHead"><span class="micro">Chat · EMWaver SI</span><button class="btn sm" id="collapse" title="Hide the chat">Hide</button></div>
       <div id="msgs"></div>
       <div id="working"></div>
       <form id="composer">
@@ -630,15 +619,11 @@ function goHome(replace){
 function route(keepNotice){
   const m=/^#app=([a-z0-9-]{1,40})$/.exec(location.hash);
   const name=m?m[1]:null;
-  if(location.hash==='#chat'&&signedIn!==false){
-    curApp=null;dropFrame();setNotice('');
-    document.body.dataset.view='chat';$('#homeBtn').classList.remove('on');$('#chatBtn').classList.remove('unread');
-    setTab('board');setTitle();return;
-  }
   if(name&&signedIn===false){signIn();return;}
   if(name===curApp&&document.body.dataset.view===(name?'app':'home'))return;
   if(!keepNotice)setNotice('');
   curApp=name;
+  if(typeof resetChat==='function'&&chatApp!==curApp)resetChat();
   if(name){
     document.body.dataset.view='app';
     $('#homeBtn').classList.remove('on');
@@ -745,10 +730,7 @@ const want=$('#want');
 function updateBuild(){$('#buildBtn').disabled=!(want.value.trim()||board);}
 want.addEventListener('input',updateBuild);
 want.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('#build').requestSubmit();}});
-function openChat(){if(location.hash!=='#chat')history.pushState(null,'',location.pathname+location.search+'#chat');route();}
-$('#chatBtn').onclick=openChat;
 function showBoardPane(){
-  if(document.body.dataset.view!=='app')return openChat();
   if(document.body.classList.contains('collapsed')){document.body.classList.remove('collapsed');try{localStorage.removeItem('lab.collapsed')}catch(e){}}
   setTab('board');
 }
@@ -759,7 +741,7 @@ async function sendPending(){
   let pb=null;try{pb=JSON.parse(raw);}catch(e){}
   if(!pb||(pb.ts&&Date.now()-pb.ts>864e5))return;
   const text=[pb.board,pb.text].filter(Boolean).join('\n');if(!text)return;
-  try{await jpost('/api/post',{text,files:[]});stick=true;showBoardPane();}
+  try{const r=await jpost('/api/apps/create',{text});openApp(r.name,true);loadApps();}
   catch(err){if(pb.text&&!want.value){want.value=pb.text;updateBuild();}}
 }
 let building=false;
@@ -775,9 +757,9 @@ $('#build').addEventListener('submit',async e=>{
   }
   building=true;$('#buildBtn').disabled=true;
   try{
-    await jpost('/api/post',{text,files:[]});
+    const r=await jpost('/api/apps/create',{text});
     want.value='';board=null;renderBoard();stick=true;
-    showBoardPane();
+    openApp(r.name,true);loadApps();
   }catch(err){if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
   finally{building=false;updateBuild();}
 });
@@ -820,7 +802,7 @@ function renderMsg(m){
   const fs=m.files||[];
   if(fs.length){
     h+='<div class="files">'+fs.map(f=>{
-      const u='/api/file/'+encodeURIComponent(f.id);
+      const u='/api/file/'+encodeURIComponent(f.id)+'?app='+encodeURIComponent(chatApp||'');
       if(/^image\//.test(f.mime||''))return '<a class="thumb" href="'+u+'" target="_blank" rel="noopener"><img loading="lazy" src="'+u+'" alt="'+esc(f.name)+'" title="'+esc(f.name)+'"></a>';
       return '<a class="file" href="'+u+'" target="_blank" rel="noopener" download="'+esc(f.name)+'"><span>'+esc(f.name)+'</span><small class="micro">'+fmtSize(f.size||0)+'</small></a>';
     }).join('')+'</div>';
@@ -837,7 +819,6 @@ function addMessages(list){
     if(m.id>lastId)lastId=m.id;
     if(seen.has(m.id))continue;seen.add(m.id);
     msgs.appendChild(renderMsg(m));
-    if(booted&&m.kind!=='human'&&document.body.dataset.view==='home')$('#chatBtn').classList.add('unread');
   }
   booted=true;
   if(was)requestAnimationFrame(()=>scrollDown(true));
@@ -851,16 +832,25 @@ function setWorking(w){
 }
 let lastWorking=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let chatApp=null,chatGen=0;
+let chatAbort=null;
+function resetChat(){chatGen++;chatApp=curApp;msgs.innerHTML='';seen.clear();lastId=0;stick=true;setWorking(null);
+  if(chatAbort){chatAbort.abort();chatAbort=null;}}
 async function poll(){
   while(signedIn){
+    if(curApp!==chatApp)resetChat();
+    if(!chatApp){await sleep(400);continue;}
+    const gen=chatGen;
     try{
-      const d=await api('/api/messages?since='+lastId+'&wait=1');
+      chatAbort=new AbortController();
+      const d=await api('/api/messages?app='+encodeURIComponent(chatApp)+'&since='+lastId+'&wait=1',{signal:chatAbort.signal});
+      if(gen!==chatGen)continue;
       addMessages(d.messages);
       const was=!!lastWorking;lastWorking=!!d.working;
       if((d.messages&&d.messages.length)||(was&&!d.working))refreshApps();
       setWorking(d.working);
       if(!d.messages||!d.messages.length)await sleep(lastId===0?600:0);
-    }catch(e){await sleep(e instanceof AuthError?10000:3000);}
+    }catch(e){if(gen!==chatGen)continue;await sleep(e instanceof AuthError?10000:3000);}
   }
 }
 
@@ -899,7 +889,8 @@ $('#composer').addEventListener('submit',async e=>{
   const text=ta.value.trim();if(!text&&!pending.length)return;
   sending=true;$('#send').disabled=true;
   try{
-    await jpost('/api/post',{text,files:pending});
+    if(!curApp)return;
+    await jpost('/api/post?app='+encodeURIComponent(curApp),{text,files:pending});
     ta.value='';pending=[];renderPending();grow();stick=true;
   }catch(err){if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
   finally{sending=false;$('#send').disabled=false;ta.focus();}
