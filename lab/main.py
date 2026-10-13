@@ -1,41 +1,238 @@
-"""EMWaver Lab: one agent on the kernel that builds web UIs and firmware, reaching hardware only through the
-browser. Run by run.sh inside bubblewrap. Everything from the environment:
+"""EMWaver Lab: a shell on the kernel. The kernel's `Session` is the agent and its boards and `Logins` its model sign-in;
+this file adds only what a shell must: who is signed in (Cloudflare Access), an HTTP API for the board and the logins,
+the lab's own page (ui/), and the agent's folder `web/` served as it is at /app/. No app building: the agent writes
+plain HTML and JS, which the browser runs as written, and its pages reach hardware with WebUSB, Web Serial and Web
+Bluetooth. Run inside the sandbox by run.sh. Spec: docs/lab.md.
 
-  LAB_STATE   where the lab keeps everything (the agent's folder is $LAB_STATE/app)   default ~/.continualmi/lab
-  LAB_PORT    the shell's port on 127.0.0.1; the agent's app backend gets LAB_PORT+1    default 3470
-  LAB_URL     the public address                                                       default https://lab.emwaver.ai
+  LAB_STATE   where the lab keeps everything; the agent's folder is $LAB_STATE/app   default ~/.continualmi/lab
+  LAB_PORT    the port, on every address inside the sandbox (pasta forwards only the host's 127.0.0.1)   default 3470
+  LAB_ACCESS_AUD, LAB_ACCESS_TEAM, LAB_PEOPLE   the Access app, its team, and who may sign in
 """
 
+import base64
+import hashlib
+import json
+import mimetypes
 import os
+import re
 import shutil
 import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, unquote, urlsplit
 
 LAB = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(LAB, "agent-core"), os.path.join(LAB, "agent-core", "kernel"), LAB]
-os.environ.setdefault("AGENT_CORE_LANG", "en")
-os.environ.setdefault("AGENT_CORE_MODEL", "claude-sonnet-5-5")
-os.environ.setdefault("AGENT_CORE_LOGO", os.path.join(os.path.dirname(LAB), "web", "public", "app-icon.png"))  # the EMWaver mark
+sys.path.insert(0, os.path.join(LAB, "kernel"))
+
+from kernel.boards.session import Session  # noqa: E402
+from kernel.harness.knowledge import Knowledge, load  # noqa: E402
+from kernel.harness.login import Logins  # noqa: E402
+
+NAME = "EMWaver Lab"
+TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
+AUD = os.environ.get("LAB_ACCESS_AUD", "")
+PEOPLE = {e.strip().lower() for e in os.environ.get("LAB_PEOPLE", "luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com").split(",") if e.strip()}
+UI = os.path.join(LAB, "ui")
 
 
-def main():
-    from shell.server import load
-    from shell.server import PACK, SEED, Runtime
-    import labshell
+def b64url(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
-    state = os.path.realpath(os.path.expanduser(os.environ.get("LAB_STATE", "~/.continualmi/lab")))
-    port = int(os.environ.get("LAB_PORT", "3470"))
-    folder = os.path.join(state, "app")
-    if not os.path.isfile(os.path.join(folder, "AGENTS.md")):  # first start: agent-core's seed app, the lab's AGENTS.md
-        shutil.copytree(SEED, folder, dirs_exist_ok=True)
-        shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(folder, "AGENTS.md"))
-    runtime = Runtime(folder, "EMWaver Lab", None, port, port + 1, pack=labshell.pack(load(PACK)), state=state, host="0.0.0.0",
-                      public_url=os.environ.get("LAB_URL", "https://lab.emwaver.ai"))
-    runtime.shell = labshell.Lab(runtime)
-    runtime.identity = runtime.shell.identity
-    if not runtime.app.page():  # the seed app (a board and a top bar) built once, so / is never an empty page
-        print(runtime.app.build(), flush=True)
-    runtime.serve()
+
+class Access:
+    """Cloudflare Access JWTs, verified with the stdlib (RS256 by modular exponentiation). The header is not trusted on
+    its own: anything that reaches the port could send one."""
+
+    def __init__(self, team, aud):
+        self.team, self.aud, self.keys, self.fetched, self.lock = team, aud, {}, 0.0, threading.Lock()
+
+    def refresh(self, force=False):
+        with self.lock:
+            age = time.time() - self.fetched
+            if self.keys and age < (60 if force else 43200):
+                return
+            with urllib.request.urlopen(f"https://{self.team}/cdn-cgi/access/certs", timeout=10) as r:
+                data = json.load(r)
+            keys = {k["kid"]: (int.from_bytes(b64url(k["n"]), "big"), int.from_bytes(b64url(k["e"]), "big"))
+                    for k in data.get("keys", []) if k.get("kty") == "RSA"}
+            if keys:
+                self.keys, self.fetched = keys, time.time()
+
+    def email(self, token):
+        parts = (token or "").split(".")
+        if len(parts) != 3 or not self.aud:
+            return ""
+        try:
+            header, payload, sig = json.loads(b64url(parts[0])), json.loads(b64url(parts[1])), b64url(parts[2])
+            if header.get("alg") != "RS256":
+                return ""
+            self.refresh()
+            if header.get("kid") not in self.keys:
+                self.refresh(force=True)
+        except (ValueError, OSError):
+            return ""
+        key = self.keys.get(header.get("kid"))
+        if not key:
+            return ""
+        n, e = key
+        k = (n.bit_length() + 7) // 8
+        info = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256(f"{parts[0]}.{parts[1]}".encode()).digest()
+        if len(sig) != k or pow(int.from_bytes(sig, "big"), e, n).to_bytes(k, "big") != b"\x00\x01" + b"\xff" * (k - len(info) - 3) + b"\x00" + info:
+            return ""
+        aud = payload.get("aud")
+        if payload.get("exp", 0) <= time.time() or payload.get("iss") != f"https://{self.team}" or self.aud not in (aud if isinstance(aud, list) else [aud]):
+            return ""
+        return (payload.get("email") or "").lower()
+
+
+class Lab:
+    def __init__(self, state, port):
+        self.state, self.port = state, port
+        self.folder = os.path.join(state, "app")
+        os.makedirs(os.path.join(self.folder, "web"), exist_ok=True)
+        if not os.path.isfile(os.path.join(self.folder, "AGENTS.md")):
+            shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(self.folder, "AGENTS.md"))
+        self.logins = Logins(state, default=os.environ.get("LAB_MODEL", "claude-sonnet-5-5"))
+        knowledge = Knowledge(self.folder, NAME, load(os.path.join(LAB, "knowledge")), prompt="prompt.md")
+        self.agent = Session(self.folder, NAME, knowledge, None, state, logins=self.logins, readable=["/src/emwaver"])
+        self.boards, self.access = self.agent.boards, Access(TEAM, AUD)
+
+    def user(self, headers):
+        cookie = re.search(r"(?:^|;\s*)CF_Authorization=([^;\s]+)", headers.get("Cookie") or "")
+        email = self.access.email(headers.get("Cf-Access-Jwt-Assertion") or (cookie[1] if cookie else ""))
+        if email not in PEOPLE:
+            return None
+        return self.boards.person(email, role="operator")
+
+    def serve(self):
+        self.agent.start()
+        lab = self
+        ThreadingHTTPServer(("0.0.0.0", self.port), type("H", (Handler,), {"lab": lab})).serve_forever()
+
+
+class Handler(BaseHTTPRequestHandler):
+    lab: Lab
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        try:
+            self.route()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    do_POST = do_DELETE = do_HEAD = do_GET
+
+    def send(self, status, body, kind=None, headers=()):
+        data = body if isinstance(body, bytes) else body.encode() if isinstance(body, str) else json.dumps(body).encode()
+        self.send_response(status)
+        for k, v in [("Content-Type", kind or ("application/json" if isinstance(body, (dict, list)) else "text/plain; charset=utf-8")),
+                     ("Content-Length", str(len(data))), ("Cache-Control", "no-store"), *headers]:
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def body(self, limit=100 << 20):
+        size = int(self.headers.get("Content-Length") or 0)
+        if size > limit:
+            return None
+        try:
+            return json.loads(self.rfile.read(size) or b"{}")
+        except ValueError:
+            return None
+
+    def static(self, root, rel):
+        path = os.path.realpath(os.path.join(root, rel))
+        if os.path.isdir(path):
+            path = os.path.join(path, "index.html")
+        if not (path == root or path.startswith(os.path.realpath(root) + os.sep)) or not os.path.isfile(path):
+            return self.send(404, "not found")
+        with open(path, "rb") as f:
+            return self.send(200, f.read(), mimetypes.guess_type(path)[0] or "application/octet-stream")
+
+    def route(self):
+        lab, url = self.lab, urlsplit(self.path)
+        path, args, method = url.path, {k: v[0] for k, v in parse_qs(url.query).items()}, self.command
+        user = lab.user(self.headers)
+        if not user:
+            return self.send(403, "Not signed in. EMWaver Lab is reached through https://lab.emwaver.ai.")
+        if path == "/logo.png":
+            return self.static(UI, "logo.png")
+        if path == "/" or path.startswith("/ui/"):
+            return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
+        if path == "/app":
+            return self.send(301, "", headers=[("Location", "/app/")])
+        if path.startswith("/app/"):
+            return self.static(os.path.join(lab.folder, "web"), unquote(path[5:]))
+        if path == "/api/me":
+            lg = lab.logins
+            return self.send(200, {"email": user["email"], "name": user["name"] or user["email"], "title": NAME,
+                                   "model": lg.chosen() if lg.available() else None, "models": lg.available(), "claude": lg.who("claude"),
+                                   "chatgpt": lg.who("chatgpt"), "pending": {k: v for k, v in lg.pending.items() if k in ("kind", "url", "code")}})
+        if path.startswith("/api/login/"):
+            return self.login(path[11:], method)
+        bid = lab.boards.own(user)
+        if path == "/api/messages":
+            since, seen = int(args.get("since", 0) or 0), lab.boards.version
+            rows = lab.boards.messages(bid, since)
+            if not rows and since and args.get("wait"):
+                lab.boards.wait(seen)
+                rows = lab.boards.messages(bid, since)
+            return self.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "files")} for m in rows],
+                                   "working": lab.boards.working.get(bid)})
+        if path == "/api/post" and method == "POST":
+            body = self.body() or {}
+            text = str(body.get("text", "")).strip()
+            uploads = [(f.get("name"), base64.b64decode(f.get("b64", ""))) for f in (body.get("files") or [])[:20]]
+            if not text and not uploads:
+                return self.send(400, {"error": "empty message"})
+            mid = lab.boards.post(bid, user["name"] or user["email"], "human", text, uploads)
+            lab.agent.wake(bid)
+            return self.send(200, {"id": mid})
+        if path.startswith("/api/file/"):
+            row = lab.boards.file(int(path[10:] or 0), user)
+            full = row and lab.boards.inside(row["path"])
+            if not full or not os.path.isfile(full):
+                return self.send(404, "not found")
+            with open(full, "rb") as f:
+                return self.send(200, f.read(), mimetypes.guess_type(row["name"])[0] or "application/octet-stream")
+        if path == "/api/stream" and method == "POST":  # a page's device output, appended to a file the agent can tail
+            name = re.sub(r"[^\w.-]", "_", args.get("name", "device"))[:60]
+            size = int(self.headers.get("Content-Length") or 0)
+            if size > 1 << 20:
+                return self.send(413, {"error": "too large"})
+            folder = os.path.join(lab.folder, "workspace", "streams")
+            os.makedirs(folder, exist_ok=True)
+            with open(os.path.join(folder, name + ".log"), "ab") as f:
+                f.write(self.rfile.read(size))
+            return self.send(200, {"ok": True})
+        return self.send(404, {"error": "not found"})
+
+    def login(self, kind, method):
+        lg = self.lab.logins
+        body = self.body(4096) or {} if method == "POST" else {}
+        try:
+            if kind == "claude" and method == "POST":
+                return self.send(200, {"ok": bool(lg.claude_finish(str(body["code"])))} if body.get("code") else lg.claude_start())
+            if kind == "chatgpt" and method == "POST":
+                return self.send(200, lg.chatgpt_start())
+            if kind in ("claude", "chatgpt") and method == "DELETE":
+                lg.forget(kind)
+                return self.send(200, {"ok": True})
+            if kind == "model" and method == "POST":
+                lg.choose(str(body.get("model", "")))
+                return self.send(200, {"ok": True})
+        except (RuntimeError, ValueError, KeyError, urllib.error.URLError) as err:
+            return self.send(400, {"error": str(err)})
+        return self.send(404, {"error": "not found"})
 
 
 if __name__ == "__main__":
-    main()
+    Lab(os.path.realpath(os.path.expanduser(os.environ.get("LAB_STATE", "~/.continualmi/lab"))),
+        int(os.environ.get("LAB_PORT", "3470"))).serve()

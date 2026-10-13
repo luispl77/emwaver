@@ -4,25 +4,27 @@ A development bench, not a product surface. One agent builds firmware for microc
 pages that drive them. The boards stay plugged into the browser's computer, and the pages the agent builds
 reach them over WebUSB, Web Serial and Web Bluetooth. Spec and decisions: `docs/lab.md`.
 
-**The minimal layer (Luís, 2026-10-13, 15618–15620).** The kernel provides the harness and the boards, and
-agent-core provides the shell and the boards UI. The lab adds only three things: who may sign in, a sandbox
-with the toolchains, and what the agent is told. Flashing, serial consoles and device protocols are code the
-agent writes in its own app, never code in the kernel, agent-core or here.
+**A shell on the kernel only (Luís, 2026-10-13, 20025–20027).** The kernel (`kernel/`, a submodule) is the
+harness and the boards. `main.py` is the shell: sign-in from Cloudflare Access, an HTTP API for the board and
+the model logins, the lab's own page, and the agent's `web/` served as it is at `/app/`. There is no
+agent-core, no app building and no device code. The agent writes plain HTML and JS pages that call WebUSB,
+Web Serial and Web Bluetooth themselves, and compiles firmware with bash.
 
 | Path | What |
 |---|---|
-| `main.py` | entry: the agent-core `Runtime`, with the lab's pack and the `Lab` shell |
-| `labshell.py` | sign-in from Cloudflare Access (the JWT verified) over agent-core's password shell; nothing else |
-| `knowledge/` | the lab's prompt and its `firmware` skill (toolchain, DfuSe, Black Pill), over agent-core's app-building pack |
+| `main.py` | the shell: kernel `Session` + `Logins`, Access JWT check, the API (`/api/me`, `/api/messages`, `/api/post`, `/api/file/<id>`, `/api/login/*`, `/api/stream?name=`), `/` the lab page, `/app/` the agent's `web/` |
+| `ui/` | the lab page: the board, Settings (Claude / ChatGPT sign-in, model), the app in a frame allowed `usb; serial; bluetooth; hid` |
+| `knowledge/` | the lab's prompt and its `firmware` skill (toolchain, DfuSe, Black Pill) |
 | `seed/AGENTS.md` | the agent's first AGENTS.md: the bench, the Black Pill and its wiring |
 | `bin/arm-none-eabi-gcc` | points the box's unpacked ARM GCC at its newlib |
 | `run.sh` | the sandbox: pasta (own network, no host loopback) + bwrap (read-only system, this repo at `/src/emwaver`) |
-| `deploy/emwaver-lab.service` | the systemd user unit on the dev box |
-| `agent-core/` | submodule: agent-core's runtime, password shell and app building, with the kernel inside it |
+| `deploy/` | the systemd user unit, and the host side (Caddy, relay, Access) in `deploy/host/` |
+| `kernel/` | submodule: the kernel (harness, boards) |
 
-**State** lives in `~/.continualmi/lab`: the agent's folder `app/`, `kernel.db`, its logins and the web stack.
-The unit runs straight from this working tree, so a commit here goes live at the next
-`systemctl --user restart emwaver-lab`.
+**State** lives in `~/.continualmi/lab`: the agent's folder `app/` (its `web/`, `fw/`, `workspace/streams/`),
+`kernel.db` and the logins. The unit runs straight from this working tree, so a commit here goes live at the
+next `systemctl --user restart emwaver-lab`.
 
-**Local check**, which needs no gate:
-`curl -H 'X-Watch-Email: luis@continualmi.com' http://127.0.0.1:3470/api/me`
+**Checks.** With no Access JWT every route is 403 (`curl http://127.0.0.1:3470/api/me`), and
+`https://lab.emwaver.ai/` is a 302 to Access. To exercise the API without Access, import `main`, replace
+`Access.email` with a function that returns an allowed email, and serve `Lab(<tmp state>, <port>)`.

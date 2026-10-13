@@ -2,13 +2,24 @@
 
 **Status, 2026-10-13: running on the dev box at `lab.emwaver.ai` (`lab/`, unit `emwaver-lab`).**
 
-**Superseded the same day: the minimal layer (Luís, 15618–15620).** The kernel provides the harness and
-the boards, and agent-core provides the shell and the boards UI. The lab adds only three things: sign-in
-from Access, a sandbox with the toolchains, and the agent's prompt and firmware skill. **There are no
-`fw_build` or `device_*` tools and no device bridge.** The agent builds the WebUSB / Web Serial / Web
-Bluetooth pages, the flasher and the serial console in its own app, and compiles firmware with bash. §4.2
-and §4.4 below describe the first build, which was removed. Read them as history.
-draft (`ac5de7b9`, a static `/lab` page that only flashed committed images). Luís
+**Now: a shell on the kernel only (Luís, 20025–20027).** `lab/kernel` is the kernel as a submodule;
+agent-core is gone from the lab, and with it app building (React, esbuild, `app_build`). `lab/main.py` is the
+whole shell: the kernel's `Session` (the agent and its boards) and `Logins` (Claude or ChatGPT sign-in), plus
+what only a shell adds:
+
+- **Sign-in:** the Cloudflare Access JWT, verified, limited to `LAB_PEOPLE`.
+- **The lab page** (`lab/ui/`): the person's board and a Settings modal for the model logins, beside a frame
+  that shows the agent's app and is allowed USB, serial, Bluetooth and HID.
+- **The agent's app:** its folder's `web/`, served as it is at `/app/`. It is plain HTML and JS, with no build
+  step and no backend. Its pages call WebUSB, Web Serial and Web Bluetooth themselves.
+- **The way back:** a page POSTs device output to `/api/stream?name=`. The output lands in
+  `workspace/streams/<name>.log`, and the agent attaches a `tail -f | grep` to it.
+
+The sandbox (`lab/run.sh`), the toolchain, the Access app and the firmware skill are unchanged. §4 below
+describes earlier builds and is history. Its tools, bridge and app building no longer exist.
+
+Earlier, the minimal layer (15618–15620) had removed `fw_build`, the `device_*` tools and the bridge. Before
+that came the first draft (`ac5de7b9`, a static `/lab` page that only flashed committed images). Luís
 changed the direction on 2026-10-13 (#emwaver-queue 15550, 15551):
 
 > deploy this kernel such that on web it can build any UI/UX that we need, pair that
@@ -49,7 +60,7 @@ output → fix**, the same loop the agent already runs for web code.
 
 | # | Question | Default |
 |---|---|---|
-| 1 | **Where the shell's code lives** | **Decided 2026-10-13 (Luís, 15559): in this repo**, under `lab/` (map in `lab/README.md`). It takes **agent-core** as a submodule at `lab/agent-core`, which brings the kernel inside it. The lab reuses the Naten shell's `Runtime` and app building rather than copying them; `lab/labshell.py` subclasses the Naten shell for its window, settings and console. Open: the kernel is a private Continual MI repo and EMWaver is now Luís's personally; the default is that EMWaver uses it under licence, as Coreth uses MGPT. |
+| 1 | **Where the shell's code lives** | **Decided 2026-10-13 (Luís, 15559): in this repo**, under `lab/` (map in `lab/README.md`). Since 20027 it takes the **kernel** alone as a submodule at `lab/kernel`; `lab/main.py` is the shell (agent-core and its app building were dropped). Open: the kernel is a private Continual MI repo and EMWaver is now Luís's personally; the default is that EMWaver uses it under licence, as Coreth uses MGPT. |
 | 2 | **Which Linux machine** | **Decided (Luís, 15563): this dev box**, as the user unit `emwaver-lab`, sandboxed by `lab/run.sh`: pasta for the network (internet yes, the box's loopback no) and bwrap for the disk. |
 | 3 | **Host and sign-in** | **Decided (15566): `lab.emwaver.ai`**, through the console gate to 127.0.0.1:3470, the same way the Watch is served. Identity is the gate's email header, limited to `LAB_PEOPLE`. Model logins are people's own Claude or ChatGPT accounts, kept in the lab's state (15567). |
 | 4 | **Toolchains in v1** | **Decided (15563): STM32 only, Black Pill first.** `arm-none-eabi-gcc` 14.2 is on the box. ESP32, RP2040 and nRF52 come later. |

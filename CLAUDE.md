@@ -75,8 +75,8 @@ peripheral server.
 - `android/` — Android app. Java, the platform `android.media.midi` APIs.
 - `stm/emwaver-firmware/` — the STM32F042 firmware, shared by every board
   (ISM, infrared, and the RFID Waver add-on on a GPIO Waver).
-- `lab/` — EMWaver Lab (`docs/lab.md`), the development bench. It is a kernel shell on the dev box at
-  `lab.emwaver.ai`, building firmware and web pages and reaching boards only through the browser
+- `lab/` — EMWaver Lab (`docs/lab.md`), the development bench. It is a shell on the kernel alone (submodule
+  `lab/kernel`, no agent-core) on the dev box at `lab.emwaver.ai`, building firmware and web pages and reaching boards only through the browser
   (WebUSB, Web Serial). It is never linked from emwaver.ai and is not a product surface. Its state lives in
   `~/.continualmi/lab`, never in `web/`.
 - `tools/emw-cli/` — macOS command-line debug tool (CoreMIDI). Debugging only;

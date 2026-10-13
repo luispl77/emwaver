@@ -12,7 +12,6 @@ STATE=${LAB_STATE:-$HOME/.continualmi/lab}
 PORT=${LAB_PORT:-3470}
 ARM=${LAB_ARM:-$HOME/.local/arm-gcc/root}
 mkdir -p "$STATE/home"
-[ -x "$STATE/stack/esbuild/bin/esbuild" ] || sh "$REPO/lab/agent-core/shell/deploy/stack.sh" "$STATE/stack"
 printf 'nameserver 169.254.0.53\n' > "$STATE/resolv.conf"
 exec pasta --config-net --no-map-gw -T none -U none --dns-forward 169.254.0.53 -t "127.0.0.1/$PORT" -u none -q -f -- \
   bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin \
@@ -21,7 +20,7 @@ exec pasta --config-net --no-map-gw -T none -U none --dns-forward 169.254.0.53 -
     --ro-bind "$REPO" /src/emwaver --ro-bind "$ARM" "$ARM" --bind "$STATE" "$STATE" \
     --unshare-pid --unshare-ipc --unshare-uts --hostname lab --die-with-parent --chdir "$STATE" \
     --clearenv --setenv HOME "$STATE/home" --setenv LANG C.UTF-8 --setenv LAB_STATE "$STATE" --setenv LAB_PORT "$PORT" \
-    --setenv LAB_URL "${LAB_URL:-https://lab.emwaver.ai}" --setenv KERNEL_STACK "$STATE/stack" --setenv LAB_ARM "$ARM/usr" \
+    --setenv LAB_URL "${LAB_URL:-https://lab.emwaver.ai}" --setenv LAB_ARM "$ARM/usr" \
     --setenv PATH "/src/emwaver/lab/bin:$ARM/usr/bin:/usr/local/bin:/usr/bin:/bin" \
     --setenv PYTHONDONTWRITEBYTECODE 1 --setenv LAB_ACCESS_AUD "${LAB_ACCESS_AUD:-}" --setenv LAB_PEOPLE "${LAB_PEOPLE:-luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com}" \
     -- python3 /src/emwaver/lab/main.py
