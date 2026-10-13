@@ -65,8 +65,8 @@ output → fix**, the same loop the agent already runs for web code.
   `lab.emwaver.ai`, behind Cloudflare Access. The public pages stay a static export
   with no API; since 2026-10-13 (20096) they lead with the Lab and link to it.
 - **The main product, since 2026-10-13 (Luís, 20096).** It was first meant as a bench
-  beside the product. Now it leads, and the IR + ISM device is "coming soon". A paid
-  subscription is being specced (#emwaver-queue 20096, 20098).
+  beside the product. Now it leads, and the IR + ISM device is "coming soon". It is
+  sold as a monthly subscription (§10).
 - **Not the `.emw` script engine.** The agent writes real firmware and real apps
   as source in a folder, under git. Nothing interprets user scripts on a device.
 
@@ -280,3 +280,29 @@ of that still holds for the **product**. When the lab is built:
 - Firmware the lab produces for EMWaver boards still lands in
   `stm/emwaver-firmware` through a normal commit, and the published
   `firmware/emwaver.bin` still changes only after a test on hardware.
+
+## 10. Subscription
+
+Built 2026-10-13 (Luís, 20222, 20257, 20258). **Off** until `$LAB_STATE/billing.json` exists, and that file
+waits for Luís's personal Stripe key and for the five gates in `docs/store.md`: a subscription is a sale.
+
+- **Who.** Anyone Access lets through is signed in. `LAB_ADMINS` (the old `LAB_PEOPLE` list) build for free and
+  are the only people who see the model logins, the model's name, and "Save as template". Everyone else is a
+  *subscriber* while their Stripe subscription is `active`, `trialing` or `past_due`, and otherwise may sign in
+  and look but not build (the API answers 402 and the page opens the plan).
+- **The model.** Everyone, subscribers included, runs on the logins the admins signed in to in Settings: our own
+  Claude/ChatGPT subscriptions, one kernel on this machine (20258). A subscriber's turns are metered, not routed.
+- **The allowance.** Each model response's token usage is priced at API list rates (`PRICES` in `main.py`, cache
+  writes ×1.25, reads ×0.1) into `users/<who>/usage.json` by month. At `cap_usd` (default USD 12) a subscriber's
+  model calls are refused until the next month. The page shows a percentage, never dollars or tokens.
+- **Stripe.** Checkout in subscription mode (`/api/billing/checkout`), the customer portal (`/api/billing/portal`)
+  for cards, invoices and cancelling, and a webhook (`/api/billing/webhook`, HMAC-checked, five-minute window) that
+  writes `users/<who>/plan.json`. The subscription carries the person's email in its metadata, which is how events
+  find them. No orders database: Stripe is the record, `plan.json` is the cache.
+- **Set-up.** `scripts/stripe/setup-lab.mjs --price-eur 20` creates the product, the monthly price (lookup key
+  `emwaver-lab-monthly`), the webhook endpoint and the portal, and prints `billing.json`. Test key first; a live
+  key needs `--live`. Then `systemctl --user restart emwaver-lab`. To let strangers in, the Access policy on
+  `emwaver.ai/login` has to admit any email (one-time PIN); today it admits the admin list only.
+- **Isolation.** Every command an app's agent runs goes through `lab/jail.sh`: a bwrap box with that app's folder
+  and its owner's home, the toolchains read-only, its own pid namespace. It cannot see other apps or people, the
+  model logins, `billing.json` or the lab's process. Admins' boxes also get the repository at `/src/emwaver`.

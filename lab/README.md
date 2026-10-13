@@ -16,12 +16,13 @@ Web Serial and Web Bluetooth themselves, and compiles firmware with bash.
 
 | Path | What |
 |---|---|
-| `main.py` | the shell: kernel `Session` + `Logins`, Access JWT check, the API (`/api/me`, `/api/messages`, `/api/post`, `/api/file/<id>`, `/api/login/*`, `/api/stream?name=`, `/api/apps`, `/api/apps/new`, `/api/templates/save`), `/` the lab page, `/app/<name>/` an app's `web/` |
+| `main.py` | the shell: kernel `Session` + `Logins`, Access JWT check, the API (`/api/me`, `/api/messages`, `/api/post`, `/api/file/<id>`, `/api/login/*`, `/api/stream?name=`, `/api/apps`, `/api/apps/new`, `/api/templates/save`, `/api/plans`, `/api/billing/{checkout,portal,webhook}`), the subscription (`Billing`, docs/lab.md §10), `/` the lab page, `/app/<name>/` an app's `web/` |
 | `ui/` | the lab page: "What do you want to build?" with Connect your board (reads the USB ID only), the apps and templates, the board, Settings (Claude / ChatGPT sign-in, model), the open app in a frame allowed `usb; serial; bluetooth; hid` |
 | `templates/` | apps saved as starting points (`app.json`, `web/`, `fw/`), writable from the sandbox: **Save as template** lands here and is committed from this tree. No build output or vendor code: each firmware fetches its own pinned (`vendor.sh`) |
 | `knowledge/` | the lab's prompt and its `firmware` skill (toolchain, DfuSe, Black Pill) |
 | `seed/AGENTS.md` | the agent's first AGENTS.md: the bench, the Black Pill and its wiring |
 | `bin/arm-none-eabi-gcc` | points the box's unpacked ARM GCC at its newlib |
+| `jail.sh` | the box every agent command runs in: one app's folder and its owner's home, toolchains read-only, own pid namespace (docs/lab.md §10) |
 | `run.sh` | the sandbox: pasta (own network, no host loopback) + bwrap (read-only system, this repo at `/src/emwaver`, ARM GCC and arduino-cli; arduino-cli cores (AVR, ESP32) in `$LAB_STATE/arduino`) |
 | `deploy/` | the systemd user unit, and the host side (Caddy, relay, Access) in `deploy/host/` |
 | `kernel/` | submodule: the kernel (harness, boards) |

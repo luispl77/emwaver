@@ -61,6 +61,10 @@ body[data-auth="out"] #boardPane,body[data-auth="out"] #grip,body[data-auth="out
 body[data-auth="out"] #appPane{display:flex!important;padding:0}
 #modelPill{font-family:var(--mono);font-size:12px;color:var(--inkDim);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
 #modelPill.none{color:var(--copper);border-color:rgba(255,176,32,.45)}
+body:not([data-role="admin"]) #modelPill,body:not([data-role="admin"]) #saveTpl{display:none!important}
+.usage{height:6px;border-radius:3px;background:rgba(232,238,246,.1);overflow:hidden;margin-top:4px}
+.usage i{display:block;height:100%;background:var(--aqua);border-radius:3px}
+.usage.full i{background:var(--copper)}
 #who{color:var(--inkDim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:20vw}
 
 /* main */
@@ -347,7 +351,7 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
 <li><img src="/ui/step3.jpg" alt="The Black Pill flashed and running, its serial console open on the laptop" loading="lazy"><b><span>03</span>It builds and flashes</b><p>Firmware compiled on our side, flashed over WebUSB from the page, with an app to drive it.</p></li>
 </ol></section>
         <footer id="foot">
-          <p>Early access, by invitation<span class="sep">·</span><a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Request access</a></p>
+          <p id="footPlan">Early access, by invitation<span class="sep">·</span><a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Request access</a></p>
           <nav><span class="sep">·</span><a href="/device">Device</a><span class="sep">·</span><a href="/privacy">Privacy</a><span class="sep">·</span><a href="/terms">Terms</a><span class="sep">·</span><a href="/news">News</a></nav>
         </footer>
       </div>
@@ -386,10 +390,12 @@ const agentName=()=>(me&&me.agent)||'EMWaver SI';
 
 /* ---------- api ---------- */
 class AuthError extends Error{}
+class PlanError extends Error{}   // 402: not subscribed, or past the month's allowance
 async function api(path,opt){
   const r=await fetch(path,Object.assign({credentials:'same-origin'},opt||{}));
   if(r.status===401||r.status===403){if(signedIn===true)setAuth(false,'Your session ended. Sign in again.');throw new AuthError('auth');}
-  if(!r.ok){let m=r.status+'';try{const j=await r.json();m=j.error||j.detail||m}catch(e){}throw new Error(m);}
+  if(!r.ok){let m=r.status+'';try{const j=await r.json();m=j.error||j.detail||m}catch(e){}
+    if(r.status===402){if(me)loadMe().catch(()=>{});throw new PlanError(m);}throw new Error(m);}
   if(signedIn)hideBanner();
   const t=await r.text();return t?JSON.parse(t):{};
 }
@@ -474,10 +480,14 @@ function renderMe(){
   if(!me)return;
   $('#who').textContent=me.name||me.email||'';
   $('#who').title=me.email||'';
+  document.body.dataset.role=me.role||'none';
   const p=$('#modelPill');
   if(me.model){p.textContent=me.model;p.classList.remove('none');}
   else{p.textContent='no model';p.classList.add('none');}
 }
+const isAdmin=()=>me&&me.role==='admin';
+// a 402 from Build or the chat: Settings opens on the plan, with the reason
+function planWall(err){openSettings(err.message);}
 async function loadMe(){
   me=await api('/api/me');renderMe();applyAuthUI();
   if(modalOpen)renderSettings();
@@ -741,7 +751,7 @@ async function sendPending(){
   if(!pb||(pb.ts&&Date.now()-pb.ts>864e5))return;
   const text=[pb.board,pb.text].filter(Boolean).join('\n');if(!text)return;
   try{const r=await jpost('/api/apps/create',{text});openApp(r.name,true);loadApps();}
-  catch(err){if(pb.text&&!want.value){want.value=pb.text;updateBuild();}}
+  catch(err){if(pb.text&&!want.value){want.value=pb.text;updateBuild();}if(err instanceof PlanError)planWall(err);}
 }
 let building=false;
 $('#build').addEventListener('submit',async e=>{
@@ -759,7 +769,7 @@ $('#build').addEventListener('submit',async e=>{
     const r=await jpost('/api/apps/create',{text});
     want.value='';board=null;renderBoard();stick=true;
     openApp(r.name,true);loadApps();
-  }catch(err){if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
+  }catch(err){if(err instanceof PlanError)planWall(err);else if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
   finally{building=false;updateBuild();}
 });
 updateBuild();
@@ -891,7 +901,7 @@ $('#composer').addEventListener('submit',async e=>{
     if(!curApp)return;
     await jpost('/api/post?app='+encodeURIComponent(curApp),{text,files:pending});
     ta.value='';pending=[];renderPending();grow();stick=true;
-  }catch(err){if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
+  }catch(err){if(err instanceof PlanError)planWall(err);else if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
   finally{sending=false;$('#send').disabled=false;ta.focus();}
 });
 
@@ -909,11 +919,30 @@ $('#settingsBtn').onclick=()=>openSettings();
 $('#modalBg').addEventListener('mousedown',e=>{if(e.target===$('#modalBg'))closeSettings();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closeSettings();});
 
+function planSection(){
+  const p=me.plan||{},e=uiState.err,live=['active','trialing','past_due'].includes(p.status);
+  const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'});
+  let h='<div class="micro">Plan</div><div class="sec"><div class="top"><b>EMWaver Lab</b>'+(p.price&&!live?'<span class="state">'+esc(p.price)+'</span>':'')+'</div>';
+  if(live){
+    h+='<div class="state">'+(p.status==='past_due'?'Your last payment did not go through. Update your card to keep building.':
+      p.ending?'Subscribed until '+day(p.renews)+'. It will not renew.':'Subscribed'+(p.renews?'. Renews on '+day(p.renews)+'.':'.'))+'</div>';
+    const pct=Math.round((p.used||0)*100);
+    h+='<div class="state">This month: '+pct+'% of your allowance used</div><div class="usage'+(pct>=100?' full':'')+'"><i style="width:'+Math.min(100,pct)+'%"></i></div>';
+    if(p.manage)h+='<div><button class="btn sm" id="manBtn">Manage billing</button></div>';
+  }else if(p.open){
+    h+='<div class="state">'+esc(agentName())+' builds your firmware and apps while you are subscribed. Cancel any time.</div>'+
+      '<div><button class="btn primary" id="subBtn">Subscribe'+(p.price?' · '+esc(p.price):'')+'</button></div>';
+    if(p.manage)h+='<div><button class="btn sm" id="manBtn">Billing history</button></div>';
+  }else h+='<div class="state">Subscriptions open soon. Early access is by invitation: <a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">ask for access</a>.</div>';
+  if(e.plan)h+='<div class="err">'+esc(e.plan)+'</div>';
+  return h+'</div>';
+}
 function renderSettings(){
   if(!me)return;
   const e=uiState.err;
   let h='<div class="head"><h2>Settings</h2><button class="btn sm" id="mClose">Close</button></div>';
   if(uiState.note)h+='<p class="note">'+esc(uiState.note)+'</p>';
+  if(!isAdmin()){h+=planSection();}else{
   h+='<div class="micro">Model logins</div>';
   // Claude
   h+='<div class="sec"><div class="top"><b>Claude</b>';
@@ -944,11 +973,16 @@ function renderSettings(){
   }else h+='<div class="state" style="color:var(--copper)">No model available yet — sign in above.</div>';
   if(e.model)h+='<div class="err">'+esc(e.model)+'</div>';
   h+='</div>';
+  }
   h+='<div class="micro" style="margin-top:14px">Account</div><div class="sec"><div class="top"><span class="state">Signed in as '+esc(me.email||me.name||'')+'</span><button class="btn sm" id="soBtn">Sign out</button></div></div>';
   modal.innerHTML=h;
   const on=(id,fn)=>{const el=modal.querySelector('#'+id);if(el)el.onclick=fn;};
   on('mClose',closeSettings);
   on('soBtn',()=>{location.href='/logout';});
+  const billing=async(path,id)=>{e.plan='';const b=modal.querySelector('#'+id);if(b)b.disabled=true;
+    try{const r=await jpost(path,{});location.href=r.url;}catch(err){e.plan=err.message;renderSettings();}};
+  on('subBtn',()=>billing('/api/billing/checkout','subBtn'));
+  on('manBtn',()=>billing('/api/billing/portal','manBtn'));
   on('cIn',async()=>{e.claude='';
     // open the tab synchronously so popup blockers allow it
     const w=window.open('','_blank');
@@ -981,7 +1015,11 @@ function renderSettings(){
   }
   route();loadApps();
   await sendPending();
-  if(!me.model||!(me.models||[]).length)openSettings('Sign in to Claude or ChatGPT so '+agentName()+' can work.');
+  const back=new URLSearchParams(location.search).get('billing');
+  if(back){history.replaceState(null,'',location.pathname+location.hash);
+    if(back==='done'){openSettings('Thank you. Your subscription is starting.');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}}}
+  else if(location.hash==='#subscribe'){history.replaceState(null,'',location.pathname);openSettings();}
+  else if(isAdmin()&&(!me.model||!(me.models||[]).length))openSettings('Sign in to Claude or ChatGPT so '+agentName()+' can work.');
   else if(me.pending&&me.pending.kind==='chatgpt'&&me.pending.url){uiState.gpt={url:me.pending.url,code:me.pending.code};}
   poll();
 })();
@@ -1011,6 +1049,10 @@ function renderSettings(){
   v.addEventListener('pause',()=>setTimeout(()=>{if(v.paused)sync();},400));
   sync();
 })();
+
+// the subscription, once open, replaces "by invitation" in the footer
+fetch('/api/plans').then(r=>r.json()).then(p=>{if(p.open&&p.price){const f=document.getElementById('footPlan');
+  f.innerHTML='EMWaver Lab · '+p.price.replace(/[<>&]/g,'')+'<span class="sep">·</span><a href="/login?next=%2F%23subscribe">Subscribe</a>';}}).catch(()=>{});
 </script>
 </body>
 </html>

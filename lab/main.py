@@ -8,11 +8,17 @@ Web Bluetooth. Run inside the sandbox by run.sh. Spec: docs/lab.md.
 
   LAB_STATE   where the lab keeps everything; the agent's folder is $LAB_STATE/app   default ~/.continualmi/lab
   LAB_PORT    the port, on every address inside the sandbox (pasta forwards only the host's 127.0.0.1)   default 3470
-  LAB_ACCESS_AUD, LAB_ACCESS_TEAM, LAB_PEOPLE   the Access app, its team, and who may sign in
+  LAB_ACCESS_AUD, LAB_ACCESS_TEAM   the Access app and its team; anyone it lets through is signed in
+  LAB_ADMINS (or LAB_PEOPLE)   the admins: their apps run on the shared model logins (Settings) and see the repository
+  $LAB_STATE/billing.json   the subscription (Luis's personal Stripe, the monthly allowance); absent = off
+
+Everyone else builds only while subscribed. Every app's commands run in jail.sh, a box with that app's folder and its
+owner's home, so no agent sees another person's apps, the logins, billing.json or this process.
 """
 
 import base64
 import hashlib
+import hmac
 import json
 import mimetypes
 import os
@@ -22,6 +28,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -32,6 +39,7 @@ sys.path.insert(0, os.path.join(LAB, "kernel"))
 from kernel.boards.session import Session  # noqa: E402
 from kernel.harness.knowledge import Knowledge, load  # noqa: E402
 from kernel.harness.login import Logins  # noqa: E402
+from kernel.harness.models import ModelError  # noqa: E402
 
 NAME = "EMWaver SI"  # the agent, as people see it on their board (Luís 20103)
 TITLE = "EMWaver"
@@ -40,7 +48,15 @@ PLACEHOLDER = ("<!doctype html><meta charset=utf-8><title>Building</title><body 
 SESSION = "emw_session"  # the verified Access JWT, re-set by /login on path / so every route sees it
 TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
 AUD = os.environ.get("LAB_ACCESS_AUD", "")
-PEOPLE = {e.strip().lower() for e in os.environ.get("LAB_PEOPLE", "luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com").split(",") if e.strip()}
+ADMINS = {e.strip().lower() for e in (os.environ.get("LAB_ADMINS") or os.environ.get("LAB_PEOPLE")
+                                      or "luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com").split(",") if e.strip()}
+MODEL = os.environ.get("LAB_MODEL", "claude-sonnet-5-5")  # the agent's model; subscribers never see its name
+JAIL = os.path.join(LAB, "jail.sh")
+# A subscriber's allowance is measured in what their tokens would cost on the API, though they run on our own
+# subscription logins: USD per million tokens (input, output) by family; a cache write is 1.25x input, a read 0.1x.
+# billing.json "prices": {"sonnet": [3, 15]} overrides one; "cap_usd" is the month's allowance.
+PRICES = {"opus": (5, 25), "sonnet": (3, 15), "haiku": (1, 5), "gpt": (1.25, 10)}
+LIVE = ("active", "trialing", "past_due")  # past_due: Stripe is still retrying the card
 UI = os.path.join(LAB, "ui")
 TEMPLATES = os.path.join(LAB, "templates")
 APP_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
@@ -98,6 +114,231 @@ class Access:
         return (payload.get("email") or "").lower()
 
 
+def form(params, prefix="", out=None):
+    """Stripe's form encoding: a[b][0]=v."""
+    out = [] if out is None else out
+    for k, v in params.items() if isinstance(params, dict) else enumerate(params):
+        key = f"{prefix}[{k}]" if prefix else str(k)
+        if isinstance(v, (dict, list)):
+            form(v, key, out)
+        elif v is not None:
+            out.append((key, "true" if v is True else "false" if v is False else str(v)))
+    return out
+
+
+class Billing:
+    """The Lab subscription (docs/lab.md, "Subscription"): Stripe Checkout in subscription mode on Luis's personal
+    account, its webhook, the customer portal, and each subscriber's use against a monthly allowance. Off while
+    $LAB_STATE/billing.json is missing; scripts/stripe/setup-lab.mjs writes it. Selling waits on docs/store.md's gates.
+    A person's subscription is users/<who>/plan.json (from the webhook), their spend users/<who>/usage.json."""
+
+    def __init__(self, state, users):
+        self.path, self.users, self.lock = os.path.join(state, "billing.json"), users, threading.Lock()
+
+    def config(self):
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    def open(self):
+        c = self.config()
+        return bool(c.get("stripe_key") and c.get("price") and c.get("webhook_secret"))
+
+    def stripe(self, method, path, params=None):
+        data = urllib.parse.urlencode(form(params or {})).encode() if method == "POST" else None
+        req = urllib.request.Request(f"https://api.stripe.com/v1/{path}", data, method=method, headers={
+            "Authorization": "Bearer " + self.config()["stripe_key"], "Stripe-Version": "2024-06-20",
+            "Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as err:
+            raise RuntimeError(((json.loads(err.read() or b"{}").get("error") or {}).get("message")) or f"Stripe {err.code}")
+
+    def file(self, email, name):
+        folder = os.path.join(self.users, Lab.who(email))
+        os.makedirs(folder, exist_ok=True)
+        return os.path.join(folder, name)
+
+    def read(self, email, name):
+        try:
+            with open(self.file(email, name), encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    def write(self, email, name, data):
+        path = self.file(email, name)
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        os.replace(path + ".tmp", path)
+
+    @staticmethod
+    def month():
+        return time.strftime("%Y-%m", time.gmtime())
+
+    def spent(self, email):
+        return float((self.read(email, "usage.json").get(self.month()) or {}).get("usd", 0))
+
+    def cap(self):
+        return float(self.config().get("cap_usd") or 12)
+
+    def plan(self, email):
+        return self.read(email, "plan.json")
+
+    def refusal(self, email):
+        """Why this person cannot use the model now; None when they can."""
+        plan = self.plan(email)
+        if plan.get("status") not in LIVE:
+            return "Building needs an EMWaver Lab subscription."
+        if self.spent(email) >= self.cap():
+            renews = time.strftime("%-d %B", time.gmtime(plan["period_end"])) if plan.get("period_end") else "next month"
+            return f"You have used this month's EMWaver allowance. It renews on {renews}."
+        return None
+
+    def charge(self, email, model, usage):
+        family = next((f for f in PRICES if f in model), "sonnet")
+        cin, cout = (self.config().get("prices") or {}).get(family) or PRICES[family]
+        usd = (usage.get("input_tokens", 0) * cin + usage.get("cache_creation_input_tokens", 0) * cin * 1.25
+               + usage.get("cache_read_input_tokens", 0) * cin * 0.1 + usage.get("output_tokens", 0) * cout) / 1e6
+        with self.lock:
+            book = self.read(email, "usage.json")
+            month = book.setdefault(self.month(), {"usd": 0.0, "calls": 0})
+            month["usd"], month["calls"] = round(month["usd"] + usd, 6), month["calls"] + 1
+            for k, v in usage.items():
+                month[k] = month.get(k, 0) + v
+            self.write(email, "usage.json", book)
+
+    def checkout(self, email, base):
+        c, plan = self.config(), self.plan(email)
+        session = self.stripe("POST", "checkout/sessions", {
+            "mode": "subscription", "line_items": [{"price": c["price"], "quantity": 1}],
+            **({"customer": plan["customer"]} if plan.get("customer") else {"customer_email": email}),
+            "client_reference_id": Lab.who(email), "metadata": {"email": email},
+            "subscription_data": {"metadata": {"email": email}}, "allow_promotion_codes": True,
+            "billing_address_collection": "required", "tax_id_collection": {"enabled": True},
+            "automatic_tax": {"enabled": bool(c.get("automatic_tax"))},
+            **({"customer_update": {"address": "auto", "name": "auto"}} if plan.get("customer") else {}),
+            "success_url": base + "/?billing=done", "cancel_url": base + "/?billing=cancel"})
+        return session["url"]
+
+    def portal(self, email, base):
+        customer = self.plan(email).get("customer")
+        if not customer:
+            raise RuntimeError("no subscription to manage")
+        return self.stripe("POST", "billing_portal/sessions", {"customer": customer, "return_url": base + "/"})["url"]
+
+    def webhook(self, body, signature):
+        """A Stripe event, if its signature verifies (HMAC-SHA256 of "t.body", within five minutes). True when it did."""
+        secret = self.config().get("webhook_secret") or ""
+        parts = [p.split("=", 1) for p in (signature or "").split(",") if "=" in p]
+        stamp = next((v for k, v in parts if k == "t"), "")
+        want = hmac.new(secret.encode(), stamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+        if not (secret and stamp.isdigit() and abs(time.time() - int(stamp)) < 300
+                and any(k == "v1" and hmac.compare_digest(v, want) for k, v in parts)):
+            return False
+        event = json.loads(body)
+        obj, kind, at = event["data"]["object"], event.get("type", ""), int(event.get("created") or 0)
+        email = ((obj.get("metadata") or {}).get("email") or "").lower()
+        if not email or not Lab.who(email):
+            return True
+        with self.lock:
+            plan = self.plan(email)
+            if kind == "checkout.session.completed":
+                plan.update(email=email, customer=obj.get("customer") or plan.get("customer"),
+                            subscription=obj.get("subscription") or plan.get("subscription"))
+                if obj.get("status") == "complete" and plan.get("status") not in LIVE and plan.get("event_at", 0) <= at:
+                    plan["status"] = "active"  # the subscription event may come later; this one is enough to build
+            elif kind.startswith("customer.subscription."):
+                if plan.get("event_at", 0) > at and plan.get("subscription") == obj.get("id"):
+                    return True  # an older event, arriving late
+                item = ((obj.get("items") or {}).get("data") or [{}])[0]
+                plan.update(email=email, customer=obj.get("customer"), subscription=obj.get("id"), event_at=at,
+                            status="canceled" if kind.endswith(".deleted") else obj.get("status"),
+                            cancel_at_period_end=bool(obj.get("cancel_at_period_end")),
+                            period_end=obj.get("current_period_end") or item.get("current_period_end"))
+            else:
+                return True
+            self.write(email, "plan.json", plan)
+        return True
+
+
+class Tap:
+    """A model response, read as it is, with the usage its stream reports handed to `charge` when it ends."""
+
+    def __init__(self, r, charge):
+        self.r, self.charge, self.pending, self.usage, self.done = r, charge, b"", {}, False
+
+    def __getattr__(self, name):
+        return getattr(self.r, name)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.finish()
+        return self.r.__exit__(*exc)
+
+    def read1(self, n=-1):
+        chunk = self.r.read1(n)
+        *lines, self.pending = (self.pending + chunk).split(b"\n")
+        for line in lines:
+            if line.startswith(b"data:") and b'"usage"' in line:
+                try:
+                    event = json.loads(line[5:])
+                except ValueError:
+                    continue
+                u = ((event.get("message") or {}).get("usage") if event.get("type") == "message_start"
+                     else event.get("usage") or (event.get("response") or {}).get("usage"))  # Claude, or ChatGPT's last event
+                if isinstance((u or {}).get("input_tokens_details"), dict):  # ChatGPT counts its cache hits inside input
+                    cached = u["input_tokens_details"].get("cached_tokens") or 0
+                    u = {"input_tokens": u.get("input_tokens", 0) - cached, "cache_read_input_tokens": cached,
+                         "output_tokens": u.get("output_tokens", 0)}
+                for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"):
+                    if isinstance((u or {}).get(k), int):
+                        self.usage[k] = u[k] if k != "output_tokens" else max(self.usage.get(k, 0), u[k])
+        return chunk
+
+    def finish(self):
+        if not self.done and self.usage:
+            self.done = True
+            self.charge(self.usage)
+
+
+def metered(model, billing, email):
+    """`model` (one of the shared logins' models) for one subscriber: refused when they are not subscribed or are past
+    the month's allowance, and each response's tokens priced into their month."""
+    if model is None:
+        return None
+    send = model.open
+
+    def open_(url, body, headers):
+        why = billing.refusal(email)
+        if why:
+            raise ModelError(why)
+        model.current = Tap(send(url, body, headers), lambda usage: billing.charge(email, model.name, usage))
+        return model.current
+    model.open = open_
+    return model
+
+
+class Subscriber:
+    """What the kernel asks a `logins` for, for a subscriber's app: model() before each turn, claude_model() for a
+    subagent. Everyone runs on the same logins the admins signed in to (Luis 20258: our own subscriptions, for
+    everyone); a subscriber's are metered against the monthly allowance."""
+
+    def __init__(self, logins, billing, email):
+        self.logins, self.billing, self.email = logins, billing, email
+
+    def model(self, name=None):
+        return metered(self.logins.model(name), self.billing, self.email)
+
+    def claude_model(self, name):
+        return metered(self.logins.claude_model(name), self.billing, self.email)
+
+
 class Lab:
     """One kernel entity per app, per person (Luis 20215, 20218): users/<who>/apps/<name>/ is that entity's folder
     (AGENTS.md, memory/, web/, fw/, workspace/) and users/<who>/entities/<name>/ its kernel state (kernel.db,
@@ -107,13 +348,22 @@ class Lab:
         self.state, self.port = state, port
         self.users = os.path.join(state, "users")
         os.makedirs(self.users, exist_ok=True)
-        self.logins = Logins(state, default=os.environ.get("LAB_MODEL", "claude-sonnet-5-5"))
+        self.logins = Logins(state, default=MODEL)
+        self.billing = Billing(state, self.users)
         self.pack = load(os.path.join(LAB, "knowledge"))
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
     @staticmethod
     def who(email):
         return re.sub(r"[^a-z0-9]+", "-", email.lower()).strip("-")
+
+    def email_of(self, who):
+        """A person's email from their folder's name (the server starting their apps knows only the folder)."""
+        known = self.billing.read(who, "person.json").get("email") if who else None
+        return known or next((e for e in ADMINS if self.who(e) == who), who)
+
+    def role(self, email):
+        return "admin" if email in ADMINS else "subscriber" if self.billing.plan(email).get("status") in LIVE else "none"
 
     def apps(self, email):
         path = os.path.join(self.users, self.who(email), "apps")
@@ -134,8 +384,12 @@ class Lab:
             state = os.path.join(self.users, self.who(email), "entities", name)
             os.makedirs(state, exist_ok=True)
             pack = {k: v.replace("{app}", name) if k == "prompt.md" else v for k, v in self.pack.items()}
-            s = Session(folder, NAME, Knowledge(folder, NAME, pack, prompt="prompt.md"), None, state, logins=self.logins,
-                        readable=["/src/emwaver"])
+            admin = email in ADMINS
+            jail = {"EMW_APP": os.path.realpath(folder), "EMW_HOME": os.path.join(self.users, self.who(email), "home"),
+                    "EMW_ROLE": "admin" if admin else "subscriber"}
+            s = Session(folder, NAME, Knowledge(folder, NAME, pack, prompt="prompt.md"), None, state, env=jail,
+                        run_as={"executable": JAIL}, logins=self.logins if admin else Subscriber(self.logins, self.billing, email),
+                        readable=["/src/emwaver"] if admin else [TEMPLATES])
             s.start()
             self.sessions[key] = s
             return s
@@ -185,24 +439,29 @@ class Lab:
         return [a for a in found if a]
 
     def token(self, headers):
-        """The first Access JWT that verifies for someone allowed in: the header Access adds on /login, its own cookie,
-        or the lab's copy of it (SESSION), which /login sets on path / whatever path Access scoped its cookie to."""
+        """The first Access JWT that verifies: the header Access adds on /login, its own cookie, or the lab's copy of
+        it (SESSION), which /login sets on path / whatever path Access scoped its cookie to. Who Access lets through
+        is its policy's business; what they may do here is `role`."""
         cookies = headers.get("Cookie") or ""
         for t in [headers.get("Cf-Access-Jwt-Assertion")] + [m[1] for n in ("CF_Authorization", SESSION)
                                                              for m in [re.search(rf"(?:^|;\s*){n}=([^;\s]+)", cookies)] if m]:
-            if t and self.access.email(t) in PEOPLE:
+            if t and self.access.email(t):
                 return t
         return None
 
     def user(self, headers):
         token = self.token(headers)
         email = self.access.email(token) if token else ""
-        return {"email": email, "name": email.split("@")[0]} if email else None
+        if not email:
+            return None
+        if email not in ADMINS and not os.path.isfile(self.billing.file(email, "person.json")):
+            self.billing.write(email, "person.json", {"email": email, "since": int(time.time())})
+        return {"email": email, "name": email.split("@")[0], "role": self.role(email)}
 
     def serve(self):
         for who in sorted(os.listdir(self.users)):  # every app's entity runs, so its attaches and pending turns resume
             for a in self.listed(os.path.join(self.users, who, "apps")):
-                self.session(who, a["name"])
+                self.session(self.email_of(who), a["name"])
         lab = self
         ThreadingHTTPServer(("0.0.0.0", self.port), type("H", (Handler,), {"lab": lab})).serve_forever()
 
@@ -259,6 +518,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
         if path == "/api/apps" and not user:
             return self.send(200, {"apps": [], "templates": lab.listed(TEMPLATES)})
+        if path == "/api/plans":  # public: whether the subscription is open, and its price
+            return self.send(200, {"open": lab.billing.open(), "price": lab.billing.config().get("price_label") if lab.billing.open() else None})
+        if path == "/api/billing/webhook" and method == "POST":
+            size = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(size) if size < 1 << 20 else b""
+            try:
+                ok = lab.billing.webhook(body, self.headers.get("Stripe-Signature"))
+            except (ValueError, KeyError, TypeError):
+                ok = False
+            return self.send(200 if ok else 400, {"received": ok})
         if path == "/login":  # Cloudflare Access guards this one path; reaching it signed in means the PIN worked
             token = lab.token(self.headers)
             if not token:
@@ -282,13 +551,36 @@ class Handler(BaseHTTPRequestHandler):
             return self.static(os.path.join(lab.apps(user["email"]), found[1], "web"), unquote(found[2][1:]))
         if path == "/api/apps":
             return self.send(200, {"apps": lab.listed(lab.apps(user["email"])), "templates": lab.listed(TEMPLATES)})
+        admin, bill = user["role"] == "admin", lab.billing
         if path == "/api/me":
-            lg = lab.logins
-            return self.send(200, {"email": user["email"], "name": user["name"] or user["email"], "title": TITLE, "agent": NAME, "signed_in": True,
-                                   "model": lg.chosen() if lg.available() else None, "models": lg.available(), "claude": lg.who("claude"),
-                                   "chatgpt": lg.who("chatgpt"), "pending": {k: v for k, v in lg.pending.items() if k in ("kind", "url", "code")}})
-        if path.startswith("/api/login/"):
-            return self.login(path[11:], method)
+            lg, plan = lab.logins, bill.plan(user["email"])
+            me = {"email": user["email"], "name": user["name"] or user["email"], "title": TITLE, "agent": NAME, "signed_in": True,
+                  "role": user["role"], "plan": None if admin else {
+                      "open": bill.open(), "price": bill.config().get("price_label"), "status": plan.get("status"),
+                      "renews": plan.get("period_end"), "ending": plan.get("cancel_at_period_end", False),
+                      "used": min(1.0, round(bill.spent(user["email"]) / bill.cap(), 3)), "manage": bool(plan.get("customer"))}}
+            if admin:  # the model logins are the admins' business; nobody else sees which model runs
+                me.update({"model": lg.chosen() if lg.available() else None, "models": lg.available(), "claude": lg.who("claude"),
+                           "chatgpt": lg.who("chatgpt"), "pending": {k: v for k, v in lg.pending.items() if k in ("kind", "url", "code")}})
+            return self.send(200, me)
+        if path in ("/api/billing/checkout", "/api/billing/portal") and method == "POST":
+            if admin or not bill.open():
+                return self.send(400, {"error": "subscriptions are not open yet" if not admin else "admins do not subscribe"})
+            base = os.environ.get("LAB_URL", "https://emwaver.ai").rstrip("/")
+            try:
+                url = bill.checkout(user["email"], base) if path.endswith("checkout") else bill.portal(user["email"], base)
+            except (RuntimeError, KeyError, OSError) as err:
+                return self.send(502, {"error": str(err)})
+            return self.send(200, {"url": url})
+        if path.startswith("/api/login/") or path == "/api/templates/save":
+            if not admin:
+                return self.send(403, {"error": "admins only"})
+            if path.startswith("/api/login/"):
+                return self.login(path[11:], method)
+        if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/post") and not admin:
+            why = bill.refusal(user["email"])
+            if why:
+                return self.send(402, {"error": why, "subscribe": user["role"] == "none", "open": bill.open()})
         if path == "/api/apps/create" and method == "POST":  # Build on home: a new app, its entity, the request in its chat
             text = str((self.body() or {}).get("text", "")).strip()
             if not text:
