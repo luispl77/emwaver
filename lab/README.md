@@ -6,14 +6,15 @@ reach them over WebUSB, Web Serial and Web Bluetooth. Spec and decisions: `docs/
 
 **A shell on the kernel only (Luís, 2026-10-13, 20025–20027).** The kernel (`kernel/`, a submodule) is the
 harness and the boards. `main.py` is the shell: sign-in from Cloudflare Access, an HTTP API for the board and
-the model logins, the lab's own page, and the agent's `web/` served as it is at `/app/`. There is no
+the model logins, the lab's own page, and each of the agent's apps (`apps/<name>/web/`) served as it is at `/app/<name>/`. There is no
 agent-core, no app building and no device code. The agent writes plain HTML and JS pages that call WebUSB,
 Web Serial and Web Bluetooth themselves, and compiles firmware with bash.
 
 | Path | What |
 |---|---|
-| `main.py` | the shell: kernel `Session` + `Logins`, Access JWT check, the API (`/api/me`, `/api/messages`, `/api/post`, `/api/file/<id>`, `/api/login/*`, `/api/stream?name=`), `/` the lab page, `/app/` the agent's `web/` |
-| `ui/` | the lab page: the board, Settings (Claude / ChatGPT sign-in, model), the app in a frame allowed `usb; serial; bluetooth; hid` |
+| `main.py` | the shell: kernel `Session` + `Logins`, Access JWT check, the API (`/api/me`, `/api/messages`, `/api/post`, `/api/file/<id>`, `/api/login/*`, `/api/stream?name=`, `/api/apps`, `/api/apps/new`, `/api/templates/save`), `/` the lab page, `/app/<name>/` an app's `web/` |
+| `ui/` | the lab page: "What do you want to build?" with Connect your board (reads the USB ID only), the apps and templates, the board, Settings (Claude / ChatGPT sign-in, model), the open app in a frame allowed `usb; serial; bluetooth; hid` |
+| `templates/` | apps saved as starting points (`app.json`, `web/`, `fw/`), writable from the sandbox: **Save as template** lands here and is committed from this tree. No build output or vendor code: each firmware fetches its own pinned (`vendor.sh`) |
 | `knowledge/` | the lab's prompt and its `firmware` skill (toolchain, DfuSe, Black Pill) |
 | `seed/AGENTS.md` | the agent's first AGENTS.md: the bench, the Black Pill and its wiring |
 | `bin/arm-none-eabi-gcc` | points the box's unpacked ARM GCC at its newlib |
@@ -21,7 +22,7 @@ Web Serial and Web Bluetooth themselves, and compiles firmware with bash.
 | `deploy/` | the systemd user unit, and the host side (Caddy, relay, Access) in `deploy/host/` |
 | `kernel/` | submodule: the kernel (harness, boards) |
 
-**State** lives in `~/.continualmi/lab`: the agent's folder `app/` (its `web/`, `fw/`, `workspace/streams/`),
+**State** lives in `~/.continualmi/lab`: the agent's folder `app/` (its `apps/<name>/`, `workspace/streams/`),
 `kernel.db` and the logins. The unit runs straight from this working tree, so a commit here goes live at the
 next `systemctl --user restart emwaver-lab`.
 

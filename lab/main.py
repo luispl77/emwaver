@@ -1,8 +1,10 @@
 """EMWaver Lab: a shell on the kernel. The kernel's `Session` is the agent and its boards and `Logins` its model sign-in;
 this file adds only what a shell must: who is signed in (Cloudflare Access), an HTTP API for the board and the logins,
-the lab's own page (ui/), and the agent's folder `web/` served as it is at /app/. No app building: the agent writes
-plain HTML and JS, which the browser runs as written, and its pages reach hardware with WebUSB, Web Serial and Web
-Bluetooth. Run inside the sandbox by run.sh. Spec: docs/lab.md.
+the lab's own page (ui/), and the agent's apps: apps/<name>/ in its folder (app.json, web/, fw/), each web/ served as
+it is at /app/<name>/. Templates are apps saved in this repo at lab/templates/<name>/ (writable from the sandbox, so
+"Save as template" lands in git's working tree); "Use template" copies one into apps/. No app building: the agent
+writes plain HTML and JS, which the browser runs as written, and its pages reach hardware with WebUSB, Web Serial and
+Web Bluetooth. Run inside the sandbox by run.sh. Spec: docs/lab.md.
 
   LAB_STATE   where the lab keeps everything; the agent's folder is $LAB_STATE/app   default ~/.continualmi/lab
   LAB_PORT    the port, on every address inside the sandbox (pasta forwards only the host's 127.0.0.1)   default 3470
@@ -36,6 +38,10 @@ TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
 AUD = os.environ.get("LAB_ACCESS_AUD", "")
 PEOPLE = {e.strip().lower() for e in os.environ.get("LAB_PEOPLE", "luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com").split(",") if e.strip()}
 UI = os.path.join(LAB, "ui")
+TEMPLATES = os.path.join(LAB, "templates")
+APP_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
+# What a template never carries: build output, fetched vendor code, images built from source.
+SKIP = shutil.ignore_patterns("build", "vendor", "node_modules", ".git", "*.bin", "*.elf", "*.map", "*.hex", "*.o", "*.d", "__pycache__")
 
 
 def b64url(s):
@@ -92,13 +98,33 @@ class Lab:
     def __init__(self, state, port):
         self.state, self.port = state, port
         self.folder = os.path.join(state, "app")
-        os.makedirs(os.path.join(self.folder, "web"), exist_ok=True)
+        self.apps = os.path.join(self.folder, "apps")
+        os.makedirs(self.apps, exist_ok=True)
         if not os.path.isfile(os.path.join(self.folder, "AGENTS.md")):
             shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(self.folder, "AGENTS.md"))
         self.logins = Logins(state, default=os.environ.get("LAB_MODEL", "claude-sonnet-5-5"))
         knowledge = Knowledge(self.folder, NAME, load(os.path.join(LAB, "knowledge")), prompt="prompt.md")
         self.agent = Session(self.folder, NAME, knowledge, None, state, logins=self.logins, readable=["/src/emwaver"])
         self.boards, self.access = self.agent.boards, Access(TEAM, AUD)
+
+    @staticmethod
+    def describe(root, name):
+        """An app or template folder as the page lists it; None when it is not one."""
+        folder = os.path.join(root, name)
+        if not APP_NAME.fullmatch(name) or not os.path.isdir(os.path.join(folder, "web")):
+            return None
+        try:
+            with open(os.path.join(folder, "app.json"), encoding="utf-8") as f:
+                meta = json.load(f)
+        except (OSError, ValueError):
+            meta = {}
+        newest = max((os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(os.path.join(folder, "web")) for f in fs), default=0)
+        return {"name": name, "title": str(meta.get("title") or name), "description": str(meta.get("description") or ""),
+                "board": str(meta.get("board") or ""), "updated": int(newest)}
+
+    def listed(self, root):
+        found = [self.describe(root, n) for n in sorted(os.listdir(root))] if os.path.isdir(root) else []
+        return [a for a in found if a]
 
     def user(self, headers):
         cookie = re.search(r"(?:^|;\s*)CF_Authorization=([^;\s]+)", headers.get("Cookie") or "")
@@ -166,10 +192,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.static(UI, "logo.png")
         if path == "/" or path.startswith("/ui/"):
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
-        if path == "/app":
-            return self.send(301, "", headers=[("Location", "/app/")])
-        if path.startswith("/app/"):
-            return self.static(os.path.join(lab.folder, "web"), unquote(path[5:]))
+        found = re.fullmatch(r"/app/([a-z0-9-]+)(/.*)?", path)
+        if found:
+            if found[2] is None:
+                return self.send(301, "", headers=[("Location", f"/app/{found[1]}/")])
+            return self.static(os.path.join(lab.apps, found[1], "web"), unquote(found[2][1:]))
+        if path == "/api/apps":
+            return self.send(200, {"apps": lab.listed(lab.apps), "templates": lab.listed(TEMPLATES)})
         if path == "/api/me":
             lg = lab.logins
             return self.send(200, {"email": user["email"], "name": user["name"] or user["email"], "title": NAME,
@@ -195,6 +224,31 @@ class Handler(BaseHTTPRequestHandler):
             mid = lab.boards.post(bid, user["name"] or user["email"], "human", text, uploads)
             lab.agent.wake(bid)
             return self.send(200, {"id": mid})
+        if path == "/api/apps/new" and method == "POST":
+            body = self.body(4096) or {}
+            name, template = str(body.get("name", "")), str(body.get("template", ""))
+            source = lab.describe(TEMPLATES, template)
+            if not source:
+                return self.send(400, {"error": "no such template"})
+            if not APP_NAME.fullmatch(name):
+                return self.send(400, {"error": "a name is lowercase letters, digits and dashes, up to 40"})
+            if os.path.exists(os.path.join(lab.apps, name)):
+                return self.send(400, {"error": f"there is already an app called {name}"})
+            shutil.copytree(os.path.join(TEMPLATES, template), os.path.join(lab.apps, name), ignore=SKIP)
+            lab.boards.post(bid, user["name"] or user["email"], "human",
+                            f"I started a new app, apps/{name}/, from the {source['title']} template. Build what it needs "
+                            f"(its firmware, from fw/ and its README) so the page at /app/{name}/ can flash it.")
+            lab.agent.wake(bid)
+            return self.send(200, {"name": name})
+        if path == "/api/templates/save" and method == "POST":
+            name = str((self.body(4096) or {}).get("app", ""))
+            if not lab.describe(lab.apps, name):
+                return self.send(400, {"error": "no such app"})
+            target = os.path.join(TEMPLATES, name)
+            if os.path.isdir(target):
+                shutil.rmtree(target)
+            shutil.copytree(os.path.join(lab.apps, name), target, ignore=SKIP)
+            return self.send(200, {"ok": True})
         if path.startswith("/api/file/"):
             row = lab.boards.file(int(path[10:] or 0), user)
             full = row and lab.boards.inside(row["path"])

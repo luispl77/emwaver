@@ -37,6 +37,9 @@ select.input{appearance:none}
 #top .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.01em}
 #top .brand img{width:26px;height:26px;border-radius:7px}
 #top .sp{flex:1}
+#appTitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:40vw;display:none}
+body[data-view="app"] #appTitle{display:block}
+#homeBtn.on{border-color:var(--aqua);background:rgba(31,168,255,.14)}
 #modelPill{font-family:var(--mono);font-size:12px;color:var(--inkDim);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
 #modelPill.none{color:var(--copper);border-color:rgba(255,176,32,.45)}
 #who{color:var(--inkDim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:20vw}
@@ -48,9 +51,55 @@ select.input{appearance:none}
 #appBar .micro{margin-right:auto}
 #frameWrap{flex:1;min-height:0;position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper2)}
 #frame{width:100%;height:100%;border:0;display:block;background:#fff}
-#empty{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;color:var(--inkDim)}
-#empty img{width:56px;height:56px;border-radius:14px;opacity:.9}
-#empty b{font-size:17px;color:var(--ink);font-weight:600}
+#appBar{flex-wrap:wrap;min-height:34px}
+#notice{display:none;align-items:center;gap:10px;margin-bottom:8px;padding:6px 6px 6px 12px;border:1px solid rgba(46,230,240,.35);background:rgba(46,230,240,.08);border-radius:10px;color:var(--sky);font-size:13px}
+#notice.on{display:flex}
+#notice span{flex:1;min-width:0}
+#notice button.x{background:none;border:0;cursor:pointer;color:var(--inkFade);font-size:16px;line-height:1;padding:2px 8px}
+#notice button.x:hover{color:var(--ink)}
+body[data-view="home"] #frameWrap,body[data-view="home"] #reload,body[data-view="home"] #newtab,body[data-view="home"] #saveTpl,body[data-view="home"] #notice{display:none}
+body[data-view="home"]:not(.collapsed) #appBar{display:none}
+body[data-view="app"] #home{display:none}
+body[data-view="app"] #frameWrap{display:block}
+
+/* arrival screen */
+#home{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:14px;background:rgba(14,20,34,.72);padding:clamp(18px,4vw,44px) clamp(14px,3vw,36px) 36px}
+#homeIn{max-width:860px;margin:0 auto}
+#home h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.15;font-weight:600;letter-spacing:-.01em}
+#home .sub{margin:10px 0 0;color:var(--inkDim);font-size:15.5px;max-width:62ch}
+#build{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+#build:focus-within{border-color:rgba(31,168,255,.6)}
+#want{resize:vertical;min-height:120px;max-height:50vh;line-height:1.45;font-size:15.5px}
+#buildRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#buildRow .sp{flex:1}
+#buildRow .btn.primary{padding:8px 22px;font-size:15px}
+.linkbtn{background:none;border:0;padding:4px 2px;cursor:pointer;color:var(--aquaBright);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(127,202,255,.4)}
+.linkbtn:hover{text-decoration-color:var(--aquaBright)}
+.bchip{display:inline-flex;align-items:center;gap:8px;max-width:100%;background:rgba(46,230,240,.08);border:1px solid rgba(46,230,240,.4);color:var(--sky);border-radius:999px;padding:2px 4px 2px 10px;font-family:var(--mono);font-size:12px}
+.bchip i{width:7px;height:7px;border-radius:50%;background:var(--sky);flex:none}
+.bchip span{overflow-wrap:anywhere;line-height:1.35}
+.bchip button{background:none;border:0;cursor:pointer;color:var(--inkFade);font-size:15px;line-height:1;padding:2px 6px}
+.bchip button:hover{color:var(--danger)}
+#boardMsg{font-size:12.5px;color:var(--inkDim)}
+#boardMsg.err{color:var(--danger)}
+#boardMsg:empty{display:none}
+.hint{font-size:11.5px;color:var(--inkFade)}
+.shead{display:flex;align-items:baseline;gap:10px;margin:30px 0 10px}
+.shead .micro{white-space:nowrap}
+.shead::after{content:"";flex:1;height:1px;background:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.acard{display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none}
+a.acard{cursor:pointer}
+a.acard:hover{border-color:rgba(31,168,255,.55);background:rgba(255,255,255,.08)}
+.acard b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.acard p{margin:0;color:var(--inkDim);font-size:13px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.acard .foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;padding-top:4px}
+.acard .foot .micro{text-transform:none;letter-spacing:.02em;font-size:11px}
+.tag{font-family:var(--mono);font-size:11px;color:var(--aquaBright);border:1px solid rgba(31,168,255,.4);background:rgba(31,168,255,.1);border-radius:999px;padding:0 8px}
+.acard form{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.acard form .hrow{align-items:center}
+.acard .input{padding:5px 9px;font-family:var(--mono);font-size:13px}
+.empty-row{color:var(--inkDim);border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center}
 #grip{width:10px;flex:none;cursor:col-resize;position:relative}
 #grip::after{content:"";position:absolute;left:4px;top:50%;height:44px;width:2px;margin-top:-22px;border-radius:2px;background:var(--line)}
 #grip:hover::after{background:var(--aqua)}
@@ -127,7 +176,19 @@ body.collapsed #reopen{display:inline-flex}
 /* narrow */
 @media (max-width:899px){
   #who{display:none}
-  #modelPill{max-width:42vw}
+  #modelPill{max-width:30vw}
+  #top{gap:8px;padding:0 10px}
+  #top .brand span{display:none}
+  #appTitle{max-width:34vw}
+  #notice{flex-wrap:wrap}
+  #appLabel{display:none}
+  #appBar{gap:6px}
+  #appLabel{display:none}
+  #appBar{gap:6px}
+  body[data-view="home"] #appBar{display:none}
+  #home{padding:18px 12px 28px}
+  .grid{grid-template-columns:1fr}
+  #want{font-size:16px}
   #tabs{display:flex;flex:none;gap:6px;padding:8px 10px 0}
   #tabs button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;color:var(--inkDim)}
   #tabs button.on{border-color:var(--aqua);color:var(--ink);background:rgba(31,168,255,.14)}
@@ -143,29 +204,56 @@ body.collapsed #reopen{display:inline-flex}
 }
 </style>
 </head>
-<body data-tab="board">
+<body data-tab="app" data-view="home">
 <header id="top">
   <div class="brand"><img src="/logo.png" alt=""><span>EMWaver Lab</span></div>
+  <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
+  <span id="appTitle"></span>
   <div class="sp"></div>
   <span id="modelPill" class="none">no model</span>
   <button class="btn sm" id="settingsBtn">Settings</button>
   <span id="who"></span>
 </header>
-<div id="tabs"><button data-tab="app">App</button><button data-tab="board" class="on">Board</button></div>
+<div id="tabs"><button data-tab="app" class="on">App</button><button data-tab="board">Board</button></div>
 <div id="banner"></div>
 <main id="main">
   <section id="appPane">
     <div id="appBar">
-      <span class="micro">App</span>
+      <span class="micro" id="appLabel">Home</span>
       <button class="btn sm" id="reopen">Show board</button>
       <button class="btn sm" id="reload">Reload app</button>
-      <a class="btn sm" id="newtab" href="/app/" target="_blank" rel="noopener">Open in new tab</a>
+      <button class="btn sm" id="saveTpl" title="Keep a copy of this app as a starting point">Save as template</button>
+      <a class="btn sm" id="newtab" href="#" target="_blank" rel="noopener">Open in new tab</a>
     </div>
+    <div id="notice"><span id="noticeText"></span><button type="button" class="btn sm" id="noticeBoard">Show board</button><button type="button" class="x" id="noticeX" aria-label="Dismiss">×</button></div>
     <div id="frameWrap">
-      <iframe id="frame" allow="usb; serial; bluetooth; hid; clipboard-write" title="App"></iframe>
-      <div id="empty"><img src="/logo.png" alt=""><b>No app yet</b><span>No app yet. Ask the agent on the board to build one.</span>
-        <button class="btn sm" id="recheck">Check again</button></div>
     </div>
+    <section id="home" aria-label="Start">
+      <div id="homeIn">
+        <h1>What do you want to build?</h1>
+        <p class="sub">Connect your Arduino, ESP32 or STM32 and describe it. The agent writes the firmware and the app, and flashes it from this page.</p>
+        <form id="build">
+          <textarea id="want" class="input" rows="4" placeholder="e.g. Blink the LED on my board and show a button in the app to change the speed." autocomplete="off" aria-label="What do you want to build?"></textarea>
+          <div id="buildRow">
+            <button type="button" class="btn" id="connectBtn">Connect your board</button>
+            <button type="button" class="linkbtn" id="dfuBtn">It's in bootloader / DFU mode</button>
+            <span class="sp"></span>
+            <button type="submit" class="btn primary" id="buildBtn">Build</button>
+          </div>
+          <div id="boardChip"></div>
+          <div id="boardMsg"></div>
+          <div class="hint">Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
+        </form>
+        <div id="appsSec">
+          <div class="shead"><span class="micro">Your apps</span></div>
+          <div id="appsList"></div>
+        </div>
+        <div id="tplSec" hidden>
+          <div class="shead"><span class="micro">Templates</span></div>
+          <div id="tplList" class="grid"></div>
+        </div>
+      </div>
+    </section>
   </section>
   <div id="grip" title="Drag to resize"></div>
   <section id="boardPane">
@@ -272,17 +360,265 @@ async function loadMe(){
   return me;
 }
 
-/* ---------- app frame ---------- */
-async function loadApp(){
-  const fr=$('#frame'),em=$('#empty');
-  let ok=false;
-  try{const r=await fetch('/app/',{credentials:'same-origin',cache:'no-store'});ok=r.ok;}catch(e){ok=false;}
-  if(ok){em.style.display='none';fr.style.visibility='visible';
-    fr.src='about:blank';setTimeout(()=>{fr.src='/app/';},20);}
-  else{fr.src='about:blank';fr.style.visibility='hidden';em.style.display='flex';}
+/* ---------- apps ---------- */
+const NAME_RE=/^[a-z0-9-]{1,40}$/;
+let apps=[],templates=[],appsSig='',appsLoaded=false,appsFail=false,curApp=null;
+const appBy=n=>apps.find(a=>a.name===n);
+const appTitle=n=>{const a=appBy(n);return (a&&a.title)||n;};
+function relTime(ts){
+  if(!ts)return '';
+  const d=Date.now()/1000-ts;
+  if(d<45)return 'just now';
+  if(d<3600)return Math.max(1,Math.round(d/60))+' min ago';
+  if(d<86400)return Math.round(d/3600)+' h ago';
+  if(d<2592000)return Math.round(d/86400)+' d ago';
+  return new Date(ts*1000).toLocaleDateString([],{year:'numeric',month:'short',day:'numeric'});
 }
-$('#reload').onclick=loadApp;
-$('#recheck').onclick=loadApp;
+function slug(s){return String(s||'').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/-{2,}/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');}
+function freeName(base){
+  base=slug(base)||'app';
+  const taken=new Set(apps.map(a=>a.name));
+  if(!taken.has(base))return base;
+  for(let n=2;;n++){const suf='-'+n;const c=base.slice(0,40-suf.length).replace(/-+$/,'')+suf;if(!taken.has(c))return c;}
+}
+let naming=null; // {tpl, value, err, busy}
+function cardHTML(a,tpl){
+  const board=a.board?'<span class="tag">'+esc(a.board)+'</span>':'';
+  const desc='<p>'+esc(a.description||'')+'</p>';
+  if(!tpl){
+    return '<a class="acard" href="#app='+esc(a.name)+'"><b>'+esc(a.title||a.name)+'</b>'+desc+
+      '<div class="foot">'+board+'<span class="micro">updated '+esc(relTime(a.updated))+'</span></div></a>';
+  }
+  let h='<div class="acard" data-tpl="'+esc(a.name)+'"><b>'+esc(a.title||a.name)+'</b>'+desc;
+  if(naming&&naming.tpl===a.name){
+    h+='<form class="nameForm"><label class="micro" for="nm-'+esc(a.name)+'">Name your app</label>'+
+      '<input id="nm-'+esc(a.name)+'" class="input" value="'+esc(naming.value)+'" maxlength="40" autocomplete="off" spellcheck="false">'+
+      '<div class="hrow"><button type="submit" class="btn primary sm"'+(naming.busy?' disabled':'')+'>Create</button>'+
+      '<button type="button" class="btn sm" data-cancel'+(naming.busy?' disabled':'')+'>Cancel</button>'+board+'</div>'+
+      (naming.err?'<div class="err">'+esc(naming.err)+'</div>':'')+'</form>';
+  }else{
+    h+='<div class="foot">'+board+'<span class="sp" style="flex:1"></span><button type="button" class="btn sm primary" data-use>Use template</button></div>';
+  }
+  return h+'</div>';
+}
+function renderApps(){
+  // a name form is focused: don't rebuild the cards under the person's fingers
+  const ae=document.activeElement;
+  if(naming&&!naming.force&&ae&&ae.closest&&ae.closest('.nameForm'))return;
+  if(naming)naming.force=false;
+  const L=$('#appsList');
+  if(apps.length)L.className='grid',L.innerHTML=apps.map(a=>cardHTML(a,false)).join('');
+  else{L.className='';L.innerHTML='<div class="empty-row">'+(appsFail&&!appsLoaded?'Could not load your apps.':'No apps yet: describe one above.')+'</div>';}
+  $('#tplSec').hidden=!templates.length;
+  $('#tplList').innerHTML=templates.map(t=>cardHTML(t,true)).join('');
+  const f=$('#tplList .nameForm input');
+  if(f&&naming&&naming.focus){naming.focus=false;f.focus();f.select();}
+  if(curApp)setTitle();
+}
+let appsBusy=false,appsAgain=false;
+async function loadApps(){
+  if(appsBusy){appsAgain=true;return;}
+  appsBusy=true;
+  try{
+    const d=await api('/api/apps');
+    const na=d.apps||[],nt=d.templates||[];
+    const sig=JSON.stringify([na,nt]);
+    appsFail=false;
+    if(sig!==appsSig||!appsLoaded){appsSig=sig;apps=na;templates=nt;appsLoaded=true;renderApps();}
+    else if(document.body.dataset.view==='home')renderApps();
+  }catch(e){appsFail=true;if(!appsLoaded)renderApps();}
+  appsBusy=false;
+  if(appsAgain){appsAgain=false;loadApps();}
+}
+let appsTimer=null;
+function refreshApps(){clearTimeout(appsTimer);appsTimer=setTimeout(loadApps,250);}
+setInterval(()=>{if(document.body.dataset.view==='home'&&!document.hidden)loadApps();},60000);
+
+$('#tplList').addEventListener('click',e=>{
+  const card=e.target.closest('[data-tpl]');if(!card)return;
+  const t=templates.find(x=>x.name===card.dataset.tpl);if(!t)return;
+  if(e.target.closest('[data-use]')){naming={tpl:t.name,value:freeName(t.name),err:'',busy:false,focus:true,force:true};renderApps();}
+  else if(e.target.closest('[data-cancel]')){naming=null;renderApps();}
+});
+$('#tplList').addEventListener('input',e=>{if(naming&&e.target.matches('.nameForm input')){naming.value=e.target.value;naming.err='';}});
+$('#tplList').addEventListener('submit',async e=>{
+  e.preventDefault();if(!naming||naming.busy)return;
+  const tpl=naming.tpl,name=naming.value.trim();
+  if(!NAME_RE.test(name)){naming.err='Use 1–40 characters: lowercase letters, digits and dashes.';naming.force=true;renderApps();return;}
+  if(appBy(name)){naming.err='That name is taken. Try '+freeName(name)+'.';naming.force=true;renderApps();return;}
+  naming.busy=true;naming.force=true;renderApps();
+  try{
+    const r=await jpost('/api/apps/new',{template:tpl,name});
+    const made=(r&&r.name)||name;
+    naming=null;stick=true;
+    setNotice('The agent is building the firmware for '+made+'. Follow along on the board.');
+    openApp(made,true);
+    loadApps();
+  }catch(err){
+    if(naming){naming.busy=false;naming.err=err instanceof AuthError?'Not signed in.':'Could not create it: '+err.message;naming.force=true;renderApps();}
+  }
+});
+
+/* ---------- app frame / routing ---------- */
+function setTitle(){
+  const t=curApp?appTitle(curApp):'';
+  $('#appTitle').textContent=t;$('#appTitle').title=t;
+  document.title=curApp?t+' · EMWaver Lab':'EMWaver Lab';
+}
+function setNotice(t){
+  const n=$('#notice');
+  if(!t){n.classList.remove('on');return;}
+  $('#noticeText').textContent=t;n.classList.add('on');
+}
+$('#noticeX').onclick=()=>setNotice('');
+$('#noticeBoard').onclick=()=>{setTab('board');if(document.body.classList.contains('collapsed'))$('#reopen').click();};
+// A fresh <iframe> each time: re-pointing one adds joint-history entries and breaks Back.
+function dropFrame(){const f=$('#frame');if(f)f.remove();}
+function showFrame(name){
+  dropFrame();
+  const fr=document.createElement('iframe');
+  fr.id='frame';fr.title='App';fr.setAttribute('allow','usb; serial; bluetooth; hid; clipboard-write');
+  fr.src='/app/'+name+'/';
+  $('#frameWrap').appendChild(fr);
+}
+function openApp(name,fromNew){
+  if(!NAME_RE.test(name))return goHome(true);
+  const target='#app='+name;
+  if(location.hash!==target){history.pushState(null,'',location.pathname+location.search+target);}
+  route(fromNew);
+}
+function goHome(replace){
+  if(location.hash){history[replace?'replaceState':'pushState'](null,'',location.pathname+location.search);}
+  route();
+}
+function route(keepNotice){
+  const m=/^#app=([a-z0-9-]{1,40})$/.exec(location.hash);
+  const name=m?m[1]:null;
+  if(name===curApp&&!(name&&document.body.dataset.view!=='app'))return;
+  if(!keepNotice)setNotice('');
+  curApp=name;
+  if(name){
+    document.body.dataset.view='app';
+    $('#homeBtn').classList.remove('on');
+    $('#appLabel').textContent='App';
+    $('#newtab').href='/app/'+name+'/';
+    setTab('app');
+    showFrame(name);
+    if(!appsLoaded||!appBy(name))loadApps();
+  }else{
+    document.body.dataset.view='home';
+    $('#homeBtn').classList.add('on');
+    $('#appLabel').textContent='Home';
+    dropFrame();   // closing the app also lets go of its serial port
+    loadApps();
+  }
+  setTitle();
+}
+window.addEventListener('hashchange',()=>route());
+window.addEventListener('popstate',()=>route());
+$('#homeBtn').onclick=()=>{setTab('app');if(curApp)goHome();else{loadApps();$('#home').scrollTop=0;}};
+$('#reload').onclick=()=>{if(curApp)showFrame(curApp);};
+$('#saveTpl').onclick=async()=>{
+  if(!curApp)return;
+  const name=curApp,t=appTitle(name);
+  if(!confirm('Save '+t+' as a template? It overwrites a template with the same name.'))return;
+  const b=$('#saveTpl');b.disabled=true;
+  try{
+    await jpost('/api/templates/save',{app:name});
+    setNotice('Saved '+t+' as a template.');
+    loadApps();
+  }catch(err){if(!(err instanceof AuthError))alert('Could not save the template: '+err.message);}
+  finally{b.disabled=false;}
+};
+
+/* ---------- arrival: connect a board, build ---------- */
+const BOARD_IDS=[
+  ['0483:df11','STM32 in DFU bootloader'],['0483:5740','STM32 USB serial (lab firmware)'],
+  ['0483:374b','ST-LINK'],['0483:3748','ST-LINK'],
+  ['2341:0043','Arduino Uno'],['2341:0001','Arduino Uno'],
+  ['2341:0042','Arduino Mega 2560'],['2341:0010','Arduino Mega 2560'],
+  ['2341:8036','Arduino Leonardo'],['2341:0036','Arduino Leonardo'],['2341:*','Arduino board'],
+  ['1a86:7523','CH340/CH9102 USB serial (Arduino Nano clone or ESP32 board)'],['1a86:55d4','CH340/CH9102 USB serial (Arduino Nano clone or ESP32 board)'],
+  ['10c4:ea60','CP210x USB serial (ESP32 DevKit / NodeMCU)'],
+  ['303a:1001','ESP32-S3/C3 native USB'],['303a:*','Espressif ESP32'],
+  ['0403:6001','FTDI USB serial'],['0403:6015','FTDI USB serial'],
+  ['2e8a:0003','Raspberry Pi RP2040 in BOOTSEL'],['2e8a:*','Raspberry Pi RP2040'],
+  ['239a:*','Adafruit board'],['1915:*','Nordic nRF board']
+];
+const hex4=n=>('0000'+(n>>>0).toString(16)).slice(-4);
+function boardName(v,p){
+  const f=(k)=>{const r=BOARD_IDS.find(x=>x[0]===k);return r&&r[1];};
+  return f(v+':'+p)||f(v+':*')||('Unknown USB device '+v+':'+p);
+}
+let board=null; // {name, ids, api, text, chip}
+function renderBoard(msg,isErr){
+  const c=$('#boardChip');
+  if(board){
+    c.innerHTML='<span class="bchip" title="'+esc(board.title||'')+'"><i></i><span>'+esc(board.chip)+'</span><button type="button" aria-label="Forget this board">×</button></span>';
+    c.querySelector('button').onclick=()=>{board=null;renderBoard();updateBuild();};
+  }else c.innerHTML='';
+  const m=$('#boardMsg');m.textContent=msg||'';m.classList.toggle('err',!!isErr);
+}
+function describe(vid,pid,api,productName){
+  const hasIds=vid!=null&&pid!=null;
+  const v=hasIds?hex4(vid):'',p=hasIds?hex4(pid):'';
+  const ids=hasIds?v+':'+p:'';
+  const name=hasIds?boardName(v,p):'Unknown serial port';
+  const known=hasIds&&!name.startsWith('Unknown USB device');
+  const chip=[name].concat(known&&ids?[ids]:[]).concat([api]).join(' · ');
+  const text='Board connected: '+name+' ('+(ids?ids+', ':'')+api+')';
+  return {name,ids,api,text,chip,title:productName?'Product name: '+productName:''};
+}
+async function identify(kind){
+  renderBoard('',false);
+  try{
+    let b;
+    if(kind==='serial'){
+      const port=await navigator.serial.requestPort({});
+      const i=(port&&port.getInfo&&port.getInfo())||{};
+      b=describe(i.usbVendorId,i.usbProductId,'Web Serial');
+    }else{
+      const d=await navigator.usb.requestDevice({filters:[]});
+      b=describe(d.vendorId,d.productId,'WebUSB',d.productName);
+    }
+    board=b;renderBoard();updateBuild();
+  }catch(err){
+    // closing the browser's picker throws NotFoundError: that is not a failure
+    if(err&&err.name==='NotFoundError')renderBoard(board?'':'No board selected.',false);
+    else renderBoard('Could not select a board: '+((err&&err.message)||err),true);
+  }
+}
+(function(){
+  const hasS=!!navigator.serial,hasU=!!navigator.usb;
+  if(!hasS&&!hasU){
+    $('#connectBtn').disabled=true;$('#dfuBtn').hidden=true;
+    $('#boardMsg').textContent='Use Chrome or Edge on a computer to connect a board.';
+    return;
+  }
+  if(!hasU)$('#dfuBtn').hidden=true;
+  $('#connectBtn').onclick=()=>identify(hasS?'serial':'usb');
+  $('#dfuBtn').onclick=()=>identify('usb');
+})();
+const want=$('#want');
+function updateBuild(){$('#buildBtn').disabled=!(want.value.trim()||board);}
+want.addEventListener('input',updateBuild);
+want.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('#build').requestSubmit();}});
+let building=false;
+$('#build').addEventListener('submit',async e=>{
+  e.preventDefault();if(building)return;
+  const t=want.value.trim();
+  const text=[board&&board.text,t].filter(Boolean).join('\n');
+  if(!text)return;
+  building=true;$('#buildBtn').disabled=true;
+  try{
+    await jpost('/api/post',{text,files:[]});
+    want.value='';board=null;renderBoard();stick=true;
+    if(document.body.classList.contains('collapsed')){document.body.classList.remove('collapsed');try{localStorage.removeItem('lab.collapsed')}catch(e){}}
+    setTab('board');
+  }catch(err){if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
+  finally{building=false;updateBuild();}
+});
+updateBuild();
 
 /* ---------- layout ---------- */
 function setTab(t){document.body.dataset.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
@@ -294,10 +630,10 @@ try{if(localStorage.getItem('lab.collapsed'))document.body.classList.add('collap
   const w=parseInt(localStorage.getItem('lab.boardw'),10);if(w>=300)document.documentElement.style.setProperty('--boardw',w+'px');}catch(e){}
 (function(){
   const g=$('#grip');let drag=false;
-  g.addEventListener('pointerdown',e=>{drag=true;g.setPointerCapture(e.pointerId);$('#frame').style.pointerEvents='none';e.preventDefault();});
+  g.addEventListener('pointerdown',e=>{drag=true;g.setPointerCapture(e.pointerId);const f=$('#frame');if(f)f.style.pointerEvents='none';e.preventDefault();});
   g.addEventListener('pointermove',e=>{if(!drag)return;const w=Math.max(300,Math.min(window.innerWidth*0.7,window.innerWidth-e.clientX-10));
     document.documentElement.style.setProperty('--boardw',w+'px');});
-  const end=()=>{if(!drag)return;drag=false;$('#frame').style.pointerEvents='';
+  const end=()=>{if(!drag)return;drag=false;const f=$('#frame');if(f)f.style.pointerEvents='';
     try{localStorage.setItem('lab.boardw',parseInt(getComputedStyle(document.documentElement).getPropertyValue('--boardw'),10))}catch(e){}};
   g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
 })();
@@ -347,12 +683,16 @@ function setWorking(w){
   el.title=w.line||'';el.classList.add('on');
   if(stick)requestAnimationFrame(()=>scrollDown(true));
 }
+let lastWorking=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function poll(){
   for(;;){
     try{
       const d=await api('/api/messages?since='+lastId+'&wait=1');
-      addMessages(d.messages);setWorking(d.working);
+      addMessages(d.messages);
+      const was=!!lastWorking;lastWorking=!!d.working;
+      if((d.messages&&d.messages.length)||(was&&!d.working))refreshApps();
+      setWorking(d.working);
       if(!d.messages||!d.messages.length)await sleep(lastId===0?600:0);
     }catch(e){await sleep(e instanceof AuthError?10000:3000);}
   }
@@ -475,8 +815,7 @@ function renderSettings(){
 
 /* ---------- boot ---------- */
 (async function(){
-  if(window.innerWidth>=900)setTab('board');
-  loadApp();
+  route();loadApps();
   try{
     await loadMe();
     if(!me.model||!(me.models||[]).length)openSettings('Sign in to Claude or ChatGPT so the agent can work.');

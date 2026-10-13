@@ -7,17 +7,18 @@ description: Building firmware here and flashing it from your own page over WebU
 
 ## The loop, all of it yours
 
-1. Write the firmware in `fw/<name>/` and build it with `make`. The output has to be a raw `.bin`
+1. Write the firmware in `apps/<app>/fw/<target>/` and build it with `make`. Start from a template in
+   `/src/emwaver/lab/templates/` when one fits: `blackpill-rfid` is a working F411 CDC + DfuSe + RC522 base. The output has to be a raw `.bin`
    (`arm-none-eabi-objcopy -O binary`). Check its size against the part's flash and RAM.
-2. Copy the `.bin` into `web/fw/<name>.bin`. The lab serves `web/` as it is at `/app/`, so the page
-   fetches `fw/<name>.bin` with no build step.
+2. `make` copies the `.bin` into the app's `web/fw/<target>.bin`. The lab serves `web/` as it is at
+   `/app/<app>/`, so the page fetches `fw/<target>.bin` with no build step.
 3. Your page flashes it:
    - A "Connect" button calls `navigator.usb.requestDevice({filters:[{vendorId:0x0483, productId:0xdf11}]})`.
    - Run DfuSe on the device you get back.
    - Once Chrome has been granted the bootloader, `navigator.usb.getDevices()` returns it with no click.
 4. After the reset, the board's USB CDC port appears. A page button calls `navigator.serial.requestPort()`.
-   Read the port, show the lines, and POST them to `/api/stream?name=<name>`; they land in
-   `workspace/streams/<name>.log`, which you `tail -f | grep` in an attach.
+   Read the port, show the lines, and POST them to `/api/stream?name=<app>`; they land in
+   `workspace/streams/<app>.log`, which you `tail -f | grep` in an attach.
 
 ## Toolchain (STM32)
 
@@ -26,12 +27,12 @@ description: Building firmware here and flashing it from your own page over WebU
 - **F411:** `-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard`.
 - **F042:** `-mcpu=cortex-m0 -mthumb`.
 - The network is open, but nothing else of this machine is reachable. Fetch ST's sources with git,
-  pinned to a tag, into `fw/<name>/vendor/`, or write register-level code:
+  pinned to a tag, with a `vendor.sh` that `make` runs (copy the template's), or write register-level code:
   - `STMicroelectronics/cmsis_device_f4`
   - `STMicroelectronics/stm32f4xx_hal_driver`
   - the USB device library from `STMicroelectronics/STM32CubeF4`
 
-  Write the versions you used in the folder's README.
+  Write the versions you used in the folder's README. `vendor/` and `build/` never go into a template.
 - **Read-only reference:** `/src/emwaver/stm/emwaver-firmware`.
   - `Core/Inc/emw_proto.h` is the EMWaver opcode contract.
   - `Core/Src/emw_mfrc522.c` is the RC522 driver, on PA3–PA7.

@@ -4,7 +4,8 @@
 #   pasta   its own network namespace: the internet yes, this machine's loopback no (-T/-U none, --no-map-gw:
 #           the kernel Watch and every other local service trust loopback), and $LAB_PORT forwarded in for the gate.
 #   bwrap   its own view of the disk: /usr and /etc read-only, this repo read-only at /src/emwaver, the ARM
-#           toolchain read-only, $LAB_STATE writable, no /home otherwise.
+#           toolchain read-only, $LAB_STATE writable, no /home otherwise. One exception: lab/templates is
+#           writable, so a saved template lands in this working tree, where it is committed like any change.
 # Logins (Claude, ChatGPT) live in $LAB_STATE, inside the sandbox, by decision (Luís, #emwaver-queue 15567).
 set -eu
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,7 +18,7 @@ exec pasta --config-net --no-map-gw -T none -U none --dns-forward 169.254.0.53 -
   bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin \
     --ro-bind /etc /etc --tmpfs /run --dir /run/systemd/resolve --ro-bind "$STATE/resolv.conf" /run/systemd/resolve/stub-resolv.conf \
     --proc /proc --dev /dev --tmpfs /tmp \
-    --ro-bind "$REPO" /src/emwaver --ro-bind "$ARM" "$ARM" --bind "$STATE" "$STATE" \
+    --ro-bind "$REPO" /src/emwaver --bind "$REPO/lab/templates" /src/emwaver/lab/templates --ro-bind "$ARM" "$ARM" --bind "$STATE" "$STATE" \
     --unshare-pid --unshare-ipc --unshare-uts --hostname lab --die-with-parent --chdir "$STATE" \
     --clearenv --setenv HOME "$STATE/home" --setenv LANG C.UTF-8 --setenv LAB_STATE "$STATE" --setenv LAB_PORT "$PORT" \
     --setenv LAB_URL "${LAB_URL:-https://lab.emwaver.ai}" --setenv LAB_ARM "$ARM/usr" \

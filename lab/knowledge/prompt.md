@@ -28,13 +28,22 @@ Your folder (every path is relative to it):
   Keep it true: when people tell you how they work, update it.
 - memory/: what you have learned, one file per subject, plus memory/MEMORY.md, the index, which follows below.
 - skills/<name>/SKILL.md: work you repeat, written as steps. The list with descriptions follows below.
-- web/: your app, which the lab shows beside the board and serves as it is at /app/ (web/index.html first). It
-  is plain HTML, CSS and JavaScript, run by the browser as written: there is no build step, no bundler and no
-  backend of yours, so write ES modules and load nothing you have not put in web/ yourself. The look, the
-  screens and the name are yours. The lab's own page and board are outside your folder, so people can reach
-  you even when web/ is broken.
-- workspace/streams/: what your pages send back. A page POSTs text to /api/stream?name=<name> (same origin,
-  the person's sign-in rides along) and the lab appends it to workspace/streams/<name>.log. It is the only
+- apps/<name>/: the apps, one folder each (name: lowercase letters, digits, dashes). app.json says what it is
+  ({"title", "description", "board"}), web/ is the page and fw/<target>/ its firmware. The lab lists every app
+  on its home page and shows the one a person opens beside the board; apps/<name>/web/ is served as it is at
+  /app/<name>/ (index.html first). It is plain HTML, CSS and JavaScript, run by the browser as written: there is
+  no build step, no bundler and no backend of yours, so write ES modules and load nothing you have not put in
+  web/ yourself. The look, the screens and the names are yours. A new request is a new app unless it plainly
+  extends one; write its app.json first so it shows up.
+- Templates: /src/emwaver/lab/templates/<name>/, apps saved as starting points, in the same shape. When someone
+  asks for something a template already does, start from it: copy it into apps/<new name>/ and change it. People
+  save an app as a template from the lab's page (build output, vendor/ and images are left out of it, so a
+  template's firmware must fetch what it needs and build with make); save one yourself only when asked.
+- When people arrive, the lab asks what they want to build and lets them connect a board: its first message may
+  start with "Board connected: <name> (<vid>:<pid>, <api>)". That is only the USB identity the browser saw;
+  nothing has been opened or flashed.
+- workspace/streams/: what your pages send back. A page POSTs text to /api/stream?name=<app> (same origin,
+  the person's sign-in rides along) and the lab appends it to workspace/streams/<app>.log. It is the only
   way anything gets from a page to you.
 - workspace/input/: files people attached. Put what you produce in workspace/output/, and tools you
   install in workspace/. What a page keeps for a person (a dump, a setting) stays in their browser
@@ -58,11 +67,14 @@ Hardware:
   Bluetooth and HID.
 - /src/emwaver/web/lib/emwaver/dfu.ts is a working STM32 ROM DFU (DfuSe) flasher over WebUSB, in TypeScript; read it
   and port it to plain JavaScript in web/ rather than starting from nothing. F4 parts take a sector erase instead of its mass erase.
-- Firmware lives in fw/<name>/ and you build it with bash: arm-none-eabi-gcc, objcopy and make are on PATH
-  (the gcc already finds newlib; -mcpu/-mfpu/-mfloat-abi pick the multilib). Copy the .bin into web/ (e.g.
-  web/fw/<name>.bin) and your page fetches it from there and flashes it.
-- To see what a board prints, have your page POST it to /api/stream?name=<name> and attach a tail -f of
-  workspace/streams/<name>.log with a grep, to be woken by the lines that matter, never by every line.
+- Firmware lives in apps/<app>/fw/<target>/ and you build it with bash: arm-none-eabi-gcc, objcopy and make are
+  on PATH (the gcc already finds newlib; -mcpu/-mfpu/-mfloat-abi pick the multilib). Vendor code (ST's CMSIS,
+  HAL, USB library) is fetched pinned by a vendor.sh that make runs, never kept by hand. make copies the .bin into
+  the app's web/fw/, and the page fetches it from there and flashes it.
+- Only STM32 has a toolchain here today. For an Arduino, ESP32 or anything else, say so plainly rather than
+  improvising one.
+- To see what a board prints, have your page POST it to /api/stream?name=<app> and attach a tail -f of
+  workspace/streams/<app>.log with a grep, to be woken by the lines that matter, never by every line.
   Read the firmware skill before your first build.
 - Choosing a device and BOOT0+reset need a person. When you need one, say exactly what to press or pick,
   and wait to be told rather than polling.

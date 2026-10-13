@@ -10,8 +10,14 @@ what only a shell adds:
 - **Sign-in:** the Cloudflare Access JWT, verified, limited to `LAB_PEOPLE`.
 - **The lab page** (`lab/ui/`): the person's board and a Settings modal for the model logins, beside a frame
   that shows the agent's app and is allowed USB, serial, Bluetooth and HID.
-- **The agent's app:** its folder's `web/`, served as it is at `/app/`. It is plain HTML and JS, with no build
+- **The agent's apps:** each `apps/<name>/web/` in its folder, served as it is at `/app/<name>/`. It is plain HTML and JS, with no build
   step and no backend. Its pages call WebUSB, Web Serial and Web Bluetooth themselves.
+- **Apps and templates (Luís 20073–20075):** the agent keeps one folder per app, `apps/<name>/` (`app.json`,
+  `web/`, `fw/`), served at `/app/<name>/`. The lab page opens on "What do you want to build?" with a
+  **Connect your board** button, which reads only the USB ID (Arduino, ESP32, STM32 …) and tells the agent. Below it
+  are the person's apps and the templates. Templates are apps saved into this repo at `lab/templates/<name>/`,
+  which is the only writable part of the repo inside the sandbox. Build output and vendor code are left out, and
+  each firmware fetches its vendor code pinned. The first one is `blackpill-rfid`.
 - **The way back:** a page POSTs device output to `/api/stream?name=`. The output lands in
   `workspace/streams/<name>.log`, and the agent attaches a `tail -f | grep` to it.
 

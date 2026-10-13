@@ -1,0 +1,5 @@
+{
+  "title": "Black Pill RFID",
+  "description": "STM32F411 Black Pill + RC522: flash over DFU, serial console, scan / dump / write MIFARE Classic 1K, set the UID of a Gen2 magic card.",
+  "board": "Black Pill STM32F411CEU6 + RC522"
+}
