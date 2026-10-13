@@ -69,7 +69,7 @@ output → fix**, the same loop the agent already runs for web code.
 | 1 | **Where the shell's code lives** | **Decided 2026-10-13 (Luís, 15559): in this repo**, under `lab/` (map in `lab/README.md`). Since 20027 it takes the **kernel** alone as a submodule at `lab/kernel`; `lab/main.py` is the shell (agent-core and its app building were dropped). Open: the kernel is a private Continual MI repo and EMWaver is now Luís's personally; the default is that EMWaver uses it under licence, as Coreth uses MGPT. |
 | 2 | **Which Linux machine** | **Decided (Luís, 15563): this dev box**, as the user unit `emwaver-lab`, sandboxed by `lab/run.sh`: pasta for the network (internet yes, the box's loopback no) and bwrap for the disk. |
 | 3 | **Host and sign-in** | **Decided (15566): `lab.emwaver.ai`**, through the console gate to 127.0.0.1:3470, the same way the Watch is served. Identity is the gate's email header, limited to `LAB_PEOPLE`. Model logins are people's own Claude or ChatGPT accounts, kept in the lab's state (15567). |
-| 4 | **Toolchains in v1** | **Decided (15563): STM32 only, Black Pill first.** `arm-none-eabi-gcc` 14.2 is on the box. ESP32, RP2040 and nRF52 come later. |
+| 4 | **Toolchains** | **Decided (15563): STM32 first, Black Pill.** `arm-none-eabi-gcc` 14.2. **Added 2026-10-13 (20075):** arduino-cli 1.5 with `arduino:avr` 1.8.8 and `esp32:esp32` 3.3.12 (cores in `$LAB_STATE/arduino`, 6.3 GB); the lab's `arduino` skill covers STK500 and esptool-js flashing. RP2040 and nRF52 come later. |
 | 5 | **Browsers** | Chrome or Edge on desktop. Android Chrome works for WebUSB and Web Bluetooth. Safari and iOS have none of these APIs. |
 | 6 | **First target** | **Black Pill F411CEU6 + RC522** (15569), with Luís doing the wiring. The pins are in §5. |
 

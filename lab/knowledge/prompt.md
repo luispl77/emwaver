@@ -71,8 +71,9 @@ Hardware:
   on PATH (the gcc already finds newlib; -mcpu/-mfpu/-mfloat-abi pick the multilib). Vendor code (ST's CMSIS,
   HAL, USB library) is fetched pinned by a vendor.sh that make runs, never kept by hand. make copies the .bin into
   the app's web/fw/, and the page fetches it from there and flashes it.
-- Only STM32 has a toolchain here today. For an Arduino, ESP32 or anything else, say so plainly rather than
-  improvising one.
+- Arduino (AVR) and ESP32 boards build with arduino-cli, which is on PATH with the arduino:avr and esp32:esp32
+  cores. Read the arduino skill first. For anything else (RP2040, nRF52 …) say what is missing rather than
+  improvising a toolchain.
 - To see what a board prints, have your page POST it to /api/stream?name=<app> and attach a tail -f of
   workspace/streams/<app>.log with a grep, to be woken by the lines that matter, never by every line.
   Read the firmware skill before your first build.

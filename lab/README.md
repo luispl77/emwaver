@@ -18,7 +18,7 @@ Web Serial and Web Bluetooth themselves, and compiles firmware with bash.
 | `knowledge/` | the lab's prompt and its `firmware` skill (toolchain, DfuSe, Black Pill) |
 | `seed/AGENTS.md` | the agent's first AGENTS.md: the bench, the Black Pill and its wiring |
 | `bin/arm-none-eabi-gcc` | points the box's unpacked ARM GCC at its newlib |
-| `run.sh` | the sandbox: pasta (own network, no host loopback) + bwrap (read-only system, this repo at `/src/emwaver`) |
+| `run.sh` | the sandbox: pasta (own network, no host loopback) + bwrap (read-only system, this repo at `/src/emwaver`, ARM GCC and arduino-cli; arduino-cli cores (AVR, ESP32) in `$LAB_STATE/arduino`) |
 | `deploy/` | the systemd user unit, and the host side (Caddy, relay, Access) in `deploy/host/` |
 | `kernel/` | submodule: the kernel (harness, boards) |
 
@@ -29,3 +29,12 @@ next `systemctl --user restart emwaver-lab`.
 **Checks.** With no Access JWT every route is 403 (`curl http://127.0.0.1:3470/api/me`), and
 `https://lab.emwaver.ai/` is a 302 to Access. To exercise the API without Access, import `main`, replace
 `Access.email` with a function that returns an allowed email, and serve `Lab(<tmp state>, <port>)`.
+
+**Toolchains on the box** (outside the repo, bound read-only by `run.sh`):
+- **ARM GCC:** in `~/.local/arm-gcc/root`.
+- **arduino-cli:** in `~/.local/arduino/bin`, from `downloads.arduino.cc/arduino-cli/arduino-cli_latest_Linux_64bit.tar.gz`. Its cores are installed with the same `ARDUINO_DIRECTORIES_*` and `ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS` that `run.sh` sets:
+  ```
+  arduino-cli core update-index
+  arduino-cli core install arduino:avr esp32:esp32
+  ```
+  Delete `$LAB_STATE/arduino/downloads` afterwards, which frees 1.8 GB.
