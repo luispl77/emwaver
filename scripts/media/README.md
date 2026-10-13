@@ -12,4 +12,4 @@ Upload (Global Key from `~/.config/continualmi/cloudflare/cloudflare.env`), one 
       --data-binary @web/public/lab/emwaver-lab.mp4 \
       https://api.cloudflare.com/client/v4/accounts/03c3eebbe4e198a451ba0e0d1fd574e5/r2/buckets/emwaver-public/objects/lab/v2/emwaver-lab.mp4
 
-Live: `lab/v1/emwaver-lab.mp4` and `lab/v1/emwaver-lab-poster.jpg` (2026-10-13), used by `lab/ui/index.html`.
+Live: `lab/v1/emwaver-lab.mp4` and `lab/v1/emwaver-lab-poster.jpg` (2026-10-13), the 35 s film behind "Watch it build"; `lab/bg1/emwaver-bg.mp4` (2026-10-13), the muted background loop behind Home: Luís's clip 1318, 720p, no audio, crf 32, 1.9 MB, poster `lab/ui/bg-poster.jpg`.

@@ -136,22 +136,34 @@ body[data-auth="in"] #home .sub{display:none}
 .arow .desc{font-size:14px;color:rgba(232,238,246,.56);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .arow .when{flex:none;font-size:13px;color:var(--inkFade);white-space:nowrap}
 .empty-row{padding:14px;color:var(--inkFade);font-size:14px}
-#videoSec{width:100%;min-width:0}
 body[data-auth="out"] #appsSec{display:none}
-body[data-auth="in"] #videoSec{max-width:760px;margin:48px auto 0}
-#vwrap{width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#05080e;box-shadow:0 0 0 1px rgba(232,238,246,.07)}
-#vwrap{position:relative}
-#vwrap video{width:100%;height:100%;display:block;object-fit:cover;background:#05080e}
-#vwrap .shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-#vwrap .play{position:absolute;left:18px;bottom:18px;display:inline-flex;align-items:center;gap:10px;border:0;cursor:pointer;
-  background:rgba(8,12,18,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#e8eef6;border-radius:999px;padding:9px 16px 9px 12px;font-size:14px}
-#vwrap .play:hover{background:rgba(8,12,18,.86)}
-#vwrap .play i{width:26px;height:26px;border-radius:50%;background:#e8eef6;display:grid;place-items:center}
-#vwrap .play i:after{content:"";border-left:9px solid #0a0f16;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:2px}
-#vwrap .cap{position:absolute;right:18px;bottom:22px;font-family:var(--mono);font-size:11.5px;color:rgba(232,238,246,.7);text-shadow:0 1px 6px rgba(0,0,0,.7)}
-#vwrap.playing .shot,#vwrap.playing .play,#vwrap.playing .cap{display:none}
+/* background film: the real footage, muted and looping behind Home; it darkens to paper as you scroll */
+#bgv{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--paper)}
+#bgv video,#bgv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#bgv::after{content:"";position:absolute;inset:0;background:
+  radial-gradient(ellipse 60% 55% at 50% 42%,rgba(10,14,22,.55),rgba(10,14,22,0) 75%),
+  linear-gradient(180deg,rgba(10,14,22,.62) 0%,rgba(10,14,22,.48) 40%,rgba(10,14,22,.7) 80%,rgba(10,14,22,.92) 100%)}
+#bgv .shade{position:absolute;inset:0;z-index:1;background:var(--paper);opacity:var(--fade,0)}
+body[data-view="app"] #bgv{display:none}
+#top,#banner,#tabs,#main{position:relative;z-index:1}
+#home h1,#home .sub{text-shadow:0 2px 24px rgba(0,0,0,.45)}
+body[data-view="home"] .panel{background:rgba(10,14,22,.58);border-color:rgba(232,238,246,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+body[data-view="home"] .panel:focus-within{background:rgba(10,14,22,.7);border-color:rgba(232,238,246,.26)}
+body[data-view="home"] #works{color:var(--inkDim)}
+body[data-view="home"] #works img{opacity:.8}
+body[data-auth="out"] #lead{min-height:calc(100dvh - 56px - 48px);justify-content:center;padding-bottom:6vh}
+#filmBtn{margin-top:22px;display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(232,238,246,.16);cursor:pointer;
+  background:rgba(10,14,22,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);border-radius:999px;padding:6px 14px 6px 6px;font-size:13.5px}
+#filmBtn:hover{background:rgba(10,14,22,.7);border-color:rgba(232,238,246,.3)}
+#filmBtn i{width:24px;height:24px;border-radius:50%;background:#e8eef6;display:grid;place-items:center;flex:none}
+#filmBtn i:after{content:"";border-left:8px solid #0a0f16;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
+#film{padding:0;border:0;background:#000;border-radius:16px;overflow:hidden;width:min(1100px,94vw);max-height:90vh;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#film::backdrop{background:rgba(4,6,10,.82);backdrop-filter:blur(4px)}
+#film video{display:block;width:100%;height:auto;max-height:90vh;background:#000}
+#film form{position:absolute;top:10px;right:10px;margin:0}
+#film button{background:rgba(8,12,18,.7);border:0;color:#e8eef6;border-radius:999px;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer}
 #how{display:none;grid-column:1/-1;width:100%;margin-top:clamp(56px,9vh,104px)}
-body[data-auth="out"] #how{display:block}
+body[data-auth="out"] #how{display:block;margin-top:24px}
 body[data-auth="in"] #how{display:block;max-width:760px;margin:48px auto 8px}
 body[data-auth="in"] #how h2{font-size:22px}
 #how h2{margin:0 0 22px;font-weight:400;font-size:clamp(24px,2.4vw,30px);letter-spacing:-.02em;color:var(--ink)}
@@ -168,22 +180,6 @@ body[data-auth="out"] #foot{display:flex}
 #foot a:hover{color:var(--inkDim);text-decoration:underline}
 #foot .sep{margin:0 9px;opacity:.5}
 @media (max-width:899px){#foot .sep{display:none}#foot p,#foot nav{column-gap:14px}}
-/* desktop: two columns, the text left, one media panel right. Below 1080px it is one column. */
-@media (min-width:1080px){
-  body[data-auth="out"] #homeIn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:clamp(48px,5vw,80px);align-items:center}
-  body[data-auth="out"] #homeIn:has(#videoSec[hidden]){grid-template-columns:minmax(0,1fr)}
-  body[data-auth="out"] #lead{padding-top:0;align-items:flex-start;text-align:left}
-  body[data-auth="out"] #build{align-items:stretch}
-  body[data-auth="out"] #works{justify-content:flex-start}
-  body[data-auth="out"] #boardChip,body[data-auth="out"] #boardMsg{justify-content:flex-start;text-align:left}
-  body[data-auth="out"] .hint,body[data-auth="out"] #boardMsg{text-align:left}
-  body[data-auth="out"] #tplList{align-items:flex-start}
-  body[data-auth="out"] .pills{justify-content:flex-start}
-  body[data-auth="out"] #foot{justify-content:flex-start}
-}
-@media (max-width:1079px){
-  body[data-auth="out"] #videoSec{margin-top:40px}
-}
 #grip{width:10px;flex:none;cursor:col-resize;position:relative}
 #grip::after{content:"";position:absolute;left:4px;top:50%;height:44px;width:2px;margin-top:-22px;border-radius:2px;background:var(--line)}
 #grip:hover::after{background:var(--aqua)}
@@ -291,6 +287,8 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
 </style>
 </head>
 <body data-tab="app" data-view="home">
+<div id="bgv" aria-hidden="true"><img src="/ui/bg-poster.jpg" alt=""><video muted loop playsinline preload="none" poster="/ui/bg-poster.jpg"></video><div class="shade"></div></div>
+<dialog id="film" aria-label="EMWaver in 35 seconds"><video controls playsinline preload="none" poster="/ui/hero.jpg" src="https://media.emwaver.ai/lab/v1/emwaver-lab.mp4"></video><form method="dialog"><button aria-label="Close">×</button></form></dialog>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
@@ -335,13 +333,14 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
             <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
           </form>
           <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div>
+          <button type="button" id="filmBtn" aria-haspopup="dialog"><i></i>Watch it build · 35 s</button>
           <div id="tplSec" hidden><div id="tplList"></div></div>
           <div id="appsSec">
             <div class="shead">Your apps</div>
             <div id="appsList"></div>
           </div>
         </div>
-        <section id="videoSec" aria-label="Video"><div id="vwrap"><video preload="none" muted playsinline controls src="https://media.emwaver.ai/lab/v1/emwaver-lab.mp4" poster="/ui/hero.jpg"></video><img class="shot" src="/ui/hero.jpg" alt="A Black Pill STM32 board with an RC522 reader, flashed and running, in front of EMWaver Lab on a laptop"><button type="button" class="play" onclick="const w=this.closest('#vwrap');w.classList.add('playing');w.querySelector('video').play()"><i></i>Watch it build · 35 s</button></div></section>
+        
         <section id="how" aria-label="How it works"><h2>From a sentence to a working board.</h2><ol>
 <li><img src="/ui/step1.jpg" alt="A Black Pill STM32 board wired to an RC522 RFID reader, about to be plugged into a laptop" loading="lazy"><b><span>01</span>Plug in your board</b><p>Arduino, ESP32 or STM32 over USB. Connect your board tells EMWaver SI what it is.</p></li>
 <li><img src="/ui/step2.jpg" alt="EMWaver SI on the board confirming a magic card's UID was written and verified" loading="lazy"><b><span>02</span>Say what you want</b><p>Describe it in plain words. <span class="agentName">EMWaver SI</span> asks about wiring when it needs to.</p></li>
@@ -986,6 +985,28 @@ function renderSettings(){
   else if(me.pending&&me.pending.kind==='chatgpt'&&me.pending.url){uiState.gpt={url:me.pending.url,code:me.pending.code};}
   poll();
 })();
+})();
+
+// background film: real footage behind Home. Muted, looped, never on reduced motion or Save-Data; paused off Home.
+(()=>{
+  const bg=document.getElementById('bgv'),v=bg.querySelector('video'),home=document.getElementById('home');
+  const BG='https://media.emwaver.ai/lab/bg1/emwaver-bg.mp4';
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
+  const sync=()=>{
+    const on=!still&&document.body.dataset.view==='home'&&!document.hidden&&!film.open;
+    if(on){if(!v.src){v.src=BG;v.addEventListener('playing',()=>bg.querySelector('img').remove(),{once:true});}v.play().catch(()=>{});}
+    else if(v.src)v.pause();
+  };
+  let raf=0;
+  home.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
+    bg.style.setProperty('--fade',Math.min(1,home.scrollTop/(home.clientHeight*.75)).toFixed(3));});},{passive:true});
+  const film=document.getElementById('film'),fv=film.querySelector('video');
+  document.getElementById('filmBtn').onclick=()=>{film.showModal();fv.currentTime=0;fv.play().catch(()=>{});sync();};
+  film.addEventListener('close',()=>{fv.pause();sync();});
+  film.addEventListener('click',e=>{if(e.target===film)film.close();});
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+  document.addEventListener('visibilitychange',sync);
+  sync();
 })();
 </script>
 </body>
