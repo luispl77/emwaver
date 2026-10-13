@@ -56,7 +56,7 @@ body[data-view="app"] #appTitle{display:block}
 #signInBtn:hover{color:var(--ink);background:var(--card)}
 body:not([data-auth]) #main,body:not([data-auth]) #top>*:not(.brand){visibility:hidden}
 body[data-auth="out"] #signInBtn{display:inline-flex}
-body[data-auth="out"] #settingsBtn,body[data-auth="out"] #modelPill,body[data-auth="out"] #who,body[data-auth="out"] #homeBtn,body[data-auth="out"] #appTitle,
+body[data-auth="out"] #settingsBtn,body[data-auth="out"] #modelPill,body[data-auth="out"] #who,body[data-auth="out"] #homeBtn,body[data-auth="out"] #chatBtn,body[data-auth="out"] #appTitle,
 body[data-auth="out"] #boardPane,body[data-auth="out"] #grip,body[data-auth="out"] #tabs,body[data-auth="out"] #appBar{display:none!important}
 body[data-auth="out"] #appPane{display:flex!important;padding:0}
 #modelPill{font-family:var(--mono);font-size:12px;color:var(--inkDim);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
@@ -286,12 +286,25 @@ body.collapsed #reopen{display:inline-flex}
   body.collapsed[data-tab="board"] #appPane{display:none}
   #text{font-size:16px}
 }
+/* views: home = the prompt and your apps, no board; chat = the board alone; app = the app with the board beside it */
+#chatBtn{position:relative}
+#chatDot{display:none;position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--aqua)}
+#chatBtn.unread #chatDot{display:block}
+body[data-view="chat"] #chatBtn{border-color:var(--aqua)}
+body[data-view="chat"] #homeBtn{border-color:var(--line)}
+body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="home"] #tabs,
+body[data-view="chat"] #appPane,body[data-view="chat"] #grip,body[data-view="chat"] #tabs,body[data-view="chat"] #collapse{display:none!important}
+body[data-view="chat"] #boardPane{display:flex!important;flex:1;width:auto;max-width:880px;margin:0 auto;padding:10px 16px 16px}
+body[data-view="chat"] #boardCard{background:transparent;border:0}
+body[data-view="chat"] #boardHead{border-bottom:0}
+@media (max-width:899px){body[data-view="chat"] #boardPane{position:absolute;inset:0;max-width:none;padding:10px}}
 </style>
 </head>
 <body data-tab="app" data-view="home">
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
+  <button class="btn sm" id="chatBtn" title="Your conversation with EMWaver SI">Chat<i id="chatDot"></i></button>
   <span id="appTitle"></span>
   <div class="sp"></div>
   <a class="btn sm" id="signInBtn" href="/login?next=%2F">Sign in</a>
@@ -617,8 +630,13 @@ function goHome(replace){
 function route(keepNotice){
   const m=/^#app=([a-z0-9-]{1,40})$/.exec(location.hash);
   const name=m?m[1]:null;
+  if(location.hash==='#chat'&&signedIn!==false){
+    curApp=null;dropFrame();setNotice('');
+    document.body.dataset.view='chat';$('#homeBtn').classList.remove('on');$('#chatBtn').classList.remove('unread');
+    setTab('board');setTitle();return;
+  }
   if(name&&signedIn===false){signIn();return;}
-  if(name===curApp&&!(name&&document.body.dataset.view!=='app'))return;
+  if(name===curApp&&document.body.dataset.view===(name?'app':'home'))return;
   if(!keepNotice)setNotice('');
   curApp=name;
   if(name){
@@ -640,7 +658,7 @@ function route(keepNotice){
 }
 window.addEventListener('hashchange',()=>route());
 window.addEventListener('popstate',()=>route());
-$('#homeBtn').onclick=()=>{setTab('app');if(curApp)goHome();else{loadApps();$('#home').scrollTop=0;}};
+$('#homeBtn').onclick=()=>{setTab('app');if(document.body.dataset.view!=='home')goHome();else{loadApps();$('#home').scrollTop=0;}};
 $('#reload').onclick=()=>{if(curApp)showFrame(curApp);};
 $('#saveTpl').onclick=async()=>{
   if(!curApp)return;
@@ -727,7 +745,10 @@ const want=$('#want');
 function updateBuild(){$('#buildBtn').disabled=!(want.value.trim()||board);}
 want.addEventListener('input',updateBuild);
 want.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('#build').requestSubmit();}});
+function openChat(){if(location.hash!=='#chat')history.pushState(null,'',location.pathname+location.search+'#chat');route();}
+$('#chatBtn').onclick=openChat;
 function showBoardPane(){
+  if(document.body.dataset.view!=='app')return openChat();
   if(document.body.classList.contains('collapsed')){document.body.classList.remove('collapsed');try{localStorage.removeItem('lab.collapsed')}catch(e){}}
   setTab('board');
 }
@@ -808,6 +829,7 @@ function renderMsg(m){
   row.innerHTML=h;
   return row;
 }
+let booted=false;
 function addMessages(list){
   if(!list||!list.length)return;
   const was=stick;
@@ -815,7 +837,9 @@ function addMessages(list){
     if(m.id>lastId)lastId=m.id;
     if(seen.has(m.id))continue;seen.add(m.id);
     msgs.appendChild(renderMsg(m));
+    if(booted&&m.kind!=='human'&&document.body.dataset.view==='home')$('#chatBtn').classList.add('unread');
   }
+  booted=true;
   if(was)requestAnimationFrame(()=>scrollDown(true));
 }
 function setWorking(w){
