@@ -519,6 +519,8 @@ class Handler(BaseHTTPRequestHandler):
         # Public: the page itself (it asks what to build before anyone signs in) and the templates.
         if path == "/" or path.startswith("/ui/"):
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
+        if path.rstrip("/") in ("/pricing", "/terms", "/privacy"):  # the Lab's own text pages (the old static site's are retired)
+            return self.static(os.path.join(UI, "pages"), path.strip("/") + ".html")
         if path == "/api/apps" and not user:
             return self.send(200, {"apps": [], "templates": lab.listed(TEMPLATES)})
         if path == "/api/plans":  # public: whether the subscription is open, and its price
@@ -543,6 +545,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/logout":
             return self.send(302, "", headers=[("Location", "/cdn-cgi/access/logout"),
                                                ("Set-Cookie", f"{SESSION}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")])
+        if method in ("GET", "HEAD") and not path.startswith(("/api/", "/app")):
+            return self.send(302, "", headers=[("Location", "/")])  # the old static site's paths (device, news, docs…) are retired
         if not user:
             if path.startswith("/app/"):
                 return self.send(302, "", headers=[("Location", "/login?next=" + quote(path))])

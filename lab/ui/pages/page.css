@@ -1,0 +1,44 @@
+/* The Lab's own text pages (pricing, terms, privacy): the Home look, no cards. */
+@font-face{font-family:"Space Grotesk";src:url(/ui/fonts/SpaceGrotesk-Regular.ttf) format("truetype");font-weight:300 449;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url(/ui/fonts/SpaceGrotesk-Medium.ttf) format("truetype");font-weight:450 900;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(/ui/fonts/IBMPlexMono-Regular.ttf) format("truetype");font-display:swap}
+:root{--paper:#0A0E16;--ink:#E8EEF6;--inkDim:rgba(232,238,246,.70);--inkFade:rgba(232,238,246,.42);--line:rgba(232,238,246,.12);
+  --aqua:#1FA8FF;--aquaBright:#7FCAFF;--sans:"Space Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 var(--sans)}
+a{color:var(--aquaBright);text-decoration-color:rgba(127,202,255,.35);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--aquaBright)}
+header{height:56px;display:flex;align-items:center;gap:12px;padding:0 18px}
+header .brand{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);text-decoration:none}
+header .brand img{width:26px;height:26px;border-radius:7px}
+header .sp{flex:1}
+header .btn{color:var(--inkDim);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:3px 10px}
+header .btn:hover{color:var(--ink);border-color:rgba(232,238,246,.28)}
+main{max-width:720px;margin:0 auto;padding:clamp(24px,6vh,64px) 22px 40px}
+h1{margin:0;font-weight:400;font-size:clamp(36px,5vw,52px);line-height:1.08;letter-spacing:-.03em}
+.lead{margin:14px 0 0;color:var(--inkDim);font-size:17px}
+.updated{margin:10px 0 0;color:var(--inkFade);font-size:13px;font-family:var(--mono)}
+h2{margin:44px 0 10px;font-weight:500;font-size:21px;letter-spacing:-.01em}
+h3{margin:22px 0 6px;font-weight:500;font-size:16px}
+p,li,dd{color:var(--inkDim)}
+p{margin:0 0 12px}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin:4px 0}
+strong{color:var(--ink);font-weight:500}
+dl{margin:0}
+dt{margin:22px 0 4px;color:var(--ink);font-weight:500}
+dd{margin:0}
+.plan{margin-top:36px;padding:26px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.plan .name{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--inkFade)}
+.plan .price{margin-top:8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.plan .price b{font-weight:400;font-size:56px;letter-spacing:-.04em;line-height:1}
+.plan .price span{color:var(--inkDim)}
+.plan ul{list-style:none;padding:0;margin:20px 0}
+.plan li{padding-left:22px;position:relative}
+.plan li:before{content:"";position:absolute;left:2px;top:.72em;width:8px;height:1px;background:var(--aqua)}
+.cta{display:inline-block;background:var(--aqua);color:#04101c;font-weight:600;text-decoration:none;border-radius:12px;padding:9px 20px;font-size:15px}
+.cta:hover{background:var(--aquaBright)}
+.fine{font-size:13px;color:var(--inkFade);margin-top:14px}
+footer{max-width:720px;margin:0 auto;padding:28px 22px 40px;border-top:1px solid rgba(232,238,246,.07);font-size:12.5px;color:var(--inkFade);display:flex;flex-wrap:wrap;gap:6px 16px}
+footer a{color:var(--inkFade);text-decoration:none}
+footer a:hover{color:var(--inkDim);text-decoration:underline}

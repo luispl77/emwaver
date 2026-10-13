@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="EMWaver">
 <meta property="og:title" content="EMWaver — describe it, plug it in, it builds the rest">
 <meta property="og:description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver SI writes the firmware and the app, and flashes it from this page.">
-<meta property="og:image" content="https://emwaver.ai/lab/lab-home.webp">
+<meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/ui/logo.png">
 <style>
@@ -352,7 +352,7 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
 </ol></section>
         <footer id="foot">
           <p id="footPlan">Early access, by invitation<span class="sep">·</span><a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Request access</a></p>
-          <nav><span class="sep">·</span><a href="/pricing">Pricing</a><span class="sep">·</span><a href="/device">Device</a><span class="sep">·</span><a href="/privacy">Privacy</a><span class="sep">·</span><a href="/terms/lab">Terms</a><span class="sep">·</span><a href="/news">News</a></nav>
+          <nav><span class="sep">·</span><a href="/pricing">Pricing</a><span class="sep">·</span><a href="/terms">Terms</a><span class="sep">·</span><a href="/privacy">Privacy</a></nav>
         </footer>
       </div>
     </section>
@@ -932,7 +932,7 @@ function planSection(){
   }else if(p.open){
     h+='<div class="state">'+esc(agentName())+' builds your firmware and apps while you are subscribed. Cancel any time.</div>'+
       '<div><button class="btn primary" id="subBtn">Subscribe'+(p.price?' · '+esc(p.price):'')+'</button></div>'+
-      '<div class="micro" style="text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:12px">By subscribing you agree to the <a href="/terms/lab" target="_blank">terms</a> and <a href="/privacy" target="_blank">privacy policy</a>. Sold through Link (Stripe). <a href="/pricing" target="_blank">Pricing</a></div>';
+      '<div class="micro" style="text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:12px">By subscribing you agree to the <a href="/terms" target="_blank">terms</a> and <a href="/privacy" target="_blank">privacy policy</a>. Sold through Link (Stripe). <a href="/pricing" target="_blank">Pricing</a></div>';
     if(p.manage)h+='<div><button class="btn sm" id="manBtn">Billing history</button></div>';
   }else h+='<div class="state">Subscriptions open soon. Early access is by invitation: <a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">ask for access</a>.</div>';
   if(e.plan)h+='<div class="err">'+esc(e.plan)+'</div>';
