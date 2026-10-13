@@ -14,7 +14,7 @@ reaches them over WebUSB and Web Serial. Spec and decisions: `docs/lab.md`.
 | `bin/arm-none-eabi-gcc` | points the box's unpacked ARM GCC at its newlib |
 | `run.sh` | the sandbox: pasta (own network, no host loopback) + bwrap (read-only system, this repo at `/src/emwaver`) |
 | `deploy/emwaver-lab.service` | the systemd user unit on the dev box |
-| `agent-core/` | submodule: the Naten shell's runtime and app building, with the kernel inside it |
+| `agent-core/` | submodule: agent-core's runtime, password shell and app building, with the kernel inside it |
 
 **State** lives in `~/.continualmi/lab`: the agent's folder `app/`, `kernel.db`, its logins and the web stack.
 The unit runs straight from this working tree, so a commit here goes live at the next

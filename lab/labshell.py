@@ -1,4 +1,4 @@
-"""The EMWaver Lab shell: the Naten shell's runtime (one agent, its boards, the app it builds) with three
+"""The EMWaver Lab shell: agent-core's runtime (one agent, its boards, the app it builds) with three
 changes. Identity comes from the gate in front (Cloudflare Access, then the console gate) instead of passwords.
 The agent gets firmware tools (`fw_build`) and device tools (`device_*`). And every page carries the device
 bridge (/lab/bridge.js), which is the only way the agent reaches hardware: the board is plugged into the
@@ -17,7 +17,7 @@ import time
 
 from kernel.attach import Trigger, new_id
 from kernel.tools import spec, truncate
-from shell.naten import Naten
+from shell.passwords import Passwords
 
 LAB = os.path.dirname(os.path.abspath(__file__))
 S = {"type": "string"}
@@ -232,8 +232,8 @@ class Access:
         return (payload.get("email") or "").lower()
 
 
-class Lab(Naten):
-    """Naten's window, settings and console; the gate's identity; the device bridge."""
+class Lab(Passwords):
+    """agent-core's window, settings and console; the gate's identity; the device bridge."""
 
     def __init__(self, runtime):
         super().__init__(runtime)
@@ -308,7 +308,7 @@ class Lab(Naten):
 
 
 def pack(agent_core_pack):
-    """Naten's pack (app skills, SDK, logo) with the lab's prompt and skills over it, and the SDK loading the bridge."""
+    """agent-core's pack (app skills, SDK) with the lab's prompt and skills over it, and the SDK loading the bridge."""
     from kernel.knowledge import load
     out = dict(agent_core_pack)
     for k, v in load(os.path.join(LAB, "knowledge")).items():
