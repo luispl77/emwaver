@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
+import { LAB_URL } from "@/lib/emwaver/lab";
 import { STORE, storeOpen } from "@/lib/emwaver/store";
 
 export const metadata = {
@@ -24,10 +25,21 @@ export const metadata = {
 const SPECS: { label: string; value: string }[] = [
   { label: "Radio", value: "TI CC1101 — 433.05–434.79 MHz" },
   { label: "Infrared", value: "38 kHz receiver + high-current emitter" },
+  { label: "Capture", value: "Raw OOK and IR timing, microsecond-precise" },
   { label: "MCU", value: "STM32F042G6U6, 48 MHz, native USB" },
   { label: "Connection", value: "USB-C plug, class-compliant USB-MIDI" },
   { label: "Works with", value: "iPhone and Android, no adapter, no driver" },
   { label: "Power", value: "Bus powered — no battery to charge" },
+];
+
+const SCREENS = ["Home", "Remotes", "Sampler", "Sub-GHz", "Packet"];
+
+const COMPARISON: [string, string, string, string][] = [
+  ["Interface", "Your phone's screen — live timing charts", "128×64 monochrome screen", "External serial monitor or display"],
+  ["Sub-GHz + IR", "CC1101 433 MHz + IR RX/TX built in", "Sub-GHz + IR built in", "Add modules and wiring yourself"],
+  ["Control", "Native iPhone and Android apps", "Handheld, on-device only", "USB-tethered to a host"],
+  ["Workflow", "Purpose-built Sub-GHz + IR screens", "Apps you build and install", "Sketch compile/upload loop"],
+  ["Carry", "USB-C plug — pocket-sized, bus powered", "Handheld with a battery to charge", "Board, cables and a host"],
 ];
 
 const DOES: { title: string; body: string }[] = [
@@ -57,6 +69,18 @@ export default function DevicePage() {
           <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--aqua)]">
             {storeOpen ? "Available now" : "Coming soon"}
           </div>
+
+          <p className="mt-4 max-w-2xl rounded-xl border border-[color:var(--line)] bg-[color:var(--copper-tint)] px-4 py-3 text-sm leading-6 text-[color:var(--ink)]">
+            The device is not for sale yet. What you can use today is{" "}
+            <a
+              href={LAB_URL}
+                            className="font-semibold text-[color:var(--sky)] underline underline-offset-4"
+            >
+              EMWaver Lab
+            </a>
+            , the web bench where an agent builds firmware and apps for STM32, Arduino and ESP32
+            boards (early access).
+          </p>
 
           <h1 className="mt-5 text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
             The EMWaver device
@@ -173,6 +197,84 @@ export default function DevicePage() {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section className="border-t border-[color:var(--line)] py-14">
+          <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
+            Two apps, nothing in the cloud
+          </h2>
+          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-dim)]">
+            The iPhone and Android apps have the same five screens: {SCREENS.join(", ")}. Remotes,
+            captured signals and device state stay on your phone. There is nothing to pair, no
+            account to make, and the apps make no network calls at all.
+          </p>
+        </section>
+
+        <section className="border-t border-[color:var(--line)] py-14">
+          <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
+            EMWaver vs Flipper Zero vs Arduino
+          </h2>
+          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[color:var(--ink-dim)]">
+            EMWaver is a Flipper-class explorer that trades the cramped handheld and the
+            firmware-flash loop for the screen already in your pocket. It does two things — 433 MHz
+            and infrared — and it does them well.
+          </p>
+
+          {/* mobile: stacked cards */}
+          <div className="mt-8 grid gap-3 md:hidden">
+            {COMPARISON.map(([feature, air, flipper, arduino]) => (
+              <article
+                key={feature}
+                className="rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-2)] p-4"
+              >
+                <h3 className="font-semibold text-[color:var(--ink)]">{feature}</h3>
+                <dl className="mt-3 grid gap-2 text-sm leading-6">
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--aqua)]">EMWaver</dt>
+                    <dd className="text-[color:var(--aqua)]">{air}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ink-dim)]">Flipper Zero</dt>
+                    <dd className="text-[color:var(--ink-dim)]">{flipper}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ink-dim)]">Arduino</dt>
+                    <dd className="text-[color:var(--ink-dim)]">{arduino}</dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
+          </div>
+
+          {/* desktop: table */}
+          <div className="mt-8 hidden overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] md:block">
+            <table className="w-full table-fixed text-left text-sm">
+              <colgroup>
+                <col className="w-[16%]" />
+                <col className="w-[30%]" />
+                <col className="w-[27%]" />
+                <col className="w-[27%]" />
+              </colgroup>
+              <thead className="bg-[color:var(--table-header-bg)]">
+                <tr>
+                  <th className="px-4 py-3" />
+                  <th className="px-4 py-3 font-semibold text-[color:var(--aqua)]">EMWaver</th>
+                  <th className="px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Flipper Zero</th>
+                  <th className="px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Arduino</th>
+                </tr>
+              </thead>
+              <tbody className="text-[color:var(--ink-dim)]">
+                {COMPARISON.map(([feature, air, flipper, arduino]) => (
+                  <tr key={feature} className="border-t border-[color:var(--table-border)] align-top">
+                    <td className="px-4 py-4 font-medium text-[color:var(--ink)]">{feature}</td>
+                    <td className="bg-[color:var(--aqua-tint)] px-4 py-4 text-[color:var(--aqua)]">{air}</td>
+                    <td className="px-4 py-4">{flipper}</td>
+                    <td className="px-4 py-4">{arduino}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="border-t border-[color:var(--line)] py-14">

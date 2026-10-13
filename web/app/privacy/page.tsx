@@ -5,10 +5,10 @@ import { SELLER } from "@/lib/emwaver/seller";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "Privacy policy for the EMWaver app and public website.",
+  description: "Privacy policy for EMWaver Lab, the EMWaver apps and the public website.",
 };
 
-const lastUpdated = "October 9, 2026";
+const lastUpdated = "October 13, 2026";
 
 function PolicySection({
   title,
@@ -33,23 +33,24 @@ export default function PrivacyPage() {
       <main className="mx-auto max-w-4xl px-5 py-14">
         <article className="rounded-3xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6 md:p-10">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--sky)]">
-            EMWaver app
+            EMWaver Lab · EMWaver apps · website
           </div>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
             Privacy Policy
           </h1>
           <p className="mt-5 max-w-2xl text-[17px] leading-8 text-[color:var(--ink-dim)]">
-            EMWaver is built to be local-first. Hardware control and your saved data run on your
-            device and do not require an EMWaver account, cloud activation, hosted relay, or
-            subscription.
+            The EMWaver phone apps are built to be local-first. Hardware control and your saved data
+            run on your device and do not require an EMWaver account, cloud activation, hosted
+            relay, or subscription. EMWaver Lab is different: it is a hosted service with sign-in,
+            and it has its own section below.
           </p>
           <p className="mt-4 text-sm text-[color:var(--ink-dim)]">Last updated: {lastUpdated}</p>
 
           <PolicySection title="Who We Are">
             <p>
               EMWaver is an electronics app and website by {SELLER.legalName}, trading
-              as EMWaver. This policy covers the EMWaver native apps and the public
-              website at{" "}
+              as EMWaver. This policy covers EMWaver Lab, the EMWaver native apps and
+              the public website at{" "}
               <a
                 href="https://emwaver.ai"
                 className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
@@ -71,6 +72,59 @@ export default function PrivacyPage() {
                 </a>
               </div>
             </div>
+          </PolicySection>
+
+          <PolicySection title="EMWaver Lab">
+            <p>
+              EMWaver Lab, at{" "}
+              <a
+                href="https://emwaver.ai"
+                className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+              >
+                emwaver.ai
+              </a>
+              , is a hosted service, and unlike the phone apps it does keep data on our server. The
+              rest of this policy about the apps making no network calls is about the apps, not
+              the Lab.
+            </p>
+            <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">Sign-in</h3>
+            <p>
+              You sign in through Cloudflare Access, with your email address and a one-time code.
+              Access to the Lab is by invitation while it is in early access.
+            </p>
+            <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">What the Lab stores</h3>
+            <ul className="list-disc space-y-2 pl-5">
+              <li>Your email address.</li>
+              <li>Your messages to the agent on your board, and the files you attach to them.</li>
+              <li>The apps and firmware the agent writes for you.</li>
+              <li>
+                What your app pages send back from your board (device output).
+              </li>
+            </ul>
+            <p>This is stored on our server in Germany.</p>
+            <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">AI processing</h3>
+            <p>
+              Your messages and files are sent to the AI model provider that runs the agent, to
+              produce its replies. Today that is Anthropic, or OpenAI if you sign in with ChatGPT.
+              Those providers handle what they receive under their own privacy policies.
+            </p>
+            <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">What the Lab never collects</h3>
+            <p>
+              The Lab never reaches your board or your computer except through the pages you open,
+              and only after you pick a device in the browser. It cannot connect to a board on its
+              own.
+            </p>
+            <h3 className="pt-2 text-lg font-semibold text-[color:var(--ink)]">Deletion</h3>
+            <p>
+              To have your Lab data deleted, email{" "}
+              <a
+                href={`mailto:${SELLER.email}?subject=${encodeURIComponent("EMWaver Lab data deletion")}`}
+                className="text-[color:var(--sky)] underline decoration-[color:var(--link-underline)] hover:decoration-[color:var(--link-underline-hover)]"
+              >
+                {SELLER.email}
+              </a>
+              .
+            </p>
           </PolicySection>
 
           <PolicySection title="Information EMWaver Handles Locally">
@@ -104,11 +158,11 @@ export default function PrivacyPage() {
 
           <PolicySection title="What We Do Not Do">
             <ul className="list-disc space-y-2 pl-5">
-              <li>We do not require an EMWaver account at all — there is no sign-in.</li>
+              <li>The apps need no EMWaver account at all — there is no sign-in. (EMWaver Lab does have a sign-in, described above.)</li>
               <li>We do not sell personal information.</li>
               <li>We do not use local hardware access for advertising profiles.</li>
               <li>We do not use hosted device activation, ownership checks, or subscription gates for local control.</li>
-              <li>We do not store your remotes or captured signals in any EMWaver cloud service.</li>
+              <li>We do not store your remotes or captured signals from the apps in any EMWaver cloud service.</li>
             </ul>
           </PolicySection>
 

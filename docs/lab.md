@@ -1,6 +1,10 @@
 # EMWaver Lab — spec (draft 2)
 
-**Status, 2026-10-13: running on the dev box at `lab.emwaver.ai` (`lab/`, unit `emwaver-lab`).**
+**Status, 2026-10-13: running on the dev box (`lab/`, unit `emwaver-lab`) as emwaver.ai's front page.** Luís
+(20103): "no home page, just like claude.ai goes straight to chat". `emwaver.ai/` is the Lab: it asks what to build
+before sign-in, Build signs in with an email code (Access on `/login` only) and posts the request to the agent, now
+named **EMWaver SI**. The rest of emwaver.ai (/device, /about, /privacy, /terms, /news, /flash) is the static site.
+lab.emwaver.ai redirects to emwaver.ai.
 
 **Now: a shell on the kernel only (Luís, 20025–20027).** `lab/kernel` is the kernel as a submodule;
 agent-core is gone from the lab, and with it app building (React, esbuild, `app_build`). `lab/main.py` is the

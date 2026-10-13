@@ -24,16 +24,20 @@ import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 LAB = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(LAB, "kernel"))
 
+from kernel.boards import store  # noqa: E402
 from kernel.boards.session import Session  # noqa: E402
 from kernel.harness.knowledge import Knowledge, load  # noqa: E402
 from kernel.harness.login import Logins  # noqa: E402
 
-NAME = "EMWaver Lab"
+NAME = "EMWaver SI"  # the agent, as people see it on their board (Luís 20103)
+TITLE = "EMWaver"
+OLD_NAME = "EMWaver Lab"  # the agent's name before 2026-10-13: its read cursor moves to NAME once
+SESSION = "emw_session"  # the verified Access JWT, re-set by /login on path / so every route sees it
 TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
 AUD = os.environ.get("LAB_ACCESS_AUD", "")
 PEOPLE = {e.strip().lower() for e in os.environ.get("LAB_PEOPLE", "luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com").split(",") if e.strip()}
@@ -102,6 +106,11 @@ class Lab:
         os.makedirs(self.apps, exist_ok=True)
         if not os.path.isfile(os.path.join(self.folder, "AGENTS.md")):
             shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(self.folder, "AGENTS.md"))
+        db = store.connect(os.path.join(state, "kernel.db"))
+        if store.read_cursor(db, OLD_NAME) and not store.read_cursor(db, NAME):
+            store.mark_read(db, NAME, store.read_cursor(db, OLD_NAME))
+            db.commit()
+        db.close()
         self.logins = Logins(state, default=os.environ.get("LAB_MODEL", "claude-sonnet-5-5"))
         knowledge = Knowledge(self.folder, NAME, load(os.path.join(LAB, "knowledge")), prompt="prompt.md")
         self.agent = Session(self.folder, NAME, knowledge, None, state, logins=self.logins, readable=["/src/emwaver"])
@@ -126,12 +135,19 @@ class Lab:
         found = [self.describe(root, n) for n in sorted(os.listdir(root))] if os.path.isdir(root) else []
         return [a for a in found if a]
 
+    def token(self, headers):
+        """The first Access JWT that verifies for someone allowed in: the header Access adds on /login, its own cookie,
+        or the lab's copy of it (SESSION), which /login sets on path / whatever path Access scoped its cookie to."""
+        cookies = headers.get("Cookie") or ""
+        for t in [headers.get("Cf-Access-Jwt-Assertion")] + [m[1] for n in ("CF_Authorization", SESSION)
+                                                             for m in [re.search(rf"(?:^|;\s*){n}=([^;\s]+)", cookies)] if m]:
+            if t and self.access.email(t) in PEOPLE:
+                return t
+        return None
+
     def user(self, headers):
-        cookie = re.search(r"(?:^|;\s*)CF_Authorization=([^;\s]+)", headers.get("Cookie") or "")
-        email = self.access.email(headers.get("Cf-Access-Jwt-Assertion") or (cookie[1] if cookie else ""))
-        if email not in PEOPLE:
-            return None
-        return self.boards.person(email, role="operator")
+        token = self.token(headers)
+        return self.boards.person(self.access.email(token), role="operator") if token else None
 
     def serve(self):
         self.agent.start()
@@ -186,12 +202,27 @@ class Handler(BaseHTTPRequestHandler):
         lab, url = self.lab, urlsplit(self.path)
         path, args, method = url.path, {k: v[0] for k, v in parse_qs(url.query).items()}, self.command
         user = lab.user(self.headers)
-        if not user:
-            return self.send(403, "Not signed in. EMWaver Lab is reached through https://lab.emwaver.ai.")
-        if path == "/logo.png":
-            return self.static(UI, "logo.png")
+        # Public: the page itself (it asks what to build before anyone signs in) and the templates.
         if path == "/" or path.startswith("/ui/"):
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
+        if path == "/api/apps" and not user:
+            return self.send(200, {"apps": [], "templates": lab.listed(TEMPLATES)})
+        if path == "/login":  # Cloudflare Access guards this one path; reaching it signed in means the PIN worked
+            token = lab.token(self.headers)
+            if not token:
+                return self.send(403, "Not signed in. Sign in at https://emwaver.ai/login.")
+            payload = json.loads(b64url(token.split(".")[1]))
+            back = args.get("next", "/")
+            back = back if back.startswith("/") and not back.startswith("//") else "/"
+            return self.send(302, "", headers=[("Location", back), ("Set-Cookie", f"{SESSION}={token}; Path=/; Max-Age="
+                                                                f"{max(0, int(payload.get('exp', 0) - time.time()))}; HttpOnly; Secure; SameSite=Lax")])
+        if path == "/logout":
+            return self.send(302, "", headers=[("Location", "/cdn-cgi/access/logout"),
+                                               ("Set-Cookie", f"{SESSION}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")])
+        if not user:
+            if path.startswith("/app/"):
+                return self.send(302, "", headers=[("Location", "/login?next=" + quote(path))])
+            return self.send(401, {"error": "not signed in", "signed_in": False})
         found = re.fullmatch(r"/app/([a-z0-9-]+)(/.*)?", path)
         if found:
             if found[2] is None:
@@ -201,7 +232,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"apps": lab.listed(lab.apps), "templates": lab.listed(TEMPLATES)})
         if path == "/api/me":
             lg = lab.logins
-            return self.send(200, {"email": user["email"], "name": user["name"] or user["email"], "title": NAME,
+            return self.send(200, {"email": user["email"], "name": user["name"] or user["email"], "title": TITLE, "agent": NAME, "signed_in": True,
                                    "model": lg.chosen() if lg.available() else None, "models": lg.available(), "claude": lg.who("claude"),
                                    "chatgpt": lg.who("chatgpt"), "pending": {k: v for k, v in lg.pending.items() if k in ("kind", "url", "code")}})
         if path.startswith("/api/login/"):

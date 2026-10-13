@@ -4,8 +4,10 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LAB_URL } from "@/lib/emwaver/lab";
 
 const nav = [
+  { href: "/about", label: "About" },
   { href: "/device", label: "Device" },
   { href: "/docs", label: "Documentation" },
   { href: "/flash", label: "Flash" },
@@ -26,7 +28,9 @@ export function SiteHeader() {
       <header className="fixed inset-x-0 top-0 z-50 border-b border-[color:var(--line)] bg-[color:var(--glass)] backdrop-blur">
         <div className="flex w-full items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-3">
+            {/* "/" is the Lab, another process: a full navigation, never client routing (lib/emwaver/lab.ts) */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/" className="flex items-center gap-3">
               <span className="h-9 w-9 overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] p-1">
                 <Image
                   src="/app-icon.png"
@@ -41,10 +45,10 @@ export function SiteHeader() {
                   EMWaver
                 </div>
                 <div className="text-[12px] text-[color:var(--ink-dim)]">
-                  Infrared and sub-GHz, from your phone
+                  Describe it. Plug it in. Flash it.
                 </div>
               </div>
-            </Link>
+            </a>
           </div>
 
           <div className="hidden items-center gap-3 md:flex">
@@ -78,12 +82,12 @@ export function SiteHeader() {
               );
             })}
             </nav>
-            <Link
-              href="/device"
-              className="inline-flex items-center justify-center rounded-lg bg-[color:var(--aqua)] px-4 py-2 text-[13px] font-semibold text-[color:var(--paper)] transition hover:opacity-90"
+            <a
+              href={LAB_URL}
+                            className="inline-flex items-center justify-center rounded-lg bg-[color:var(--aqua)] px-4 py-2 text-[13px] font-semibold text-[color:var(--paper)] transition hover:opacity-90"
             >
-              Get the device
-            </Link>
+              Build something
+            </a>
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
@@ -133,13 +137,13 @@ export function SiteHeader() {
                   </Link>
                 );
               })}
-              <Link
-                href="/device"
+              <a
+                href={LAB_URL}
                 onClick={closeMobileMenu}
                 className="rounded-xl bg-[color:var(--aqua)] px-3 py-3 text-center font-semibold text-[color:var(--paper)]"
               >
-                Get the device
-              </Link>
+                Build something
+              </a>
             </div>
           </nav>
         ) : null}

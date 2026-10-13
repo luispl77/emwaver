@@ -4,6 +4,10 @@ A development bench, not a product surface. One agent builds firmware for microc
 pages that drive them. The boards stay plugged into the browser's computer, and the pages the agent builds
 reach them over WebUSB, Web Serial and Web Bluetooth. Spec and decisions: `docs/lab.md`.
 
+**emwaver.ai is the Lab (Luís 20103):** the page at `/` asks what to build before anyone signs in, Build signs
+you in (Access, email code) and hands the request to the agent, **EMWaver SI**. Every other path on emwaver.ai is
+the static site in `web/`.
+
 **A shell on the kernel only (Luís, 2026-10-13, 20025–20027).** The kernel (`kernel/`, a submodule) is the
 harness and the boards. `main.py` is the shell: sign-in from Cloudflare Access, an HTTP API for the board and
 the model logins, the lab's own page, and each of the agent's apps (`apps/<name>/web/`) served as it is at `/app/<name>/`. There is no
@@ -26,8 +30,9 @@ Web Serial and Web Bluetooth themselves, and compiles firmware with bash.
 `kernel.db` and the logins. The unit runs straight from this working tree, so a commit here goes live at the
 next `systemctl --user restart emwaver-lab`.
 
-**Checks.** With no Access JWT every route is 403 (`curl http://127.0.0.1:3470/api/me`), and
-`https://lab.emwaver.ai/` is a 302 to Access. To exercise the API without Access, import `main`, replace
+**Checks.** The page is public: `/` and `/ui/*` are 200, `/api/apps` lists only templates, every other `/api/*`
+is 401 and `/app/*` redirects to `/login` (`curl http://127.0.0.1:3470/api/me`). `https://emwaver.ai/login` is a 302
+to Access, the one path it guards. The host side is in `deploy/host/README.md`. To exercise the API without Access, import `main`, replace
 `Access.email` with a function that returns an allowed email, and serve `Lab(<tmp state>, <port>)`.
 
 **Toolchains on the box** (outside the repo, bound read-only by `run.sh`):

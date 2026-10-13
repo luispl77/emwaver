@@ -22,7 +22,7 @@ exec pasta --config-net --no-map-gw -T none -U none --dns-forward 169.254.0.53 -
     --ro-bind "$REPO" /src/emwaver --bind "$REPO/lab/templates" /src/emwaver/lab/templates --ro-bind "$ARM" "$ARM" --ro-bind "$ARDUINO" "$ARDUINO" --bind "$STATE" "$STATE" \
     --unshare-pid --unshare-ipc --unshare-uts --hostname lab --die-with-parent --chdir "$STATE" \
     --clearenv --setenv HOME "$STATE/home" --setenv LANG C.UTF-8 --setenv LAB_STATE "$STATE" --setenv LAB_PORT "$PORT" \
-    --setenv LAB_URL "${LAB_URL:-https://lab.emwaver.ai}" --setenv LAB_ARM "$ARM/usr" \
+    --setenv LAB_URL "${LAB_URL:-https://emwaver.ai}" --setenv LAB_ARM "$ARM/usr" \
     --setenv ARDUINO_DIRECTORIES_DATA "$STATE/arduino/data" --setenv ARDUINO_DIRECTORIES_USER "$STATE/arduino/user" \
     --setenv ARDUINO_DIRECTORIES_DOWNLOADS "$STATE/arduino/downloads" \
     --setenv ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS https://espressif.github.io/arduino-esp32/package_esp32_index.json \

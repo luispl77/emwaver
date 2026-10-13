@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>EMWaver Lab</title>
-<link rel="icon" href="/logo.png">
+<title>EMWaver — describe it, plug it in, it builds the rest</title>
+<meta name="description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver SI writes the firmware and the app, and flashes it from this page.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EMWaver">
+<meta property="og:title" content="EMWaver — describe it, plug it in, it builds the rest">
+<meta property="og:description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver SI writes the firmware and the app, and flashes it from this page.">
+<meta property="og:image" content="https://emwaver.ai/lab/lab-home.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/ui/logo.png">
 <style>
 :root{
   --paper:#0A0E16;--paper2:#0E1422;--ink:#E8EEF6;--inkDim:rgba(232,238,246,.70);--inkFade:rgba(232,238,246,.42);
@@ -15,6 +22,7 @@
   --boardw:420px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:var(--paper);color:var(--ink);font:14px/1.5 var(--sans);display:flex;flex-direction:column;overflow:hidden;
   background-image:linear-gradient(rgba(232,238,246,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(232,238,246,.035) 1px,transparent 1px);
@@ -40,6 +48,16 @@ select.input{appearance:none}
 #appTitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:40vw;display:none}
 body[data-view="app"] #appTitle{display:block}
 #homeBtn.on{border-color:var(--aqua);background:rgba(31,168,255,.14)}
+#top .brand{color:var(--ink);text-decoration:none}
+#topLinks,#signInBtn{display:none}
+#topLinks a{color:var(--inkDim);text-decoration:none;padding:4px 6px;border-radius:8px;font-size:13.5px}
+#topLinks a:hover{color:var(--ink);background:var(--card)}
+body:not([data-auth]) #main,body:not([data-auth]) #top>*:not(.brand){visibility:hidden}
+body[data-auth="out"] #topLinks{display:flex;gap:2px}
+body[data-auth="out"] #signInBtn{display:inline-flex}
+body[data-auth="out"] #settingsBtn,body[data-auth="out"] #modelPill,body[data-auth="out"] #who,body[data-auth="out"] #homeBtn,body[data-auth="out"] #appTitle,
+body[data-auth="out"] #boardPane,body[data-auth="out"] #grip,body[data-auth="out"] #tabs,body[data-auth="out"] #appBar{display:none!important}
+body[data-auth="out"] #appPane{display:flex!important;padding-right:10px}
 #modelPill{font-family:var(--mono);font-size:12px;color:var(--inkDim);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
 #modelPill.none{color:var(--copper);border-color:rgba(255,176,32,.45)}
 #who{color:var(--inkDim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:20vw}
@@ -65,6 +83,32 @@ body[data-view="app"] #frameWrap{display:block}
 /* arrival screen */
 #home{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:14px;background:rgba(14,20,34,.72);padding:clamp(18px,4vw,44px) clamp(14px,3vw,36px) 36px}
 #homeIn{max-width:860px;margin:0 auto}
+#homeIn{display:flex;flex-direction:column}
+#appsSec{order:1}#tplSec{order:2}#steps{order:3}#videoSec{order:4}#foot{order:5;display:none}
+body[data-auth="out"] #homeIn{max-width:980px}
+body[data-auth="out"] #appsSec{display:none}
+body[data-auth="out"] #steps{order:1}body[data-auth="out"] #videoSec{order:2}body[data-auth="out"] #tplSec{order:3}
+body[data-auth="out"] #foot{order:4;display:flex}
+#steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:30px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.step .n{font-family:var(--mono);font-size:11px;color:var(--sky);letter-spacing:.14em}
+.step b{font-weight:600;font-size:14.5px;line-height:1.35}
+.logos{display:flex;gap:16px;align-items:center;margin-top:auto;padding-top:6px}
+.logos img{height:20px;width:auto;max-width:70px;opacity:.78}
+body[data-auth="in"] .step{padding:9px 12px}
+body[data-auth="in"] .step b{font-size:13px}
+body[data-auth="in"] .logos img{height:16px}
+#videoSec{margin-top:24px}
+#vwrap{max-width:760px;margin:0 auto;aspect-ratio:16/9;background:#05080e;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#vwrap video{width:100%;height:100%;display:block;object-fit:cover;background:#05080e}
+body[data-auth="in"] #vwrap{max-width:440px;margin:0}
+#foot{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);color:var(--inkFade);font-size:12.5px;flex-wrap:wrap;gap:6px 18px;align-items:center}
+#foot p{margin:0;flex:1 1 280px}
+#foot nav{display:flex;flex-wrap:wrap;gap:4px 16px}
+#foot a{color:var(--inkDim);text-decoration:none}
+#foot a:hover{color:var(--ink);text-decoration:underline}
+#foot p a{color:var(--aquaBright)}
+#banner a{color:inherit;margin-left:6px;font-weight:600}
 #home h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.15;font-weight:600;letter-spacing:-.01em}
 #home .sub{margin:10px 0 0;color:var(--inkDim);font-size:15.5px;max-width:62ch}
 #build{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -178,7 +222,14 @@ body.collapsed #reopen{display:inline-flex}
   #who{display:none}
   #modelPill{max-width:30vw}
   #top{gap:8px;padding:0 10px}
-  #top .brand span{display:none}
+  body[data-auth="in"] #top .brand span{display:none}
+  #topLinks a{padding:4px 4px}
+  #steps{grid-template-columns:1fr;margin-top:24px}
+  .step{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px}
+  .step .n{flex:none}
+  .step b{flex:1 1 150px}
+  .logos{padding-top:0;margin-top:0;width:100%;padding-left:24px}
+  #vwrap{max-width:none!important}
   #appTitle{max-width:34vw}
   #notice{flex-wrap:wrap}
   #appLabel{display:none}
@@ -206,10 +257,12 @@ body.collapsed #reopen{display:inline-flex}
 </head>
 <body data-tab="app" data-view="home">
 <header id="top">
-  <div class="brand"><img src="/logo.png" alt=""><span>EMWaver Lab</span></div>
+  <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
   <span id="appTitle"></span>
   <div class="sp"></div>
+  <nav id="topLinks" aria-label="EMWaver"><a href="/device">Device</a><a href="/news">News</a></nav>
+  <a class="btn sm primary" id="signInBtn" href="/login?next=%2F">Sign in</a>
   <span id="modelPill" class="none">no model</span>
   <button class="btn sm" id="settingsBtn">Settings</button>
   <span id="who"></span>
@@ -231,19 +284,25 @@ body.collapsed #reopen{display:inline-flex}
     <section id="home" aria-label="Start">
       <div id="homeIn">
         <h1>What do you want to build?</h1>
-        <p class="sub">Connect your Arduino, ESP32 or STM32 and describe it. The agent writes the firmware and the app, and flashes it from this page.</p>
+        <p class="sub">Plug in an Arduino, ESP32 or STM32 and describe it. <span class="agentName">EMWaver SI</span> writes the firmware and the app, and flashes it from this page.</p>
         <form id="build">
           <textarea id="want" class="input" rows="4" placeholder="e.g. Blink the LED on my board and show a button in the app to change the speed." autocomplete="off" aria-label="What do you want to build?"></textarea>
           <div id="buildRow">
             <button type="button" class="btn" id="connectBtn">Connect your board</button>
             <button type="button" class="linkbtn" id="dfuBtn">It's in bootloader / DFU mode</button>
             <span class="sp"></span>
-            <button type="submit" class="btn primary" id="buildBtn">Build</button>
+            <button type="submit" class="btn primary" id="buildBtn">Sign in and build</button>
           </div>
           <div id="boardChip"></div>
           <div id="boardMsg"></div>
-          <div class="hint">Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
+          <div class="hint" id="buildHint">Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
         </form>
+        <section id="steps" aria-label="How it works">
+          <div class="step"><span class="n">1</span><b>Connect your board</b>
+            <div class="logos"><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div></div>
+          <div class="step"><span class="n">2</span><b>Talk with <span class="agentName">EMWaver SI</span></b></div>
+          <div class="step"><span class="n">3</span><b>It builds the firmware and the app, and flashes it over WebUSB</b></div>
+        </section>
         <div id="appsSec">
           <div class="shead"><span class="micro">Your apps</span></div>
           <div id="appsList"></div>
@@ -252,6 +311,11 @@ body.collapsed #reopen{display:inline-flex}
           <div class="shead"><span class="micro">Templates</span></div>
           <div id="tplList" class="grid"></div>
         </div>
+        <section id="videoSec" aria-label="Video"><div id="vwrap"><video src="/lab/emwaver-lab.mp4" poster="/lab/emwaver-lab-poster.jpg" controls muted playsinline preload="metadata" onerror="this.closest('#videoSec').hidden=true"></video></div></section>
+        <footer id="foot">
+          <p>EMWaver Lab is in early access, by invitation. <a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Request access</a></p>
+          <nav><a href="/device">Device</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/news">News</a></nav>
+        </footer>
       </div>
     </section>
   </section>
@@ -265,7 +329,7 @@ body.collapsed #reopen{display:inline-flex}
         <div id="pending"></div>
         <div id="compRow">
           <button type="button" class="btn" id="attach" title="Attach files" aria-label="Attach files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
-          <textarea id="text" class="input" rows="1" placeholder="Message the agent…" autocomplete="off"></textarea>
+          <textarea id="text" class="input" rows="1" placeholder="Message EMWaver SI…" autocomplete="off"></textarea>
           <button type="submit" class="btn primary" id="send">Send</button>
         </div>
         <input type="file" id="fileIn" multiple hidden>
@@ -282,19 +346,45 @@ body.collapsed #reopen{display:inline-flex}
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let me=null;
+let me=null,signedIn=null; // null until /api/me answers
+const HOME_TITLE='EMWaver — describe it, plug it in, it builds the rest';
+const agentName=()=>(me&&me.agent)||'EMWaver SI';
 
 /* ---------- api ---------- */
 class AuthError extends Error{}
 async function api(path,opt){
   const r=await fetch(path,Object.assign({credentials:'same-origin'},opt||{}));
-  if(r.status===401||r.status===403){showBanner('Not signed in — reload lab.emwaver.ai');throw new AuthError('auth');}
+  if(r.status===401||r.status===403){if(signedIn===true)setAuth(false,'Your session ended. Sign in again.');throw new AuthError('auth');}
   if(!r.ok){let m=r.status+'';try{const j=await r.json();m=j.error||j.detail||m}catch(e){}throw new Error(m);}
-  hideBanner();
+  if(signedIn)hideBanner();
   const t=await r.text();return t?JSON.parse(t):{};
 }
 const jpost=(p,b,m)=>api(p,{method:m||'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b==null?{}:b)});
-function showBanner(t){const b=$('#banner');b.textContent=t;b.classList.add('on');}
+function showBanner(t,link){const b=$('#banner');b.textContent=t;
+  if(link){const a=document.createElement('a');a.href=loginURL();a.textContent=link;b.appendChild(a);}
+  b.classList.add('on');}
+function loginURL(next){return '/login?next='+encodeURIComponent(next||(location.pathname+location.search+location.hash));}
+function signIn(next){location.href=loginURL(next);}
+// signed in or out: the whole page changes shape (claude.ai-style landing vs. the bench)
+function setAuth(v,msg){
+  signedIn=v;document.body.dataset.auth=v?'in':'out';
+  $('#signInBtn').href=loginURL();
+  if(!v){
+    if(modalOpen)closeSettings();
+    setTab('app');
+    if(curApp){history.replaceState(null,'',location.pathname+location.search);route();}
+    if(msg)showBanner(msg,'Sign in');
+  }
+  applyAuthUI();
+}
+function applyAuthUI(){
+  const out=signedIn===false,a=agentName();
+  document.querySelectorAll('.agentName').forEach(e=>e.textContent=a);
+  $('#text').placeholder='Message '+a+'…';
+  $('#buildBtn').textContent=out?'Sign in and build':'Build';
+  $('#buildHint').textContent=out?'You will sign in with an email code, then your request goes to '+a+'. Connecting only identifies the board.'
+    :'Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.';
+}
 function hideBanner(){$('#banner').classList.remove('on');}
 
 /* ---------- markdown (escape first) ---------- */
@@ -355,7 +445,7 @@ function renderMe(){
   else{p.textContent='no model';p.classList.add('none');}
 }
 async function loadMe(){
-  me=await api('/api/me');renderMe();
+  me=await api('/api/me');renderMe();applyAuthUI();
   if(modalOpen)renderSettings();
   return me;
 }
@@ -437,7 +527,9 @@ setInterval(()=>{if(document.body.dataset.view==='home'&&!document.hidden)loadAp
 $('#tplList').addEventListener('click',e=>{
   const card=e.target.closest('[data-tpl]');if(!card)return;
   const t=templates.find(x=>x.name===card.dataset.tpl);if(!t)return;
-  if(e.target.closest('[data-use]')){naming={tpl:t.name,value:freeName(t.name),err:'',busy:false,focus:true,force:true};renderApps();}
+  if(e.target.closest('[data-use]')){
+    if(signedIn===false){signIn('/');return;}
+    naming={tpl:t.name,value:freeName(t.name),err:'',busy:false,focus:true,force:true};renderApps();}
   else if(e.target.closest('[data-cancel]')){naming=null;renderApps();}
 });
 $('#tplList').addEventListener('input',e=>{if(naming&&e.target.matches('.nameForm input')){naming.value=e.target.value;naming.err='';}});
@@ -451,7 +543,7 @@ $('#tplList').addEventListener('submit',async e=>{
     const r=await jpost('/api/apps/new',{template:tpl,name});
     const made=(r&&r.name)||name;
     naming=null;stick=true;
-    setNotice('The agent is building the firmware for '+made+'. Follow along on the board.');
+    setNotice(agentName()+' is building the firmware for '+made+'. Follow along on the board.');
     openApp(made,true);
     loadApps();
   }catch(err){
@@ -463,7 +555,7 @@ $('#tplList').addEventListener('submit',async e=>{
 function setTitle(){
   const t=curApp?appTitle(curApp):'';
   $('#appTitle').textContent=t;$('#appTitle').title=t;
-  document.title=curApp?t+' · EMWaver Lab':'EMWaver Lab';
+  document.title=curApp?t+' · EMWaver':HOME_TITLE;
 }
 function setNotice(t){
   const n=$('#notice');
@@ -494,6 +586,7 @@ function goHome(replace){
 function route(keepNotice){
   const m=/^#app=([a-z0-9-]{1,40})$/.exec(location.hash);
   const name=m?m[1]:null;
+  if(name&&signedIn===false){signIn();return;}
   if(name===curApp&&!(name&&document.body.dataset.view!=='app'))return;
   if(!keepNotice)setNotice('');
   curApp=name;
@@ -603,18 +696,36 @@ const want=$('#want');
 function updateBuild(){$('#buildBtn').disabled=!(want.value.trim()||board);}
 want.addEventListener('input',updateBuild);
 want.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('#build').requestSubmit();}});
+function showBoardPane(){
+  if(document.body.classList.contains('collapsed')){document.body.classList.remove('collapsed');try{localStorage.removeItem('lab.collapsed')}catch(e){}}
+  setTab('board');
+}
+async function sendPending(){
+  let raw=null;
+  try{raw=localStorage.getItem('emw.pendingBuild');localStorage.removeItem('emw.pendingBuild');}catch(e){}
+  if(!raw)return;
+  let pb=null;try{pb=JSON.parse(raw);}catch(e){}
+  if(!pb||(pb.ts&&Date.now()-pb.ts>864e5))return;
+  const text=[pb.board,pb.text].filter(Boolean).join('\n');if(!text)return;
+  try{await jpost('/api/post',{text,files:[]});stick=true;showBoardPane();}
+  catch(err){if(pb.text&&!want.value){want.value=pb.text;updateBuild();}}
+}
 let building=false;
 $('#build').addEventListener('submit',async e=>{
   e.preventDefault();if(building)return;
   const t=want.value.trim();
   const text=[board&&board.text,t].filter(Boolean).join('\n');
   if(!text)return;
+  if(signedIn===false){
+    // keep what they typed across the sign-in round trip; boot posts it once they are back
+    try{localStorage.setItem('emw.pendingBuild',JSON.stringify({text:t,board:board?board.text:'',ts:Date.now()}));}catch(err){}
+    signIn('/');return;
+  }
   building=true;$('#buildBtn').disabled=true;
   try{
     await jpost('/api/post',{text,files:[]});
     want.value='';board=null;renderBoard();stick=true;
-    if(document.body.classList.contains('collapsed')){document.body.classList.remove('collapsed');try{localStorage.removeItem('lab.collapsed')}catch(e){}}
-    setTab('board');
+    showBoardPane();
   }catch(err){if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
   finally{building=false;updateBuild();}
 });
@@ -651,7 +762,7 @@ function renderMsg(m){
   const human=m.kind==='human';
   const row=document.createElement('div');row.className='row '+(human?'human':'agent');row.dataset.id=m.id;
   let h='';
-  if(!human)h+='<img class="av" src="/logo.png" alt="">';
+  if(!human)h+='<img class="av" src="/ui/logo.png" alt="">';
   h+='<div class="bubble">';
   if(m.text&&m.text.trim())h+='<div class="md">'+md(m.text)+'</div>';
   const fs=m.files||[];
@@ -662,7 +773,7 @@ function renderMsg(m){
       return '<a class="file" href="'+u+'" target="_blank" rel="noopener" download="'+esc(f.name)+'"><span>'+esc(f.name)+'</span><small class="micro">'+fmtSize(f.size||0)+'</small></a>';
     }).join('')+'</div>';
   }
-  h+='<div class="meta">'+(human&&m.author?esc(m.author)+' · ':'')+fmtTime(m.ts)+'</div></div>';
+  h+='<div class="meta">'+(human?(m.author?esc(m.author)+' · ':''):esc(agentName())+' · ')+fmtTime(m.ts)+'</div></div>';
   row.innerHTML=h;
   return row;
 }
@@ -686,7 +797,7 @@ function setWorking(w){
 let lastWorking=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function poll(){
-  for(;;){
+  while(signedIn){
     try{
       const d=await api('/api/messages?since='+lastId+'&wait=1');
       addMessages(d.messages);
@@ -788,9 +899,11 @@ function renderSettings(){
   }else h+='<div class="state" style="color:var(--copper)">No model available yet — sign in above.</div>';
   if(e.model)h+='<div class="err">'+esc(e.model)+'</div>';
   h+='</div>';
+  h+='<div class="micro" style="margin-top:14px">Account</div><div class="sec"><div class="top"><span class="state">Signed in as '+esc(me.email||me.name||'')+'</span><button class="btn sm" id="soBtn">Sign out</button></div></div>';
   modal.innerHTML=h;
   const on=(id,fn)=>{const el=modal.querySelector('#'+id);if(el)el.onclick=fn;};
   on('mClose',closeSettings);
+  on('soBtn',()=>{location.href='/logout';});
   on('cIn',async()=>{e.claude='';
     // open the tab synchronously so popup blockers allow it
     const w=window.open('','_blank');
@@ -815,12 +928,16 @@ function renderSettings(){
 
 /* ---------- boot ---------- */
 (async function(){
+  try{await loadMe();setAuth(true);}
+  catch(e){
+    setAuth(false);
+    if(/^#app=/.test(location.hash)){signIn();return;}   // a shared link to an app: sign in first
+    route();loadApps();return;
+  }
   route();loadApps();
-  try{
-    await loadMe();
-    if(!me.model||!(me.models||[]).length)openSettings('Sign in to Claude or ChatGPT so the agent can work.');
-    else if(me.pending&&me.pending.kind==='chatgpt'&&me.pending.url){uiState.gpt={url:me.pending.url,code:me.pending.code};}
-  }catch(e){}
+  await sendPending();
+  if(!me.model||!(me.models||[]).length)openSettings('Sign in to Claude or ChatGPT so '+agentName()+' can work.');
+  else if(me.pending&&me.pending.kind==='chatgpt'&&me.pending.url){uiState.gpt={url:me.pending.url,code:me.pending.code};}
   poll();
 })();
 })();

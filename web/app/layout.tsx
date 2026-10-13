@@ -17,11 +17,25 @@ const mono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "EMWaver",
+    default: "EMWaver Lab · Describe it, plug it in, flash it from your browser",
     template: "%s · EMWaver",
   },
   description:
-    "EMWaver is a pocket infrared and sub-GHz tool — capture, decode, and replay real 433 MHz radio and IR remotes from the iPhone and Android apps. One board, on a USB-C plug.",
+    "EMWaver Lab is a web bench where you describe the electronics you want, plug in an STM32, Arduino or ESP32 board, and an AI agent writes the firmware and the app, then flashes the board from your browser. Early access. The EMWaver device — 433 MHz and infrared, on a USB-C plug — is coming soon.",
+  openGraph: {
+    type: "website",
+    url: "https://emwaver.ai",
+    siteName: "EMWaver",
+    title: "EMWaver Lab · Describe it, plug it in, flash it from your browser",
+    description:
+      "Describe the electronics you want and plug in an STM32, Arduino or ESP32 board. An AI agent writes the firmware and the app, and flashes the board from your browser. Early access.",
+  },
+  twitter: {
+    card: "summary",
+    title: "EMWaver Lab · Describe it, plug it in, flash it from your browser",
+    description:
+      "Describe the electronics you want and plug in an STM32, Arduino or ESP32 board. An AI agent writes the firmware and the app, and flashes the board from your browser.",
+  },
   // Version query: the icon changed from the Continual mark at the same paths,
   // and browsers cache favicons well past a normal reload.
   icons: {

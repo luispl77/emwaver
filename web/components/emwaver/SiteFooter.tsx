@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LAB_URL } from "@/lib/emwaver/lab";
 import { SELLER_NAME } from "@/lib/emwaver/seller";
 
 // No Pricing entry: the store went with the rest of the accounts/billing surface,
@@ -19,10 +20,16 @@ export function SiteFooter() {
         <div>
           <div className="font-semibold text-[color:var(--ink)]">EMWaver</div>
           <div className="mt-1 text-xs">
-            Infrared and sub-GHz, from your phone. By {SELLER_NAME}.
+            Describe it, plug it in, flash it from your browser. By {SELLER_NAME}.
           </div>
         </div>
         <nav className="flex flex-wrap gap-4">
+          <a
+            href={LAB_URL}
+                        className="font-semibold text-[color:var(--aqua)] transition hover:text-[color:var(--ink)]"
+          >
+            EMWaver Lab
+          </a>
           {links.map((link) => (
             <Link key={link.href} href={link.href} className="transition hover:text-[color:var(--ink)]">
               {link.label}

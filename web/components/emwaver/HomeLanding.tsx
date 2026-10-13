@@ -1,39 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  motion,
-  useScroll,
-  useTransform,
-  useMotionValueEvent,
-} from "motion/react";
+import { motion } from "motion/react";
 
 import { SiteHeader } from "@/components/emwaver/SiteHeader";
 import SmoothScroll from "@/components/emwaver/SmoothScroll";
 import Reveal from "@/components/emwaver/Reveal";
+import { LAB_ACCESS_MAILTO, LAB_URL } from "@/lib/emwaver/lab";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
-/* The board is the real layout, rendered by hardware/merged-board/render-board.py
-   from the EasyEDA source — no parts placed, because none have been photographed.
-   The phone shot is a prototype, kept because the plug-in-a-phone form is the same. */
-const SHOTS = {
-  board: "/emwaver-board.webp",
-  phone: "/hardware-catalog/hardware/emwaver-v2/IMG_0075.jpg",
-};
-
-const trailer = {
-  title: "EMWaver Trailer",
-  href: "https://www.youtube.com/watch?v=6acoNgBqpe0",
-  embedUrl: "https://www.youtube-nocookie.com/embed/6acoNgBqpe0?rel=0",
-};
-
-const HERO_READOUT = ["433.92 MHz", "IR · 38 kHz", "OOK capture", "USB-MIDI"];
+/* The device board is the real layout, rendered by hardware/merged-board/render-board.py
+   from the EasyEDA source — no parts placed, because none have been photographed. */
+const HERO_READOUT = ["WebUSB", "Web Serial", "Web Bluetooth", "ROM DFU"];
 
 /* ──────────────────────────────────────────────────────────────
-   Instrument primitives — graticule + an animated scope trace
+   Instrument primitives — graticule, readout chip, browser frame
    ────────────────────────────────────────────────────────────── */
 
 function Graticule({ className = "" }: { className?: string }) {
@@ -53,61 +37,14 @@ function Graticule({ className = "" }: { className?: string }) {
   );
 }
 
-// A deterministic OOK-style square wave (looks like a captured burst).
-const TRACE_BITS = [1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0];
-
-function squarePath(bits: number[], w: number, x0: number, hi: number, lo: number): string {
-  const span = (w - x0 * 2) / bits.length;
-  let d = `M ${x0} ${bits[0] ? hi : lo}`;
-  bits.forEach((b, i) => {
-    const x = x0 + i * span;
-    const y = b ? hi : lo;
-    d += ` L ${x} ${y} L ${x + span} ${y}`;
-  });
-  return d;
-}
-
-function ScopeTrace() {
-  const w = 1200;
-  const ch1 = squarePath(TRACE_BITS, w, 40, 64, 150);
-  // CH3 sine reference
-  let sine = `M 40 ${190}`;
-  for (let x = 40; x <= w - 40; x += 12) {
-    const y = 190 + Math.sin((x / 60) * Math.PI) * 22;
-    sine += ` L ${x} ${y.toFixed(1)}`;
-  }
-  return (
-    <svg
-      viewBox={`0 0 ${w} 240`}
-      preserveAspectRatio="none"
-      className="h-full w-full"
-      aria-hidden
-    >
-      <path d={ch1} fill="none" stroke="var(--aqua)" strokeWidth={2.5} opacity={0.9} />
-      <path d={sine} fill="none" stroke="var(--sky)" strokeWidth={1.5} opacity={0.4} />
-      {/* sweep bar */}
-      <motion.rect
-        y={0}
-        width={2}
-        height={240}
-        fill="var(--copper)"
-        opacity={0.5}
-        initial={{ x: 40 }}
-        animate={{ x: w - 40 }}
-        transition={{ duration: 4.5, repeat: Infinity, ease: "linear" }}
-      />
-    </svg>
-  );
-}
-
-/* Hero carousel — the real board layout leads, then the phone illustration.
+/* Device carousel — the real board layout leads, then the phone illustration.
    Earlier slides showed the retired ESP32 board and a laptop-and-wires setup. */
-const HERO_SLIDES: { src: string; alt: string }[] = [
-  { src: SHOTS.board, alt: "The EMWaver board layout, rendered from its design files" },
+const DEVICE_SLIDES: { src: string; alt: string }[] = [
+  { src: "/emwaver-board.webp", alt: "The EMWaver board layout, rendered from its design files" },
   { src: "/landing1-old.jpeg", alt: "EMWaver driven from a phone" },
 ];
 
-function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
+function DeviceCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -129,15 +66,14 @@ function HeroCarousel({ slides }: { slides: { src: string; alt: string }[] }) {
         className="flex h-full w-full transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${i * 100}%)` }}
       >
-        {slides.map((s, idx) => (
+        {slides.map((s) => (
           <div key={s.src} className="relative h-full w-full shrink-0">
             <Image
               src={s.src}
               alt={s.alt}
               fill
               unoptimized
-              priority={idx === 0}
-              loading={idx === 0 ? undefined : "eager"}
+              loading="eager"
               sizes="(min-width: 1024px) 45vw, 100vw"
               className="object-contain"
             />
@@ -203,24 +139,105 @@ function ReadoutChip({ label }: { label: string }) {
   );
 }
 
+function BrowserFrame({
+  src,
+  alt,
+  priority = false,
+  sizes,
+}: {
+  src: string;
+  alt: string;
+  priority?: boolean;
+  sizes: string;
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--paper)] shadow-[0_40px_120px_var(--shadow-heavy)] sm:rounded-2xl">
+      <div className="flex items-center gap-3 border-b border-[color:var(--line)] bg-[color:var(--surface)] px-3 py-2 sm:px-4 sm:py-2.5">
+        <div className="flex gap-1.5" aria-hidden>
+          <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--ink-dim)] opacity-40" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--ink-dim)] opacity-40" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--ink-dim)] opacity-40" />
+        </div>
+        <div className="min-w-0 flex-1 truncate rounded-md border border-[color:var(--line)] bg-[color:var(--surface-3)] px-3 py-0.5 text-center font-mono text-[11px] text-[color:var(--ink-dim)]">
+          lab.emwaver.ai
+        </div>
+        <div className="w-10 sm:w-12" aria-hidden />
+      </div>
+      <Image
+        src={src}
+        alt={alt}
+        width={2880}
+        height={1800}
+        unoptimized
+        priority={priority}
+        sizes={sizes}
+        className="block h-auto w-full"
+      />
+    </div>
+  );
+}
+
+function SectionHead({
+  eyebrow,
+  title,
+  accent = "var(--aqua)",
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  accent?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Reveal className="max-w-3xl">
+      <div
+        className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em]"
+        style={{ color: accent }}
+      >
+        {eyebrow}
+      </div>
+      <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
+        {title}
+      </h2>
+      {children ? (
+        <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">{children}</p>
+      ) : null}
+    </Reveal>
+  );
+}
+
+function LabButtons({ size = "md" }: { size?: "md" | "lg" }) {
+  const pad = size === "lg" ? "px-7 py-3.5" : "px-6 py-3";
+  return (
+    <>
+      <a
+        href={LAB_URL}
+        className={`inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] ${pad} text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90`}
+      >
+        Start building
+      </a>
+      <a
+        href={LAB_ACCESS_MAILTO}
+        className={`inline-flex items-center justify-center rounded-xl border border-[color:var(--aqua)] bg-[color:var(--aqua-tint)] ${pad} text-sm font-semibold text-[color:var(--aqua)] transition hover:bg-[color:var(--aqua-tint-2)]`}
+      >
+        Request access
+      </a>
+    </>
+  );
+}
+
 /* ──────────────────────────────────────────────────────────────
    Hero
    ────────────────────────────────────────────────────────────── */
 
-function Hero() {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
-  const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "26%"]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
+const HEADLINE: { parts: string[]; className?: string }[] = [
+  { parts: ["Describe it.", "Plug it in."] },
+  { parts: ["EMWaver SI builds the rest."], className: "text-[color:var(--aqua)]" },
+];
 
+function Hero() {
   return (
-    <section
-      ref={ref}
-      className="relative isolate flex min-h-[100svh] flex-col justify-center overflow-hidden px-5 pb-16 pt-28"
-    >
+    <section className="relative isolate overflow-hidden px-5 pb-20 pt-10 md:pt-14">
       <Graticule />
       <div
         className="pointer-events-none absolute inset-0 -z-10"
@@ -230,641 +247,141 @@ function Hero() {
         }}
       />
 
-      <motion.div
-        style={{ y: contentY, opacity: contentOpacity }}
-        className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]"
-      >
-        <div>
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1, ease: EASE_OUT }}
-            className="font-mono text-[11px] uppercase tracking-[0.32em] text-[color:var(--aqua)]"
-          >
-            One board · 433 MHz + infrared · coming soon
-          </motion.div>
-
-          <h1 className="mt-5 max-w-2xl text-5xl font-semibold leading-[1.02] tracking-tight text-[color:var(--ink)] md:text-7xl">
-            <span className="block overflow-hidden">
-              <motion.span
-                className="block"
-                initial={{ y: "110%" }}
-                animate={{ y: "0%" }}
-                transition={{ duration: 0.9, delay: 0.14, ease: EASE_OUT }}
-              >
-                Capture, decode,
-              </motion.span>
-            </span>
-            <span className="block overflow-hidden">
-              <motion.span
-                className="block"
-                initial={{ y: "110%" }}
-                animate={{ y: "0%" }}
-                transition={{ duration: 0.9, delay: 0.22, ease: EASE_OUT }}
-              >
-                and replay signals
-              </motion.span>
-            </span>
-            <span className="block overflow-hidden">
-              <motion.span
-                className="block text-[color:var(--aqua)]"
-                initial={{ y: "110%" }}
-                animate={{ y: "0%" }}
-                transition={{ duration: 0.9, delay: 0.3, ease: EASE_OUT }}
-              >
-                from your phone.
-              </motion.span>
-            </span>
-          </h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.46, ease: EASE_OUT }}
-            className="mt-6 max-w-xl text-[17px] leading-8 text-[color:var(--ink-dim)]"
-          >
-            EMWaver is a sub-GHz and infrared tool on a single board that plugs
-            straight into your phone. Capture, decode, and replay real 433 MHz
-            radio and IR remotes from the{" "}
-            <span className="text-[color:var(--ink)]">iPhone and Android apps</span>.
-            No cable, no adapter, no driver, no account.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.56, ease: EASE_OUT }}
-            className="mt-8 flex flex-wrap gap-3"
-          >
-            <Link
-              href="/device"
-              className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-6 py-3 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
-            >
-              See the device
-            </Link>
-            <Link
-              href="/docs"
-              className="inline-flex items-center justify-center rounded-xl border border-[color:var(--aqua)] bg-[color:var(--aqua-tint)] px-6 py-3 text-sm font-semibold text-[color:var(--aqua)] transition hover:bg-[color:var(--aqua-tint-2)]"
-            >
-              Read the docs
-            </Link>
-            <a
-              href="#trailer"
-              className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-            >
-              Watch trailer
-            </a>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.7 }}
-            className="mt-8 flex flex-wrap gap-2"
-          >
-            {HERO_READOUT.map((r) => (
-              <ReadoutChip key={r} label={r} />
-            ))}
-          </motion.div>
-        </div>
-
-        {/* device + scope */}
+      <div className="relative z-10 mx-auto w-full max-w-6xl">
         <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1, delay: 0.4, ease: EASE_OUT }}
-          className="relative"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.1, ease: EASE_OUT }}
+          className="font-mono text-[11px] uppercase tracking-[0.32em] text-[color:var(--aqua)]"
         >
-          <div className="relative overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)]">
-            <HeroCarousel slides={HERO_SLIDES} />
-            {/* scope strip under the device */}
-            <div className="relative h-20 border-t border-[color:var(--line)] bg-[color:var(--paper)]">
-              <Graticule />
-              <div className="absolute inset-0">
-                <ScopeTrace />
-              </div>
-              <div className="absolute left-3 top-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--ink-dim)]">
-                CH1 433.92 MHz · OOK
-              </div>
-            </div>
-          </div>
+          EMWaver Lab · early access
         </motion.div>
-      </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.1, duration: 1 }}
-        className="absolute bottom-5 left-1/2 z-10 -translate-x-1/2"
-      >
-        <div className="flex h-9 w-5 items-start justify-center rounded-full border border-[color:var(--line)] p-1">
-          <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-[color:var(--aqua)]" />
-        </div>
-      </motion.div>
-    </section>
-  );
-}
-
-/* ──────────────────────────────────────────────────────────────
-   App interface panel — a themed stand-in for the Sub-GHz screen
-   (app bar · live plot · capture controls · readout log)
-   ────────────────────────────────────────────────────────────── */
-
-type AppVariant = "capture";
-
-function AppButton({
-  label,
-  tone = "ghost",
-}: {
-  label: string;
-  tone?: "primary" | "ghost";
-}) {
-  return (
-    <span
-      className={
-        "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold " +
-        (tone === "primary"
-          ? "bg-[color:var(--aqua)] text-[color:var(--paper)]"
-          : "border border-[color:var(--line)] bg-[color:var(--surface)] text-[color:var(--ink)]")
-      }
-    >
-      {label}
-    </span>
-  );
-}
-
-function AppPanel() {
-  return (
-    <div className="absolute inset-0 flex flex-col bg-[color:var(--paper)]">
-      {/* app bar */}
-      <div className="flex items-center gap-2 border-b border-[color:var(--line)] px-4 py-2.5">
-        <span className="font-mono text-[11px] tracking-wide text-[color:var(--ink-dim)]">
-          EMWaver · Sub-GHz
-        </span>
-        <span className="ml-auto font-mono text-[11px] text-[color:var(--ink-dim)]">
-          USB-MIDI
-        </span>
-        <span className="flex items-center gap-1.5 rounded-full border border-[color:var(--line)] bg-[color:var(--aqua-tint)] px-2 py-0.5 font-mono text-[10px] text-[color:var(--aqua)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--aqua)]" />
-          connected
-        </span>
-      </div>
-
-      {/* live plot */}
-      <div className="relative min-h-0 flex-1">
-        <Graticule className="opacity-60" />
-        <div className="absolute inset-0">
-          <ScopeTrace />
-        </div>
-        <div className="absolute left-3 top-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--ink-dim)]">
-          CH1 · 433.92 MHz · OOK
-        </div>
-        <div className="absolute right-3 top-2 font-mono text-[10px] tracking-[0.12em] text-[color:var(--ink-dim)]">
-          tick 10µs
-        </div>
-      </div>
-
-      {/* capture controls */}
-      <div className="flex items-center gap-2 border-t border-[color:var(--line)] px-4 py-3">
-        <AppButton label="● Record" tone="primary" />
-        <AppButton label="Stop" />
-        <AppButton label="↻ Retransmit" />
-        <span className="ml-auto font-mono text-[10px] text-[color:var(--ink-dim)]">
-          ring 65536 B
-        </span>
-      </div>
-
-      {/* readout log */}
-      <div className="border-t border-[color:var(--line)] px-4 py-2.5 font-mono text-[12px] leading-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[color:var(--aqua)]">›</span>
-          <span className="text-[color:var(--ink-dim)]">capture 433.92 MHz · OOK</span>
-          <span className="text-[color:var(--aqua)]">4096 samples → timing chart</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Scroll-gated showcase
-   ────────────────────────────────────────────────────────────── */
-
-type Pillar = {
-  id: string;
-  index: string;
-  eyebrow: string;
-  title: string;
-  headline: string;
-  body: string;
-  href: string;
-  cta: string;
-  image?: string;
-  visual?: AppVariant;
-  accent: string;
-  glow: string;
-};
-
-const PILLARS: Pillar[] = [
-  {
-    id: "device",
-    index: "01",
-    eyebrow: "The device",
-    title: "One board. Sub-GHz and infrared.",
-    headline: "STM32F042 · CC1101 433 MHz · IR RX/TX.",
-    body: "A single board on a USB-C plug: a sub-GHz radio with a 433 MHz chip antenna, and an IR receiver with a high-current emitter. The firmware owns the microsecond-tight timing, so every capture and replay lands exactly on the edge.",
-    href: "/device",
-    cta: "See the hardware",
-    image: SHOTS.board,
-    accent: "var(--aqua)",
-    glow: "var(--card-glow-aqua)",
-  },
-  {
-    id: "apps",
-    index: "02",
-    eyebrow: "Two apps",
-    title: "Your phone is the control room.",
-    headline: "iPhone and Android. No driver, no adapter.",
-    body: "Five screens on both platforms — Home, Remotes, Sampler, Sub-GHz and Packet. The board speaks class-compliant USB-MIDI, which is the trick that makes it work on iOS at all: no MFi chip, no certification, no Bluetooth pairing.",
-    href: "/docs",
-    cta: "Read the docs",
-    visual: "capture",
-    accent: "var(--aqua)",
-    glow: "var(--card-glow-aqua)",
-  },
-  {
-    id: "local",
-    index: "03",
-    eyebrow: "Nothing leaves the phone",
-    title: "Fully local. No accounts.",
-    headline: "No cloud, no relay, no sign-in.",
-    body: "Remotes, captured signals and device state stay on your phone. There is nothing to pair, nothing to provision, and no account to make — and the apps make no network calls at all.",
-    href: "/docs",
-    cta: "How it works",
-    image: SHOTS.phone,
-    accent: "var(--sky)",
-    glow: "var(--card-glow-sky)",
-  },
-];
-
-function PillarContent({ pillar }: { pillar: Pillar }) {
-  return (
-    <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:gap-14">
-      <div className="order-2 lg:order-1">
-        <div
-          className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em]"
-          style={{ color: pillar.accent }}
-        >
-          {pillar.index} · {pillar.eyebrow}
-        </div>
-        <h3 className="mt-4 text-3xl font-semibold tracking-tight text-[color:var(--ink)] sm:text-4xl">
-          {pillar.title}
-        </h3>
-        <div className="mt-3 text-lg font-semibold sm:text-xl" style={{ color: pillar.accent }}>
-          {pillar.headline}
-        </div>
-        <p className="mt-5 max-w-xl text-[15px] leading-7 text-[color:var(--ink-dim)] sm:text-base">
-          {pillar.body}
-        </p>
-        <Link
-          href={pillar.href}
-          className="group mt-7 inline-flex items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
-        >
-          {pillar.cta}
-          <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
-        </Link>
-      </div>
-
-      <div className="order-1 lg:order-2">
-        <div className="relative mx-auto aspect-[16/11] w-full max-h-[46vh] max-w-[620px] overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)] lg:max-h-[60vh] lg:max-w-none">
-          {pillar.visual ? (
-            <AppPanel />
-          ) : (
-            <motion.div
-              initial={{ scale: 1.08 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 1.1, ease: EASE_OUT }}
-              className="absolute inset-0 will-change-transform"
-            >
-              <Image
-                src={pillar.image ?? ""}
-                alt={pillar.title}
-                fill
-                unoptimized
-                sizes="(min-width: 1024px) 45vw, 100vw"
-                className="object-cover"
-              />
-            </motion.div>
-          )}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-          <div
-            className="pointer-events-none absolute inset-0 opacity-80"
-            style={{ background: `radial-gradient(120% 90% at 50% 120%, ${pillar.glow}, transparent 60%)` }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Showcase() {
-  const ref = useRef<HTMLElement>(null);
-  const [active, setActive] = useState(0);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-
-  useMotionValueEvent(scrollYProgress, "change", (v) => {
-    const i = Math.min(PILLARS.length - 1, Math.max(0, Math.floor(v * PILLARS.length)));
-    setActive(i);
-  });
-
-  const pillar = PILLARS[active];
-
-  return (
-    <section ref={ref} className="relative" style={{ height: `${PILLARS.length * 100}vh` }}>
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden bg-[color:var(--paper)]">
-        <Graticule className="opacity-50" />
-        <div
-          className="pointer-events-none absolute inset-0 transition-[background] duration-700"
-          style={{ background: `radial-gradient(900px 600px at 78% 50%, ${pillar.glow}, transparent 65%)` }}
-        />
-
-        <div className="absolute left-0 right-0 top-0 z-20 px-5 pt-24 sm:px-8">
-          <div className="mx-auto max-w-6xl">
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--aqua)]">
-              The platform
-            </div>
-            <div className="mt-2 text-sm text-[color:var(--ink-dim)]">
-              One board, two apps, nothing in the cloud.
-            </div>
-          </div>
-        </div>
-
-        {PILLARS.map((p, i) => (
-          <div
-            key={p.id}
-            className={`absolute inset-0 flex items-center py-32 transition-opacity duration-500 ease-out sm:py-28 ${
-              i === active ? "opacity-100" : "pointer-events-none opacity-0"
-            }`}
-          >
-            <PillarContent pillar={p} />
-          </div>
-        ))}
-
-        <div className="absolute bottom-9 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3">
-          {PILLARS.map((p, i) => (
-            <div key={p.id} className="flex items-center gap-3">
-              <span
-                className="font-mono text-xs transition-colors duration-300"
-                style={{ color: i === active ? "var(--ink)" : "var(--ink-dim)" }}
+        <h1 className="mt-5 max-w-5xl text-[2.5rem] font-semibold leading-[1.06] tracking-tight text-[color:var(--ink)] sm:text-5xl md:text-6xl">
+          {HEADLINE.map((line, i) => (
+            <span key={line.parts[0]} className="block overflow-hidden pb-1">
+              <motion.span
+                className={`block ${line.className ?? ""}`}
+                initial={{ y: "110%" }}
+                animate={{ y: "0%" }}
+                transition={{ duration: 0.9, delay: 0.14 + i * 0.08, ease: EASE_OUT }}
               >
-                {p.index}
-              </span>
-              <div className="h-px w-10 overflow-hidden rounded-full bg-[color:var(--line)]">
-                <div
-                  className={`h-full rounded-full bg-[color:var(--aqua)] transition-[width] duration-500 ${
-                    i === active ? "w-full" : i < active ? "w-full opacity-40" : "w-0"
-                  }`}
-                />
-              </div>
-            </div>
+                {line.parts.map((part, j) => (
+                  <span key={part} className="block sm:inline">
+                    {j > 0 ? " " : ""}
+                    {part}
+                  </span>
+                ))}
+              </motion.span>
+            </span>
           ))}
-        </div>
+        </h1>
+
+        <motion.p
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.46, ease: EASE_OUT }}
+          className="mt-6 max-w-2xl text-[17px] leading-8 text-[color:var(--ink-dim)]"
+        >
+          Arduino, ESP32 and STM32 boards. Tell the Lab what you want and plug in your board:
+          the agent writes the{" "}
+          <span className="text-[color:var(--ink)]">firmware and the app</span>, and both are
+          flashed from your browser. No toolchain, no driver.
+        </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.56, ease: EASE_OUT }}
+          className="mt-8 flex flex-wrap gap-3"
+        >
+          <LabButtons />
+        </motion.div>
+
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.66 }}
+          className="mt-4 max-w-xl text-[13px] leading-6 text-[color:var(--ink-dim)]"
+        >
+          Early access: sign-in is by invitation, with an email one-time code. There is no public
+          sign-up yet.
+        </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.7 }}
+          className="mt-6 flex flex-wrap gap-2"
+        >
+          {HERO_READOUT.map((r) => (
+            <ReadoutChip key={r} label={r} />
+          ))}
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 30, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 1, delay: 0.5, ease: EASE_OUT }}
+          className="relative mt-12"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-x-6 -bottom-10 -top-6 -z-10 opacity-90"
+            style={{
+              background:
+                "radial-gradient(60% 60% at 50% 60%, var(--card-glow-aqua), transparent 70%)",
+            }}
+          />
+          <BrowserFrame
+            src="/lab/lab-home.webp"
+            alt="EMWaver Lab on arrival: “What do you want to build?”, with a request typed in, a Connect your board button, and the apps and templates listed below"
+            priority
+            sizes="(min-width: 1152px) 1152px, 100vw"
+          />
+        </motion.div>
       </div>
     </section>
   );
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Specs — a measurement-style readout
+   How it works
    ────────────────────────────────────────────────────────────── */
 
-const SPECS: [string, string][] = [
-  ["MCU", "STM32F042G6U6 · 48 MHz · native USB"],
-  ["Sub-GHz", "CC1101 · 433.05–434.79 MHz"],
-  ["Infrared", "38 kHz receive + high-current emit"],
-  ["Capture", "Raw OOK + IR timing · µs-precise"],
-  ["Connection", "USB-C plug · class-compliant USB-MIDI"],
-  ["Power", "Bus powered — no battery to charge"],
-];
-
-function Specs() {
-  return (
-    <section className="mx-auto max-w-6xl px-5 py-20">
-      <Reveal className="max-w-3xl">
-        <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[color:var(--copper)]">
-          Specifications
-        </div>
-        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-          Bench-grade hardware, pocket-sized.
-        </h2>
-        <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-          One board that does two things well. There are no GPIO headers, no
-          Wi-Fi and no scripting language — earlier EMWaver boards had all of it,
-          and that breadth is exactly what made them hard to finish and hard to
-          carry. This one is small on purpose.
-        </p>
-      </Reveal>
-      <Reveal delay={0.08} className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--line)] sm:grid-cols-2 lg:grid-cols-3">
-        {SPECS.map(([k, v]) => (
-          <div key={k} className="bg-[color:var(--surface-3)] p-5">
-            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--aqua)]">
-              {k}
-            </div>
-            <div className="mt-2 text-sm leading-6 text-[color:var(--ink)]">{v}</div>
-          </div>
-        ))}
-      </Reveal>
-    </section>
-  );
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Trailer
-   ────────────────────────────────────────────────────────────── */
-
-function Trailer() {
-  return (
-    <section id="trailer" className="mx-auto max-w-6xl px-5 py-20">
-      <Reveal>
-        <div className="grid gap-8 md:grid-cols-[0.85fr_1.15fr] md:items-center">
-          <div>
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--aqua)]">
-              Trailer
-            </div>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-              See EMWaver in motion.
-            </h2>
-            <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-              The fastest way to understand EMWaver: a pocket signal lab that
-              captures, decodes, and replays real RF and infrared from a single
-              board you drive from your phone.
-            </p>
-            <a
-              href={trailer.href}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-6 inline-flex items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-2)] px-5 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-3)]"
-            >
-              Open on YouTube
-            </a>
-          </div>
-          <div className="overflow-hidden rounded-[1.5rem] border border-[color:var(--line)] bg-black/30 shadow-xl shadow-black/20">
-            <div className="aspect-video">
-              <iframe
-                src={trailer.embedUrl}
-                title={trailer.title}
-                className="h-full w-full"
-                credentialless=""
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        </div>
-      </Reveal>
-    </section>
-  );
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Comparison — EMWaver vs Flipper Zero vs Arduino
-   ────────────────────────────────────────────────────────────── */
-
-const comparisonRows: [string, string, string, string][] = [
-  ["Interface", "Your phone's screen — live timing charts", "128×64 monochrome screen", "External serial monitor or display"],
-  ["Sub-GHz + IR", "CC1101 433 MHz + IR RX/TX built in", "Sub-GHz + IR built in", "Add modules and wiring yourself"],
-  ["Control", "Native iPhone and Android apps", "Handheld, on-device only", "USB-tethered to a host"],
-  ["Workflow", "Purpose-built Sub-GHz + IR screens", "Apps you build and install", "Sketch compile/upload loop"],
-  ["Carry", "USB-C plug — pocket-sized, bus powered", "Handheld with a battery to charge", "Board, cables and a host"],
-];
-
-function Comparison() {
-  return (
-    <section className="mx-auto max-w-6xl px-5 py-20">
-      <Reveal className="max-w-3xl">
-        <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--sky)]">
-          Different from handhelds and dev boards
-        </div>
-        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-          EMWaver vs Flipper Zero vs Arduino
-        </h2>
-        <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
-          EMWaver is a Flipper-class explorer that trades the cramped handheld
-          and the firmware-flash loop for the screen already in your pocket. It
-          does two things — 433 MHz and infrared — and it does them well.
-        </p>
-      </Reveal>
-
-      <Reveal delay={0.08} className="mt-8 rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-3 md:p-4">
-        {/* mobile: stacked cards */}
-        <div className="grid gap-3 md:hidden">
-          {comparisonRows.map(([feature, air, flipper, arduino]) => (
-            <article key={feature} className="rounded-xl border border-[color:var(--line)] bg-[color:var(--surface-2)] p-4">
-              <h3 className="font-semibold text-[color:var(--ink)]">{feature}</h3>
-              <dl className="mt-3 grid gap-2 text-sm leading-6">
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--aqua)]">EMWaver</dt>
-                  <dd className="text-[color:var(--aqua)]">{air}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ink-dim)]">Flipper Zero</dt>
-                  <dd className="text-[color:var(--ink-dim)]">{flipper}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ink-dim)]">Arduino</dt>
-                  <dd className="text-[color:var(--ink-dim)]">{arduino}</dd>
-                </div>
-              </dl>
-            </article>
-          ))}
-        </div>
-
-        {/* desktop: table */}
-        <table className="hidden w-full table-fixed text-left text-sm md:table">
-          <colgroup>
-            <col className="w-[16%]" />
-            <col className="w-[30%]" />
-            <col className="w-[27%]" />
-            <col className="w-[27%]" />
-          </colgroup>
-          <thead className="bg-[color:var(--table-header-bg)]">
-            <tr>
-              <th className="rounded-tl-xl px-4 py-3 font-semibold text-[color:var(--ink)]" />
-              <th className="px-4 py-3 font-semibold text-[color:var(--aqua)]">EMWaver</th>
-              <th className="px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Flipper Zero</th>
-              <th className="rounded-tr-xl px-4 py-3 font-semibold text-[color:var(--ink-dim)]">Arduino</th>
-            </tr>
-          </thead>
-          <tbody className="text-[color:var(--ink-dim)]">
-            {comparisonRows.map(([feature, air, flipper, arduino]) => (
-              <tr key={feature} className="border-t border-[color:var(--table-border)] align-top">
-                <td className="px-4 py-4 font-medium text-[color:var(--ink)]">{feature}</td>
-                <td className="bg-[color:var(--aqua-tint)] px-4 py-4 text-[color:var(--aqua)]">{air}</td>
-                <td className="px-4 py-4">{flipper}</td>
-                <td className="px-4 py-4">{arduino}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Reveal>
-    </section>
-  );
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Get started + closing CTA
-   ────────────────────────────────────────────────────────────── */
-
-const steps = [
+const STEPS: { title: string; body: string }[] = [
   {
-    step: "1",
-    title: "Get the device",
-    body: "One board that does 433 MHz and infrared, on a USB-C plug. Not for sale yet — it is headed for radio certification on the EU 433 MHz band.",
-    href: "/device",
-    cta: "See the device",
+    title: "Describe it",
+    body: "Say what you want to build, in plain words: “a door reader that scans a card and shows the UID”.",
   },
   {
-    step: "2",
-    title: "Plug it into your phone",
-    body: "It seats directly in a USB-C phone and comes up as a class-compliant MIDI device. No adapter, no driver, no pairing, no account.",
-    href: "/docs",
-    cta: "Setup guide",
+    title: "Connect your board",
+    body: "Plug the board into your computer and press Connect. The Lab reads its USB ID so EMWaver SI knows what is plugged in. Nothing is opened or sent to it.",
   },
   {
-    step: "3",
-    title: "Open the app",
-    body: "Five screens on iPhone and Android — Home, Remotes, Sampler, Sub-GHz and Packet. Start capturing in seconds.",
-    href: "/docs",
-    cta: "Read the docs",
+    title: "EMWaver SI writes and builds",
+    body: "It writes the firmware and builds it on our server, then writes the web app that drives the board.",
+  },
+  {
+    title: "Flash it and use it",
+    body: "The page flashes the board and talks to it from the browser. The app you built is saved in your list.",
   },
 ];
 
-function GetStarted() {
+function HowItWorks() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-20">
-      <Reveal>
-        <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--aqua)]">
-          Get started
-        </div>
-        <h2 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
-          From box to first capture in three steps.
-        </h2>
-      </Reveal>
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {steps.map((item, i) => (
-          <Reveal key={item.step} delay={i * 0.08}>
-            <Link
-              href={item.href}
-              className="block h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6 transition hover:bg-[color:var(--surface-2)]"
-            >
+      <SectionHead eyebrow="How it works" title="From a sentence to a working board in four steps." />
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map((s, i) => (
+          <Reveal key={s.title} delay={i * 0.08}>
+            <div className="h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6">
               <div className="font-mono text-xs font-semibold text-[color:var(--aqua)]">
-                Step {item.step}
+                {String(i + 1).padStart(2, "0")}
               </div>
-              <div className="pt-3 text-lg font-semibold text-[color:var(--ink)]">{item.title}</div>
-              <p className="pt-2 text-sm leading-6 text-[color:var(--ink-dim)]">{item.body}</p>
-              <div className="pt-5 text-sm font-semibold text-[color:var(--sky)]">{item.cta} →</div>
-            </Link>
+              <div className="pt-3 text-lg font-semibold text-[color:var(--ink)]">{s.title}</div>
+              <p className="pt-2 text-sm leading-6 text-[color:var(--ink-dim)]">{s.body}</p>
+            </div>
           </Reveal>
         ))}
       </div>
@@ -872,40 +389,185 @@ function GetStarted() {
   );
 }
 
-function ClosingCTA() {
+/* ──────────────────────────────────────────────────────────────
+   A real build
+   ────────────────────────────────────────────────────────────── */
+
+const EXAMPLE_FACTS = [
+  "Flashes the Black Pill over its ROM DFU bootloader",
+  "Opens a serial console from the page",
+  "Reads and dumps MIFARE Classic 1K cards, and writes them",
+  "Sets the UID of a Gen2 “magic” card",
+];
+
+function RealExample() {
   return (
-    <section className="relative overflow-hidden px-5 py-24">
+    <section className="relative mx-auto max-w-6xl px-5 py-20">
+      <SectionHead
+        eyebrow="A real build · 2026-10-13"
+        title="A Black Pill and an RC522 card reader."
+        accent="var(--copper)"
+      />
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-2 lg:gap-12">
+        <Reveal>
+          <p className="text-[15px] leading-7 text-[color:var(--ink-dim)]">
+            The first thing built on the Lab was an RFID tool for a Black Pill STM32F411 with an
+            RC522 reader. The agent wrote the firmware and the page; it ran on the hardware on the
+            first flash. It is now the first template.
+          </p>
+          <p className="mt-5 rounded-xl border border-[color:var(--line)] bg-[color:var(--copper-tint)] px-4 py-3 text-sm leading-6 text-[color:var(--ink)]">
+            Use cards you own. The page says so itself, and asks for a typed confirmation before it
+            writes block 0 or a sector trailer.
+          </p>
+        </Reveal>
+        <Reveal delay={0.08}>
+          <ul className="space-y-3">
+            {EXAMPLE_FACTS.map((f) => (
+              <li key={f} className="flex gap-3 text-[15px] leading-6 text-[color:var(--ink)]">
+                <span
+                  aria-hidden
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--aqua)]"
+                />
+                {f}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      </div>
+      <Reveal delay={0.1} className="mt-10">
+        <BrowserFrame
+          src="/lab/lab-app.webp"
+          alt="The Black Pill RFID app open in the Lab beside the agent’s board: Check reader, Scan card and Dump card buttons, a block writer and a magic-card UID writer, with the agent confirming a verified write"
+          sizes="(min-width: 1152px) 1152px, 100vw"
+        />
+      </Reveal>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────
+   Boards and what you need
+   ────────────────────────────────────────────────────────────── */
+
+const BOARDS: { family: string; detail: string }[] = [
+  { family: "STM32", detail: "Black Pill F411, flashed over its ROM DFU bootloader" },
+  { family: "Arduino (AVR)", detail: "Uno and Nano" },
+  { family: "ESP32", detail: "ESP32, ESP32-S3 and ESP32-C3" },
+];
+
+function BoardsAndNeeds() {
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-20">
+      <SectionHead eyebrow="Boards and what you need" title="A board, a browser, and an invitation." />
+      <div className="mt-8 grid gap-4 lg:grid-cols-3">
+        <Reveal>
+          <div className="h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6">
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--aqua)]">
+              Boards today
+            </div>
+            <dl className="mt-4 space-y-4">
+              {BOARDS.map((b) => (
+                <div key={b.family}>
+                  <dt className="text-base font-semibold text-[color:var(--ink)]">{b.family}</dt>
+                  <dd className="mt-0.5 text-sm leading-6 text-[color:var(--ink-dim)]">{b.detail}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </Reveal>
+        <Reveal delay={0.08}>
+          <div className="h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6">
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--sky)]">
+              Your browser
+            </div>
+            <p className="mt-4 text-sm leading-6 text-[color:var(--ink)]">
+              Chrome or Edge on a computer, or Chrome on Android. The Lab talks to your board
+              through WebUSB, Web Serial and Web Bluetooth.
+            </p>
+            <p className="mt-3 text-sm leading-6 text-[color:var(--ink-dim)]">
+              Safari, Firefox and iOS lack those APIs, so they cannot reach a board. You install no
+              toolchain and no driver.
+            </p>
+          </div>
+        </Reveal>
+        <Reveal delay={0.16}>
+          <div className="h-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--surface-3)] p-6">
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--copper)]">
+              Your apps and templates
+            </div>
+            <p className="mt-4 text-sm leading-6 text-[color:var(--ink)]">
+              Every app you build is kept and listed on your Lab home.
+            </p>
+            <p className="mt-3 text-sm leading-6 text-[color:var(--ink-dim)]">
+              Good ones become templates, so the next project starts from something that already
+              works.
+            </p>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────
+   Coming soon: the device
+   ────────────────────────────────────────────────────────────── */
+
+const DEVICE_READOUT = ["433 MHz sub-GHz", "Infrared", "iPhone + Android", "Fully local"];
+
+function DeviceTeaser() {
+  return (
+    <section className="relative isolate overflow-hidden px-5 py-20">
       <Graticule className="opacity-60" />
       <div
-        className="pointer-events-none absolute inset-0 opacity-90"
+        className="pointer-events-none absolute inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(760px 460px at 50% 0%, var(--aqua-tint-2), transparent 62%), radial-gradient(700px 460px at 50% 120%, var(--sky-tint), transparent 60%)",
+            "radial-gradient(760px 460px at 20% 50%, var(--aqua-tint-2), transparent 62%), radial-gradient(700px 460px at 90% 100%, var(--sky-tint), transparent 60%)",
         }}
       />
-      <Reveal className="relative mx-auto max-w-3xl text-center">
-        <h2 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
-          Meet EMWaver.
-        </h2>
-        <p className="mx-auto mt-5 max-w-xl text-[15px] leading-7 text-[color:var(--ink-dim)] sm:text-base">
-          One board, one phone. Capture, decode, and replay real signals — 433 MHz
-          and infrared, fully local, ready in seconds.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/device"
-            className="inline-flex items-center justify-center rounded-xl bg-[color:var(--aqua)] px-7 py-3.5 text-sm font-semibold text-[color:var(--paper)] transition hover:opacity-90"
-          >
-            See the device
-          </Link>
-          <Link
-            href="/docs"
-            className="inline-flex items-center justify-center rounded-xl border border-[color:var(--aqua)] bg-[color:var(--aqua-tint)] px-7 py-3.5 text-sm font-semibold text-[color:var(--aqua)] transition hover:bg-[color:var(--aqua-tint-2)]"
-          >
-            Read the docs
-          </Link>
-        </div>
-      </Reveal>
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-14">
+        <Reveal className="order-2 lg:order-1">
+          <div className="relative overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--image-well)] shadow-[0_40px_120px_var(--shadow-heavy)]">
+            <DeviceCarousel slides={DEVICE_SLIDES} />
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.08} className="order-1 lg:order-2">
+          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[color:var(--copper)]">
+            Coming soon
+          </div>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">
+            The EMWaver device.
+          </h2>
+          <p className="mt-4 text-[15px] leading-7 text-[color:var(--ink-dim)]">
+            One pocket-sized board with a 433 MHz sub-GHz radio and infrared, on a USB-C plug that
+            goes straight into your phone. It comes with iPhone and Android apps to capture, decode
+            and replay real remotes and radio signals, and it is fully local: no account, and the
+            apps make no network calls. It is not for sale yet.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {DEVICE_READOUT.map((r) => (
+              <ReadoutChip key={r} label={r} />
+            ))}
+          </div>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link
+              href="/device"
+              className="group inline-flex items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition hover:bg-[color:var(--surface-2)]"
+            >
+              About the device
+              <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+            </Link>
+            <Link
+              href="/videos"
+              className="inline-flex items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold text-[color:var(--sky)] transition hover:opacity-80"
+            >
+              Watch the trailer
+            </Link>
+          </div>
+        </Reveal>
+      </div>
     </section>
   );
 }
@@ -921,12 +583,10 @@ export default function HomeLanding() {
       <SiteHeader />
       <main>
         <Hero />
-        <Showcase />
-        <Specs />
-        <Trailer />
-        <Comparison />
-        <GetStarted />
-        <ClosingCTA />
+        <HowItWorks />
+        <RealExample />
+        <BoardsAndNeeds />
+        <DeviceTeaser />
       </main>
     </div>
   );
