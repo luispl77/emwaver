@@ -18,7 +18,7 @@ os.environ.setdefault("AGENT_CORE_LOGO", os.path.join(os.path.dirname(LAB), "web
 
 
 def main():
-    from kernel.knowledge import load
+    from shell.server import load
     from shell.server import PACK, SEED, Runtime
     import labshell
 
@@ -28,8 +28,6 @@ def main():
     if not os.path.isfile(os.path.join(folder, "AGENTS.md")):  # first start: agent-core's seed app, the lab's AGENTS.md
         shutil.copytree(SEED, folder, dirs_exist_ok=True)
         shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(folder, "AGENTS.md"))
-    if not os.path.isdir(os.path.join(folder, "fw")):  # the first target, as a template
-        shutil.copytree(os.path.join(LAB, "seed", "fw"), os.path.join(folder, "fw"))
     runtime = Runtime(folder, "EMWaver Lab", None, port, port + 1, pack=labshell.pack(load(PACK)), state=state, host="0.0.0.0",
                       public_url=os.environ.get("LAB_URL", "https://lab.emwaver.ai"))
     runtime.shell = labshell.Lab(runtime)

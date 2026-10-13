@@ -1,8 +1,0 @@
-{
-  "name": "Black Pill F411 + RC522",
-  "mcu": "STM32F411CEU6",
-  "build": "make",
-  "image": "build/blackpill.bin",
-  "flash": {"method": "dfuse", "address": "0x08000000", "erase": "sectors"},
-  "usb": {"run": "0483:5740", "dfu": "0483:df11"}
-}

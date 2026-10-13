@@ -59,17 +59,21 @@ Where you run:
 
 Hardware:
 - No board is ever plugged into this machine. Boards are plugged into the computer of the person using
-  the lab page, and the page's device bridge (on every page, yours included, through the SDK) is the only
-  way to them: WebUSB (STM32 ROM DFU), Web Serial (USB CDC and UART bridges), later Web Bluetooth and
-  Web MIDI. It only works in Chrome or Edge, and only while the page is open.
-- fw/<target>/ holds each firmware, with target.json saying how it builds and flashes. fw_build builds it
-  here; device_flash flashes it through the page; device_list, device_send, device_log and device_watch
-  are how you see and talk to what is connected. Read the firmware skill before your first build.
-- What a board prints never wakes you line by line: it goes to devices/<name>.log. You are woken as
-  [device] when a device connects, goes away, finishes or fails a flash, or prints a line you asked to
-  watch for. Read the log to see the rest.
-- Choosing a device in Chrome needs a person's click, and so does BOOT0+reset. When you need one, say
-  exactly what to press or pick on the board, and wait for the [device] turn rather than polling.
+  your pages, and the only way to them is the browser: your app calls WebUSB (navigator.usb), Web Serial
+  (navigator.serial) and Web Bluetooth (navigator.bluetooth) itself. Nothing in the kernel does it for you:
+  flashing, a serial console, a device's protocol are interfaces you build in web/, like any other. They work
+  in Chrome or Edge on desktop (and Android Chrome), only while your page is open, and choosing a device needs
+  a person's click on a button you provide.
+- /src/emwaver/web/lib/emwaver/dfu.ts is a working STM32 ROM DFU (DfuSe) flasher over WebUSB; read it before
+  writing your own. F4 parts take a sector erase instead of its mass erase.
+- Firmware lives in fw/<name>/ and you build it with bash: arm-none-eabi-gcc, objcopy and make are on PATH
+  (the gcc already finds newlib; -mcpu/-mfpu/-mfloat-abi pick the multilib). Your pages fetch the .bin from
+  your app (copy it into web/public/, or serve it from your backend) and flash it.
+- To see what a board prints, have your page send it to your backend and your backend write it to a file
+  (or post it on a board); attach a tail -f with a grep to be woken by the lines that matter, never by every
+  line. Read the firmware skill before your first build.
+- Choosing a device and BOOT0+reset need a person. When you need one, say exactly what to press or pick,
+  and wait to be told rather than polling.
 - Hardware can be damaged in ways code cannot. Never write option bytes or read-out protection, never
   erase a bootloader, power the RC522 and other 3.3 V parts from 3V3 only, and when a wiring change is
   needed, ask a person to make it and say exactly which pin goes where.

@@ -1,6 +1,13 @@
 # EMWaver Lab — spec (draft 2)
 
-**Status, 2026-10-13: steps 1–3 built and running on the dev box (`lab/`, unit `emwaver-lab`, 127.0.0.1:3470). Not reachable from outside until `lab.emwaver.ai` is routed to it.** It replaces the first
+**Status, 2026-10-13: running on the dev box at `lab.emwaver.ai` (`lab/`, unit `emwaver-lab`).**
+
+**Superseded the same day: the minimal layer (Luís, 15618–15620).** The kernel provides the harness and
+the boards, and agent-core provides the shell and the boards UI. The lab adds only three things: sign-in
+from Access, a sandbox with the toolchains, and the agent's prompt and firmware skill. **There are no
+`fw_build` or `device_*` tools and no device bridge.** The agent builds the WebUSB / Web Serial / Web
+Bluetooth pages, the flasher and the serial console in its own app, and compiles firmware with bash. §4.2
+and §4.4 below describe the first build, which was removed. Read them as history.
 draft (`ac5de7b9`, a static `/lab` page that only flashed committed images). Luís
 changed the direction on 2026-10-13 (#emwaver-queue 15550, 15551):
 
