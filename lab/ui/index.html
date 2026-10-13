@@ -138,7 +138,7 @@ body[data-auth="in"] #home .sub{display:none}
 .empty-row{padding:14px;color:var(--inkFade);font-size:14px}
 #videoSec{width:100%;min-width:0}
 body[data-auth="out"] #appsSec{display:none}
-body[data-auth="in"] #videoSec{display:none}
+body[data-auth="in"] #videoSec{max-width:760px;margin:48px auto 0}
 #vwrap{width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#05080e;box-shadow:0 0 0 1px rgba(232,238,246,.07)}
 #vwrap{position:relative}
 #vwrap video{width:100%;height:100%;display:block;object-fit:cover;background:#05080e}
@@ -152,6 +152,8 @@ body[data-auth="in"] #videoSec{display:none}
 #vwrap.playing .shot,#vwrap.playing .play,#vwrap.playing .cap{display:none}
 #how{display:none;grid-column:1/-1;width:100%;margin-top:clamp(56px,9vh,104px)}
 body[data-auth="out"] #how{display:block}
+body[data-auth="in"] #how{display:block;max-width:760px;margin:48px auto 8px}
+body[data-auth="in"] #how h2{font-size:22px}
 #how h2{margin:0 0 22px;font-weight:400;font-size:clamp(24px,2.4vw,30px);letter-spacing:-.02em;color:var(--ink)}
 #how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px)}
 #how li img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;display:block;background:#05080e}
