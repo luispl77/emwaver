@@ -149,7 +149,7 @@ class Billing:
     def stripe(self, method, path, params=None):
         data = urllib.parse.urlencode(form(params or {})).encode() if method == "POST" else None
         req = urllib.request.Request(f"https://api.stripe.com/v1/{path}", data, method=method, headers={
-            "Authorization": "Bearer " + self.config()["stripe_key"], "Stripe-Version": "2024-06-20",
+            "Authorization": "Bearer " + self.config()["stripe_key"], "Stripe-Version": "2025-03-31.basil",
             "Content-Type": "application/x-www-form-urlencoded"})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -218,8 +218,11 @@ class Billing:
             **({"customer": plan["customer"]} if plan.get("customer") else {"customer_email": email}),
             "client_reference_id": Lab.who(email), "metadata": {"email": email},
             "subscription_data": {"metadata": {"email": email}}, "allow_promotion_codes": True,
-            "billing_address_collection": "required", "tax_id_collection": {"enabled": True},
-            "automatic_tax": {"enabled": bool(c.get("automatic_tax"))},
+            # Stripe Managed Payments (on by default on the EMWaver account) makes Stripe the merchant of record and
+            # does tax itself: it refuses automatic_tax off. "managed": false in billing.json is the opt-out.
+            **({"billing_address_collection": "required", "tax_id_collection": {"enabled": True},
+                "automatic_tax": {"enabled": bool(c.get("automatic_tax"))}, "managed_payments": {"enabled": False}}
+               if c.get("managed") is False else {}),
             **({"customer_update": {"address": "auto", "name": "auto"}} if plan.get("customer") else {}),
             "success_url": base + "/?billing=done", "cancel_url": base + "/?billing=cancel"})
         return session["url"]
