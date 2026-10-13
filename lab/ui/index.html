@@ -23,6 +23,9 @@
   --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
   --muted:rgba(232,238,246,.56);
 }
+@font-face{font-family:"Space Grotesk";src:url(/ui/fonts/SpaceGrotesk-Regular.ttf) format("truetype");font-weight:300 449;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url(/ui/fonts/SpaceGrotesk-Medium.ttf) format("truetype");font-weight:450 900;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(/ui/fonts/IBMPlexMono-Regular.ttf) format("truetype");font-display:swap}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -85,7 +88,7 @@ body[data-auth="out"] #homeIn{justify-content:flex-start}
 #lead{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center}
 body[data-auth="out"] #lead{padding-top:clamp(4px,3vh,28px)}
 body[data-auth="in"] #lead{padding-top:clamp(20px,8vh,96px)}
-#home h1{margin:0;font-family:var(--serif);font-weight:330;font-size:clamp(40px,4.4vw,56px);line-height:1.08;letter-spacing:-.015em;color:var(--ink);text-wrap:balance}
+#home h1{margin:0;font-family:var(--sans);font-weight:400;font-size:clamp(40px,4.6vw,60px);line-height:1.04;letter-spacing:-.035em;color:var(--ink);text-wrap:balance}
 #home .sub{margin:16px 0 0;color:var(--inkDim);font-size:16px;line-height:1.5}
 body[data-auth="in"] #home .sub{display:none}
 #build{width:100%;max-width:600px;margin-top:32px;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left}
@@ -137,7 +140,25 @@ body[data-auth="in"] #home .sub{display:none}
 body[data-auth="out"] #appsSec{display:none}
 body[data-auth="in"] #videoSec{display:none}
 #vwrap{width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#05080e;box-shadow:0 0 0 1px rgba(232,238,246,.07)}
+#vwrap{position:relative}
 #vwrap video{width:100%;height:100%;display:block;object-fit:cover;background:#05080e}
+#vwrap .shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#vwrap .play{position:absolute;left:18px;bottom:18px;display:inline-flex;align-items:center;gap:10px;border:0;cursor:pointer;
+  background:rgba(8,12,18,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#e8eef6;border-radius:999px;padding:9px 16px 9px 12px;font-size:14px}
+#vwrap .play:hover{background:rgba(8,12,18,.86)}
+#vwrap .play i{width:26px;height:26px;border-radius:50%;background:#e8eef6;display:grid;place-items:center}
+#vwrap .play i:after{content:"";border-left:9px solid #0a0f16;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:2px}
+#vwrap .cap{position:absolute;right:18px;bottom:22px;font-family:var(--mono);font-size:11.5px;color:rgba(232,238,246,.7);text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#vwrap.playing .shot,#vwrap.playing .play,#vwrap.playing .cap{display:none}
+#how{display:none;grid-column:1/-1;width:100%;margin-top:clamp(56px,9vh,104px)}
+body[data-auth="out"] #how{display:block}
+#how h2{margin:0 0 22px;font-weight:400;font-size:clamp(24px,2.4vw,30px);letter-spacing:-.02em;color:var(--ink)}
+#how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px)}
+#how li img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;display:block;background:#05080e}
+#how li b{display:block;margin:14px 0 4px;font-weight:500;font-size:16px;color:var(--ink)}
+#how li b span{font-family:var(--mono);font-size:12px;color:var(--inkFade);margin-right:8px;font-weight:400}
+#how li p{margin:0;color:var(--inkDim);font-size:14.5px;line-height:1.5}
+@media (max-width:899px){#how ol{grid-template-columns:1fr}}
 #foot{display:none;grid-column:1/-1;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 0;margin-top:40px;font-size:12.5px;color:var(--inkFade)}
 body[data-auth="out"] #foot{display:flex}
 #foot p,#foot nav{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
@@ -316,7 +337,12 @@ body.collapsed #reopen{display:inline-flex}
             <div id="appsList"></div>
           </div>
         </div>
-        <section id="videoSec" aria-label="Video"><div id="vwrap"><video src="/lab/emwaver-lab.mp4" poster="/lab/emwaver-lab-poster.jpg" autoplay muted loop playsinline onerror="this.closest('#videoSec').hidden=true"></video></div></section>
+        <section id="videoSec" aria-label="Video"><div id="vwrap"><video preload="none" muted playsinline controls src="/lab/emwaver-lab.mp4" poster="/ui/hero.jpg"></video><img class="shot" src="/ui/hero.jpg" alt="A Black Pill STM32 board with an RC522 reader, flashed and running, in front of EMWaver Lab on a laptop"><button type="button" class="play" onclick="const w=this.closest('#vwrap');w.classList.add('playing');w.querySelector('video').play()"><i></i>Watch it build · 35 s</button></div></section>
+        <section id="how" aria-label="How it works"><h2>From a sentence to a working board.</h2><ol>
+<li><img src="/ui/step1.jpg" alt="A Black Pill STM32 board wired to an RC522 RFID reader, about to be plugged into a laptop" loading="lazy"><b><span>01</span>Plug in your board</b><p>Arduino, ESP32 or STM32 over USB. Connect your board tells EMWaver SI what it is.</p></li>
+<li><img src="/ui/step2.jpg" alt="EMWaver SI on the board confirming a magic card's UID was written and verified" loading="lazy"><b><span>02</span>Say what you want</b><p>Describe it in plain words. <span class="agentName">EMWaver SI</span> asks about wiring when it needs to.</p></li>
+<li><img src="/ui/step3.jpg" alt="The Black Pill flashed and running, its serial console open on the laptop" loading="lazy"><b><span>03</span>It builds and flashes</b><p>Firmware compiled on our side, flashed over WebUSB from the page, with an app to drive it.</p></li>
+</ol></section>
         <footer id="foot">
           <p>Early access, by invitation<span class="sep">·</span><a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Request access</a></p>
           <nav><span class="sep">·</span><a href="/device">Device</a><span class="sep">·</span><a href="/privacy">Privacy</a><span class="sep">·</span><a href="/terms">Terms</a><span class="sep">·</span><a href="/news">News</a></nav>
