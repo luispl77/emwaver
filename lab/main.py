@@ -32,6 +32,8 @@ def main():
                       public_url=os.environ.get("LAB_URL", "https://lab.emwaver.ai"))
     runtime.shell = labshell.Lab(runtime)
     runtime.identity = runtime.shell.identity
+    if not runtime.app.page():  # the seed app (a board and a top bar) built once, so / is never an empty page
+        print(runtime.app.build(), flush=True)
     runtime.serve()
 
 
