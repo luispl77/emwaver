@@ -44,6 +44,7 @@ from kernel.harness.models import Chat, Claude, ModelError  # noqa: E402
 
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
 from preview import Preview  # noqa: E402  (lab/preview.py: the plan a visitor sees before signing in)
+from visits import Visits  # noqa: E402  (lab/visits.py: the visit funnel the console's Ads page reads)
 
 NAME = "EMWaver"  # the agent, as people and the agent itself see it (Luís 28308: "EMWaver", formerly "EMWaver SI")
 ENTITY = "EMWaver SI"  # its identity on the boards: kept, so existing chats keep their read cursor and authorship
@@ -455,6 +456,7 @@ class Lab:
         self.models, self.admins, self.options = ModelsConfig(state, self.logins), ADMINS, OPTIONS
         self.pack = load(os.path.join(LAB, "knowledge"))
         self.preview = Preview(state, self.models, NAME)
+        self.visits = Visits(state)
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
     @staticmethod
@@ -636,6 +638,12 @@ class Handler(BaseHTTPRequestHandler):
             b = self.body(1 << 16) or {}
             out = lab.preview.answer(self.headers, b.get("text"), b.get("board"))
             return self.send(200 if "plan" in out else 429 if out["error"] in ("limit", "busy") else 400 if out["error"] == "empty" else 503, out)
+        if path == "/api/visit" and method == "POST":  # public: one funnel step from the page (visits.py)
+            b = self.body(4096) or {}
+            step = str(b.get("step", ""))
+            ok = step in lab.visits.CLIENT and lab.visits.record(step, str(b.get("vid", "")), b.get("src") if isinstance(b.get("src"), dict) else None,
+                                          self.headers, user["email"] if user else None)
+            return self.send(204 if ok else 400, "")
         if path == "/api/billing/webhook" and method == "POST":
             size = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(size) if size < 1 << 20 else b""
@@ -706,6 +714,7 @@ class Handler(BaseHTTPRequestHandler):
             bid = sess.boards.own(sess.boards.person(user["email"], role="operator"))
             sess.boards.post(bid, user["name"], "human", text)
             sess.wake(bid)
+            lab.visits.record("built", email=user["email"])
             return self.send(200, {"name": name})
         if path == "/api/apps/new" and method == "POST":
             body = self.body(4096) or {}

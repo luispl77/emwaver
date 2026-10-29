@@ -155,6 +155,9 @@ td.per .d{color:var(--inkFade);font-size:12.5px}
 .radios label{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
 input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
 .hint{font-size:12.5px;color:var(--inkFade);margin-top:10px;max-width:680px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:68px;border-bottom:1px solid var(--line)}
+.spark>div{flex:1;max-width:22px;display:flex;align-items:flex-end;height:100%}
+.spark i{display:block;width:100%;background:var(--sky);opacity:.75;border-radius:2px 2px 0 0}
 .narrow{max-width:460px}
 .disk{height:8px;border-radius:4px;background:rgba(232,238,246,.1);overflow:hidden;max-width:560px;margin:10px 0 6px}
 .disk i{display:block;height:100%;background:var(--aqua)}
@@ -351,7 +354,7 @@ async function render(){
   const [title,fn]=VIEWS[route.path];
   document.title=title+' · EMWaver Console';
   const vi=$('#viewIn');
-  vi.innerHTML='<div class="vh"><h1>'+esc(title)+'</h1><div class="sp"></div>'+(fn===vAds?'':'<button class="btn sm" id="refresh">Refresh</button>')+'</div><div id="vb"><div class="loading">Loading…</div></div>';
+  vi.innerHTML='<div class="vh"><h1>'+esc(title)+'</h1><div class="sp"></div>'+'<button class="btn sm" id="refresh">Refresh</button>'+'</div><div id="vb"><div class="loading">Loading…</div></div>';
   const rb=$('#refresh');if(rb)rb.onclick=()=>run(fn,my,true);
   $('#view').scrollTop=0;
   run(fn,my,false);
@@ -693,7 +696,41 @@ async function vSubs(vb,my){
 }
 
 /* ---------- ads ---------- */
-async function vAds(vb){vb.innerHTML='<div class="dim">No campaigns yet. Reddit Ads will report here, like Monte Lua\'s.</div>';}
+/* The visit funnel (lab/visits.py): who landed, typed, saw a plan, went to sign in, signed in, built, subscribed;
+   by source (utm_source / Reddit click id / referrer / direct) and campaign. Ad spend is not connected yet. */
+let adsDays=30;
+const FUNNEL=[['landed','Visitors'],['typed','Typed'],['plan','Saw a plan'],['signin','To sign-in'],['signed_in','Signed in'],['built','Built'],['subscribed','Subscribed']];
+async function vAds(vb,my){
+  const d=await api('/api/console/ads?days='+adsDays);if(!live(my))return;
+  const t=d.total||{},base=+t.landed||0,pct=n=>base?Math.round((+n||0)/base*1000)/10+'%':'—';
+  let h='<div class="tools"><div style="width:170px"><select id="adsDays" class="input">'+[7,30,90].map(n=>'<option value="'+n+'"'+(n===adsDays?' selected':'')+'>Last '+n+' days</option>').join('')+'</select></div>'+
+    '<span class="fade">Plans today: '+num((d.preview_today||{}).count)+' · '+'$'+(+(d.preview_today||{}).usd||0).toFixed(4)+'</span></div>';
+  h+='<div class="stats" style="margin-bottom:22px">'+FUNNEL.map(([k,l],i)=>'<div class="stat"><div class="micro">'+esc(l)+'</div><div class="v">'+num(t[k])+'</div>'+(i?'<div class="s">'+pct(t[k])+'</div>':(d.mobile!=null&&base?'<div class="s">'+Math.round(d.mobile/base*100)+'% on phones</div>':''))+'</div>').join('')+'</div>';
+  const src=d.sources||[];
+  h+='<h2>By source</h2>';
+  if(!src.length)h+='<div class="empty">No visits in the last '+adsDays+' days.</div>';
+  else{
+    h+='<div class="tw"><table class="stack"><thead><tr><th>Source</th><th class="hn">Campaign</th>'+FUNNEL.map(([k,l],i)=>'<th class="n'+(i&&i<5?' hn':'')+'">'+esc(l)+'</th>').join('')+'</tr></thead><tbody>';
+    for(const r of src)h+='<tr><td>'+esc(r.source)+'</td><td class="hn mono fade">'+esc(r.campaign||'—')+'</td>'+FUNNEL.map(([k,l],i)=>'<td class="n'+(i&&i<5?' hn':'')+'" data-l="'+esc(l)+'">'+num(r[k])+'</td>').join('')+'</tr>';
+    h+='</tbody></table></div>';
+  }
+  const days=d.daily||[];
+  if(days.length){
+    const max=Math.max(1,...days.map(x=>x.landed||0));
+    h+='<h2 style="margin-top:26px">Visitors a day</h2><div class="spark">'+days.map(x=>'<div title="'+esc(x.day)+': '+num(x.landed)+' visitors, '+num(x.plan)+' plans, '+num(x.signed_in)+' signed in"><i style="height:'+Math.max(2,Math.round((x.landed||0)/max*64))+'px"></i></div>').join('')+'</div>';
+  }
+  const pl=d.plans||[];
+  h+='<h2 style="margin-top:26px">What visitors asked for</h2>';
+  if(!pl.length)h+='<div class="empty">No plan requests yet.</div>';
+  else{
+    h+='<div class="tw"><table class="stack"><thead><tr><th>When</th><th>Request</th><th class="n hn">Cost</th><th class="n hn">Time</th></tr></thead><tbody>';
+    for(const p of pl)h+='<tr><td class="t">'+rel(p.ts)+'</td><td>'+esc(p.text)+(p.error?' <span class="warn">'+esc(p.error)+'</span>':'')+'</td><td class="n hn mono">$'+(+p.usd||0).toFixed(4)+'</td><td class="n hn">'+(p.secs!=null?esc(p.secs)+' s':'—')+'</td></tr>';
+    h+='</tbody></table></div>';
+  }
+  h+='<div class="hint">First-party, no cookies: the page keeps a random visitor id and the first source it came with (utm tags, Reddit\'s rdt_cid, else the referrer). Admins are left out. Ad spend is not connected yet: tag Reddit ads with utm_source=reddit&amp;utm_campaign=&lt;name&gt;.</div>';
+  vb.innerHTML=h;
+  const s=$('#adsDays');if(s)s.onchange=()=>{adsDays=+s.value;run(vAds,my,true);};
+}
 
 /* ---------- settings ---------- */
 async function vSettings(vb,my){

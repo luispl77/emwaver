@@ -494,7 +494,26 @@ function showBanner(t,link){const b=$('#banner');b.textContent=t;
   if(link){const a=document.createElement('a');a.href=loginURL();a.textContent=link;b.appendChild(a);}
   b.classList.add('on');}
 function loginURL(next){return '/login?next='+encodeURIComponent(next||(location.pathname+location.search+location.hash));}
-function signIn(next){location.href=loginURL(next);}
+function signIn(next){visit('signin');location.href=loginURL(next);}
+/* the visit funnel (lab/visits.py, the console's Ads page): a random visitor id in localStorage, no cookie; the first
+   source it came with (utm tags, Reddit's rdt_cid, else the referrer) is the one it keeps. Each step once per visit. */
+var visit=(()=>{
+  let vid=null,src=null;const now={},q=new URLSearchParams(location.search);
+  for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','rdt_cid'])if(q.get(k))now[k]=q.get(k).slice(0,120);
+  try{const r=document.referrer&&new URL(document.referrer).hostname;if(r&&!/(^|\.)emwaver\.ai$|cloudflareaccess\.com$/.test(r))now.ref=r;}catch(e){}
+  try{vid=localStorage.getItem('emw.vid');
+    if(!vid){vid=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('emw.vid',vid);}
+    src=JSON.parse(localStorage.getItem('emw.src')||'null');
+    if(!src&&Object.keys(now).length){src=now;localStorage.setItem('emw.src',JSON.stringify(now));}}catch(e){}
+  const sent=new Set();
+  return step=>{
+    if(!vid||sent.has(step))return;sent.add(step);
+    if(step==='landed'||step==='signed_in'){try{if(sessionStorage.getItem('emw.v.'+step))return;sessionStorage.setItem('emw.v.'+step,'1');}catch(e){}}
+    const body=JSON.stringify({step,vid,src:src||now});
+    try{if(navigator.sendBeacon&&navigator.sendBeacon('/api/visit',new Blob([body],{type:'application/json'})))return;}catch(e){}
+    fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true}).catch(()=>{});
+  };
+})();
 // signed in or out: the whole page changes shape (claude.ai-style landing vs. the bench)
 function setAuth(v,msg){
   signedIn=v;document.body.dataset.auth=v?'in':'out';
@@ -862,7 +881,7 @@ function noUsbNote(){
   return 'Sent from '+kind+' without WebUSB or Web Serial: no board can be connected here.';
 }
 const want=$('#want');
-function updateBuild(){$('#buildBtn').disabled=!(want.value.trim()||board);if(signedIn===false)applyAuthUI();}
+function updateBuild(){$('#buildBtn').disabled=!(want.value.trim()||board);if(signedIn===false){applyAuthUI();if(want.value.trim())visit('typed');}}
 /* The plan before sign-in (Luís 27680 item 6; lab/preview.py): signed out, the first press shows EMWaver's short plan
    for what was typed; the second (same text) signs in and builds it. Over the limit or with no model, straight to sign-in. */
 var previewed=null;
@@ -876,7 +895,7 @@ async function seePlan(){
     const r=await fetch('/api/preview',{method:'POST',headers:{'content-type':'application/json'},
       body:JSON.stringify({text:want.value.trim(),board:board?board.text:''})});
     const j=await r.json().catch(()=>({}));
-    if(j.plan){previewed=key;planShow('on',md(j.plan));return;}
+    if(j.plan){previewed=key;planShow('on',md(j.plan));visit('plan');return;}
     if(j.error==='limit'||j.error==='busy'){previewed=key;planShow('on','<p>That is all the plans for now. Sign in and '+esc(agentName())+' builds it.</p>');return;}
     planShow(null);previewed=key;$('#build').requestSubmit();
   }catch(e){planShow(null);previewed=key;$('#build').requestSubmit();}
@@ -1114,9 +1133,9 @@ function renderSettings(){
 
 /* ---------- boot ---------- */
 (async function(){
-  try{await loadMe();setAuth(true);}
+  try{await loadMe();setAuth(true);visit('landed');visit('signed_in');}
   catch(e){
-    setAuth(false);
+    setAuth(false);visit('landed');
     if(/^#app=/.test(location.hash)){signIn();return;}   // a shared link to an app: sign in first
     route();loadApps();return;
   }

@@ -263,6 +263,13 @@ def route(h, path, args, method, user):
                             "admins": sorted(lab.admins), "model_default": lg.default})
     if what == "storage":
         return h.send(200, storage(lab))
+    if what == "ads":  # the visit funnel by source (lab/visits.py) and what visitors asked for (preview.jsonl)
+        from visits import plans
+        days = max(1, min(int(args.get("days") or 30), 365)) if str(args.get("days") or "30").isdigit() else 30
+        live = [u["email"] for u in users(lab) if (u.get("plan") or {}).get("status") in ("active", "trialing", "past_due")]
+        today = lab.preview.day()
+        return h.send(200, {**lab.visits.report(days, live, lab.admins), "plans": plans(lab.state),
+                            "preview_today": {"count": today["count"], "usd": today["usd"]}})
     return h.send(404, {"error": "not found"})
 
 
