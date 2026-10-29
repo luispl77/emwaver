@@ -52,8 +52,8 @@ def db_messages(lab, who, name):
     try:
         db.row_factory = sqlite3.Row
         rows = [dict(r) for r in db.execute("SELECT id, author, kind, text, ts, model FROM messages ORDER BY id")]
-        for r in rows:  # the boards keep the agent's old identity; people see its name (Luis 28308)
-            if r["author"] == "EMWaver SI":
+        for r in rows:  # the boards keep the agent's old identities (EMWaver SI, EMWaver Lab); people see its name (Luis 28308, 28494)
+            if r["kind"] == "agent" or r["author"] in ("EMWaver SI", "EMWaver Lab"):
                 r["author"] = "EMWaver"
         return rows
     finally:

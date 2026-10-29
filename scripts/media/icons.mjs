@@ -1,4 +1,4 @@
-// Builds lab/ui/icons.js: the fixed set of app icons (Lucide, ISC) EMWaver SI picks from for app.json "icon".
+// Builds lab/ui/icons.js: the fixed set of app icons (Lucide, ISC) EMWaver picks from for app.json "icon".
 // Run: node scripts/media/icons.mjs [path to lucide-react]   (lucide-react 0.542 is in ~/continualmi/agent/node_modules)
 import fs from 'node:fs';
 const LUCIDE = process.argv[2] || '/home/dev/continualmi/agent/node_modules/lucide-react';
