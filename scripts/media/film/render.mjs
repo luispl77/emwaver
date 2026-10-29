@@ -12,7 +12,8 @@
  *   node scripts/media/film/render.mjs all [variant…]               # render + final, no budget (run detached)
  *   node scripts/media/film/render.mjs clean film-16x9              # drop the chunks (after a scene/config edit)
  *
- * Variants (config.json "variants"): film-16x9, film-9x16, bg-16x9, bg-9x16.
+ * Variants (config.json "variants"): film-16x9, film-9x16, home-16x9, home-9x16, bg-16x9, bg-9x16.
+ *   node scripts/media/film/render.mjs app                          # the RFID page EMWaver built -> <work>/app/ (the scene needs it)
  * A bash call on this box dies after 120 s, so `render` stops at a time budget and the next call
  * resumes at the first missing chunk (chunks are written to a temp name and renamed when whole).
  */
@@ -208,8 +209,76 @@ async function final(variant) {
   console.log(`-> ${path.relative(ROOT, out)}  ${secs.toFixed(2)} s, ${(size / 1048576).toFixed(2)} MB, ${outW(V)}x${outH(V)}`);
 }
 
+/* ---------- app: screenshots of the real RFID page EMWaver built, in the state of the film's log ---------- */
+// Serves lab/templates/blackpill-rfid/web at /app/blackpill-rfid/ on a throwaway port, sets the DOM to two
+// moments of the real session (only what the log shows), and writes full-page PNGs + offsets to <work>/app/.
+//   a: flashed, serial open (bp411-0.2 ready), scan uid=83173580 sak=8 (MIFARE Classic 1K)
+//   b: the same page after "write block 0 verified" and the re-scan uid=087317ab sak=8
+async function appShots() {
+  const A = cfg.app;
+  const webRoot = path.resolve(ROOT, A.web);
+  const outDir = path.join(WORK, "app");
+  await mkdir(outDir, { recursive: true });
+  const server = createServer(async (req, res) => {
+    try {
+      const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+      if (!p.startsWith("/app/blackpill-rfid/")) { res.writeHead(404).end(); return; }
+      const file = path.resolve(webRoot, p.slice("/app/blackpill-rfid/".length) || "index.html");
+      if (!file.startsWith(webRoot)) { res.writeHead(403).end(); return; }
+      const body = await readFile(file);
+      const ext = path.extname(file).toLowerCase();
+      res.writeHead(200, { "content-type": ext === ".js" ? "text/javascript" : ext === ".css" ? "text/css" : MIME[ext] ?? "application/octet-stream" });
+      res.end(body);
+    } catch { res.writeHead(404).end(); }
+  });
+  const port = await new Promise((r) => server.listen(0, "127.0.0.1", () => r(server.address().port)));
+  const { default: pw } = await import(PLAYWRIGHT);
+  const browser = await pw.chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--disable-gpu", "--force-color-profile=srgb", "--hide-scrollbars"] });
+  const page = await browser.newPage({ viewport: { width: A.shotWidth, height: 900 }, deviceScaleFactor: A.shotScale });
+  await page.goto(`http://127.0.0.1:${port}/app/blackpill-rfid/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(400);
+  const meta = {};
+  for (const [name, st] of Object.entries(A.states)) {
+    const m = await page.evaluate((st) => {
+      const $ = (id) => document.getElementById(id);
+      const setStatus = (id, msg, cls) => { $(id).textContent = msg; $(id).className = "status " + (cls || ""); };
+      $("support").textContent = "";
+      // step 1: after the flash; refreshDfu() then finds no DFU device, so the status line is back to its idle text
+      $("btn-dfu-select").disabled = false; $("btn-flash").disabled = true;
+      setStatus("dfu-status", st.dfu, "");
+      $("bar").hidden = false; $("bar").value = 100;
+      $("flash-log").textContent = st.flashLog.join("\n") + "\n";
+      // step 2: port open
+      $("btn-serial-open").disabled = true; $("btn-serial-close").disabled = false; $("btn-reboot-dfu").disabled = false;
+      $("send-input").disabled = false; $("btn-send").disabled = false;
+      setStatus("serial-status", st.serial, "ok");
+      $("term").textContent = st.term.join("\n") + "\n";
+      // step 3
+      for (const id of ["btn-rfid-check", "btn-rfid-scan", "btn-rfid-dump", "btn-rfid-write", "btn-uid-write"]) $(id).disabled = false;
+      $("btn-rfid-save").disabled = true;
+      $("rfid-hint").textContent = "";
+      setStatus("rfid-status", st.rfid, "ok");
+      $("card-info").innerHTML = `<div><b>UID</b> <code>${st.uid}</code> · <b>SAK</b> <code>08</code><br>MIFARE Classic 1K</div>`;
+      $("uid-new").value = st.uidNew || "";
+      $("uid-key").value = "FFFFFFFFFFFF"; $("wr-key").value = "FFFFFFFFFFFF";
+      document.activeElement && document.activeElement.blur();
+      const top = (id) => Math.round($(id).getBoundingClientRect().top + scrollY);
+      return { height: document.documentElement.scrollHeight, rfid: top("rfid-card"), status: top("rfid-status"), cardInfo: top("card-info"),
+        uid: top("uid-new") - 40, serial: top("serial-card") };
+    }, st);
+    const file = path.join(outDir, `app-${name}.png`);
+    await page.screenshot({ path: file, fullPage: true });
+    meta[name] = { file: `app-${name}.png`, ...m };
+    console.log(`app ${name}: ${path.relative(ROOT, file)} ${JSON.stringify(m)}`);
+  }
+  meta.width = A.shotWidth; meta.scale = A.shotScale;
+  await writeFile(path.join(outDir, "app.json"), JSON.stringify(meta, null, 1));
+  await browser.close(); server.close();
+}
+
 /* ---------- dispatch ---------- */
 if (cmd === "prep") await prep();
+else if (cmd === "app") await appShots();
 else if (cmd === "stills") await stills(positional[1], positional.slice(2).map(Number));
 else if (cmd === "render") await render(positional[1], Number(flag("budget", 100)));
 else if (cmd === "final") await final(positional[1]);
@@ -218,7 +287,7 @@ else if (cmd === "all") {
   const vs = positional.length > 1 ? positional.slice(1) : Object.keys(cfg.variants);
   for (const v of vs) { await render(v, 0); await final(v); }
 } else {
-  console.log("usage: render.mjs prep | stills <variant> t… | render <variant> [--budget s] | final <variant> | all [variant…] | clean <variant>");
+  console.log("usage: render.mjs prep | app | stills <variant> t… | render <variant> [--budget s] | final <variant> | all [variant…] | clean <variant>");
   process.exit(1);
 }
 process.exit(0);

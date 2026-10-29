@@ -9,7 +9,7 @@
   window.scene.seek(t) sets every style, text and frame; nothing here animates on its own
   (no CSS transitions or animations), so render.mjs can step it frame by frame.
 
-  Query: ?variant=film-16x9 | film-9x16 | bg-16x9 | bg-9x16   (see config.json "variants")
+  Query: ?variant=film-16x9 | film-9x16 | home-16x9 | home-9x16 | bg-16x9 | bg-9x16   (see config.json "variants")
   Footage comes in as pre-extracted JPEG frames (render.mjs prep), swapped into <img>s and
   decoded before seek() resolves; no <video> element.
 -->
@@ -85,6 +85,26 @@ tr{opacity:0}
 #result .l{font-family:var(--mono);color:var(--inkDim);margin-top:.9em;line-height:1.55}
 #result .l b{font-weight:400;color:var(--sky)}
 
+/* dark paper over the held last card frame: the app and loop beats sit on it */
+#paper{position:absolute;inset:0;background:var(--paper);opacity:0}
+
+/* the app it built: the real page in a flat browser frame */
+#appTitle{position:absolute;opacity:0;font-weight:400;letter-spacing:-.03em;line-height:1.06;color:var(--ink);text-wrap:balance}
+#bframe{position:absolute;opacity:0;border:1px solid rgba(232,238,246,.16);border-radius:14px;overflow:hidden;background:var(--paper)}
+#bframe .bar{position:relative;display:flex;align-items:center;background:#121823;border-bottom:1px solid rgba(232,238,246,.10)}
+#bframe .bar i{display:block;border-radius:50%;background:rgba(232,238,246,.22);flex:none}
+#bframe .bar .url{position:absolute;left:0;right:0;text-align:center;color:var(--inkDim);letter-spacing:.01em}
+#bframe .view{position:relative;overflow:hidden}
+#bframe .view img{position:absolute;left:0;top:0;max-width:none}
+
+/* Arduino · ESP32 · STM32 and the loop */
+#loopBeat{position:absolute;inset:0;opacity:0}
+#loopBeat .mark{position:absolute;text-align:center;color:var(--inkDim)}
+#loopBeat .mark i{display:block;margin:0 auto;background:var(--ink);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}
+#loopSvg{position:absolute;left:0;top:0;overflow:visible}
+#loopSvg text{font-family:var(--sans);font-weight:400;letter-spacing:-.02em}
+#fade{position:absolute;inset:0;background:var(--paper);opacity:0}
+
 /* end card */
 #end{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;text-align:center}
 #end img{display:block;border-radius:22%}
@@ -99,7 +119,7 @@ tr{opacity:0}
   <div class="layer" id="L2"><img class="fill"><div class="box"><img class="fg"></div></div>
   <div id="shade"></div>
   <div id="grad"></div>
-  <div id="capGrad" style="position:absolute;inset:0;opacity:0;background:linear-gradient(to top,rgba(5,8,14,.62) 0,rgba(5,8,14,.25) 22%,transparent 40%)"></div>
+  <div id="capGrad" style="position:absolute;inset:0;opacity:0"></div>
   <div id="caption"></div>
   <div class="ui" id="composer">
     <div class="panel">
@@ -114,12 +134,17 @@ tr{opacity:0}
   </div>
   <div class="ui" id="chat">
     <div class="panel">
-      <div id="chatHead"><img src="/lab/ui/logo.png" alt=""><span>EMWaver SI</span></div>
+      <div id="chatHead"><img src="/lab/ui/logo.png" alt=""><span>EMWaver</span></div>
       <div id="chatWin"><div id="chatIn"></div></div>
     </div>
   </div>
   <div id="result"><div class="t"></div><div class="l"></div></div>
+  <div id="paper"></div>
+  <div id="appTitle"></div>
+  <div id="bframe"><div class="bar"><i></i><i></i><i></i><span class="url"></span></div><div class="view"><img class="pa" alt=""><img class="pb" alt=""></div></div>
+  <div id="loopBeat"><svg id="loopSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
   <div id="end"><img src="/lab/ui/logo.png" alt=""><h1></h1><div class="url"></div></div>
+  <div id="fade"></div>
 </div>
 <script>
 const $ = (s) => document.querySelector(s);
@@ -136,6 +161,7 @@ const variantName = q.get("variant") || "film-16x9";
 (async function init() {
   const cfg = await (await fetch("/scripts/media/film/config.json", { cache: "no-store" })).json();
   const man = await (await fetch(`/${cfg.work}/frames/manifest.json`, { cache: "no-store" })).json();
+  const pageShots = await (await fetch(`/${cfg.work}/app/app.json`, { cache: "no-store" })).json();   // render.mjs app
   const V = cfg.variants[variantName];
   // "home": the film with its UI for emwaver.ai's background, no end card, UI kept clear of the page's own controls (Luís 28049)
   const home = V.mode === "home";
@@ -153,7 +179,10 @@ const variantName = q.get("variant") || "film-16x9";
   const L = T3;                                    // core timeline length
   const X = cfg.bg.loopBlend;
   const END = film && !home ? cfg.film.end : 0;
-  const duration = film ? T3 + END : L - X;
+  // after the card clip (film and home): the app it built, then Arduino · ESP32 · STM32 and the loop (Luís 28176)
+  const APP = film ? cfg.app.dur : 0, LOOP = film ? cfg.loop.dur : 0;
+  const T4 = T3 + APP, T5 = T4 + LOOP;             // loop beat start, loop beat end
+  const duration = film ? T5 + END : L - X;
 
   /* ---- geometry: where footage sits per variant ---- */
   const full = { x: 0, y: 0, w: W, h: H };
@@ -247,11 +276,15 @@ const variantName = q.get("variant") || "film-16x9";
   /* ---- UI layout per aspect ---- */
   const U = portrait
     ? { comp: { x: 60, y: 1100, w: 960, k: 1.75 }, chat: { x: 48, y: 960, w: 984, h: 910, k: 1.75 },
-        cap: { x: W / 2, y: 1330, size: 56, center: true },
+        cap: { x: W / 2, y: 1320, size: 66, weight: 500, center: true, grad: "radial-gradient(ellipse 62% 11% at 50% 72%,rgba(5,8,14,.62),transparent 85%)" },
+        app: { x: 70, y: 430, w: 940, h: 1330, bar: 50, paper: 0.9, title: { x: 60, y: 190, w: 960, size: 76, align: "center" } },
+        loop: { cx: W / 2, markY: 560, markH: 130, markGap: 120, labelSize: 30, wordY: 1080, wordSize: 62 },
         res: { x: 80, y: 1500, w: 920, size: 64, lsize: 25, center: true, grad: "linear-gradient(to bottom,transparent 55%,rgba(5,8,14,.85) 82%)" },
         end: { logo: 200, h1: 88, url: 36, gap: 46 } }
     : { comp: { x: 880, y: 330, w: 980, k: 1.85 }, chat: { x: 904, y: 56, w: 960, h: 968, k: 1.85 },
-        cap: { x: 96, y: 930, size: 46, center: false },
+        cap: { x: 96, y: 918, size: 54, weight: 500, center: false, grad: "linear-gradient(to top,rgba(5,8,14,.62) 0,rgba(5,8,14,.25) 22%,transparent 40%)" },
+        app: { x: 700, y: 80, w: 1130, h: 920, bar: 44, paper: 0.94, title: { x: 110, y: 400, w: 540, size: 66, align: "left" } },
+        loop: { cx: W / 2, markY: 250, markH: 120, markGap: 150, labelSize: 26, wordY: 700, wordSize: 72 },
         res: { x: 1180, y: 440, w: 680, size: 56, lsize: 22, center: false, grad: "linear-gradient(to right,transparent 50%,rgba(5,8,14,.6) 100%)" },
         end: { logo: 170, h1: 80, url: 32, gap: 36 } };
   for (const [k, v] of Object.entries(V.ui || {})) U[k] = { ...U[k], ...v };
@@ -260,7 +293,52 @@ const variantName = q.get("variant") || "film-16x9";
   const cap = $("#caption");
   cap.textContent = cfg.plug.caption || "";
   Object.assign(cap.style, { fontSize: U.cap.size + "px", top: U.cap.y + "px", left: U.cap.center ? "0" : U.cap.x + "px",
-    width: U.cap.center ? W + "px" : "auto", textAlign: U.cap.center ? "center" : "left" });
+    width: U.cap.center ? W + "px" : U.cap.w ? U.cap.w + "px" : "auto", textAlign: U.cap.center ? "center" : U.cap.align || "left",
+    fontWeight: U.cap.weight || 400 });
+  if (U.cap.grad) $("#capGrad").style.background = U.cap.grad;
+
+  // the app it built: two full-page shots of the real RFID page (render.mjs app), same layout, b = after the magic-card write
+  const A = U.app, appT = $("#appTitle"), bf = $("#bframe"), view = bf.querySelector(".view");
+  appT.textContent = cfg.app.title;
+  Object.assign(appT.style, { left: A.title.x + "px", top: A.title.y + "px", width: A.title.w + "px", fontSize: A.title.size + "px", textAlign: A.title.align });
+  Object.assign(bf.style, { left: A.x + "px", top: A.y + "px", width: A.w + "px", height: A.h + "px" });
+  const bar = bf.querySelector(".bar");
+  Object.assign(bar.style, { height: A.bar + "px", padding: `0 ${A.bar * 0.45}px`, gap: A.bar * 0.2 + "px" });
+  bar.querySelectorAll("i").forEach((d) => { d.style.width = d.style.height = Math.round(A.bar * 0.27) + "px"; });
+  bar.querySelector(".url").textContent = cfg.app.url;
+  bar.querySelector(".url").style.fontSize = A.bar * 0.36 + "px";
+  const viewW = A.w - 2, viewH = A.h - 2 - A.bar - 1;
+  view.style.height = viewH + "px";
+  const ps = viewW / pageShots.width;                      // page CSS px -> screen px
+  const imgA = view.querySelector(".pa"), imgB = view.querySelector(".pb");
+  for (const [img, s] of [[imgA, pageShots.a], [imgB, pageShots.b]]) {
+    img.src = `/${cfg.work}/app/${s.file}`;
+    img.style.width = viewW + "px"; img.style.height = s.height * ps + "px";
+  }
+  // scroll stop: the RFID section's heading near the top; never past the end of the page
+  const scrollMax = Math.max(0, pageShots.a.height * ps - viewH);
+  const scrollStop = Math.min(scrollMax, Math.max(0, (pageShots.a.rfid - 18) * ps));
+
+  // the loop beat: marks in a row, "Build → Flash → Run → Test" with an arc back, one cyan signal
+  const LP = U.loop, lb = $("#loopBeat"), svg = $("#loopSvg"), NS = "http://www.w3.org/2000/svg";
+  svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const marks = cfg.loop.marks.map(([file, label], i, all) => {
+    const d = document.createElement("div");
+    d.className = "mark";
+    const span = LP.markH + LP.markGap;
+    Object.assign(d.style, { left: LP.cx - (all.length * span - LP.markGap) / 2 + i * span - LP.markGap * 0.25 + "px", top: LP.markY + "px",
+      width: LP.markH + LP.markGap * 0.5 + "px", fontSize: LP.labelSize + "px" });
+    d.innerHTML = `<i></i><div></div>`;
+    const ic = d.querySelector("i");
+    Object.assign(ic.style, { width: LP.markH + "px", height: LP.markH + "px", webkitMaskImage: `url(/lab/ui/logos/${file}.svg)`, maskImage: `url(/lab/ui/logos/${file}.svg)` });
+    d.querySelector("div").textContent = label;
+    d.querySelector("div").style.marginTop = LP.labelSize * 0.35 + "px";
+    lb.appendChild(d);
+    return d;
+  });
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); svg.appendChild(e); return e; };
+  const words = cfg.loop.words.map((w) => mk("text", { y: LP.wordY, "font-size": LP.wordSize, fill: "#E8EEF6" }));
+  words.forEach((e, i) => { e.textContent = cfg.loop.words[i]; });
 
   // composer
   const comp = $("#composer");
@@ -321,7 +399,40 @@ const variantName = q.get("variant") || "film-16x9";
     b.delta = stop - prev; prev = stop;
   }
 
-  if (!film) for (const id of ["#capGrad", "#caption", "#composer", "#chat", "#result", "#end", "#shade", "#grad"]) $(id).style.display = "none";
+  // loop geometry, measured once the font is in: words on a row, arrows between, an arc from Test back to Build
+  const ws = words.map((e) => e.getComputedTextLength());
+  const g = LP.wordSize * 0.32, AR = LP.wordSize * 0.95, ah = LP.wordSize * 0.15;
+  const totalW = ws.reduce((a, b) => a + b, 0) + (ws.length - 1) * (AR + 2 * g);
+  let wxRun = LP.cx - totalW / 2;
+  const wx = ws.map((w, i) => { const x0 = wxRun; words[i].setAttribute("x", x0.toFixed(1)); wxRun += w + AR + 2 * g; return [x0, x0 + w]; });
+  const midY = LP.wordY - LP.wordSize * 0.34;
+  const sw = Math.max(2, LP.wordSize * 0.035);
+  const base = { fill: "none", stroke: "rgba(232,238,246,.42)", "stroke-width": sw, "stroke-linecap": "round", "stroke-linejoin": "round" };
+  const pieces = [];   // the signal's route, in order: words (it lights them) and drawn lines (it runs on them)
+  pieces.push({ kind: "word", i: 0, len: ws[0] / 2 + g });
+  for (let i = 0; i < ws.length - 1; i++) {
+    const a = wx[i][1] + g, b = wx[i + 1][0] - g, d = `M${a},${midY} L${b},${midY}`;
+    pieces.push({ kind: "line", el: mk("path", { ...base, d }), head: mk("path", { ...base, d: `M${b - ah},${midY - ah} L${b},${midY} L${b - ah},${midY + ah}` }), d, len: b - a, at: i });
+    pieces.push({ kind: "word", i: i + 1, len: i + 1 === ws.length - 1 ? g + ws[i + 1] / 2 : ws[i + 1] + 2 * g });
+  }
+  const nW = ws.length - 1, bxc = (wx[0][0] + wx[0][1]) / 2, txc = (wx[nW][0] + wx[nW][1]) / 2;
+  const y0 = LP.wordY + LP.wordSize * 0.3, kc = LP.wordSize * 1.6 / 0.75;
+  const arcD = `M${txc},${y0} C${txc},${y0 + kc} ${bxc},${y0 + kc} ${bxc},${y0}`;
+  const arcEl = mk("path", { ...base, d: arcD });
+  pieces.push({ kind: "line", el: arcEl, head: mk("path", { ...base, d: `M${bxc - ah},${y0 + ah * 1.2} L${bxc},${y0} L${bxc + ah},${y0 + ah * 1.2}` }), d: arcD, len: arcEl.getTotalLength(), at: nW });
+  pieces.push({ kind: "word", i: 0, len: LP.wordSize * 0.55 });
+  let Ltot = 0;
+  for (const p of pieces) {
+    p.S = Ltot; Ltot += p.len;
+    if (p.kind === "line") {
+      p.sig = mk("path", { d: p.d, fill: "none", stroke: "#2EE6F0", "stroke-width": sw * 2.1, "stroke-linecap": "round" });
+      p.sig.style.filter = `drop-shadow(0 0 ${sw * 3}px #2EE6F0)`;
+    }
+  }
+  const DASH = LP.wordSize * 1.4;
+
+  if (!film) for (const id of ["#capGrad", "#caption", "#composer", "#chat", "#result", "#end", "#shade", "#grad", "#paper", "#appTitle", "#bframe", "#loopBeat", "#fade"]) $(id).style.display = "none";
+  if (home) end.style.display = "none";   // no end card on Home: the page carries its own
 
   /* ---- seek ---- */
   async function seek(t) {
@@ -339,7 +450,7 @@ const variantName = q.get("variant") || "film-16x9";
       $("#shade").style.opacity = (cfg.film.holdShade * ease(lin(h, 0, 0.8)) * (1 - ease(lin(c, 0, XF)))).toFixed(4);
       // caption over the plug-in
       cap.style.opacity = (ease(lin(t, 0.5, 1.0)) * (1 - ease(lin(t, P - 0.7, P - 0.2)))).toFixed(4);
-      $("#capGrad").style.opacity = portrait ? 0 : (ease(lin(t, 0.2, 0.9)) * (1 - ease(lin(t, P - 0.7, P - 0.1)))).toFixed(4);
+      $("#capGrad").style.opacity = !U.cap.grad ? 0 : (ease(lin(t, 0.2, 0.9)) * (1 - ease(lin(t, P - 0.7, P - 0.1)))).toFixed(4);
 
       // composer: in, connect -> chip, typed prompt, Build pressed, out
       const K = S.composer;
@@ -391,22 +502,76 @@ const variantName = q.get("variant") || "film-16x9";
       const ra = easeOut(lin(c, R.at, R.at + 0.5)) * (1 - ease(lin(t, T3 - 0.2, T3 + 0.3)));
       res.style.opacity = ra.toFixed(4);
       res.style.transform = `translateY(${(1 - easeOut(lin(c, R.at, R.at + 0.5))) * 14}px)`;
-      $("#grad").style.opacity = (ease(lin(c, R.at - 0.3, R.at + 0.4))).toFixed(4);
+      $("#grad").style.opacity = (ease(lin(c, R.at - 0.3, R.at + 0.4)) * (1 - ease(lin(t, T3 - 0.2, T3 + 0.4)))).toFixed(4);
+
+      // the app it built: paper over the held last card frame, the page in its frame, scrolled to the RFID step
+      const a = t - T3;
+      $("#paper").style.opacity = (A.paper * ease(lin(t, T3 - 0.15, T3 + 0.5))).toFixed(4);
+      const fi = easeOut(lin(a, 0.15, 0.85)), fo = ease(lin(a, APP - 0.35, APP + 0.05));
+      bf.style.opacity = (fi * (1 - fo)).toFixed(4);
+      bf.style.transform = `translateY(${((1 - fi) * 40 - fo * 16).toFixed(2)}px)`;
+      const ti = easeOut(lin(a, 0.45, 1.05));
+      appT.style.opacity = (ti * (1 - fo)).toFixed(4);
+      appT.style.transform = `translateY(${((1 - ti) * 18 - fo * 10).toFixed(2)}px)`;
+      const sc = scrollStop * ease(lin(a, cfg.app.scrollFrom, cfg.app.scrollTo));
+      imgA.style.top = imgB.style.top = (-sc).toFixed(2) + "px";
+      imgB.style.opacity = ease(lin(a, cfg.app.swapAt, cfg.app.swapAt + 0.35)).toFixed(4);
+
+      // Arduino · ESP32 · STM32 and the loop; the signal runs as a function of t
+      const u = t - T4;
+      lb.style.opacity = ease(lin(u, -0.1, 0.3)).toFixed(4);
+      marks.forEach((m, i) => {
+        const k = easeOut(lin(u, 0.05 + i * 0.12, 0.6 + i * 0.12));
+        m.style.opacity = k.toFixed(4); m.style.transform = `translateY(${((1 - k) * 16).toFixed(2)}px)`;
+      });
+      const sig = u - cfg.loop.signalFrom;
+      const s = sig < 0 ? -1 : ((sig / cfg.loop.lap) % 1) * Ltot;
+      const sOn = ease(lin(sig, 0, 0.25));
+      const lit = words.map(() => 0);
+      for (const p of pieces) {
+        if (p.kind === "word") {
+          if (s < 0) continue;
+          const dist = Math.min(...[s, s + Ltot, s - Ltot].map((x) => Math.max(0, p.S - x, x - DASH * 0.5 - (p.S + p.len))));
+          lit[p.i] = Math.max(lit[p.i], sOn * (1 - clamp(dist / DASH, 0, 1)));
+          continue;
+        }
+        const dp = ease(lin(u, 0.55 + p.at * 0.12, 0.95 + p.at * 0.12));
+        p.el.setAttribute("stroke-dasharray", `${p.len} ${p.len + 10}`);
+        p.el.setAttribute("stroke-dashoffset", (p.len * (1 - dp)).toFixed(2));
+        p.head.style.opacity = ease(lin(dp, 0.85, 1)).toFixed(4);
+        let lo = 0, hi = 0;
+        if (s >= 0) for (const x of [s, s + Ltot]) {
+          const a0 = Math.max(x - DASH, p.S) - p.S, b0 = Math.min(x, p.S + p.len) - p.S;
+          if (b0 > a0) { lo = a0; hi = b0; }
+        }
+        p.sig.style.opacity = hi > lo ? sOn.toFixed(4) : "0";
+        p.sig.setAttribute("stroke-dasharray", `${Math.max(0.01, hi - lo).toFixed(2)} ${p.len + DASH + 10}`);
+        p.sig.setAttribute("stroke-dashoffset", (-lo).toFixed(2));
+      }
+      words.forEach((w, i) => {
+        const k = easeOut(lin(u, 0.35 + i * 0.1, 0.8 + i * 0.1)), L2 = lit[i];
+        w.style.opacity = k.toFixed(4);
+        w.setAttribute("fill", `rgb(${Math.round(232 + (46 - 232) * L2)},${Math.round(238 + (230 - 238) * L2)},${Math.round(246 + (240 - 246) * L2)})`);
+      });
+
+      // home: a short fade from and to the paper, so the loop restarts into the plug-in clip softly
+      $("#fade").style.opacity = home
+        ? Math.max(1 - ease(lin(t, 0, cfg.home.fadeIn)), ease(lin(t, T5 - cfg.home.fadeOut, T5 - 1 / fps))).toFixed(4) : "0";
 
       // end card
-      const e = lin(t, T3 - 0.25, T3 + 0.35);
+      const e = lin(t, T5 - 0.25, T5 + 0.35);
       end.style.opacity = ease(e).toFixed(4);
       const kids = [...end.children];
       kids.forEach((k, i) => {
-        const a = easeOut(lin(t, T3 + 0.1 + i * 0.18, T3 + 0.7 + i * 0.18));
-        k.style.opacity = a.toFixed(4);
-        k.style.transform = `translateY(${(1 - a) * 18}px)`;
+        const ka = easeOut(lin(t, T5 + 0.1 + i * 0.18, T5 + 0.7 + i * 0.18));
+        k.style.opacity = ka.toFixed(4);
+        k.style.transform = `translateY(${(1 - ka) * 18}px)`;
       });
     }
     await Promise.all(pending);
   }
 
-  window.scene = { seek, duration, fps, variant: variantName, beats: { plug: P, holdStart: T1, cardStart: T2, cardEnd: T3, end: END } };
+  window.scene = { seek, duration, fps, variant: variantName, beats: { plug: P, holdStart: T1, cardStart: T2, cardEnd: T3, loop: T4, loopEnd: T5, end: END } };
   await seek(0);
   document.body.dataset.ready = "1";
 })().catch((e) => { console.error(e.stack || e); document.body.dataset.ready = "error"; });
