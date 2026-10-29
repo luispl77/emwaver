@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EMWaver Lab — laptop screen for the Blender film</title>
+<link rel="icon" href="data:,">
+<!--
+  The laptop screen of scripts/media/blender: the real Lab page (lab/ui/index.html), 1280x800 CSS.
+  Everything visible is a pure function of t from config.json: window.screen_.seek(t) sets every style and
+  text; nothing animates on its own (no CSS transitions or animations), so screen.mjs steps it frame by frame.
+  The app's LED follows config.blink.rule frame by frame, exactly like scene.py's board LED.
+-->
+<style>
+@font-face{font-family:"Space Grotesk";src:url(/lab/ui/fonts/SpaceGrotesk-Regular.ttf) format("truetype");font-weight:300 449}
+@font-face{font-family:"Space Grotesk";src:url(/lab/ui/fonts/SpaceGrotesk-Medium.ttf) format("truetype");font-weight:450 900}
+@font-face{font-family:"IBM Plex Mono";src:url(/lab/ui/fonts/IBMPlexMono-Regular.ttf) format("truetype")}
+/* the Lab's own tokens (lab/ui/index.html :root) */
+:root{
+  --paper:#0A0E16;--paper2:#0E1422;--ink:#E8EEF6;--inkDim:rgba(232,238,246,.70);--inkFade:rgba(232,238,246,.42);
+  --line:rgba(232,238,246,.12);--aqua:#1FA8FF;--aquaBright:#7FCAFF;--sky:#2EE6F0;--card:rgba(255,255,255,.05);--well:rgba(0,0,0,.28);
+  --sans:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+  --led:#2E8BFF;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:800px;overflow:hidden;background:var(--paper)}
+body{color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:var(--paper)}
+.micro{font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--inkFade);font-family:var(--mono)}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:var(--ink);display:inline-flex;align-items:center;gap:6px;line-height:1.3;white-space:nowrap;font:inherit}
+.btn.primary{background:var(--aqua);border-color:var(--aqua);color:#04101c;font-weight:600}
+.btn.sm{padding:3px 10px;font-size:12.5px;border-radius:8px}
+.btn.quiet{background:none;border-color:transparent;color:var(--inkDim)}
+
+/* top bar */
+.top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;position:relative;z-index:1}
+.top .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.01em}
+.top .brand img{width:26px;height:26px;border-radius:7px}
+.top .sp{flex:1}
+.top .title{font-weight:600;white-space:nowrap}
+#app .top{border-bottom:1px solid var(--line)}
+.homeBtn:before{content:"‹";font-size:17px;line-height:1;margin-right:2px}
+
+/* Home, no film behind it here (it would be recursive): paper and a very faint aqua glow */
+#glow{position:absolute;inset:0;background:
+  radial-gradient(ellipse 58% 46% at 50% 66%,rgba(31,168,255,.075),rgba(31,168,255,.025) 55%,rgba(31,168,255,0) 80%),
+  radial-gradient(ellipse 30% 22% at 50% 70%,rgba(46,230,240,.035),rgba(46,230,240,0) 100%)}
+#homeMain{flex:1;min-height:0;position:relative;padding:0 48px 118px}
+#homeIn{height:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
+#lead{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding-bottom:14px}
+#lead .sub{margin:0;color:var(--ink);font-size:16px;line-height:1.5;text-shadow:0 2px 24px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)}
+#dock{width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.panel{width:100%;background:rgba(10,14,22,.7);border:1px solid rgba(232,238,246,.26);border-radius:22px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:8px;text-align:left}
+#want{min-height:76px;padding:4px 0 0;font-size:16px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+#want .ph{color:var(--inkFade)}
+.caret{display:inline-block;width:1.5px;height:1.2em;background:var(--ink);vertical-align:-.25em;margin:0 -1.5px 0 0}
+#buildRow{display:flex;align-items:center;gap:8px;height:37px}
+#buildRow .sp{flex:1}
+#connectBtn{background:none;border-color:rgba(232,238,246,.14);color:var(--inkDim);border-radius:12px;padding:6px 12px;font-size:14px}
+.linkbtn{padding:4px 2px;color:var(--inkFade);font-size:13px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(232,238,246,.2)}
+#buildBtn{padding:8px 20px;font-size:14.5px;border-radius:12px}
+.bchip{display:inline-flex;align-items:center;gap:8px;background:rgba(46,230,240,.08);border:1px solid rgba(46,230,240,.3);color:var(--ink);border-radius:12px;padding:5px 4px 5px 12px;font-size:13.5px;white-space:nowrap}
+.bchip i{width:7px;height:7px;border-radius:50%;background:var(--sky);flex:none;box-shadow:0 0 8px var(--sky)}
+.bchip span{line-height:1.35}
+.bchip b{font-weight:400;color:var(--inkFade);font-size:15px;line-height:1;padding:2px 6px}
+#foot{display:flex;justify-content:center;align-items:center;margin-top:2px;font-size:12.5px;color:var(--inkDim)}
+#works{display:inline-flex;align-items:center;gap:12px}
+#works img{height:14px;width:auto;opacity:.75}
+
+/* app view: the app edge to edge on the left, one hairline, the chat as a plain column on the right */
+#appMain{flex:1;min-height:0;display:flex}
+#appPane{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 10px 10px}
+#appBar{display:flex;align-items:center;gap:2px;padding:6px 0 6px 6px}
+#appBar .micro{margin-right:auto}
+#frameWrap{flex:1;min-height:0;position:relative;border:1px solid rgba(232,238,246,.08);border-radius:14px;overflow:hidden;background:var(--paper2)}
+#grip{width:1px;flex:none;background:var(--line)}
+#boardPane{width:420px;flex:none;display:flex;flex-direction:column;min-width:0}
+#boardHead{display:flex;align-items:center;padding:6px 8px 0 18px;height:36px}
+#boardHead .micro{flex:1}
+#msgsWin{flex:1;min-height:0;position:relative;overflow:hidden}
+#msgs{position:absolute;left:0;right:0;top:0;padding:10px 18px 18px;display:flex;flex-direction:column;gap:18px}
+.blk{opacity:0}
+.human{display:flex;justify-content:flex-end}
+.human div{background:rgba(255,255,255,.07);border-radius:16px;padding:8px 14px;max-width:85%;line-height:1.45;overflow-wrap:anywhere}
+.agent{line-height:1.5}
+.agent.dim{color:var(--inkDim)}
+.log{font-family:var(--mono);font-size:12.5px;line-height:1.5;color:var(--inkDim);overflow-wrap:anywhere}
+.log b{font-weight:400;color:var(--sky)}
+.prog .lab{display:flex;justify-content:space-between;align-items:baseline}
+.prog .pct{font-family:var(--mono);font-size:12.5px;color:var(--inkDim)}
+.prog .bar{margin-top:7px;height:3px;border-radius:2px;background:rgba(232,238,246,.10);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--aqua);box-shadow:0 0 10px var(--aqua)}
+#working{flex:none;height:26px;padding:4px 18px;font-family:var(--mono);font-size:12px;color:var(--sky);white-space:nowrap;overflow:hidden;opacity:0}
+#working i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sky);margin-right:8px;vertical-align:1px}
+#composer{flex:none;padding:4px 14px 14px}
+#compRow{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:6px}
+#compRow .attach{width:38px;height:38px;justify-content:center;padding:0;background:none;border-color:transparent;color:var(--inkDim)}
+#compRow .text{flex:1;padding:9px 6px;color:var(--inkFade);line-height:1.4}
+#compRow .send{height:38px;border-radius:12px;padding:6px 14px}
+
+/* inside the frame: EMWaver still building, then the Blink app it built (its own page, the same tokens, flat) */
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--inkFade);font-size:15px}
+#loading span.d{display:inline-block;width:.42em}
+#blink{position:absolute;inset:0;opacity:0;display:flex;justify-content:center;background:var(--paper2)}
+#blinkIn{width:100%;max-width:540px;padding:0 0 12px;display:flex;flex-direction:column;justify-content:center}
+#blink h1{margin:0;font-size:30px;font-weight:500;letter-spacing:-.02em;line-height:1.15}
+#blink .status{margin-top:6px;font-size:14px;color:var(--inkDim);display:flex;align-items:center;gap:8px}
+#blink .status i{width:7px;height:7px;border-radius:50%;background:var(--sky);box-shadow:0 0 8px var(--sky)}
+#ledWrap{margin:34px auto 0;display:flex;flex-direction:column;align-items:center;gap:14px}
+#led{width:150px;height:150px;border-radius:50%;position:relative}
+#led .off,#led .on{position:absolute;inset:0;border-radius:50%}
+#led .off{background:radial-gradient(circle at 42% 36%,#1d2738,#121a28 60%,#0d1420);border:1px solid rgba(232,238,246,.10);box-shadow:inset 0 2px 10px rgba(0,0,0,.45)}
+#led .on{background:radial-gradient(circle at 42% 36%,#d7ebff 0,#7cb8ff 18%,#2E8BFF 52%,#1d63d6 100%);
+  box-shadow:0 0 34px 6px rgba(46,139,255,.62),0 0 110px 26px rgba(46,139,255,.30),inset 0 -6px 18px rgba(8,40,120,.35)}
+#ledLabel{font-family:var(--mono);font-size:12.5px;color:var(--inkFade);letter-spacing:.06em}
+#ledLabel b{font-weight:400;color:var(--inkDim)}
+#speed{margin-top:34px}
+#speed .row{display:flex;align-items:baseline;justify-content:space-between}
+#speed .name{font-size:15px;color:var(--inkDim)}
+#hz{font-size:24px;font-weight:500;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#track{position:relative;height:28px;margin-top:6px}
+#track .rail{position:absolute;left:0;right:0;top:11px;height:6px;border-radius:3px;background:rgba(232,238,246,.12)}
+#track .fill{position:absolute;left:0;top:11px;height:6px;border-radius:3px;background:var(--aqua)}
+#thumb{position:absolute;top:3px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.45)}
+#speed .ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--inkFade);margin-top:2px}
+#serial{margin-top:26px}
+#serial .micro{display:block;margin-bottom:6px}
+#slog{background:var(--well);border-radius:10px;padding:8px 12px;height:94px;font-family:var(--mono);font-size:12.5px;line-height:1.5;color:var(--inkDim);overflow:hidden}
+#slog div{opacity:0}
+#slog b{font-weight:400;color:var(--sky)}
+#slog .tx{color:var(--inkFade)}
+
+/* a mouse pointer (drawn), tip at the element's origin */
+.cur{position:absolute;left:0;top:0;width:22px;height:30px;opacity:0;transform-origin:0 0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));z-index:20}
+</style>
+</head>
+<body>
+<!-- ======================= Home ======================= -->
+<div class="view" id="home">
+  <div id="glow"></div>
+  <header class="top">
+    <span class="brand"><img src="/lab/ui/logo.png" alt=""><span>EMWaver</span></span>
+    <div class="sp"></div>
+    <span class="btn sm quiet">Settings</span>
+  </header>
+  <main id="homeMain">
+    <div id="homeIn">
+      <div id="lead"><p class="sub">Plug in an Arduino, ESP32 or STM32. EMWaver writes it and flashes it.</p></div>
+      <div id="dock">
+        <div class="panel">
+          <div id="want"></div>
+          <div id="buildRow">
+            <span class="btn" id="connectBtn">Connect your board</span>
+            <span class="linkbtn" id="dfuBtn">In DFU mode?</span>
+            <span class="bchip" id="chip"><i></i><span></span><b>×</b></span>
+            <span class="sp"></span>
+            <span class="btn primary" id="buildBtn">Build</span>
+          </div>
+        </div>
+        <footer id="foot"><div id="works"><span>Works with</span><img src="/lab/ui/logos/arduino.svg" alt="Arduino"><img src="/lab/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/lab/ui/logos/espressif.svg" alt="ESP32"></div></footer>
+      </div>
+    </div>
+  </main>
+  <svg class="cur" id="curH" viewBox="0 0 22 30"><path d="M1.5 1.5 L1.5 23.5 L7 18.3 L10.6 26.6 L14 25.1 L10.5 17 L18 16.6 Z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</div>
+
+<!-- ======================= App ======================= -->
+<div class="view" id="app">
+  <header class="top">
+    <span class="brand"><img src="/lab/ui/logo.png" alt=""><span>EMWaver</span></span>
+    <span class="btn sm quiet homeBtn">Home</span>
+    <span class="title" id="appTitle"></span>
+    <div class="sp"></div>
+    <span class="btn sm quiet">Settings</span>
+  </header>
+  <main id="appMain">
+    <section id="appPane">
+      <div id="appBar">
+        <span class="micro" id="appLabel"></span>
+        <span class="btn sm quiet">Reload app</span>
+        <span class="btn sm quiet">Open in new tab</span>
+      </div>
+      <div id="frameWrap">
+        <div id="loading"><span>EMWaver is building your app</span><span class="d">.</span><span class="d">.</span><span class="d">.</span></div>
+        <div id="blink"><div id="blinkIn">
+          <h1>Blink</h1>
+          <div class="status"><i></i><span>Black Pill · connected over USB serial</span></div>
+          <div id="ledWrap"><div id="led"><div class="off"></div><div class="on"></div></div><div id="ledLabel">LED · PC13 · <b>OFF</b></div></div>
+          <div id="speed">
+            <div class="row"><span class="name">Speed</span><span id="hz">2.0 Hz</span></div>
+            <div id="track"><div class="rail"></div><div class="fill"></div><div id="thumb"></div></div>
+            <div class="ends"><span>1 Hz</span><span>10 Hz</span></div>
+          </div>
+          <div id="serial"><span class="micro">Serial</span><div id="slog"></div></div>
+        </div></div>
+      </div>
+    </section>
+    <div id="grip"></div>
+    <section id="boardPane">
+      <div id="boardHead"><span class="micro">Chat · EMWaver</span><span class="btn sm quiet">Hide</span></div>
+      <div id="msgsWin"><div id="msgs"></div></div>
+      <div id="working"><i></i><span></span></div>
+      <div id="composer"><div id="compRow">
+        <span class="btn attach"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></span>
+        <span class="text">Message EMWaver…</span>
+        <span class="btn primary send">Send</span>
+      </div></div>
+    </section>
+  </main>
+  <svg class="cur" id="curA" viewBox="0 0 22 30"><path d="M1.5 1.5 L1.5 23.5 L7 18.3 L10.6 26.6 L14 25.1 L10.5 17 L18 16.6 Z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const mix = (a, b, k) => a + (b - a) * k;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const logHtml = (s) => { const i = s.indexOf(": "); return i > 0 && i < 8 ? `<b>${esc(s.slice(0, i + 1))}</b>${esc(s.slice(i + 1))}` : esc(s); };
+
+(async function init() {
+  const cfg = await (await fetch("/scripts/media/blender/config.json", { cache: "no-store" })).json();
+  const T = cfg.t, S = cfg.story, B = cfg.blink, fps = cfg.fps;
+  const prompt = S.prompt;
+
+  /* ---- the LED rule (config.blink.rule), frame by frame ---- */
+  function hzAt(t) {
+    if (t < T.sliderFrom) return B.hzStart;
+    if (t >= T.sliderTo) return B.hzEnd;
+    const u = (t - T.sliderFrom) / (T.sliderTo - T.sliderFrom);
+    return B.hzStart + (B.hzEnd - B.hzStart) * (0.5 - 0.5 * Math.cos(Math.PI * u));
+  }
+  function ledOn(n) {             // n = 0-based frame
+    if (n / fps < T.boardRuns) return false;
+    let phase = 0;
+    for (let k = 0; k < n; k++) { if (k / fps >= T.boardRuns) phase += hzAt(k / fps) / fps; }
+    return (phase % 1) < B.duty;
+  }
+
+  /* ---- static text ---- */
+  $("#chip span").textContent = S.chip;
+  $("#appTitle").textContent = S.appTitle;
+  $("#appLabel").textContent = S.appTitle;
+  const want = $("#want");
+
+  // chat blocks (working goes to the #working line above the composer, like the Lab)
+  const msgs = $("#msgs");
+  const chat = S.chat.map((c, i) => ({ ...c, next: i + 1 < S.chat.length ? S.chat[i + 1].at : Infinity }));
+  const blocks = [];
+  for (const c of chat) {
+    if (c.kind === "working") continue;
+    const d = document.createElement("div");
+    d.className = "blk";
+    const text = c.text === "@prompt" ? prompt : c.text;
+    if (c.kind === "human") d.innerHTML = `<div class="human"><div>${esc(text)}</div></div>`;
+    else if (c.kind === "agent") d.innerHTML = `<div class="agent${c.dim ? " dim" : ""}">${esc(text)}</div>`;
+    else if (c.kind === "log") d.innerHTML = `<div class="log">${logHtml(text)}</div>`;
+    else if (c.kind === "progress") d.innerHTML = `<div class="prog"><div class="lab"><span>${esc(text)}</span><span class="pct">0%</span></div><div class="bar"><i></i></div></div>`;
+    msgs.appendChild(d);
+    blocks.push({ c, el: d, pct: d.querySelector(".pct"), bar: d.querySelector(".bar i") });
+  }
+  const workings = chat.filter((c) => c.kind === "working");
+  const workEl = $("#working"), workTxt = $("#working span"), workDot = $("#working i");
+
+  // the app's serial log: what the page itself reads and writes
+  const readyHz = (S.chat.find((c) => c.kind === "log") || {}).text || `blink: ready, ${B.hzStart.toFixed(1)} Hz`;
+  const lastLog = [...S.chat].reverse().find((c) => c.kind === "log");
+  const slogLines = [
+    { at: T.appShown, html: `<span class="tx">port open · 115200 baud</span>` },
+    { at: T.appShown, html: logHtml(readyHz) },
+    { at: T.sliderTo + 0.02, html: `<span class="tx">› speed ${B.hzEnd.toFixed(1)}</span>` },
+    { at: lastLog ? lastLog.at : T.sliderTo + 0.1, html: logHtml(lastLog ? lastLog.text : `blink: speed ${B.hzEnd.toFixed(1)} Hz`) },
+  ];
+  const slog = $("#slog");
+  for (const l of slogLines) { const d = document.createElement("div"); d.innerHTML = l.html; slog.appendChild(d); l.el = d; }
+
+  await document.fonts.load('16px "Space Grotesk"');
+  await document.fonts.load('600 16px "Space Grotesk"');
+  await document.fonts.load('16px "IBM Plex Mono"');
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+
+  /* ---- measured once: chat scroll stops, pointer targets ---- */
+  const winH = $("#msgsWin").clientHeight;
+  let prev = 0;
+  for (const b of blocks) {
+    const bottom = b.el.offsetTop + b.el.offsetHeight + 18;
+    const stop = Math.max(prev, bottom - winH);
+    b.delta = stop - prev; prev = stop;
+  }
+  const centre = (el, dx = 0, dy = 0) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 + dx, r.top + r.height / 2 + dy]; };
+  const pConnect = centre($("#connectBtn"), 10, 3);
+  const pBuild = centre($("#buildBtn"), 6, 4);
+  const tr = $("#track").getBoundingClientRect();
+  const trackX = (hz) => tr.left + (hz - 1) / 9 * tr.width;
+  const thumbY = tr.top + 14;
+  workEl.style.display = "block";
+
+  // a pointer path: list of [time, x, y]; eased between keys
+  function along(keys, t) {
+    if (t <= keys[0][0]) return [keys[0][1], keys[0][2]];
+    for (let i = 1; i < keys.length; i++) {
+      if (t <= keys[i][0]) {
+        const k = ease((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]));
+        return [mix(keys[i - 1][1], keys[i][1], k), mix(keys[i - 1][2], keys[i][2], k)];
+      }
+    }
+    const l = keys[keys.length - 1]; return [l[1], l[2]];
+  }
+  function placeCur(el, x, y, a, press) {
+    el.style.opacity = a.toFixed(4);
+    el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${press ? 0.86 : 1})`;
+  }
+
+  const homeMain = $("#homeMain"), appMain = $("#appMain");
+  const home = $("#home"), app = $("#app"), curH = $("#curH"), curA = $("#curA");
+  const connectBtn = $("#connectBtn"), dfuBtn = $("#dfuBtn"), chipEl = $("#chip"), buildBtn = $("#buildBtn");
+  const loading = $("#loading"), dots = [...loading.querySelectorAll(".d")], blinkEl = $("#blink");
+  const ledOnEl = $("#led .on"), ledLabel = $("#ledLabel b"), hzEl = $("#hz"), thumb = $("#thumb"), fill = $("#track .fill");
+
+  /* ---- seek ---- */
+  function seek(t) {
+    const n = Math.floor(t * fps + 1e-6);
+
+    // the switch from Home to the app: a 0.3 s crossfade with a slight lift, done at t.appView
+    // (Home leads out a little ahead of the app coming in, so the two pages barely double up)
+    const x = ease(lin(t, T.appView - 0.3, T.appView));
+    const xo = ease(lin(t, T.appView - 0.3, T.appView - 0.08)), xi = ease(lin(t, T.appView - 0.2, T.appView));
+    home.style.display = xo < 1 ? "flex" : "none";
+    app.style.display = xi > 0 ? "flex" : "none";
+    home.style.opacity = (1 - xo).toFixed(4);
+    homeMain.style.transform = `translateY(${(-x * 10).toFixed(2)}px)`;
+    app.style.opacity = xi.toFixed(4);
+    appMain.style.transform = `translateY(${((1 - x) * 14).toFixed(2)}px)`;
+
+    if (xo < 1) {
+      // Connect → press → chip
+      const pressC = t >= T.connectClick && t < T.connectClick + 0.16;
+      const hasBoard = t >= T.chip;
+      connectBtn.style.display = dfuBtn.style.display = hasBoard ? "none" : "inline-flex";
+      connectBtn.style.background = pressC ? "rgba(255,255,255,.10)" : "none";
+      connectBtn.style.color = pressC ? "var(--ink)" : "var(--inkDim)";
+      connectBtn.style.borderColor = pressC ? "rgba(232,238,246,.32)" : "rgba(232,238,246,.14)";
+      chipEl.style.display = hasBoard ? "inline-flex" : "none";
+      const ca = easeOut(lin(t, T.chip, T.chip + 0.25));
+      chipEl.style.opacity = ca.toFixed(4);
+      chipEl.style.transform = `scale(${(0.96 + 0.04 * ca).toFixed(4)})`;
+
+      // the prompt: placeholder with a blinking caret, then typed at t.cps
+      const nCh = clamp(Math.floor((t - T.typeFrom) * T.cps + 1e-6), 0, prompt.length);
+      const typing = t >= T.typeFrom && nCh < prompt.length;
+      const caretOn = typing || (t < T.typeFrom ? Math.floor(t / 0.53) % 2 === 0 : Math.floor((t - T.typeFrom) / 0.53) % 2 === 0);
+      const caret = caretOn && t < T.build ? '<span class="caret"></span>' : "";
+      want.innerHTML = nCh === 0 ? `${caret}<span class="ph">${esc(S.placeholder)}</span>` : esc(prompt.slice(0, nCh)) + caret;
+
+      // Build pressed
+      const pressB = t >= T.build && t < T.build + 0.18;
+      buildBtn.style.transform = pressB ? "scale(.95)" : "none";
+      buildBtn.style.background = buildBtn.style.borderColor = pressB ? "var(--aquaBright)" : "var(--aqua)";
+
+      // the pointer: in to Connect, click, away; back to Build, click
+      const typed = T.typeFrom + prompt.length / T.cps;
+      let cx, cy, ca2 = 0, press = false;
+      if (t < (typed + T.build) / 2) {
+        [cx, cy] = along([[T.connectClick - 0.75, pConnect[0] + 150, pConnect[1] + 120], [T.connectClick - 0.08, ...pConnect],
+          [T.chip + 0.05, ...pConnect], [T.typeFrom - 0.05, pConnect[0] + 90, pConnect[1] + 110]], t);
+        ca2 = ease(lin(t, T.connectClick - 0.75, T.connectClick - 0.45)) * (1 - ease(lin(t, T.chip + 0.1, T.typeFrom - 0.05)));
+        press = pressC;
+      } else {
+        [cx, cy] = along([[T.build - 0.7, pBuild[0] + 60, pBuild[1] + 130], [T.build - 0.08, ...pBuild], [T.appView, ...pBuild]], t);
+        ca2 = ease(lin(t, T.build - 0.7, T.build - 0.45));
+        press = pressB;
+      }
+      placeCur(curH, cx, cy, ca2, press);
+    }
+
+    if (xi > 0) {
+      // chat: messages fade and slide in at their times; the column scrolls so the newest stays in view
+      let scroll = 0;
+      for (const b of blocks) {
+        const a = easeOut(lin(t, b.c.at, b.c.at + 0.3));
+        b.el.style.opacity = a.toFixed(4);
+        b.el.style.transform = `translateY(${((1 - a) * 8).toFixed(2)}px)`;
+        scroll += b.delta * ease(lin(t, b.c.at - 0.05, b.c.at + 0.35));
+        if (b.bar) {
+          const p = lin(t, b.c.at, b.c.until);
+          b.bar.style.width = (p * 100).toFixed(2) + "%";
+          b.pct.textContent = Math.floor(p * 100 + 1e-6) + "%";
+        }
+      }
+      msgs.style.transform = `translateY(${(-scroll).toFixed(2)}px)`;
+
+      // the #working line: from its time until the next message, a pulsing sky dot
+      const w = workings.find((c) => t >= c.at && t < c.next);
+      if (w) workTxt.textContent = w.text;
+      const wa = w ? easeOut(lin(t, w.at, w.at + 0.2)) * (1 - lin(t, w.next - 0.1, w.next)) : 0;
+      workEl.style.opacity = wa.toFixed(4);
+      workDot.style.opacity = (0.625 + 0.375 * Math.cos(2 * Math.PI * (t - (w ? w.at : 0)) / 1.2)).toFixed(4);
+
+      // inside the frame: building…, then the Blink app
+      const ap = easeOut(lin(t, T.appShown, T.appShown + 0.45));
+      loading.style.opacity = (1 - ap).toFixed(4);
+      const step = Math.floor((t - T.appView) / 0.4) % 4;
+      dots.forEach((d, i) => { d.style.opacity = i < step ? "1" : "0"; });
+      blinkEl.style.opacity = ap.toFixed(4);
+      blinkEl.style.transform = `translateY(${((1 - ap) * 12).toFixed(2)}px)`;
+
+      const on = ledOn(n);
+      ledOnEl.style.opacity = on ? "1" : "0";
+      ledLabel.textContent = on ? "ON" : "OFF";
+      ledLabel.style.color = on ? "var(--aquaBright)" : "var(--inkDim)";
+      const hz = hzAt(t);
+      hzEl.textContent = hz.toFixed(1) + " Hz";
+      const px = (hz - 1) / 9 * 100;
+      thumb.style.left = px.toFixed(3) + "%";
+      fill.style.width = px.toFixed(3) + "%";
+      const grab = t >= T.sliderFrom - 0.12 && t < T.sliderTo + 0.04;
+      thumb.style.boxShadow = grab ? "0 0 0 7px rgba(31,168,255,.28),0 2px 6px rgba(0,0,0,.45)" : "0 2px 6px rgba(0,0,0,.45)";
+      for (const l of slogLines) l.el.style.opacity = easeOut(lin(t, l.at, l.at + 0.2)).toFixed(4);
+
+      // the pointer on the slider: in ~0.6 s before, grab, drag with the thumb, let go, leave
+      const tx = trackX(hz);
+      let px2, py2;
+      if (t < T.sliderFrom) [px2, py2] = along([[T.sliderFrom - 0.6, tx + 120, thumbY + 110], [T.sliderFrom - 0.12, tx, thumbY]], t);
+      else if (t < T.sliderTo) [px2, py2] = [tx, thumbY];
+      else [px2, py2] = along([[T.sliderTo + 0.12, tx, thumbY], [T.sliderTo + 0.75, tx + 70, thumbY + 90]], t);
+      const pa = ease(lin(t, T.sliderFrom - 0.6, T.sliderFrom - 0.35)) * (1 - ease(lin(t, T.sliderTo + 0.35, T.sliderTo + 0.75)));
+      placeCur(curA, px2 - 2, py2 - 2, pa, grab);
+    }
+  }
+
+  window.screen_ = { seek, duration: cfg.duration, fps, ledOn, hzAt };
+  seek(0);
+  document.body.dataset.ready = "1";
+})().catch((e) => { console.error(e.stack || e); document.body.dataset.ready = "error"; });
+</script>
+</body>
+</html>

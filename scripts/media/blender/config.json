@@ -1,0 +1,52 @@
+{
+  "note": "One timeline for both halves: screen.html draws the laptop screen from it, scene.py animates the 3D board, cable, LED and camera from it. Seconds unless named otherwise.",
+  "fps": 30,
+  "duration": 24.0,
+  "work": ".vidwork/blender",
+  "screen": {
+    "css": [1280, 800],
+    "scale": 1.5,
+    "frames": "screen/%05d.jpg"
+  },
+  "t": {
+    "fadeIn": 0.4,
+    "plugStart": 1.0,
+    "plugSeated": 2.6,
+    "power": 2.7,
+    "connectClick": 3.5,
+    "chip": 3.8,
+    "typeFrom": 4.3,
+    "cps": 30,
+    "build": 7.4,
+    "appView": 7.8,
+    "flashStart": 11.0,
+    "flashEnd": 13.2,
+    "boardRuns": 13.5,
+    "appShown": 14.4,
+    "sliderFrom": 18.6,
+    "sliderTo": 19.6,
+    "fadeOut": 23.4
+  },
+  "blink": {
+    "hzStart": 2.0,
+    "hzEnd": 8.0,
+    "duty": 0.5,
+    "rule": "hz(t) = hzStart until sliderFrom, eased (0.5-0.5cos) to hzEnd at sliderTo, then hzEnd. phase(frame n) = sum over k < n of hz(k/fps)/fps, counted from the first frame with t >= boardRuns. LED on when t >= boardRuns and (phase mod 1) < duty. Both halves compute it frame by frame exactly like this so the board LED and the app's LED agree."
+  },
+  "story": {
+    "prompt": "Blink the LED on my Black Pill and give me a slider to set the speed.",
+    "placeholder": "e.g. Blink the LED on my board and show a button in the app to change the speed.",
+    "chip": "STM32 in DFU bootloader",
+    "appTitle": "Blink",
+    "chat": [
+      { "at": 8.0, "kind": "human", "text": "@prompt" },
+      { "at": 8.8, "kind": "agent", "text": "I'll blink PC13, the Black Pill's blue LED, and take the speed over USB serial so the app can set it." },
+      { "at": 9.9, "kind": "working", "text": "make blink.bin" },
+      { "at": 10.5, "kind": "agent", "dim": true, "text": "Compiled: blink.bin, 9 KB." },
+      { "at": 11.0, "kind": "progress", "text": "Flashing over USB (DFU)", "until": 13.2 },
+      { "at": 13.6, "kind": "log", "text": "blink: ready, 2.0 Hz" },
+      { "at": 14.4, "kind": "agent", "text": "Done. Your app is on the left: drag the slider to change the speed." },
+      { "at": 19.7, "kind": "log", "text": "blink: speed 8.0 Hz" }
+    ]
+  }
+}
