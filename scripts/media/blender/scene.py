@@ -344,15 +344,14 @@ def led(name, x, y, color, on_fn):
     lo.parent = board
     lo.location = (x, y, top + 0.0012)
     es = m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
-    prev = None
+    # a key on every frame: Blender 4.5 ignored the CONSTANT preference and eased between sparse keys,
+    # so the power LED glowed before the plug went in and the blink pulsed instead of switching
     for n in range(1, NF + 1):
         s = on_fn(n)
-        if s != prev or n in (1, NF):
-            es.default_value = 18.0 * s
-            es.keyframe_insert("default_value", frame=n)
-            ld.energy = 0.003 * s
-            ld.keyframe_insert("energy", frame=n)
-            prev = s
+        es.default_value = 18.0 * s
+        es.keyframe_insert("default_value", frame=n)
+        ld.energy = 0.003 * s
+        ld.keyframe_insert("energy", frame=n)
 
 
 def hz(t):
@@ -373,11 +372,8 @@ def pc13(n):
     return 1.0 if p is not None and (p % 1.0) < CFG["blink"]["duty"] else 0.0
 
 
-bpy.context.preferences.edit.keyframe_new_interpolation_type = "CONSTANT"
 led("pwr", 0.0140, -0.0011, (1.0, 0.06, 0.04), lambda n: 1.0 if tof(n) >= T["power"] else 0.0)
 led("pc13", 0.0140, 0.0015, (0.10, 0.38, 1.0), pc13)
-# in DFU the bootloader leaves PC13 dark; while flashing it flickers like the real one does on activity
-bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
 
 # ---------------------------------------------------------------- USB-C cable and plugs
 def plug(name):
