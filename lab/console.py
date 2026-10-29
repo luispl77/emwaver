@@ -1,0 +1,211 @@
+"""console.emwaver.ai: the admins' console, laid out like Monte Lua's (People, Agent, Money, Operations). Same process
+as the Lab (main.py hands every request whose Host starts with "console." to `route`); the page is ui/console.html and
+the rest is a JSON API under /api/console/ plus the model sign-ins under /api/login/ (moved here off the main page,
+Luis 27479). Cloudflare Access guards the whole host; admins (LAB_ADMINS) only.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+import time
+from urllib.parse import unquote
+
+LOCK = threading.Lock()
+STORAGE = {"at": 0, "data": None}  # du over the lab's state takes a while: cached ten minutes
+
+
+def price_eur(label):
+    found = re.search(r"(\d+(?:[.,]\d+)?)", label or "")
+    return float(found[1].replace(",", ".")) if found else 0.0
+
+
+def people(lab):
+    """Everyone with a folder under users/: (who, email)."""
+    root = lab.users
+    return [(who, lab.email_of(who)) for who in sorted(os.listdir(root)) if os.path.isdir(os.path.join(root, who))]
+
+
+def last_active(lab, who):
+    newest = 0.0
+    for sub in ("entities", "apps"):
+        base = os.path.join(lab.users, who, sub)
+        if not os.path.isdir(base):
+            continue
+        for name in os.listdir(base):
+            for f in ("kernel.db", "kernel.db-wal", "app.json"):
+                p = os.path.join(base, name, f)
+                if os.path.exists(p):
+                    newest = max(newest, os.path.getmtime(p))
+    return int(newest) or None
+
+
+def board(lab, email, name):
+    sess = lab.session(email, name)
+    if not sess:
+        return None, None
+    boards = sess.boards
+    return boards, boards.own(boards.person(email, role="operator"))
+
+
+def users(lab):
+    bill, out = lab.billing, []
+    for who, email in people(lab):
+        person = bill.read(email, "person.json")
+        plan = bill.plan(email)
+        out.append({"who": who, "email": email, "role": lab.role(email),
+                    "since": person.get("since") or int(os.path.getctime(os.path.join(lab.users, who))),
+                    "last_active": last_active(lab, who), "apps": len(lab.listed(lab.apps(email))),
+                    "plan": {k: plan.get(k) for k in ("status", "customer")} | {"renews": plan.get("period_end"),
+                                                                                  "ending": bool(plan.get("cancel_at_period_end"))}
+                    if plan else None,
+                    "used_usd": round(bill.spent(email), 4), "cap_usd": bill.cap()})
+    return out
+
+
+def apps(lab):
+    out = []
+    for who, email in people(lab):
+        for a in lab.listed(lab.apps(email)):
+            try:
+                boards, bid = board(lab, email, a["name"])
+                count = len(boards.messages(bid, 0)) if boards else 0
+            except Exception:  # noqa: BLE001 - one broken entity never hides the others
+                count = 0
+            out.append({"who": who, "email": email, **a, "messages": count})
+    return sorted(out, key=lambda a: -a["updated"])
+
+
+def usage(lab):
+    rows, months = [], set()
+    for who, email in people(lab):
+        for month, m in lab.billing.read(email, "usage.json").items():
+            months.add(month)
+            rows.append({"who": who, "email": email, "month": month, "usd": round(m.get("usd", 0), 4), "calls": m.get("calls", 0),
+                         **{k: m.get(k, 0) for k in ("input_tokens", "output_tokens", "cache_read_input_tokens",
+                                                     "cache_creation_input_tokens")}})
+    return {"months": sorted(months, reverse=True) or [lab.billing.month()], "cap_usd": lab.billing.cap(),
+            "rows": sorted(rows, key=lambda r: -r["usd"])}
+
+
+def stripe_mode(lab):
+    c = lab.billing.config()
+    return "off" if not lab.billing.open() else "live" if c.get("live") or str(c.get("stripe_key", "")).startswith("sk_live_") else "test"
+
+
+def disk(path):
+    total, _, free = shutil.disk_usage(path)
+    return {"total_gb": round(total / 1e9, 1), "free_gb": round(free / 1e9, 1)}
+
+
+def du(path):
+    try:
+        out = subprocess.run(["du", "-sb", path], capture_output=True, text=True, timeout=90).stdout
+        return int(out.split()[0]) if out else 0
+    except (subprocess.TimeoutExpired, ValueError, IndexError):
+        return 0
+
+
+def storage(lab):
+    with LOCK:
+        if STORAGE["data"] and time.time() - STORAGE["at"] < 600:
+            return STORAGE["data"]
+    data = {"disk": disk(lab.state),
+            "users": sorted(({"who": who, "email": email, "bytes": du(os.path.join(lab.users, who))} for who, email in people(lab)),
+                            key=lambda u: -u["bytes"]),
+            "shared": [{"name": n, "bytes": du(os.path.join(lab.state, n))} for n in sorted(os.listdir(lab.state))
+                       if n != "users" and os.path.isdir(os.path.join(lab.state, n))]}
+    with LOCK:
+        STORAGE.update(at=time.time(), data=data)
+    return data
+
+
+def route(h, path, args, method, user):
+    """One console request. `h` is the Handler (send, body, static, login), `user` the signed-in person or None."""
+    lab = h.lab
+    if path.startswith("/ui/"):
+        return h.static(lab_ui(), unquote(path[4:]))
+    if not user:
+        return h.send(401, "Sign in at https://console.emwaver.ai/ (Cloudflare Access).")
+    if user["role"] != "admin":
+        return h.send(403, {"error": f"{user['email']} is not an EMWaver admin."})
+    if path in ("/", "/index.html"):
+        return h.static(lab_ui(), "console.html")
+    if path.startswith("/api/login/"):
+        return h.login(path[11:], method)
+    if not path.startswith("/api/console/"):
+        return h.send(302, "", headers=[("Location", "/")])
+    what, bill, lg = path[13:], lab.billing, lab.logins
+    if what == "me":
+        return h.send(200, {"email": user["email"], "name": user["name"]})
+    if what == "overview":
+        rows, month = users(lab), bill.month()
+        subs = [u for u in rows if u["role"] == "subscriber"]
+        return h.send(200, {"users": len(rows), "subscribers": len(subs), "apps": sum(u["apps"] for u in rows), "month": month,
+                            "spend_usd": round(sum((bill.read(e, "usage.json").get(month) or {}).get("usd", 0) for _, e in people(lab)), 4),
+                            "mrr_eur": len(subs) * price_eur(bill.config().get("price_label")),
+                            "stripe": {"mode": stripe_mode(lab), "price_label": bill.config().get("price_label")},
+                            "disk": disk(lab.state), "model": lg.chosen() if lg.available() else None})
+    if what == "users":
+        return h.send(200, {"users": users(lab)})
+    if what == "apps":
+        return h.send(200, {"apps": apps(lab)})
+    if what == "chat":
+        who, name = args.get("who", ""), args.get("app", "")
+        email = lab.email_of(who) if who in os.listdir(lab.users) else None
+        boards, bid = board(lab, email, name) if email and lab.describe(lab.apps(email), name) else (None, None)
+        if not boards:
+            return h.send(404, {"error": "no such app"})
+        return h.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts")} for m in boards.messages(bid, 0)]})
+    if what == "models":
+        cfg = lab.models.read()
+        if method == "POST":
+            body = h.body(8192) or {}
+            if body.get("subscribers_on") in ("logins", "api"):
+                cfg["subscribers_on"] = body["subscribers_on"]
+            if "anthropic_key" in body:
+                key = str(body["anthropic_key"] or "").strip()
+                if key and not key.startswith("sk-ant-"):
+                    return h.send(400, {"error": "an Anthropic API key starts with sk-ant-"})
+                cfg["anthropic_key"] = key
+            lab.models.write(cfg)
+            return h.send(200, {"ok": True})
+        key = cfg.get("anthropic_key") or ""
+        return h.send(200, {"model": lg.chosen() if lg.available() else None, "models": lg.available(), "claude": lg.who("claude"),
+                            "chatgpt": lg.who("chatgpt"),
+                            "pending": {k: v for k, v in lg.pending.items() if k in ("kind", "url", "code")},
+                            "api_key": {"set": bool(key), "last4": key[-4:] if key else None},
+                            "subscribers_on": cfg.get("subscribers_on", "logins")})
+    if what == "usage":
+        return h.send(200, usage(lab))
+    if what == "subscriptions":
+        rows = [{"who": u["who"], "email": u["email"], **(u["plan"] or {})} for u in users(lab) if u["plan"]]
+        account = bill.config().get("account")
+        return h.send(200, {"stripe": {"mode": stripe_mode(lab), "price_label": bill.config().get("price_label"), "account": account},
+                            "rows": [{**r, "subscription": bill.plan(r["email"]).get("subscription")} for r in rows]})
+    if what == "settings":
+        c = bill.config()
+        if method == "POST":
+            cap = (h.body(4096) or {}).get("cap_usd")
+            if not isinstance(cap, (int, float)) or not 0 < cap <= 1000:
+                return h.send(400, {"error": "the allowance is a number of US dollars between 0 and 1000"})
+            if not c:
+                return h.send(400, {"error": "billing is off: there is no billing.json"})
+            c["cap_usd"] = float(cap)
+            path_ = bill.path
+            with open(os.open(path_ + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+                json.dump(c, f, indent=2)
+            os.replace(path_ + ".tmp", path_)
+            return h.send(200, {"ok": True})
+        return h.send(200, {"stripe": {"mode": stripe_mode(lab), "price_label": c.get("price_label"), "cap_usd": bill.cap(),
+                                       "managed": c.get("managed") is not False},
+                            "admins": sorted(lab.admins), "model_default": lg.default})
+    if what == "storage":
+        return h.send(200, storage(lab))
+    return h.send(404, {"error": "not found"})
+
+
+def lab_ui():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui")

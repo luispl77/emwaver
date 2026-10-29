@@ -39,7 +39,9 @@ sys.path.insert(0, os.path.join(LAB, "kernel"))
 from kernel.boards.session import Session  # noqa: E402
 from kernel.harness.knowledge import Knowledge, load  # noqa: E402
 from kernel.harness.login import Logins  # noqa: E402
-from kernel.harness.models import ModelError  # noqa: E402
+from kernel.harness.models import Claude, ModelError  # noqa: E402
+
+import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
 
 NAME = "EMWaver SI"  # the agent, as people see it on their board (Luís 20103)
 TITLE = "EMWaver"
@@ -327,18 +329,50 @@ def metered(model, billing, email):
     return model
 
 
+class ModelsConfig:
+    """What the console's Models page sets beyond the logins: whether subscribers run on the admins' logins (Luis
+    20258) or on an Anthropic API key, and that key. $LAB_STATE/models.json, owner-only."""
+
+    def __init__(self, state):
+        self.path = os.path.join(state, "models.json")
+
+    def read(self):
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    def write(self, cfg):
+        with open(os.open(self.path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+        os.replace(self.path + ".tmp", self.path)
+
+    def api_key(self):
+        """The key subscribers run on, or None when they run on the logins."""
+        cfg = self.read()
+        return cfg.get("anthropic_key") or None if cfg.get("subscribers_on") == "api" else None
+
+
 class Subscriber:
     """What the kernel asks a `logins` for, for a subscriber's app: model() before each turn, claude_model() for a
-    subagent. Everyone runs on the same logins the admins signed in to (Luis 20258: our own subscriptions, for
-    everyone); a subscriber's are metered against the monthly allowance."""
+    subagent. On the admins' logins (Luis 20258) or, when the console says so, on the Anthropic API key; metered
+    against the monthly allowance either way."""
 
-    def __init__(self, logins, billing, email):
-        self.logins, self.billing, self.email = logins, billing, email
+    def __init__(self, logins, billing, email, models):
+        self.logins, self.billing, self.email, self.models = logins, billing, email, models
 
     def model(self, name=None):
+        key = self.models.api_key()
+        if key:
+            name = name if name and name.startswith("claude") else MODEL if MODEL.startswith("claude") else "claude-sonnet-5-5"
+            return metered(Claude(name, api_key=key, cc_version="0"), self.billing, self.email)
         return metered(self.logins.model(name), self.billing, self.email)
 
     def claude_model(self, name):
+        key = self.models.api_key()
+        if key:
+            return metered(Claude(name, api_key=key, cc_version="0"), self.billing, self.email)
         return metered(self.logins.claude_model(name), self.billing, self.email)
 
 
@@ -353,6 +387,7 @@ class Lab:
         os.makedirs(self.users, exist_ok=True)
         self.logins = Logins(state, default=MODEL)
         self.billing = Billing(state, self.users)
+        self.models, self.admins = ModelsConfig(state), ADMINS
         self.pack = load(os.path.join(LAB, "knowledge"))
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
@@ -391,7 +426,7 @@ class Lab:
             jail = {"EMW_APP": os.path.realpath(folder), "EMW_HOME": os.path.join(self.users, self.who(email), "home"),
                     "EMW_ROLE": "admin" if admin else "subscriber"}
             s = Session(folder, NAME, Knowledge(folder, NAME, pack, prompt="prompt.md"), None, state, env=jail,
-                        run_as={"executable": JAIL}, logins=self.logins if admin else Subscriber(self.logins, self.billing, email),
+                        run_as={"executable": JAIL}, logins=self.logins if admin else Subscriber(self.logins, self.billing, email, self.models),
                         readable=["/src/emwaver"] if admin else [TEMPLATES])
             s.start()
             self.sessions[key] = s
@@ -516,6 +551,8 @@ class Handler(BaseHTTPRequestHandler):
         lab, url = self.lab, urlsplit(self.path)
         path, args, method = url.path, {k: v[0] for k, v in parse_qs(url.query).items()}, self.command
         user = lab.user(self.headers)
+        if (self.headers.get("Host") or "").split(":")[0].startswith("console."):
+            return console.route(self, path, args, method, user)
         # Public: the page itself (it asks what to build before anyone signs in) and the templates.
         if path == "/" or path.startswith("/ui/"):
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
@@ -566,9 +603,8 @@ class Handler(BaseHTTPRequestHandler):
                       "open": bill.open(), "price": bill.config().get("price_label"), "status": plan.get("status"),
                       "renews": plan.get("period_end"), "ending": plan.get("cancel_at_period_end", False),
                       "used": min(1.0, round(bill.spent(user["email"]) / bill.cap(), 3)), "manage": bool(plan.get("customer"))}}
-            if admin:  # the model logins are the admins' business; nobody else sees which model runs
-                me.update({"model": lg.chosen() if lg.available() else None, "models": lg.available(), "claude": lg.who("claude"),
-                           "chatgpt": lg.who("chatgpt"), "pending": {k: v for k, v in lg.pending.items() if k in ("kind", "url", "code")}})
+            if admin:  # the model setup is the console's (console.emwaver.ai); the page only warns when there is none
+                me.update({"model": lg.chosen() if lg.available() else None, "console": "https://console.emwaver.ai/"})
             return self.send(200, me)
         if path in ("/api/billing/checkout", "/api/billing/portal") and method == "POST":
             if admin or not bill.open():
@@ -579,11 +615,8 @@ class Handler(BaseHTTPRequestHandler):
             except (RuntimeError, KeyError, OSError) as err:
                 return self.send(502, {"error": str(err)})
             return self.send(200, {"url": url})
-        if path.startswith("/api/login/") or path == "/api/templates/save":
-            if not admin:
-                return self.send(403, {"error": "admins only"})
-            if path.startswith("/api/login/"):
-                return self.login(path[11:], method)
+        if path == "/api/templates/save" and not admin:
+            return self.send(403, {"error": "admins only"})
         if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/post") and not admin:
             why = bill.refusal(user["email"])
             if why:
@@ -592,7 +625,7 @@ class Handler(BaseHTTPRequestHandler):
             text = str((self.body() or {}).get("text", "")).strip()
             if not text:
                 return self.send(400, {"error": "say what to build"})
-            ask = re.sub(r"^Board connected:[^\n]*\n?", "", text).strip() or text
+            ask = re.sub(r"^(?:Board connected:|Sent from )[^\n]*\n?", "", re.sub(r"^Board connected:[^\n]*\n?", "", text)).strip() or text
             first = ask.split("\n")[0]
             name = lab.free_name(user["email"], first)
             sess = lab.create(user["email"], name, first[:60].rstrip("."), first[:200])

@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>EMWaver Console</title>
+<link rel="icon" href="/ui/logo.png">
+<style>
+:root{
+  --paper:#0A0E16;--paper2:#0E1422;--ink:#E8EEF6;--inkDim:rgba(232,238,246,.70);--inkFade:rgba(232,238,246,.42);
+  --line:rgba(232,238,246,.12);--hair:rgba(232,238,246,.07);--aqua:#1FA8FF;--aquaBright:#7FCAFF;--sky:#2EE6F0;--copper:#FFB020;--danger:#FF5C6E;
+  --card:rgba(255,255,255,.05);--well:rgba(0,0,0,.28);
+  --sans:"Space Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@font-face{font-family:"Space Grotesk";src:url(/ui/fonts/SpaceGrotesk-Regular.ttf) format("truetype");font-weight:300 449;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url(/ui/fonts/SpaceGrotesk-Medium.ttf) format("truetype");font-weight:450 900;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(/ui/fonts/IBMPlexMono-Regular.ttf) format("truetype");font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--aquaBright)}
+.micro{font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--inkFade);font-family:var(--mono)}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;line-height:1.3;white-space:nowrap}
+.btn:hover{border-color:rgba(232,238,246,.28);background:rgba(255,255,255,.08)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--aqua);border-color:var(--aqua);color:#04101c;font-weight:600}
+.btn.primary:hover{background:var(--aquaBright)}
+.btn.sm{padding:3px 10px;font-size:12.5px;border-radius:8px}
+.input{background:var(--well);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;outline:none}
+.input:focus{border-color:var(--aqua)}
+select.input{appearance:none;padding-right:30px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--inkFade) 50%),linear-gradient(135deg,var(--inkFade) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+select.input option{background:var(--paper2)}
+.mono{font-family:var(--mono);font-size:13px}
+.dim{color:var(--inkDim)}
+.fade{color:var(--inkFade)}
+.warn{color:var(--copper)}
+.err{color:var(--danger);font-size:13px}
+.ok{color:var(--sky);font-size:13px}
+.linkbtn{background:none;border:0;padding:2px;cursor:pointer;color:var(--inkFade);font-size:13px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(232,238,246,.2)}
+.linkbtn:hover{color:var(--inkDim)}
+
+/* top bar */
+#top{height:56px;flex:none;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line)}
+#top .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.01em;color:var(--ink);text-decoration:none;white-space:nowrap}
+#top .brand img{width:26px;height:26px;border-radius:7px}
+#top .brand span{font-weight:400;color:var(--inkDim)}
+#top .sp{flex:1}
+#who{color:var(--inkDim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:32vw;font-family:var(--mono)}
+#site{color:var(--inkDim);font-size:13px;text-decoration:none;white-space:nowrap}
+#site:hover{color:var(--ink)}
+
+/* frame */
+#wrap{flex:1;min-height:0;display:flex}
+#side{width:224px;flex:none;border-right:1px solid var(--line);padding:18px 12px;overflow-y:auto}
+#side .grp{margin:20px 10px 6px}
+#side a{display:block;padding:6px 10px;border-radius:8px;color:var(--inkDim);text-decoration:none;font-size:14px;line-height:1.35}
+#side a:hover{color:var(--ink);background:rgba(255,255,255,.035)}
+#side a.on{color:var(--ink);background:rgba(255,255,255,.07)}
+#view{flex:1;min-width:0;overflow-y:auto;padding:30px 44px 60px}
+#viewIn{max-width:1120px}
+.vh{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.vh h1{margin:0;font-size:24px;font-weight:400;letter-spacing:-.015em}
+.vh .sp{flex:1}
+h2{font-size:15px;font-weight:500;margin:0 0 10px;letter-spacing:.005em}
+section{padding:22px 0;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0;padding-top:4px}
+.loading{color:var(--inkFade);font-size:14px}
+.bar{display:inline-block;vertical-align:middle;height:4px;border-radius:2px;background:rgba(232,238,246,.1);overflow:hidden;width:96px;flex:none}
+.bar i{display:block;height:100%;background:var(--aqua);border-radius:2px}
+.bar.full i{background:var(--copper)}
+.used{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:18px 18px 18px 0}
+.stat+.stat{padding-left:18px;border-left:1px solid var(--hair)}
+.stat .v{font-size:30px;font-weight:400;letter-spacing:-.02em;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .s{font-size:12.5px;color:var(--inkFade);margin-top:2px}
+.lines{margin-top:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.lines a{color:inherit}
+
+/* tables */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:400;font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--inkFade);font-family:var(--mono);padding:8px 16px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 16px 11px 0;border-bottom:1px solid var(--hair);vertical-align:middle}
+th:last-child,td:last-child{padding-right:0}
+th.n,td.n{text-align:right}
+td.n{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.t{white-space:nowrap;color:var(--inkDim);font-size:13.5px}
+tr.click{cursor:pointer}
+tr.click:hover td{background:rgba(255,255,255,.025)}
+tr.sel td{background:rgba(31,168,255,.07)}
+td.title{max-width:0;width:38%}
+td.title b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.title .d{color:var(--inkFade);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.em{overflow-wrap:anywhere}
+td.own{max-width:0;width:26%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--inkFade);padding:16px 0;font-size:14px}
+.day{display:flex;align-items:baseline;gap:8px;margin:26px 0 4px}
+.day:first-child{margin-top:0}
+.day b{font-weight:500;font-size:14px}
+
+/* pills & badges */
+.rp{display:inline-block;font-size:11.5px;line-height:1.3;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--inkDim);white-space:nowrap}
+.rp.admin{color:var(--aquaBright);border-color:rgba(31,168,255,.45)}
+.rp.subscriber{color:var(--sky);border-color:rgba(46,230,240,.35)}
+.rp.none{color:var(--inkFade)}
+.st{white-space:nowrap}
+.st.active,.st.trialing{color:var(--aquaBright)}
+.st.past_due,.st.unpaid,.st.incomplete{color:var(--copper)}
+.st.canceled,.st.incomplete_expired{color:var(--inkFade)}
+.mode{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--inkDim)}
+.mode.live{color:var(--aquaBright);border-color:rgba(31,168,255,.45)}
+.mode.test{color:var(--copper);border-color:rgba(255,176,32,.45)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 11px;font-size:13px;color:var(--inkDim)}
+.chip button{background:none;border:0;cursor:pointer;color:var(--inkFade);font-size:15px;line-height:1;padding:1px 6px}
+.chip button:hover{color:var(--ink)}
+
+/* forms */
+.kv{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px 20px;font-size:14px;align-items:baseline}
+.kv>div:nth-child(odd){color:var(--inkFade)}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hrow{display:flex;gap:8px;max-width:460px}
+.login{display:grid;grid-template-columns:120px 1fr auto;gap:6px 18px;align-items:start;padding:14px 0;border-bottom:1px solid var(--hair)}
+.login:last-child{border-bottom:0}
+.login b{font-weight:500}
+.login .body{display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.code{font-family:var(--mono);font-size:20px;letter-spacing:.2em;color:var(--sky);background:var(--well);border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:inline-block;user-select:all}
+.radios{display:flex;flex-direction:column;gap:8px;margin:4px 0 16px}
+.radios label{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
+input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
+.hint{font-size:12.5px;color:var(--inkFade);margin-top:10px;max-width:680px}
+.narrow{max-width:460px}
+.disk{height:8px;border-radius:4px;background:rgba(232,238,246,.1);overflow:hidden;max-width:560px;margin:10px 0 6px}
+.disk i{display:block;height:100%;background:var(--aqua)}
+.disk.low i{background:var(--copper)}
+
+/* chat drawer */
+#drawer{position:fixed;top:56px;right:0;bottom:0;width:min(520px,100%);background:var(--paper2);border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:10;box-shadow:-24px 0 60px rgba(0,0,0,.35)}
+#drawer .dh{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+#drawer .dh .tt{flex:1;min-width:0}
+#drawer .dh .tt b{display:block;font-weight:500;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drawer .dh .tt div{font-size:12.5px;color:var(--inkFade);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drawer .dh a{font-size:13px;white-space:nowrap;text-decoration:none;margin-top:2px}
+#drawer .x{background:none;border:0;cursor:pointer;color:var(--inkFade);font-size:20px;line-height:1;padding:0 4px}
+#drawer .x:hover{color:var(--ink)}
+#msgs{flex:1;min-height:0;overflow-y:auto;padding:8px 18px 24px}
+.msg{padding:12px 0;border-bottom:1px solid var(--hair)}
+.msg:last-child{border-bottom:0}
+.msg .mh{display:flex;align-items:baseline;gap:10px;margin-bottom:3px}
+.msg .au{font-weight:500;font-size:13.5px}
+.msg.agent .au{color:var(--aquaBright)}
+.msg .tm{font-family:var(--mono);font-size:11.5px;color:var(--inkFade)}
+.msg .tx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--inkDim);line-height:1.5}
+.msg.other .tx{color:var(--inkFade);font-size:13px}
+
+@media (min-width:900px){body.chat #view{padding-right:560px}}
+/* gate */
+#gate{position:fixed;inset:0;background:var(--paper);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
+#gate .in{max-width:440px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+#gate img{width:40px;height:40px;border-radius:10px}
+#gate h1{margin:6px 0 0;font-weight:400;font-size:30px;letter-spacing:-.02em}
+#gate p{margin:0;color:var(--inkDim);overflow-wrap:anywhere}
+
+/* narrow */
+@media (max-width:899px){
+  #top{padding:0 14px;gap:10px}
+  #wrap{flex-direction:column}
+  #side{width:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex:none;scrollbar-width:none}
+  #side::-webkit-scrollbar{display:none}
+  #side .grp{display:none}
+  #side a{flex:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;white-space:nowrap}
+  #side a.on{border-color:rgba(232,238,246,.3)}
+  #view{padding:22px 16px 48px}
+  .hn{display:none}
+  #drawer{top:0;width:100%;border-left:0}
+  .kv{grid-template-columns:1fr;gap:2px 0}
+  .kv>div:nth-child(even){margin-bottom:10px}
+  .login{grid-template-columns:1fr auto}
+  .login .body{grid-column:1/-1;grid-row:2}
+  .stat{padding:14px 12px 14px 0}
+  .stat+.stat{padding-left:12px}
+  .stat .v{font-size:24px}
+}
+@media (max-width:560px){
+  #who{display:none}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat:nth-child(odd){padding-left:0;border-left:0}
+  .stat:nth-child(n+3){border-top:1px solid var(--hair)}
+  .bar{width:56px}
+  table.stack,table.stack tbody{display:block}
+  table.stack thead{display:none}
+  table.stack tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--hair)}
+  table.stack td{border:0;padding:0;display:block;background:none!important}
+  table.stack td.own{max-width:none;width:auto;white-space:normal;overflow-wrap:anywhere}
+  table.stack td.em,table.stack td.title{flex:1 1 100%;max-width:none;width:auto;min-width:0}
+  table.stack td.hn{display:none}
+  table.stack td.n{text-align:left}
+  table.stack td[data-l]::before{content:attr(data-l) " ";color:var(--inkFade);font-family:var(--sans)}
+  table.stack tr.click:hover{background:rgba(255,255,255,.025)}
+  table.stack tr.sel{background:rgba(31,168,255,.07)}
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <a class="brand" href="#/"><img src="/ui/logo.png" alt="">EMWaver <span>Console</span></a>
+  <div class="sp"></div>
+  <div id="who"></div>
+  <a id="site" href="https://emwaver.ai" target="_blank" rel="noopener">emwaver.ai ↗</a>
+</header>
+<div id="wrap">
+  <nav id="side">
+    <a href="#/" data-r="/">Overview</a>
+    <div class="micro grp">People</div>
+    <a href="#/users" data-r="/users">Users</a>
+    <a href="#/signups" data-r="/signups">Sign-ups</a>
+    <div class="micro grp">Agent</div>
+    <a href="#/apps" data-r="/apps">Apps</a>
+    <a href="#/models" data-r="/models">Models</a>
+    <div class="micro grp">Money</div>
+    <a href="#/usage" data-r="/usage">Usage</a>
+    <a href="#/subscriptions" data-r="/subscriptions">Subscriptions</a>
+    <a href="#/ads" data-r="/ads">Ads</a>
+    <div class="micro grp">Operations</div>
+    <a href="#/settings" data-r="/settings">Settings</a>
+    <a href="#/storage" data-r="/storage">Storage</a>
+  </nav>
+  <main id="view"><div id="viewIn"></div></main>
+</div>
+<aside id="drawer" hidden>
+  <div class="dh">
+    <div class="tt"><b id="dTitle"></b><div id="dSub"></div></div>
+    <a id="dOpen" target="_blank" rel="noopener" hidden>Open app ↗</a>
+    <button class="x" id="dClose" title="Close" aria-label="Close">×</button>
+  </div>
+  <div id="msgs"></div>
+</aside>
+<div id="gate" hidden><div class="in">
+  <img src="/ui/logo.png" alt="">
+  <h1 id="gTitle">Admins only</h1>
+  <p id="gText"></p>
+  <p id="gLink"></p>
+</div></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me=null;
+
+/* ---------- api ---------- */
+class Gate extends Error{}
+async function api(path,opt){
+  const r=await fetch(path,Object.assign({credentials:'same-origin'},opt||{}));
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):{};}catch(e){}
+  const msg=(j&&(j.error||j.detail))||(r.status+' '+(r.statusText||''));
+  if(r.status===401){gate('Sign in first','You are not signed in.',true);throw new Gate(msg);}
+  if(r.status===403){gate('Admins only',msg,false);throw new Gate(msg);}
+  if(!r.ok)throw new Error(String(msg).trim());
+  if(j===null)throw new Error('Bad response from the server');
+  return j;
+}
+const jpost=(p,b,m)=>api(p,{method:m||'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b==null?{}:b)});
+function gate(title,text,signin){
+  $('#gTitle').textContent=title;$('#gText').textContent=text||'';
+  const l=$('#gLink');l.innerHTML='';
+  const a=document.createElement('a');
+  if(signin){a.href=location.pathname+location.hash;a.textContent='Sign in';}
+  else{a.href='https://emwaver.ai';a.textContent='emwaver.ai ↗';}
+  l.appendChild(a);$('#gate').hidden=false;stopPoll();
+}
+
+/* ---------- format ---------- */
+const now=()=>Date.now()/1000;
+function absDate(ts,time){const d=new Date(ts*1000);
+  return time?d.toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+    :d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});}
+function relText(ts){
+  let d=now()-ts;const fut=d<0;d=Math.abs(d);let s;
+  if(d<60)return fut?'in a moment':'just now';
+  if(d<3600)s=Math.floor(d/60)+' min';else if(d<86400)s=Math.floor(d/3600)+' h';
+  else if(d<86400*45)s=Math.floor(d/86400)+' d';else if(d<86400*365)s=Math.floor(d/86400/30.4)+' mo';
+  else s=Math.floor(d/86400/365)+' y';
+  return fut?'in '+s:s+' ago';}
+const rel=ts=>ts?'<span title="'+esc(absDate(ts,true))+'">'+esc(relText(ts))+'</span>':'<span class="fade">—</span>';
+const day=ts=>ts?'<span title="'+esc(relText(ts))+'">'+esc(absDate(ts))+'</span>':'<span class="fade">—</span>';
+const num=n=>(+n||0).toLocaleString('en-US');
+const usd=x=>'$'+(+x||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur=x=>{x=+x||0;return '€'+x.toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(x)?0:2,maximumFractionDigits:2});};
+function bytes(b){b=+b||0;const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<u.length-1){b/=1024;i++;}
+  return (i===0?b:b<10?b.toFixed(1):Math.round(b))+' '+u[i];}
+const gb=g=>{g=+g||0;return (g<100?g.toFixed(1):Math.round(g).toLocaleString('en-US'))+' GB';};
+function compact(n){n=+n||0;const a=Math.abs(n);
+  const f=(v,s)=>(v<10?v.toFixed(1).replace(/\.0$/,''):Math.round(v))+s;
+  if(a>=1e9)return f(n/1e9,'B');if(a>=1e6)return f(n/1e6,'M');if(a>=1e3)return f(n/1e3,'K');return String(n);}
+function monthLabel(m){const p=/^(\d{4})-(\d{2})$/.exec(m||'');if(!p)return m||'';
+  return new Date(+p[1],+p[2]-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});}
+const pill=r=>'<span class="rp '+esc(r)+'">'+esc(r||'none')+'</span>';
+const status=s=>s?'<span class="st '+esc(s)+'">'+esc(String(s).replace(/_/g,' '))+'</span>':'<span class="fade">—</span>';
+function bar(used,cap){const pct=cap>0?used/cap*100:0;
+  return '<span class="bar'+(pct>=100?' full':'')+'" title="'+Math.round(pct)+'% of cap"><i style="width:'+Math.min(100,pct).toFixed(1)+'%"></i></span>';}
+const errLine=e=>'<div class="err">Could not load: '+esc(e.message||e)+'</div>';
+
+/* ---------- router ---------- */
+const VIEWS={
+  '/':['Overview',vOverview],'/users':['Users',vUsers],'/signups':['Sign-ups',vSignups],
+  '/apps':['Apps',vApps],'/models':['Models',vModels],'/usage':['Usage',vUsage],
+  '/subscriptions':['Subscriptions',vSubs],'/ads':['Ads',vAds],'/settings':['Settings',vSettings],'/storage':['Storage',vStorage]};
+let seq=0,route={path:'/',q:new URLSearchParams()};
+function parseHash(){const h=location.hash.replace(/^#/,'')||'/';const i=h.indexOf('?');
+  let p=(i<0?h:h.slice(0,i))||'/';if(p[0]!=='/')p='/'+p;if(p.length>1)p=p.replace(/\/+$/,'');
+  return {path:VIEWS[p]?p:'/',q:new URLSearchParams(i<0?'':h.slice(i+1))};}
+const live=my=>my===seq&&$('#gate').hidden;
+async function render(){
+  route=parseHash();const my=++seq;
+  if(route.path!=='/models')stopPoll();
+  closeChat();
+  document.querySelectorAll('#side a').forEach(a=>a.classList.toggle('on',a.dataset.r===route.path));
+  const on=$('#side a.on');if(on&&getComputedStyle($('#side')).display==='flex')on.scrollIntoView({block:'nearest',inline:'nearest'});
+  const [title,fn]=VIEWS[route.path];
+  document.title=title+' · EMWaver Console';
+  const vi=$('#viewIn');
+  vi.innerHTML='<div class="vh"><h1>'+esc(title)+'</h1><div class="sp"></div>'+(fn===vAds?'':'<button class="btn sm" id="refresh">Refresh</button>')+'</div><div id="vb"><div class="loading">Loading…</div></div>';
+  const rb=$('#refresh');if(rb)rb.onclick=()=>run(fn,my,true);
+  $('#view').scrollTop=0;
+  run(fn,my,false);
+}
+async function run(fn,my,fresh){
+  const vb=$('#vb');if(!vb)return;
+  if(fresh){const rb=$('#refresh');if(rb)rb.disabled=true;}
+  try{await fn(vb,my,fresh);}
+  catch(e){if(e instanceof Gate)return;if(live(my))vb.innerHTML=errLine(e);}
+  finally{const rb=$('#refresh');if(rb)rb.disabled=false;}
+}
+window.addEventListener('hashchange',render);
+
+/* ---------- overview ---------- */
+async function vOverview(vb,my){
+  const d=await api('/api/console/overview');if(!live(my))return;
+  const disk=d.disk||{},st=d.stripe||{};
+  const stat=(l,v,s)=>'<div class="stat"><div class="micro">'+esc(l)+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>';
+  let h='<div class="stats">'+
+    stat('Users',num(d.users))+
+    stat('Subscribers',num(d.subscribers))+
+    stat('MRR',esc(eur(d.mrr_eur)),st.price_label?esc(st.price_label):'')+
+    stat('Model spend',esc(usd(d.spend_usd)),esc(monthLabel(d.month)))+
+    stat('Apps',num(d.apps))+
+    stat('Disk free',esc(gb(disk.free_gb)),disk.total_gb!=null?'of '+esc(gb(disk.total_gb)):'')+
+    '</div><div class="lines">';
+  if(!d.model)h+='<div class="warn">No model signed in — set one in <a href="#/models">Models</a></div>';
+  if(disk.free_gb!=null&&disk.free_gb<20)h+='<div class="warn">Disk is low: '+esc(gb(disk.free_gb))+' free — see <a href="#/storage">Storage</a></div>';
+  if(st.mode==='test')h+='<div class="fade">Stripe is in test mode</div>';
+  else if(st.mode==='off')h+='<div class="fade">Stripe is off</div>';
+  if(d.model)h+='<div class="fade">Model <span class="mono dim">'+esc(d.model)+'</span></div>';
+  vb.innerHTML=h+'</div>';
+}
+
+/* ---------- users ---------- */
+async function vUsers(vb,my){
+  const d=await api('/api/console/users');if(!live(my))return;
+  const us=(d.users||[]).slice().sort((a,b)=>(b.last_active||0)-(a.last_active||0));
+  if(!us.length){vb.innerHTML='<div class="empty">No users yet.</div>';return;}
+  let h='<div class="tw"><table class="stack"><thead><tr><th>Email</th><th>Role</th><th class="hn">Plan</th><th>Used this month</th><th class="n hn">Apps</th><th class="hn">Last active</th><th class="hn">Since</th></tr></thead><tbody>';
+  for(const u of us){
+    const p=u.plan;
+    const plan=p?status(p.status)+(p.ending?' <span class="fade">· ending</span>':''):'<span class="fade">—</span>';
+    const used=u.role==='admin'?'<span class="fade" title="Admins are unmetered">—</span>'
+      :'<span class="used">'+bar(u.used_usd,u.cap_usd)+'<span class="mono">'+esc(usd(u.used_usd))+' <span class="fade">of '+esc(usd(u.cap_usd))+'</span></span></span>';
+    h+='<tr class="click" data-who="'+esc(u.who)+'"><td class="em">'+esc(u.email||u.who)+'</td><td>'+pill(u.role)+'</td><td class="hn">'+plan+'</td><td>'+used+
+      '</td><td class="n hn">'+num(u.apps)+'</td><td class="t hn">'+rel(u.last_active)+'</td><td class="t hn">'+rel(u.since)+'</td></tr>';
+  }
+  vb.innerHTML=h+'</tbody></table></div>';
+  vb.querySelectorAll('tr[data-who]').forEach(tr=>tr.onclick=()=>{location.hash='#/apps?who='+encodeURIComponent(tr.dataset.who);});
+}
+
+/* ---------- sign-ups ---------- */
+async function vSignups(vb,my){
+  const d=await api('/api/console/users');if(!live(my))return;
+  const us=(d.users||[]).slice().sort((a,b)=>(b.since||0)-(a.since||0));
+  if(!us.length){vb.innerHTML='<div class="empty">No sign-ups yet.</div>';return;}
+  const key=ts=>{if(!ts)return '';const x=new Date(ts*1000);return x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate();};
+  const t0=new Date();t0.setHours(0,0,0,0);
+  const label=ts=>{if(!ts)return 'Date unknown';const x=new Date(ts*1000);x.setHours(0,0,0,0);
+    const dd=Math.round((t0-x)/86400000);if(dd===0)return 'Today';if(dd===1)return 'Yesterday';
+    return x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:x.getFullYear()===t0.getFullYear()?undefined:'numeric'});};
+  const groups=[];for(const u of us){const k=key(u.since);let g=groups[groups.length-1];if(!g||g.k!==k){g={k,ts:u.since,rows:[]};groups.push(g);}g.rows.push(u);}
+  let h='';
+  for(const g of groups){
+    h+='<div class="day"><b>'+esc(label(g.ts))+'</b><span class="fade mono">· '+g.rows.length+'</span></div><div class="tw"><table class="stack"><thead><tr><th>Email</th><th>Role</th><th class="n">Apps</th></tr></thead><tbody>';
+    for(const u of g.rows)h+='<tr class="click" data-who="'+esc(u.who)+'"><td class="em"'+(u.since?' title="'+esc(absDate(u.since,true))+'"':'')+'>'+esc(u.email||u.who)+'</td><td style="width:140px">'+pill(u.role)+'</td><td class="n" style="width:80px">'+num(u.apps)+'</td></tr>';
+    h+='</tbody></table></div>';
+  }
+  vb.innerHTML=h;
+  vb.querySelectorAll('tr[data-who]').forEach(tr=>tr.onclick=()=>{location.hash='#/apps?who='+encodeURIComponent(tr.dataset.who);});
+}
+
+/* ---------- apps + chat ---------- */
+let chatSeq=0,chatKey=null;
+async function vApps(vb,my){
+  const d=await api('/api/console/apps');if(!live(my))return;
+  const who=route.q.get('who');
+  let apps=(d.apps||[]).slice().sort((a,b)=>(b.updated||0)-(a.updated||0));
+  let h='';
+  if(who){
+    const o=apps.find(a=>a.who===who);
+    apps=apps.filter(a=>a.who===who);
+    h+='<div class="tools"><span class="chip">Owner: '+esc(o?o.email:who)+'<button id="clrWho" title="Clear filter" aria-label="Clear filter">×</button></span><span class="fade" style="font-size:13px">'+apps.length+' app'+(apps.length===1?'':'s')+'</span></div>';
+  }
+  if(!apps.length)h+='<div class="empty">'+(who?'This person has no apps.':'No apps yet.')+'</div>';
+  else{
+    h+='<div class="tw"><table class="stack"><thead><tr><th>App</th><th>Owner</th><th class="hn">Board</th><th class="n">Messages</th><th>Updated</th></tr></thead><tbody>';
+    apps.forEach((a,i)=>{
+      h+='<tr class="click" data-i="'+i+'"><td class="title"><b title="'+esc(a.name)+'">'+esc(a.title||a.name)+'</b>'+(a.description?'<div class="d" title="'+esc(a.description)+'">'+esc(a.description)+'</div>':'')+
+        '</td><td class="own dim" title="'+esc(a.email||a.who)+'">'+esc(a.email||a.who)+'</td><td class="mono fade hn" style="white-space:nowrap">'+esc(a.board||'—')+'</td><td class="n" data-l="messages">'+num(a.messages)+'</td><td class="t">'+rel(a.updated)+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+  }
+  vb.innerHTML=h;
+  const c=$('#clrWho');if(c)c.onclick=()=>{location.hash='#/apps';};
+  vb.querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>openChat(apps[+tr.dataset.i],tr));
+  if(chatKey)vb.querySelectorAll('tr[data-i]').forEach(tr=>{const a=apps[+tr.dataset.i];if(a.who+'/'+a.name===chatKey)tr.classList.add('sel');});
+}
+async function openChat(a,tr){
+  const my=++chatSeq;chatKey=a.who+'/'+a.name;
+  document.querySelectorAll('#vb tr.sel').forEach(r=>r.classList.remove('sel'));if(tr)tr.classList.add('sel');
+  $('#dTitle').textContent=a.title||a.name;
+  $('#dSub').textContent=(a.email||a.who)+' · '+a.name;
+  const op=$('#dOpen');
+  const mine=me&&me.email&&a.email&&me.email.toLowerCase()===a.email.toLowerCase();
+  op.hidden=!mine;if(mine)op.href='https://emwaver.ai/app/'+encodeURIComponent(a.name)+'/';
+  const box=$('#msgs');box.innerHTML='<div class="loading" style="padding:12px 0">Loading…</div>';
+  $('#drawer').hidden=false;document.body.classList.add('chat');
+  try{
+    const d=await api('/api/console/chat?who='+encodeURIComponent(a.who)+'&app='+encodeURIComponent(a.name));
+    if(my!==chatSeq)return;
+    const ms=(d.messages||[]).slice().sort((x,y)=>(x.ts||0)-(y.ts||0));
+    box.innerHTML='';
+    if(!ms.length){box.innerHTML='<div class="empty">No messages.</div>';return;}
+    for(const m of ms){
+      const el=document.createElement('div');
+      el.className='msg '+(m.kind==='human'||m.kind==='agent'?m.kind:'other');
+      const mh=document.createElement('div');mh.className='mh';
+      const au=document.createElement('span');au.className='au';au.textContent=m.author||m.kind||'—';
+      const tm=document.createElement('span');tm.className='tm';
+      if(m.ts){tm.textContent=relText(m.ts);tm.title=absDate(m.ts,true);}
+      mh.append(au,tm);
+      const tx=document.createElement('div');tx.className='tx';tx.textContent=m.text==null?'':String(m.text);
+      el.append(mh,tx);box.appendChild(el);
+    }
+    box.scrollTop=box.scrollHeight;
+  }catch(e){if(e instanceof Gate||my!==chatSeq)return;box.innerHTML='';const er=document.createElement('div');er.className='err';er.style.padding='12px 0';er.textContent='Could not load the chat: '+(e.message||e);box.appendChild(er);}
+}
+function closeChat(){chatSeq++;chatKey=null;$('#drawer').hidden=true;document.body.classList.remove('chat');document.querySelectorAll('#vb tr.sel').forEach(r=>r.classList.remove('sel'));}
+$('#dClose').onclick=closeChat;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#drawer').hidden)closeChat();});
+
+/* ---------- models ---------- */
+let ms={claudeStep:null,claudeUrl:null,gpt:null,err:{},dismissed:false,keyMsg:''},mdata=null,pollT=null;
+function stopPoll(){if(pollT){clearInterval(pollT);pollT=null;}}
+function startPoll(){stopPoll();pollT=setInterval(async()=>{
+  if(route.path!=='/models'||!ms.gpt){stopPoll();return;}
+  try{const d=await api('/api/console/models');if(route.path!=='/models')return;mdata=d;
+    if(d.chatgpt){ms.gpt=null;stopPoll();drawModels();}}catch(e){if(e instanceof Gate)stopPoll();}
+},3000);}
+async function loadModels(){mdata=await api('/api/console/models');}
+async function vModels(vb,my,fresh){
+  if(!fresh){ms={claudeStep:null,claudeUrl:null,gpt:null,err:{},dismissed:false,keyMsg:''};}
+  await loadModels();if(!live(my))return;
+  const p=mdata.pending||{};
+  if(!ms.dismissed&&!mdata.claude&&p.kind==='claude'&&!ms.claudeStep){ms.claudeStep='code';ms.claudeUrl=p.url||null;}
+  if(!mdata.chatgpt&&p.kind==='chatgpt'&&p.url&&!ms.gpt)ms.gpt={url:p.url,code:p.code};
+  if(mdata.chatgpt)ms.gpt=null;
+  if(mdata.claude)ms.claudeStep=null;
+  drawModels();
+  if(ms.gpt)startPoll();else stopPoll();
+}
+function drawModels(){
+  const vb=$('#vb');if(!vb||route.path!=='/models'||!mdata)return;
+  const d=mdata,e=ms.err;
+  let h='<section><h2>Logins</h2>';
+  // Claude
+  h+='<div class="login"><b>Claude</b><div class="body">';
+  if(d.claude)h+='<div class="dim">Signed in as '+esc(d.claude)+'</div>';
+  else if(ms.claudeStep==='code'){
+    h+='<div class="dim">A Claude sign-in page opened in a new tab. Approve it, then paste the code it shows.</div>'+
+      (ms.claudeUrl?'<div><a href="'+esc(ms.claudeUrl)+'" target="_blank" rel="noopener">Open the sign-in page again</a></div>':'')+
+      '<label class="micro" for="cCode">Paste the code</label><div class="hrow"><input id="cCode" class="input mono" autocomplete="off" spellcheck="false"><button class="btn primary" id="cConnect">Connect</button></div>'+
+      '<div><button class="linkbtn" id="cCancel">Cancel</button></div>';
+  }else h+='<div class="fade">Not signed in.</div>';
+  if(e.claude)h+='<div class="err">'+esc(e.claude)+'</div>';
+  h+='</div><div>'+(d.claude?'<button class="btn sm" id="cOut">Sign out</button>':ms.claudeStep?'':'<button class="btn primary" id="cIn">Sign in with Claude</button>')+'</div></div>';
+  // ChatGPT
+  h+='<div class="login"><b>ChatGPT</b><div class="body">';
+  if(d.chatgpt)h+='<div class="dim">Signed in as '+esc(d.chatgpt)+'</div>';
+  else if(ms.gpt){
+    h+='<div class="dim">Open <a href="'+esc(ms.gpt.url)+'" target="_blank" rel="noopener">'+esc(ms.gpt.url)+'</a> and enter</div><div><span class="code">'+esc(ms.gpt.code||'')+'</span></div><div class="micro">Waiting for you to finish…</div>';
+  }else h+='<div class="fade">Not signed in.</div>';
+  if(e.chatgpt)h+='<div class="err">'+esc(e.chatgpt)+'</div>';
+  h+='</div><div>'+(d.chatgpt?'<button class="btn sm" id="gOut">Sign out</button>':ms.gpt?'':'<button class="btn primary" id="gIn">Sign in with ChatGPT</button>')+'</div></div>';
+  h+='</section>';
+  // Model
+  h+='<section><h2>Model</h2>';
+  const models=d.models||[];
+  if(models.length){
+    const opts=(d.model&&!models.includes(d.model)?['<option value="" selected disabled>'+esc(d.model)+' (unavailable)</option>']:!d.model?['<option value="" selected disabled>Choose a model</option>']:[])
+      .concat(models.map(m=>'<option value="'+esc(m)+'"'+(m===d.model?' selected':'')+'>'+esc(m)+'</option>'));
+    h+='<div class="narrow"><select id="mSel" class="input mono">'+opts.join('')+'</select></div>';
+  }else h+='<div class="warn">Sign in above first</div>';
+  if(e.model)h+='<div class="err" style="margin-top:8px">'+esc(e.model)+'</div>';
+  h+='</section>';
+  // Subscribers
+  const key=d.api_key||{},on=d.subscribers_on==='api'?'api':'logins';
+  h+='<section><h2>Subscribers</h2><div class="fade" style="font-size:13.5px">Subscribers run on</div><div class="radios">'+
+    '<label><input type="radio" name="subOn" value="logins"'+(on==='logins'?' checked':'')+'> Our logins (above)</label>'+
+    '<label><input type="radio" name="subOn" value="api"'+(on==='api'?' checked':'')+'> Anthropic API key</label></div>';
+  h+='<div class="micro" style="margin-bottom:8px">Anthropic API key</div>';
+  if(key.set)h+='<div class="row"><span class="mono dim">sk-ant-…'+esc(key.last4||'')+'</span><button class="btn sm" id="kRm">Remove</button></div>';
+  else h+='<div class="hrow"><input id="kIn" type="password" class="input mono" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"><button class="btn primary" id="kSave">Save</button></div>';
+  if(on==='api'&&!key.set)h+='<div class="warn" style="margin-top:10px;font-size:14px">Subscribers are set to run on an API key, but no key is saved.</div>';
+  if(e.sub)h+='<div class="err" style="margin-top:8px">'+esc(e.sub)+'</div>';
+  else if(ms.keyMsg)h+='<div class="ok" style="margin-top:8px">'+esc(ms.keyMsg)+'</div>';
+  h+='<div class="hint">Paying customers should run on an API key: consumer Claude/ChatGPT plans are for personal use.</div></section>';
+  vb.innerHTML=h;
+  bindModels(vb);
+}
+function bindModels(vb){
+  const e=ms.err,on=(id,fn)=>{const el=vb.querySelector('#'+id);if(el)el.onclick=fn;};
+  const reload=async()=>{try{await loadModels();}catch(err){if(err instanceof Gate)return;}drawModels();};
+  on('cIn',async()=>{e.claude='';
+    const w=window.open('','_blank'); // synchronously, so popup blockers allow it
+    try{const r=await jpost('/api/login/claude',{});ms.claudeUrl=r.url;ms.claudeStep='code';ms.dismissed=false;
+      if(w){w.location=r.url;}else window.open(r.url,'_blank');}
+    catch(err){if(w)w.close();if(err instanceof Gate)return;e.claude=err.message;}
+    drawModels();const i=$('#cCode');if(i)i.focus();});
+  on('cConnect',async()=>{const v=$('#cCode').value.trim();if(!v)return;e.claude='';
+    $('#cConnect').disabled=true;
+    try{await jpost('/api/login/claude',{code:v});ms.claudeStep=null;}
+    catch(err){if(err instanceof Gate)return;e.claude='Could not connect: '+err.message;}
+    reload();});
+  on('cCancel',()=>{ms.claudeStep=null;ms.claudeUrl=null;ms.dismissed=true;e.claude='';drawModels();});
+  on('cOut',async()=>{e.claude='';try{await jpost('/api/login/claude',null,'DELETE');}catch(err){if(err instanceof Gate)return;e.claude=err.message;}reload();});
+  on('gIn',async()=>{e.chatgpt='';const b=$('#gIn');if(b)b.disabled=true;
+    try{const r=await jpost('/api/login/chatgpt',{});ms.gpt={url:r.url,code:r.code};}catch(err){if(err instanceof Gate)return;e.chatgpt=err.message;}
+    drawModels();if(ms.gpt)startPoll();});
+  on('gOut',async()=>{e.chatgpt='';try{await jpost('/api/login/chatgpt',null,'DELETE');ms.gpt=null;}catch(err){if(err instanceof Gate)return;e.chatgpt=err.message;}reload();});
+  const ci=$('#cCode');if(ci)ci.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#cConnect').click();}});
+  const sel=$('#mSel');
+  if(sel)sel.onchange=async()=>{e.model='';sel.disabled=true;
+    try{await jpost('/api/login/model',{model:sel.value});}catch(err){if(err instanceof Gate)return;e.model=err.message;}reload();};
+  vb.querySelectorAll('input[name=subOn]').forEach(r=>r.onchange=async()=>{e.sub='';ms.keyMsg='';
+    try{await jpost('/api/console/models',{subscribers_on:r.value});}catch(err){if(err instanceof Gate)return;e.sub=err.message;}reload();});
+  const saveKey=async v=>{e.sub='';ms.keyMsg='';
+    try{await jpost('/api/console/models',{anthropic_key:v});ms.keyMsg=v?'Key saved.':'Key removed.';}catch(err){if(err instanceof Gate)return;e.sub=err.message;}reload();};
+  on('kSave',()=>{const v=$('#kIn').value.trim();if(!v){e.sub='Paste a key first.';drawModels();return;}
+    if(!/^sk-ant-/.test(v)){e.sub='That does not look like an Anthropic key (sk-ant-…).';drawModels();return;}
+    $('#kSave').disabled=true;saveKey(v);});
+  const ki=$('#kIn');if(ki)ki.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#kSave').click();}});
+  on('kRm',()=>{$('#kRm').disabled=true;saveKey('');});
+}
+
+/* ---------- usage ---------- */
+let usageMonth=null;
+async function vUsage(vb,my){
+  const d=await api('/api/console/usage');if(!live(my))return;
+  const months=d.months||[];
+  if(!usageMonth||!months.includes(usageMonth))usageMonth=months[0]||null;
+  const draw=()=>{
+    const rows=(d.rows||[]).filter(r=>r.month===usageMonth).sort((a,b)=>(b.usd||0)-(a.usd||0));
+    const total=rows.reduce((s,r)=>s+(+r.usd||0),0),cap=+d.cap_usd||0;
+    let h='<div class="tools">';
+    if(months.length)h+='<div style="width:200px"><select id="uMonth" class="input">'+months.map(m=>'<option value="'+esc(m)+'"'+(m===usageMonth?' selected':'')+'>'+esc(monthLabel(m))+'</option>').join('')+'</select></div>';
+    h+='</div>';
+    h+='<div class="stats" style="margin-bottom:22px"><div class="stat"><div class="micro">Total spend</div><div class="v">'+esc(usd(total))+'</div><div class="s">'+esc(monthLabel(usageMonth)||'—')+'</div></div>'+
+      '<div class="stat"><div class="micro">People</div><div class="v">'+rows.length+'</div></div>'+
+      '<div class="stat"><div class="micro">Calls</div><div class="v">'+esc(compact(rows.reduce((s,r)=>s+(+r.calls||0),0)))+'</div></div>'+
+      '<div class="stat"><div class="micro">Cap per subscriber</div><div class="v">'+esc(usd(cap))+'</div></div></div>';
+    if(!rows.length)h+='<div class="empty">No usage'+(usageMonth?' in '+esc(monthLabel(usageMonth)):'')+'.</div>';
+    else{
+      h+='<div class="tw"><table class="stack"><thead><tr><th>Email</th><th class="n">Used</th><th>Of cap</th><th class="n hn">Calls</th><th class="n">Tokens in / out</th></tr></thead><tbody>';
+      for(const r of rows){
+        const pct=cap>0?(+r.usd||0)/cap*100:0;
+        const tin=(+r.input_tokens||0)+(+r.cache_read_input_tokens||0)+(+r.cache_creation_input_tokens||0);
+        const tt='input '+num(r.input_tokens)+' · cache read '+num(r.cache_read_input_tokens)+' · cache write '+num(r.cache_creation_input_tokens)+' · output '+num(r.output_tokens);
+        h+='<tr><td class="em">'+esc(r.email||r.who)+'</td><td class="n">'+esc(usd(r.usd))+'</td><td><span class="used">'+bar(r.usd,cap)+'<span class="mono fade">'+Math.round(pct)+'%</span></span></td><td class="n hn">'+num(r.calls)+
+          '</td><td class="n" data-l="tokens" title="'+esc(tt)+'">'+esc(compact(tin))+' <span class="fade">/</span> '+esc(compact(r.output_tokens))+'</td></tr>';
+      }
+      h+='</tbody></table></div><div class="hint">Tokens in counts input plus cache reads and writes; hover a row for the split.</div>';
+    }
+    vb.innerHTML=h;
+    const s=$('#uMonth');if(s)s.onchange=()=>{usageMonth=s.value;draw();};
+  };
+  draw();
+}
+
+/* ---------- subscriptions ---------- */
+async function vSubs(vb,my){
+  const d=await api('/api/console/subscriptions');if(!live(my))return;
+  const st=d.stripe||{},mode=st.mode||'off';
+  const order={active:0,trialing:1,past_due:2,unpaid:3,incomplete:4,canceled:9};
+  const rows=(d.rows||[]).slice().sort((a,b)=>((order[a.status]??5)-(order[b.status]??5))||((a.renews||0)-(b.renews||0)));
+  let h='<div class="tools"><span class="mode '+esc(mode)+'">'+esc(mode)+'</span>'+(st.price_label?'<span>'+esc(st.price_label)+'</span>':'<span class="fade">No price</span>')+
+    (st.account?'<span class="mono fade">'+esc(st.account)+'</span>':'')+'</div>';
+  if(!rows.length)h+='<div class="empty">No subscriptions yet.</div>';
+  else{
+    const base='https://dashboard.stripe.com/'+(mode==='test'?'test/':'')+'customers/';
+    h+='<div class="tw"><table class="stack"><thead><tr><th>Email</th><th>Status</th><th>Renews</th><th class="hn">Customer</th></tr></thead><tbody>';
+    for(const r of rows){
+      const ren=r.ending?(r.renews?'<span class="warn">ends</span> '+day(r.renews):'<span class="warn">ending</span>'):r.status==='canceled'?'<span class="fade">—</span>':day(r.renews);
+      h+='<tr><td class="em">'+esc(r.email||r.who)+'</td><td>'+status(r.status)+'</td><td class="t">'+ren+'</td><td class="hn">'+
+        (r.customer?'<a class="mono" href="'+esc(base+encodeURIComponent(r.customer))+'" target="_blank" rel="noopener"'+(r.subscription?' title="'+esc(r.subscription)+'"':'')+'>'+esc(r.customer)+'</a>':'<span class="fade">—</span>')+'</td></tr>';
+    }
+    h+='</tbody></table></div>';
+  }
+  vb.innerHTML=h;
+}
+
+/* ---------- ads ---------- */
+async function vAds(vb){vb.innerHTML='<div class="dim">No campaigns yet. Reddit Ads will report here, like Monte Lua\'s.</div>';}
+
+/* ---------- settings ---------- */
+async function vSettings(vb,my){
+  const d=await api('/api/console/settings');if(!live(my))return;
+  const st=d.stripe||{},mode=st.mode||'off';
+  let h='<section><h2>Stripe</h2><div class="kv"><div>Mode</div><div><span class="mode '+esc(mode)+'">'+esc(mode)+'</span></div>'+
+    '<div>Price</div><div>'+(st.price_label?esc(st.price_label):'<span class="fade">—</span>')+'</div>'+
+    '<div>Checkout</div><div class="dim">'+(st.managed?'Managed Payments: Link (Stripe) is merchant of record and handles VAT':'Our own checkout: we handle VAT')+'</div></div></section>';
+  h+='<section><h2>Allowance</h2><label class="fade" for="capIn" style="font-size:13.5px;display:block;margin-bottom:8px">Monthly allowance per subscriber (USD at API prices)</label>'+
+    '<div class="hrow" style="max-width:300px"><input id="capIn" class="input mono" type="number" min="0" step="0.5" value="'+esc(st.cap_usd!=null?st.cap_usd:'')+'"><button class="btn primary" id="capSave">Save</button></div><div id="capMsg" style="margin-top:8px"></div></section>';
+  h+='<section><h2>Admins</h2>'+((d.admins||[]).length?'<div style="display:flex;flex-direction:column;gap:4px">'+d.admins.map(a=>'<div class="mono">'+esc(a)+'</div>').join('')+'</div>':'<div class="fade">None</div>')+
+    '<div class="hint">Set by LAB_ADMINS on the server.</div></section>';
+  h+='<section><h2>Default model</h2><div class="mono dim">'+(d.model_default?esc(d.model_default):'<span class="fade">—</span>')+'</div></section>';
+  vb.innerHTML=h;
+  const inp=$('#capIn'),btn=$('#capSave'),msg=$('#capMsg');
+  const save=async()=>{const v=parseFloat(inp.value);msg.className='';msg.textContent='';
+    if(!isFinite(v)||v<0){msg.className='err';msg.textContent='Enter an amount of 0 or more.';return;}
+    btn.disabled=true;
+    try{await jpost('/api/console/settings',{cap_usd:v});msg.className='ok';msg.textContent='Saved: '+usd(v)+' per subscriber per month.';}
+    catch(err){if(err instanceof Gate)return;msg.className='err';msg.textContent='Could not save: '+err.message;}
+    finally{btn.disabled=false;}};
+  btn.onclick=save;inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();save();}});
+}
+
+/* ---------- storage ---------- */
+async function vStorage(vb,my){
+  const d=await api('/api/console/storage');if(!live(my))return;
+  const disk=d.disk||{},tot=+disk.total_gb||0,free=+disk.free_gb||0,used=Math.max(0,tot-free),low=free<20;
+  let h='<section><h2>Disk</h2><div class="disk'+(low?' low':'')+'"><i style="width:'+(tot>0?Math.min(100,used/tot*100).toFixed(1):0)+'%"></i></div>'+
+    '<div class="mono'+(low?' warn':' dim')+'">'+esc(gb(used))+' used of '+esc(gb(tot))+' · '+esc(gb(free))+' free</div>'+
+    (low?'<div class="warn" style="font-size:14px;margin-top:6px">Less than 20 GB free.</div>':'')+'</section>';
+  const users=(d.users||[]).slice().sort((a,b)=>(b.bytes||0)-(a.bytes||0));
+  const max=users.reduce((m,u)=>Math.max(m,+u.bytes||0),0);
+  h+='<section><h2>People</h2>';
+  if(!users.length)h+='<div class="empty">Nothing stored.</div>';
+  else{h+='<div class="tw"><table class="stack"><thead><tr><th>Email</th><th class="n">Size</th><th class="hn"></th></tr></thead><tbody>';
+    for(const u of users)h+='<tr><td class="em">'+esc(u.email||u.who)+'</td><td class="n" title="'+esc(num(u.bytes))+' bytes">'+esc(bytes(u.bytes))+'</td><td class="hn" style="width:120px">'+bar(u.bytes,max)+'</td></tr>';
+    h+='</tbody></table></div>';}
+  h+='</section>';
+  const shared=(d.shared||[]).slice().sort((a,b)=>(b.bytes||0)-(a.bytes||0));
+  h+='<section><h2>Shared</h2>';
+  if(!shared.length)h+='<div class="empty">Nothing shared.</div>';
+  else{h+='<div class="tw"><table class="stack"><thead><tr><th>Name</th><th class="n">Size</th></tr></thead><tbody>';
+    for(const s of shared)h+='<tr><td class="mono">'+esc(s.name)+'</td><td class="n" title="'+esc(num(s.bytes))+' bytes">'+esc(bytes(s.bytes))+'</td></tr>';
+    h+='</tbody></table></div>';}
+  vb.innerHTML=h+'</section>';
+}
+
+/* ---------- boot ---------- */
+(async function(){
+  try{me=await api('/api/console/me');}
+  catch(e){if(e instanceof Gate)return;
+    $('#viewIn').innerHTML='<div class="vh"><h1>Console</h1></div>'+errLine(e);return;}
+  const w=$('#who');w.textContent=me.email||me.name||'';w.title=me.name||'';
+  render();
+})();
+</script>
+</body>
+</html>

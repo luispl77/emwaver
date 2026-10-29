@@ -65,6 +65,12 @@ Hardware:
   in Chrome or Edge on desktop (and Android Chrome), only while your page is open, and choosing a device needs
   a person's click on a button you provide. The lab shows /app/ in a frame that is allowed USB, serial,
   Bluetooth and HID.
+- People also build from phones (an iPhone has no WebUSB at all) and from Safari or Firefox. A request that
+  says "Sent from … without WebUSB or Web Serial" came from one. Build everything the same — firmware, page,
+  flasher — and never stop at "I need the board": end by telling them, in one line, to open this app on a
+  computer in Chrome or Edge (emwaver.ai, signed in, the app is in their list), plug the board in there and
+  press your page's connect button. Your page should say the same when navigator.usb and navigator.serial
+  are both missing, instead of showing buttons that cannot work.
 - /src/emwaver/web/lib/emwaver/dfu.ts is a working STM32 ROM DFU (DfuSe) flasher over WebUSB, in TypeScript; read it
   and port it to plain JavaScript in web/ rather than starting from nothing. F4 parts take a sector erase instead of its mass erase.
 - Firmware lives in fw/<target>/ and you build it with bash: arm-none-eabi-gcc, objcopy and make are

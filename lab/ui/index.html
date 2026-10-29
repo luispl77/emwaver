@@ -61,7 +61,7 @@ body[data-auth="out"] #boardPane,body[data-auth="out"] #grip,body[data-auth="out
 body[data-auth="out"] #appPane{display:flex!important;padding:0}
 #modelPill{font-family:var(--mono);font-size:12px;color:var(--inkDim);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
 #modelPill.none{color:var(--copper);border-color:rgba(255,176,32,.45)}
-body:not([data-role="admin"]) #modelPill,body:not([data-role="admin"]) #saveTpl{display:none!important}
+#modelPill,body:not([data-role="admin"]) #saveTpl{display:none!important}
 .usage{height:6px;border-radius:3px;background:rgba(232,238,246,.1);overflow:hidden;margin-top:4px}
 .usage i{display:block;height:100%;background:var(--aqua);border-radius:3px}
 .usage.full i{background:var(--copper)}
@@ -726,15 +726,21 @@ async function identify(kind){
 }
 (function(){
   const hasS=!!navigator.serial,hasU=!!navigator.usb;
-  if(!hasS&&!hasU){
-    $('#connectBtn').disabled=true;$('#dfuBtn').hidden=true;
-    $('#boardMsg').textContent='Use Chrome or Edge on a computer to connect a board.';
+  if(!hasS&&!hasU){   // a phone, or Safari/Firefox: build the same; the board is plugged in later, on a computer (Luís 27479)
+    $('#connectBtn').hidden=true;$('#dfuBtn').hidden=true;
+    $('#boardMsg').textContent='Build from here. You plug the board in later, on a computer with Chrome or Edge.';
     return;
   }
   if(!hasU)$('#dfuBtn').hidden=true;
   $('#connectBtn').onclick=()=>identify(hasS?'serial':'usb');
   $('#dfuBtn').onclick=()=>identify('usb');
 })();
+// Tells EMWaver SI the request came from a browser that cannot reach a board, so it builds anyway and says where to flash.
+function noUsbNote(){
+  if(navigator.usb||navigator.serial)return '';
+  const ua=navigator.userAgent,kind=/iPhone|iPod/.test(ua)?'an iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'an iPad':/Android/.test(ua)?'an Android phone':'a browser';
+  return 'Sent from '+kind+' without WebUSB or Web Serial: no board can be connected here.';
+}
 const want=$('#want');
 function updateBuild(){$('#buildBtn').disabled=!(want.value.trim()||board);}
 want.addEventListener('input',updateBuild);
@@ -749,7 +755,7 @@ async function sendPending(){
   if(!raw)return;
   let pb=null;try{pb=JSON.parse(raw);}catch(e){}
   if(!pb||(pb.ts&&Date.now()-pb.ts>864e5))return;
-  const text=[pb.board,pb.text].filter(Boolean).join('\n');if(!text)return;
+  const text=[pb.board,noUsbNote(),pb.text].filter(Boolean).join('\n');if(!text)return;
   try{const r=await jpost('/api/apps/create',{text});openApp(r.name,true);loadApps();}
   catch(err){if(pb.text&&!want.value){want.value=pb.text;updateBuild();}if(err instanceof PlanError)planWall(err);}
 }
@@ -757,7 +763,7 @@ let building=false;
 $('#build').addEventListener('submit',async e=>{
   e.preventDefault();if(building)return;
   const t=want.value.trim();
-  const text=[board&&board.text,t].filter(Boolean).join('\n');
+  const text=[board&&board.text,noUsbNote(),t].filter(Boolean).join('\n');
   if(!text)return;
   if(signedIn===false){
     // keep what they typed across the sign-in round trip; boot posts it once they are back
@@ -943,38 +949,9 @@ function renderSettings(){
   const e=uiState.err;
   let h='<div class="head"><h2>Settings</h2><button class="btn sm" id="mClose">Close</button></div>';
   if(uiState.note)h+='<p class="note">'+esc(uiState.note)+'</p>';
-  if(!isAdmin()){h+=planSection();}else{
-  h+='<div class="micro">Model logins</div>';
-  // Claude
-  h+='<div class="sec"><div class="top"><b>Claude</b>';
-  if(me.claude)h+='<button class="btn sm" id="cOut">Sign out</button>';
-  h+='</div>';
-  if(me.claude)h+='<div class="state">Signed in as '+esc(me.claude)+'</div>';
-  else if(uiState.claudeStep==='code'){
-    h+='<div class="state">A Claude sign-in page opened in a new tab. Approve it, then paste the code it shows.</div>'+
-      (uiState.claudeUrl?'<a href="'+esc(uiState.claudeUrl)+'" target="_blank" rel="noopener">Open the sign-in page again</a>':'')+
-      '<label class="micro" for="cCode">Paste the code</label><div class="hrow"><input id="cCode" class="input" autocomplete="off" spellcheck="false"><button class="btn primary" id="cConnect">Connect</button></div>';
-  }else h+='<div class="state">Not signed in.</div><div><button class="btn primary" id="cIn">Sign in with Claude</button></div>';
-  if(e.claude)h+='<div class="err">'+esc(e.claude)+'</div>';
-  h+='</div>';
-  // ChatGPT
-  h+='<div class="sec"><div class="top"><b>ChatGPT</b>';
-  if(me.chatgpt)h+='<button class="btn sm" id="gOut">Sign out</button>';
-  h+='</div>';
-  if(me.chatgpt)h+='<div class="state">Signed in as '+esc(me.chatgpt)+'</div>';
-  else if(uiState.gpt){
-    h+='<div class="state">Open <a href="'+esc(uiState.gpt.url)+'" target="_blank" rel="noopener">'+esc(uiState.gpt.url)+'</a> and enter</div><div><span class="code">'+esc(uiState.gpt.code||'')+'</span></div><div class="micro">Waiting for you to finish…</div>';
-  }else h+='<div class="state">Not signed in.</div><div><button class="btn primary" id="gIn">Sign in with ChatGPT</button></div>';
-  if(e.chatgpt)h+='<div class="err">'+esc(e.chatgpt)+'</div>';
-  h+='</div>';
-  // Model
-  h+='<div class="sec"><div class="top"><b>Model</b></div>';
-  if((me.models||[]).length){
-    h+='<select id="mSel" class="input">'+me.models.map(m=>'<option value="'+esc(m)+'"'+(m===me.model?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select>';
-  }else h+='<div class="state" style="color:var(--copper)">No model available yet — sign in above.</div>';
-  if(e.model)h+='<div class="err">'+esc(e.model)+'</div>';
-  h+='</div>';
-  }
+  if(!isAdmin())h+=planSection();
+  else h+='<div class="micro">Console</div><div class="sec"><div class="state">Models, people, usage and billing are in the console.'+
+    (me.model?'':' <b style="color:var(--copper)">No model is signed in yet.</b>')+'</div><div><a class="btn primary" href="'+esc(me.console||'https://console.emwaver.ai/')+'" target="_blank" rel="noopener">Open console ↗</a></div></div>';
   h+='<div class="micro" style="margin-top:14px">Account</div><div class="sec"><div class="top"><span class="state">Signed in as '+esc(me.email||me.name||'')+'</span><button class="btn sm" id="soBtn">Sign out</button></div></div>';
   modal.innerHTML=h;
   const on=(id,fn)=>{const el=modal.querySelector('#'+id);if(el)el.onclick=fn;};
@@ -984,26 +961,6 @@ function renderSettings(){
     try{const r=await jpost(path,{});location.href=r.url;}catch(err){e.plan=err.message;renderSettings();}};
   on('subBtn',()=>billing('/api/billing/checkout','subBtn'));
   on('manBtn',()=>billing('/api/billing/portal','manBtn'));
-  on('cIn',async()=>{e.claude='';
-    // open the tab synchronously so popup blockers allow it
-    const w=window.open('','_blank');
-    try{const r=await jpost('/api/login/claude',{});uiState.claudeUrl=r.url;uiState.claudeStep='code';
-      if(w){w.location=r.url;}else window.open(r.url,'_blank');}
-    catch(err){if(w)w.close();e.claude=err.message;}
-    renderSettings();const i=modal.querySelector('#cCode');if(i)i.focus();});
-  on('cConnect',async()=>{const v=modal.querySelector('#cCode').value.trim();if(!v)return;e.claude='';
-    const b=modal.querySelector('#cConnect');b.disabled=true;
-    try{await jpost('/api/login/claude',{code:v});uiState.claudeStep=null;await loadMe();}
-    catch(err){e.claude='Could not connect: '+err.message;}
-    renderSettings();});
-  on('cOut',async()=>{try{await jpost('/api/login/claude',null,'DELETE');await loadMe();}catch(err){e.claude=err.message;renderSettings();}});
-  on('gIn',async()=>{e.chatgpt='';
-    try{const r=await jpost('/api/login/chatgpt',{});uiState.gpt={url:r.url,code:r.code};}catch(err){e.chatgpt=err.message;}
-    renderSettings();startPoll();});
-  on('gOut',async()=>{try{await jpost('/api/login/chatgpt',null,'DELETE');uiState.gpt=null;await loadMe();}catch(err){e.chatgpt=err.message;renderSettings();}});
-  const sel=modal.querySelector('#mSel');
-  if(sel)sel.onchange=async()=>{e.model='';try{await jpost('/api/login/model',{model:sel.value});await loadMe();}catch(err){e.model=err.message;renderSettings();}};
-  const ci=modal.querySelector('#cCode');if(ci)ci.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();modal.querySelector('#cConnect').click();}});
 }
 
 /* ---------- boot ---------- */
@@ -1020,8 +977,7 @@ function renderSettings(){
   if(back){history.replaceState(null,'',location.pathname+location.hash);
     if(back==='done'){openSettings('Thank you. Your subscription is starting.');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}}}
   else if(location.hash==='#subscribe'){history.replaceState(null,'',location.pathname);openSettings();}
-  else if(isAdmin()&&(!me.model||!(me.models||[]).length))openSettings('Sign in to Claude or ChatGPT so '+agentName()+' can work.');
-  else if(me.pending&&me.pending.kind==='chatgpt'&&me.pending.url){uiState.gpt={url:me.pending.url,code:me.pending.code};}
+  else if(isAdmin()&&!me.model)openSettings('No model yet: sign in to one in the console so '+agentName()+' can work.');
   poll();
 })();
 })();
