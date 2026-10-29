@@ -1,0 +1,412 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>EMWaver film scene</title>
+<link rel="icon" href="data:,">
+<!--
+  The render surface for scripts/media/film. Everything visible is a pure function of t:
+  window.scene.seek(t) sets every style, text and frame; nothing here animates on its own
+  (no CSS transitions or animations), so render.mjs can step it frame by frame.
+
+  Query: ?variant=film-16x9 | film-9x16 | bg-16x9 | bg-9x16   (see config.json "variants")
+  Footage comes in as pre-extracted JPEG frames (render.mjs prep), swapped into <img>s and
+  decoded before seek() resolves; no <video> element.
+-->
+<style>
+@font-face{font-family:"Space Grotesk";src:url(/lab/ui/fonts/SpaceGrotesk-Regular.ttf) format("truetype");font-weight:300 449}
+@font-face{font-family:"Space Grotesk";src:url(/lab/ui/fonts/SpaceGrotesk-Medium.ttf) format("truetype");font-weight:450 900}
+@font-face{font-family:"IBM Plex Mono";src:url(/lab/ui/fonts/IBMPlexMono-Regular.ttf) format("truetype")}
+/* the Lab's own tokens (lab/ui/index.html :root) */
+:root{
+  --paper:#0A0E16;--ink:#E8EEF6;--inkDim:rgba(232,238,246,.70);--inkFade:rgba(232,238,246,.42);
+  --line:rgba(232,238,246,.12);--aqua:#1FA8FF;--aquaBright:#7FCAFF;--sky:#2EE6F0;
+  --sans:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);overflow:hidden}
+body{color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0;overflow:hidden;background:#000}
+.layer{position:absolute;inset:0;overflow:hidden}
+.layer img{position:absolute;display:block;max-width:none}
+.layer .fill{left:0;top:0;width:100%;height:100%;object-fit:cover}
+.layer .box{position:absolute;overflow:hidden}
+#shade{position:absolute;inset:0;background:#05080e;opacity:0}
+#grad{position:absolute;inset:0;opacity:0}
+
+/* caption over the plug-in */
+#caption{position:absolute;font-weight:400;letter-spacing:-.02em;color:var(--ink);text-shadow:0 2px 24px rgba(0,0,0,.65),0 1px 3px rgba(0,0,0,.5);opacity:0;white-space:nowrap}
+
+/* UI groups are authored at the Lab's real CSS sizes and scaled up as a whole */
+.ui{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0}
+
+/* the home composer: .panel, #want, #buildRow, .bchip, .btn.primary */
+.panel{background:rgba(10,14,22,.80);border:1px solid rgba(232,238,246,.16);border-radius:22px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:8px}
+#want{min-height:76px;padding:4px 0 0;font-size:16px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+#want .ph{color:var(--inkFade)}
+.caret{display:inline-block;width:1.5px;height:1.15em;background:var(--ink);vertical-align:-.2em;margin-left:1px}
+#buildRow{display:flex;align-items:center;gap:8px;height:34px}
+#buildRow .sp{flex:1}
+.btn{border:1px solid var(--line);border-radius:12px;padding:6px 12px;font:inherit;color:var(--ink);display:inline-flex;align-items:center;gap:6px;line-height:1.3;white-space:nowrap}
+#connectBtn{background:none;border-color:rgba(232,238,246,.14);color:var(--inkDim);font-size:14px}
+#buildBtn{background:var(--aqua);border-color:var(--aqua);color:#04101c;font-weight:600;padding:8px 20px;font-size:14.5px}
+.bchip{display:inline-flex;align-items:center;gap:8px;background:rgba(46,230,240,.08);border:1px solid rgba(46,230,240,.3);color:var(--ink);border-radius:12px;padding:5px 12px 5px 12px;font-size:13.5px;white-space:nowrap}
+.bchip i{width:7px;height:7px;border-radius:50%;background:var(--sky);flex:none;box-shadow:0 0 8px var(--sky)}
+
+/* the chat: one glass column; agent text sits on it as plain text (the Lab's flat chat) */
+#chat .panel{padding:16px 20px 18px;gap:0;height:100%}
+#chatHead{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--inkDim);padding-bottom:10px;border-bottom:1px solid var(--line)}
+#chatHead img{width:20px;height:20px;border-radius:5px}
+#chatWin{position:relative;flex:1;overflow:hidden;margin-top:2px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 100%)}
+#chatIn{position:absolute;left:0;right:0;top:0;padding:30px 0 6px}
+.blk{opacity:0;margin-bottom:14px}
+.human{display:flex;justify-content:flex-end}
+.human div{background:rgba(255,255,255,.07);border-radius:16px;padding:8px 14px;max-width:85%;font-size:15px;line-height:1.45}
+.agent{font-size:15px;line-height:1.5;color:var(--ink)}
+.agent.dim{color:var(--inkDim)}
+.log{font-family:var(--mono);font-size:12.5px;line-height:1.5;color:var(--inkDim);overflow-wrap:anywhere}
+.log b{font-weight:400;color:var(--sky)}
+.log .note{font-family:var(--sans);font-size:13px;color:var(--inkFade);margin-left:8px}
+table{border-collapse:collapse;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:4px 26px 4px 0;text-align:left}
+th{color:var(--inkDim);font-weight:500}
+td:last-child{font-family:var(--mono);font-size:12.5px;color:var(--ink)}
+tr{opacity:0}
+.prog .lab{display:flex;justify-content:space-between;font-size:15px}
+.prog .pct{font-family:var(--mono);font-size:12.5px;color:var(--inkDim)}
+.prog .bar{margin-top:7px;height:3px;border-radius:2px;background:rgba(232,238,246,.10);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--aqua);box-shadow:0 0 10px var(--aqua)}
+
+/* the result line over the card clip */
+#result{position:absolute;opacity:0}
+#result .t{white-space:nowrap;font-weight:400;letter-spacing:-.025em;line-height:1.08;color:var(--ink)}
+#result .t em{font-style:normal;color:var(--sky)}
+#result .l{font-family:var(--mono);color:var(--inkDim);margin-top:.9em;line-height:1.55}
+#result .l b{font-weight:400;color:var(--sky)}
+
+/* end card */
+#end{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;text-align:center}
+#end img{display:block;border-radius:22%}
+#end h1{margin:0;max-width:86%;text-wrap:balance;font-weight:400;letter-spacing:-.035em;line-height:1.04;color:var(--ink)}
+#end .url{color:var(--inkDim);letter-spacing:.01em}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="L0"><img class="fill"><div class="box"><img class="fg"></div></div>
+  <div class="layer" id="L1"><img class="fill"><div class="box"><img class="fg"></div></div>
+  <div class="layer" id="L2"><img class="fill"><div class="box"><img class="fg"></div></div>
+  <div id="shade"></div>
+  <div id="grad"></div>
+  <div id="capGrad" style="position:absolute;inset:0;opacity:0;background:linear-gradient(to top,rgba(5,8,14,.62) 0,rgba(5,8,14,.25) 22%,transparent 40%)"></div>
+  <div id="caption"></div>
+  <div class="ui" id="composer">
+    <div class="panel">
+      <div id="want"></div>
+      <div id="buildRow">
+        <span class="btn" id="connectBtn">Connect your board</span>
+        <span class="bchip" id="chip"><i></i><span></span></span>
+        <span class="sp"></span>
+        <span class="btn" id="buildBtn">Build</span>
+      </div>
+    </div>
+  </div>
+  <div class="ui" id="chat">
+    <div class="panel">
+      <div id="chatHead"><img src="/lab/ui/logo.png" alt=""><span>EMWaver SI</span></div>
+      <div id="chatWin"><div id="chatIn"></div></div>
+    </div>
+  </div>
+  <div id="result"><div class="t"></div><div class="l"></div></div>
+  <div id="end"><img src="/lab/ui/logo.png" alt=""><h1></h1><div class="url"></div></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const pad5 = (n) => String(n).padStart(5, "0");
+
+const q = new URLSearchParams(location.search);
+const variantName = q.get("variant") || "film-16x9";
+
+(async function init() {
+  const cfg = await (await fetch("/scripts/media/film/config.json", { cache: "no-store" })).json();
+  const man = await (await fetch(`/${cfg.work}/frames/manifest.json`, { cache: "no-store" })).json();
+  const V = cfg.variants[variantName];
+  const W = V.width, H = V.height, portrait = H > W, film = V.mode === "film";
+  const fps = cfg.fps, F = `/${cfg.work}/frames`;
+  const S = cfg.story;
+
+  /* ---- timeline ---- */
+  const P = man.plug / fps;                     // plug-in clip, seconds on screen
+  const C = man.card / fps;                     // card clip
+  const HOLD = film ? cfg.film.hold : cfg.bg.hold;
+  const XF = film ? cfg.film.fadeToCard : cfg.bg.fadeToCard;
+  const PUSH = film ? cfg.film.holdPush : cfg.bg.holdPush;
+  const T1 = P, T2 = P + HOLD, T3 = P + HOLD + C;   // hold start, card start, card end
+  const L = T3;                                    // core timeline length
+  const X = cfg.bg.loopBlend;
+  const END = film ? cfg.film.end : 0;
+  const duration = film ? T3 + END : L - X;
+
+  /* ---- geometry: where footage sits per variant ---- */
+  const full = { x: 0, y: 0, w: W, h: H };
+  const geo = portrait
+    ? { plug: { x: 0, y: 0, w: W, h: film ? 1240 : 1060, feather: 220 }, card: full }
+    : film ? { plug: full, card: { x: 470, y: 0, w: 608, h: H, feather: 0 } }
+    : { plug: full, card: full };   // the landscape loop crops the portrait card clip to a band instead of pillarboxing it
+  const track = cfg.plug.portraitTrack;
+  function trackAt(src) {
+    if (!portrait) return 0.5;
+    if (src <= track[0][0]) return track[0][1];
+    for (let i = 1; i < track.length; i++) {
+      if (src <= track[i][0]) {
+        const [a, va] = track[i - 1], [b, vb] = track[i];
+        return va + (vb - va) * ease((src - a) / (b - a));
+      }
+    }
+    return track[track.length - 1][1];
+  }
+
+  /* shot state at core time u (0..L) -> list of {kind, lt} with alpha */
+  function core(u) {
+    if (u < T1) return [{ kind: "plug", lt: u, a: 1 }];
+    if (u < T2) return [{ kind: "hold", lt: u - T1, a: 1 }];
+    const lc = u - T2;
+    if (lc < XF) return [{ kind: "hold", lt: u - T1, a: 1 }, { kind: "card", lt: lc, a: ease(lc / XF) }];
+    return [{ kind: "card", lt: Math.min(lc, C - 1 / fps), a: 1 }];
+  }
+  function shotsAt(t) {
+    if (film) return core(Math.min(t, T3 - 1e-6));
+    if (t >= X) return core(t);
+    const base = core(L - X + t), over = core(t).map((s) => ({ ...s, a: s.a * ease(t / X) }));
+    return [...base, ...over];
+  }
+
+  function shotAssets(s) {
+    if (s.kind === "plug") {
+      const n = clamp(Math.floor(s.lt * fps + 1e-6), 0, man.plug - 1);
+      const last = n >= man.plug - 1;
+      return {
+        fg: last ? `${F}/hold.jpg` : `${F}/plug/${pad5(n + 1)}.jpg`,
+        fill: portrait ? (last ? `${F}/holdfill9.jpg` : `${F}/plugfill9/${pad5(n + 1)}.jpg`) : null,
+        sw: 1920, sh: 1080, box: geo.plug,
+        focus: [trackAt(cfg.plug.in + n / fps * cfg.plug.speed), 0.5], zoom: 1, origin: [0.5, 0.5],
+      };
+    }
+    if (s.kind === "hold") {
+      return {
+        fg: `${F}/hold.jpg`, fill: portrait ? `${F}/holdfill9.jpg` : null, sw: 1920, sh: 1080, box: geo.plug,
+        focus: [trackAt(cfg.plug.holdAt), 0.5], zoom: 1 + (PUSH - 1) * ease(s.lt / (HOLD + XF)), origin: cfg.plug.holdFocus,
+      };
+    }
+    const n = clamp(Math.floor(s.lt * fps + 1e-6), 0, man.card - 1);
+    return {
+      fg: `${F}/card/${pad5(n + 1)}.jpg`, fill: portrait || geo.card === full ? null : `${F}/cardfill16/${pad5(n + 1)}.jpg`,
+      sw: man.cardW, sh: man.cardH, box: geo.card,
+      focus: !portrait && !film ? cfg.card.bandFocus : cfg.card.focus, zoom: 1 + 0.05 * (s.lt / C), origin: cfg.card.focus,
+    };
+  }
+
+  const layers = [0, 1, 2].map((i) => {
+    const el = $(`#L${i}`);
+    return { el, fill: el.querySelector(".fill"), box: el.querySelector(".box"), fg: el.querySelector(".fg") };
+  });
+  const pending = [];
+  function setSrc(img, src) {
+    if (!src) { img.style.display = "none"; return; }
+    img.style.display = "block";
+    if (img.getAttribute("src") !== src) { img.setAttribute("src", src); pending.push(img.decode().catch(() => {})); }
+  }
+  function placeLayer(Lr, A, alpha) {
+    Lr.el.style.display = "block";
+    Lr.el.style.opacity = alpha;
+    setSrc(Lr.fill, A.fill);
+    const b = A.box;
+    Object.assign(Lr.box.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
+    const m = b.feather ? `linear-gradient(to bottom,#000 0,#000 calc(100% - ${b.feather}px),transparent 100%)` : "none";
+    Lr.box.style.webkitMaskImage = m; Lr.box.style.maskImage = m;
+    if (A.box === geo.card && !portrait) Lr.box.style.boxShadow = "0 0 80px rgba(0,0,0,.55)";
+    else Lr.box.style.boxShadow = "none";
+    // cover the box, centred on focus; then zoom about the origin's on-screen point (never leaves gaps)
+    const s0 = Math.max(b.w / A.sw, b.h / A.sh), W0 = A.sw * s0, H0 = A.sh * s0;
+    const l0 = clamp(b.w / 2 - A.focus[0] * W0, b.w - W0, 0), t0 = clamp(b.h / 2 - A.focus[1] * H0, b.h - H0, 0);
+    const ox = l0 + A.origin[0] * W0, oy = t0 + A.origin[1] * H0;
+    const Wz = W0 * A.zoom, Hz = H0 * A.zoom;
+    const l = clamp(ox - A.origin[0] * Wz, b.w - Wz, 0), tp = clamp(oy - A.origin[1] * Hz, b.h - Hz, 0);
+    Object.assign(Lr.fg.style, { left: l + "px", top: tp + "px", width: Wz + "px", height: Hz + "px" });
+    setSrc(Lr.fg, A.fg);
+  }
+
+  /* ---- UI layout per aspect ---- */
+  const U = portrait
+    ? { comp: { x: 60, y: 1100, w: 960, k: 1.75 }, chat: { x: 48, y: 960, w: 984, h: 910, k: 1.75 },
+        cap: { x: W / 2, y: 1330, size: 56, center: true },
+        res: { x: 80, y: 1500, w: 920, size: 64, lsize: 25, center: true, grad: "linear-gradient(to bottom,transparent 55%,rgba(5,8,14,.85) 82%)" },
+        end: { logo: 200, h1: 88, url: 36, gap: 46 } }
+    : { comp: { x: 880, y: 330, w: 980, k: 1.85 }, chat: { x: 904, y: 56, w: 960, h: 968, k: 1.85 },
+        cap: { x: 96, y: 930, size: 46, center: false },
+        res: { x: 1180, y: 440, w: 680, size: 56, lsize: 22, center: false, grad: "linear-gradient(to right,transparent 50%,rgba(5,8,14,.6) 100%)" },
+        end: { logo: 170, h1: 80, url: 32, gap: 36 } };
+
+  // caption
+  const cap = $("#caption");
+  cap.textContent = cfg.plug.caption || "";
+  Object.assign(cap.style, { fontSize: U.cap.size + "px", top: U.cap.y + "px", left: U.cap.center ? "0" : U.cap.x + "px",
+    width: U.cap.center ? W + "px" : "auto", textAlign: U.cap.center ? "center" : "left" });
+
+  // composer
+  const comp = $("#composer");
+  Object.assign(comp.style, { left: U.comp.x + "px", top: U.comp.y + "px", width: U.comp.w / U.comp.k + "px", transform: `scale(${U.comp.k})` });
+  $("#chip span").textContent = S.chip;
+  const want = $("#want");
+
+  // chat
+  const chat = $("#chat");
+  Object.assign(chat.style, { left: U.chat.x + "px", top: U.chat.y + "px", width: U.chat.w / U.chat.k + "px",
+    height: U.chat.h / U.chat.k + "px", transform: `scale(${U.chat.k})` });
+  const chatIn = $("#chatIn");
+  const logHtml = (t) => { const i = t.indexOf(": "); return i > 0 && i < 8 ? `<b>${esc(t.slice(0, i + 1))}</b>${esc(t.slice(i + 1))}` : esc(t); };
+  const blocks = S.chat.map((c) => {
+    const d = document.createElement("div");
+    d.className = "blk";
+    const text = c.text === "@prompt" ? S.prompt : c.text;
+    if (c.kind === "human") d.innerHTML = `<div class="human"><div>${esc(text)}</div></div>`;
+    else if (c.kind === "agent") d.innerHTML = `<div class="agent${c.dim ? " dim" : ""}">${esc(text)}</div>`;
+    else if (c.kind === "log") d.innerHTML = `<div class="log">${logHtml(text)}${c.note ? `<span class="note">${esc(c.note)}</span>` : ""}</div>`;
+    else if (c.kind === "progress") d.innerHTML = `<div class="prog"><div class="lab"><span>${esc(text)}</span><span class="pct">0%</span></div><div class="bar"><i></i></div></div>`;
+    else if (c.kind === "table") d.innerHTML = `<table><tr>${c.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${c.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table>`;
+    chatIn.appendChild(d);
+    return { c, el: d, rows: [...d.querySelectorAll("tr")], pct: d.querySelector(".pct"), bar: d.querySelector(".bar i") };
+  });
+
+  // result
+  const res = $("#result");
+  res.querySelector(".t").innerHTML = esc(S.result.title).replace("✓", "<em>✓</em>");
+  res.querySelector(".l").innerHTML = S.result.lines.map(logHtml).join("<br>");
+  Object.assign(res.style, { left: U.res.x + "px", top: U.res.y + "px", width: U.res.w + "px", textAlign: U.res.center ? "center" : "left" });
+  res.querySelector(".t").style.fontSize = U.res.size + "px";
+  res.querySelector(".l").style.fontSize = U.res.lsize + "px";
+  $("#grad").style.background = U.res.grad;
+
+  // end card
+  const end = $("#end");
+  end.querySelector("img").style.width = end.querySelector("img").style.height = U.end.logo + "px";
+  end.querySelector("h1").textContent = S.end.title;
+  end.querySelector("h1").style.fontSize = U.end.h1 + "px";
+  end.querySelector("h1").style.marginTop = U.end.gap + "px";
+  end.querySelector(".url").textContent = S.end.url;
+  end.querySelector(".url").style.fontSize = U.end.url + "px";
+  end.querySelector(".url").style.marginTop = U.end.gap * 0.6 + "px";
+
+  await document.fonts.load('16px "Space Grotesk"');
+  await document.fonts.load('600 16px "Space Grotesk"');
+  await document.fonts.load('16px "IBM Plex Mono"');
+  await document.fonts.ready;
+  await Promise.all([...document.images].filter((i) => i.src).map((i) => i.decode().catch(() => {})));
+
+  // chat scroll stops, measured once (unscaled CSS px of #chatIn; transforms do not affect offsets)
+  const winH = $("#chatWin").clientHeight;
+  let prev = 0;
+  for (const b of blocks) {
+    const bottom = b.el.offsetTop + b.el.offsetHeight + 8;
+    const stop = Math.max(prev, bottom - winH);
+    b.delta = stop - prev; prev = stop;
+  }
+
+  if (!film) for (const id of ["#capGrad", "#caption", "#composer", "#chat", "#result", "#end", "#shade", "#grad"]) $(id).style.display = "none";
+
+  /* ---- seek ---- */
+  async function seek(t) {
+    pending.length = 0;
+    const shots = shotsAt(t);
+    layers.forEach((Lr, i) => {
+      if (i < shots.length) placeLayer(Lr, shotAssets(shots[i]), shots[i].a);
+      else Lr.el.style.display = "none";
+    });
+
+    if (film) {
+      const h = t - T1;                 // hold-local time
+      const c = t - T2;                 // card-local time
+      // footage shade: up during the hold, gone as the card clip comes in
+      $("#shade").style.opacity = (cfg.film.holdShade * ease(lin(h, 0, 0.8)) * (1 - ease(lin(c, 0, XF)))).toFixed(4);
+      // caption over the plug-in
+      cap.style.opacity = (ease(lin(t, 0.5, 1.0)) * (1 - ease(lin(t, P - 0.7, P - 0.2)))).toFixed(4);
+      $("#capGrad").style.opacity = portrait ? 0 : (ease(lin(t, 0.2, 0.9)) * (1 - ease(lin(t, P - 0.7, P - 0.1)))).toFixed(4);
+
+      // composer: in, connect -> chip, typed prompt, Build pressed, out
+      const K = S.composer;
+      const cin = easeOut(lin(h, K.in, K.in + 0.5)), cout = ease(lin(h, K.out, K.out + 0.45));
+      comp.style.opacity = (cin * (1 - cout)).toFixed(4);
+      comp.style.transform = `translateY(${(1 - cin) * 24 - cout * 16}px) scale(${U.comp.k})`;
+      const pressC = h >= K.connect && h < K.connect + 0.18;
+      $("#connectBtn").style.display = h < K.chip ? "inline-flex" : "none";
+      $("#connectBtn").style.background = pressC ? "rgba(255,255,255,.10)" : "none";
+      $("#connectBtn").style.color = pressC ? "var(--ink)" : "var(--inkDim)";
+      const chipEl = $("#chip");
+      chipEl.style.display = h >= K.chip ? "inline-flex" : "none";
+      chipEl.style.opacity = easeOut(lin(h, K.chip, K.chip + 0.3)).toFixed(4);
+      const n = clamp(Math.floor((h - K.typeFrom) * K.cps), 0, S.prompt.length);
+      const typing = h >= K.typeFrom && n < S.prompt.length;
+      const caretOn = typing || (Math.floor(h * 2) % 2 === 0);
+      want.innerHTML = n === 0
+        ? `${caretOn && h >= K.in + 0.3 ? '<span class="caret"></span>' : ""}<span class="ph">e.g. Blink the LED on my board and show a button in the app to change the speed.</span>`
+        : esc(S.prompt.slice(0, n)) + (caretOn && h < K.build ? '<span class="caret"></span>' : "");
+      const pressB = h >= K.build && h < K.build + 0.2;
+      const bb = $("#buildBtn");
+      bb.style.transform = pressB ? "scale(.94)" : "none";
+      bb.style.background = bb.style.borderColor = pressB ? "var(--aquaBright)" : "var(--aqua)";
+
+      // chat column and its transcript
+      const first = S.chat[0].at;
+      const chIn = easeOut(lin(h, first - 0.2, first + 0.3)), chOut = ease(lin(c, 0, XF));
+      chat.style.opacity = (chIn * (1 - chOut)).toFixed(4);
+      chat.style.transform = `translateY(${(1 - chIn) * 20}px) scale(${U.chat.k})`;
+      let scroll = 0;
+      for (const b of blocks) {
+        const a = easeOut(lin(h, b.c.at, b.c.at + 0.35));
+        b.el.style.opacity = a.toFixed(4);
+        b.el.style.transform = `translateY(${(1 - a) * 8}px)`;
+        scroll += b.delta * ease(lin(h, b.c.at - 0.05, b.c.at + 0.45));
+        if (b.rows.length) b.rows.forEach((r, i) => {
+          r.style.opacity = easeOut(lin(h, b.c.at + i * b.c.step, b.c.at + i * b.c.step + 0.3)).toFixed(4);
+        });
+        if (b.bar) {
+          const p = lin(h, b.c.at + 0.25, b.c.at + 0.25 + b.c.dur);
+          b.bar.style.width = (p * 100).toFixed(2) + "%";
+          b.pct.textContent = Math.floor(p * 100) + "%";
+        }
+      }
+      chatIn.style.transform = `translateY(${-scroll}px)`;
+
+      // the result over the card clip
+      const R = S.result;
+      const ra = easeOut(lin(c, R.at, R.at + 0.5)) * (1 - ease(lin(t, T3 - 0.2, T3 + 0.3)));
+      res.style.opacity = ra.toFixed(4);
+      res.style.transform = `translateY(${(1 - easeOut(lin(c, R.at, R.at + 0.5))) * 14}px)`;
+      $("#grad").style.opacity = (ease(lin(c, R.at - 0.3, R.at + 0.4))).toFixed(4);
+
+      // end card
+      const e = lin(t, T3 - 0.25, T3 + 0.35);
+      end.style.opacity = ease(e).toFixed(4);
+      const kids = [...end.children];
+      kids.forEach((k, i) => {
+        const a = easeOut(lin(t, T3 + 0.1 + i * 0.18, T3 + 0.7 + i * 0.18));
+        k.style.opacity = a.toFixed(4);
+        k.style.transform = `translateY(${(1 - a) * 18}px)`;
+      });
+    }
+    await Promise.all(pending);
+  }
+
+  window.scene = { seek, duration, fps, variant: variantName, beats: { plug: P, holdStart: T1, cardStart: T2, cardEnd: T3, end: END } };
+  await seek(0);
+  document.body.dataset.ready = "1";
+})().catch((e) => { console.error(e.stack || e); document.body.dataset.ready = "error"; });
+</script>
+</body>
+</html>
