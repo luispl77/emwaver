@@ -306,3 +306,16 @@ waits for Luís's personal Stripe key and for the five gates in `docs/store.md`:
 - **Isolation.** Every command an app's agent runs goes through `lab/jail.sh`: a bwrap box with that app's folder
   and its owner's home, the toolchains read-only, its own pid namespace. It cannot see other apps or people, the
   model logins, `billing.json` or the lab's process. Admins' boxes also get the repository at `/src/emwaver`.
+
+## 11. Console
+
+Built 2026-10-29 (Luís 27479–27481): **console.emwaver.ai**, the admins' console, laid out like Monte Lua's
+(People: users, sign-ups · Agent: apps with read-only chats, Models · Money: usage, subscriptions, ads ·
+Operations: settings, storage). It is the same Lab process: `main.py` hands any request whose Host starts with
+`console.` to `lab/console.py`; the page is `lab/ui/console.html` (plain HTML/JS, no build). Cloudflare Access
+guards the whole host (the same Access app as `emwaver.ai/login`); the Lab then checks `LAB_ADMINS`.
+
+- **Models** moved here off the main page: the Claude/ChatGPT logins, the model, and whether subscribers run on
+  those logins or on an **Anthropic API key** (`$LAB_STATE/models.json`, 600). Metering is the same either way.
+- **Settings** edits the monthly allowance (`cap_usd` in `billing.json`).
+- Caddy: a `console.emwaver.ai` vhost to :3470 (backup `Caddyfile.bak-20261029-console`); DNS A record proxied.
