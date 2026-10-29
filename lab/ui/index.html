@@ -50,7 +50,8 @@ select.input{appearance:none}
 #top .sp{flex:1}
 #appTitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:40vw;display:none}
 body[data-view="app"] #appTitle{display:block}
-#homeBtn.on{border-color:rgba(232,238,246,.3);background:rgba(255,255,255,.08)}
+/* Home is only a way back from an app: on Home itself it would do nothing (Luís 27786) */
+body[data-view="home"] #homeBtn{display:none}
 #top .brand{color:var(--ink);text-decoration:none}
 #signInBtn{display:none;color:var(--inkDim);border-color:transparent;background:none}
 #signInBtn:hover{color:var(--ink);background:var(--card)}
@@ -933,9 +934,7 @@ function renderSettings(){
   let h='<div class="head"><h2>Settings</h2><button class="btn sm" id="mClose">Close</button></div>';
   if(uiState.note)h+='<p class="note">'+esc(uiState.note)+'</p>';
   if(!isAdmin())h+=planSection();
-  else h+='<div class="micro">Console</div><div class="sec"><div class="state">Models, people, usage and billing are in the console.'+
-    (me.model?'':' <b style="color:var(--copper)">No model is signed in yet.</b>')+'</div><div><a class="btn primary" href="'+esc(me.console||'https://console.emwaver.ai/')+'" target="_blank" rel="noopener">Open console ↗</a></div></div>';
-  h+='<div class="micro" style="margin-top:14px">Account</div><div class="sec"><div class="top"><span class="state">Signed in as '+esc(me.email||me.name||'')+'</span><button class="btn sm" id="soBtn">Sign out</button></div></div>';
+  h+='<div class="micro"'+(isAdmin()?'':' style="margin-top:14px"')+'>Account</div><div class="sec"><div class="top"><span class="state">Signed in as '+esc(me.email||me.name||'')+'</span><button class="btn sm" id="soBtn">Sign out</button></div></div>';
   modal.innerHTML=h;
   const on=(id,fn)=>{const el=modal.querySelector('#'+id);if(el)el.onclick=fn;};
   on('mClose',closeSettings);
@@ -960,7 +959,6 @@ function renderSettings(){
   if(back){history.replaceState(null,'',location.pathname+location.hash);
     if(back==='done'){openSettings('Thank you. Your subscription is starting.');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}}}
   else if(location.hash==='#subscribe'){history.replaceState(null,'',location.pathname);openSettings();}
-  else if(isAdmin()&&!me.model)openSettings('No model yet: sign in to one in the console so '+agentName()+' can work.');
   poll();
 })();
 })();
