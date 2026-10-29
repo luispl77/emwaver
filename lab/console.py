@@ -51,7 +51,11 @@ def db_messages(lab, who, name):
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2)
     try:
         db.row_factory = sqlite3.Row
-        return [dict(r) for r in db.execute("SELECT id, author, kind, text, ts, model FROM messages ORDER BY id")]
+        rows = [dict(r) for r in db.execute("SELECT id, author, kind, text, ts, model FROM messages ORDER BY id")]
+        for r in rows:  # the boards keep the agent's old identity; people see its name (Luis 28308)
+            if r["author"] == "EMWaver SI":
+                r["author"] = "EMWaver"
+        return rows
     finally:
         db.close()
 

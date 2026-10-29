@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EMWaver — describe it, plug it in, it builds the rest</title>
-<meta name="description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver SI writes the firmware and the app, and flashes it from this page.">
+<meta name="description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EMWaver">
 <meta property="og:title" content="EMWaver — describe it, plug it in, it builds the rest">
-<meta property="og:description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver SI writes the firmware and the app, and flashes it from this page.">
+<meta property="og:description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
 <meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/ui/logo.png">
@@ -372,7 +372,7 @@ body.collapsed #appPane{padding-right:0}
   <div class="ccard">
     <div class="clogo"><img src="/ui/logo.png" alt=""><span>EMWaver</span></div>
     <svg class="cdiag" id="cdiag" viewBox="-2 0 474 166" role="img" aria-label="You plug an STM32, ESP32 or Arduino board into your computer; a neural network writes the firmware, flashes it and runs it."></svg>
-    <p class="cbody">Plug a microcontroller into your computer and say what you want it to do. <span class="agentName">EMWaver SI</span>, an AI, writes the firmware and the app, flashes the board and runs it, all from this page.</p>
+    <p class="cbody">Plug a microcontroller into your computer and say what you want it to do. <span class="agentName">EMWaver</span>, an AI, writes the firmware and the app, flashes the board and runs it, all from this page.</p>
     <p class="cnote">EMWaver is for educational purposes only. Use it on hardware, radios and cards you own or are authorised to test, and within the law where you are. What the AI writes can be wrong: check it before you rely on it.</p>
     <button type="button" class="cagree" id="cAgree">I agree</button>
   </div>
@@ -407,7 +407,7 @@ body.collapsed #appPane{padding-right:0}
       <div id="homeIn">
         <div id="lead">
           <h1>What do you want to build?</h1>
-          <p class="sub">Plug in an Arduino, ESP32 or STM32. <span class="agentName">EMWaver SI</span> writes it and flashes it.</p>
+          <p class="sub">Plug in an Arduino, ESP32 or STM32. <span class="agentName">EMWaver</span> writes it and flashes it.</p>
         </div>
         <div id="dock">
           <div id="shelfSec" hidden><div id="shelfHead"><span>Continue</span><button type="button" id="allBtn" aria-haspopup="dialog"></button></div><div id="shelf"></div></div>
@@ -438,14 +438,14 @@ body.collapsed #appPane{padding-right:0}
   <div id="grip" title="Drag to resize"></div>
   <section id="boardPane">
     <div id="boardCard">
-      <div id="boardHead"><span class="micro">Chat · EMWaver SI</span><button class="btn sm" id="collapse" title="Hide the chat">Hide</button></div>
+      <div id="boardHead"><span class="micro">Chat · EMWaver</span><button class="btn sm" id="collapse" title="Hide the chat">Hide</button></div>
       <div id="msgs"></div>
       <div id="working"></div>
       <form id="composer">
         <div id="pending"></div>
         <div id="compRow">
           <button type="button" class="btn" id="attach" title="Attach files" aria-label="Attach files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
-          <textarea id="text" class="input" rows="1" placeholder="Message EMWaver SI…" autocomplete="off"></textarea>
+          <textarea id="text" class="input" rows="1" placeholder="Message EMWaver…" autocomplete="off"></textarea>
           <button type="submit" class="btn primary" id="send">Send</button>
         </div>
         <input type="file" id="fileIn" multiple hidden>
@@ -465,7 +465,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=null,signedIn=null; // null until /api/me answers
 const HOME_TITLE='EMWaver — describe it, plug it in, it builds the rest';
-const agentName=()=>(me&&me.agent)||'EMWaver SI';
+const agentName=()=>(me&&me.agent)||'EMWaver';
 
 /* ---------- api ---------- */
 class AuthError extends Error{}
@@ -595,7 +595,7 @@ function freeName(base){
   for(let n=2;;n++){const suf='-'+n;const c=base.slice(0,40-suf.length).replace(/-+$/,'')+suf;if(!taken.has(c))return c;}
 }
 let naming=null; // {tpl, value, err, busy}
-// an app's icon: app.json "icon"/"color" (EMWaver SI sets them), else a guess from its words and a colour from its name
+// an app's icon: app.json "icon"/"color" (EMWaver sets them), else a guess from its words and a colour from its name
 const GUESS=[[/rfid|mifare|card|uid|badge/,'card'],[/\bir\b|infra|remote/,'wave'],[/433|\brf\b|radio|sniff|lora|cc1101/,'radio'],
   [/temp|thermo|ds18|dht|bme|weather/,'temperature'],[/humid|soil|plant|garden|water/,'plant'],[/led|blink|neopixel|ws2812|light/,'led'],
   [/motor|servo|stepper/,'motor'],[/buzz|tone|music|sound|audio/,'music'],[/oled|lcd|display|screen|tft/,'display'],
@@ -844,7 +844,7 @@ async function identify(kind){
   $('#connectBtn').onclick=()=>identify(hasS?'serial':'usb');
   $('#dfuBtn').onclick=()=>identify('usb');
 })();
-// Tells EMWaver SI the request came from a browser that cannot reach a board, so it builds anyway and says where to flash.
+// Tells EMWaver the request came from a browser that cannot reach a board, so it builds anyway and says where to flash.
 function noUsbNote(){
   if(navigator.usb||navigator.serial)return '';
   const ua=navigator.userAgent,kind=/iPhone|iPod/.test(ua)?'an iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'an iPad':/Android/.test(ua)?'an Android phone':'a browser';

@@ -17,7 +17,7 @@ electronics you want and plug in an STM32, Arduino or ESP32 board, and an agent
 writes the firmware and the web app and flashes the board from the browser.
 emwaver.ai *is* it: the host sends every path to the Lab's process ("no home page, like claude.ai", 20103). Since
 2026-10-13 (20379/20380) the old static site in `web/` is retired: the Lab serves its own `/pricing`, `/terms` and
-`/privacy` (`lab/ui/pages/`), and any other old path redirects to `/`. The agent is called **EMWaver SI**. The device below is "coming soon". The Lab is a
+`/privacy` (`lab/ui/pages/`), and any other old path redirects to `/`. The agent is called **EMWaver**. The device below is "coming soon". The Lab is a
 hosted service, early access by invitation. A paid subscription is being specced
 (subscribers on Luís's API key, model not named; admins on his Claude login).
 Selling it is a sale like the store, behind the same gates in `docs/store.md`.

@@ -5,7 +5,7 @@ pages that drive them. The boards stay plugged into the browser's computer, and 
 reach them over WebUSB, Web Serial and Web Bluetooth. Spec and decisions: `docs/lab.md`.
 
 **emwaver.ai is the Lab (Luís 20103):** the page at `/` asks what to build before anyone signs in, Build signs
-you in (Access, email code) and hands the request to the agent, **EMWaver SI**. Every other path on emwaver.ai is
+you in (Access, email code) and hands the request to the agent, **EMWaver**. Every other path on emwaver.ai is
 the static site in `web/`.
 
 **A shell on the kernel only (Luís, 2026-10-13, 20025–20027).** The kernel (`kernel/`, a submodule) is the

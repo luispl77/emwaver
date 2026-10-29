@@ -43,10 +43,11 @@ from kernel.harness.models import Chat, Claude, ModelError  # noqa: E402
 
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
 
-NAME = "EMWaver SI"  # the agent, as people see it on their board (Luís 20103)
+NAME = "EMWaver"  # the agent, as people and the agent itself see it (Luís 28308: "EMWaver", formerly "EMWaver SI")
+ENTITY = "EMWaver SI"  # its identity on the boards: kept, so existing chats keep their read cursor and authorship
 TITLE = "EMWaver"
 PLACEHOLDER = ("<!doctype html><meta charset=utf-8><title>Building</title><body style=\"background:#0a0f16;color:#8a96a8;"
-               "font:15px system-ui;display:grid;place-items:center;height:100vh;margin:0\">EMWaver SI is building this app.</body>")
+               "font:15px system-ui;display:grid;place-items:center;height:100vh;margin:0\">EMWaver is building this app.</body>")
 SESSION = "emw_session"  # the verified Access JWT, re-set by /login on path / so every route sees it
 TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
 AUD = os.environ.get("LAB_ACCESS_AUD", "")
@@ -464,7 +465,7 @@ class Lab:
             admin = email in ADMINS
             jail = {"EMW_APP": os.path.realpath(folder), "EMW_HOME": os.path.join(self.users, self.who(email), "home"),
                     "EMW_ROLE": "admin" if admin else "subscriber"}
-            s = Session(folder, NAME, Knowledge(folder, NAME, pack, prompt="prompt.md"), None, state, env=jail,
+            s = Session(folder, ENTITY, Knowledge(folder, NAME, pack, prompt="prompt.md"), None, state, env=jail,
                         run_as={"executable": JAIL}, logins=Route(self.models, self.billing, email, admin),
                         readable=["/src/emwaver"] if admin else [TEMPLATES])
             s.start()
