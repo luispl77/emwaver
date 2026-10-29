@@ -302,8 +302,15 @@ waits for Luís's personal Stripe key and for the five gates in `docs/store.md`:
   find them. No orders database: Stripe is the record, `plan.json` is the cache.
 - **Set-up.** `scripts/stripe/setup-lab.mjs --price-eur 20` creates the product, the monthly price (lookup key
   `emwaver-lab-monthly`), the webhook endpoint and the portal, and prints `billing.json`. Test key first; a live
-  key needs `--live`. Then `systemctl --user restart emwaver-lab`. To let strangers in, the Access policy on
-  `emwaver.ai/login` has to admit any email (one-time PIN); today it admits the admin list only.
+  key needs `--live`. Then `systemctl --user restart emwaver-lab`. With a test key only `billing.json` "testers"
+  (a list of emails) can subscribe; with a live key everyone can.
+- **Sign-in** (Luís 28766/28775, 2026-10-29, Monte Lua's pattern). `/signin`: Continue with Google, the Firebase
+  popup on the continualmi project (emwaver.ai is an authorized domain there), checked server-side with Identity
+  Toolkit `accounts:lookup`; the lab then sets its own cookie `emw_id` (HMAC, `$LAB_STATE/session.key`, 30 days;
+  `lab/auth.py`). Below it, the email code: Cloudflare Access on `emwaver.ai/login`, which now admits any email.
+  The console has its own Access app (`console.emwaver.ai`, admins only); `LAB_ACCESS_AUD` lists both audiences.
+  Anyone can sign in; signing in grants nothing until they subscribe. Top right is the account pill (avatar, first
+  name) with a dropdown: plan, allowance, billing, pricing, support, sign out.
 - **Isolation.** Every command an app's agent runs goes through `lab/jail.sh`: a bwrap box with that app's folder
   and its owner's home, the toolchains read-only, its own pid namespace. It cannot see other apps or people, the
   model logins, `billing.json` or the lab's process. Admins' boxes also get the repository at `/src/emwaver`.
