@@ -88,7 +88,7 @@ M = {
     "key": mat("key", (0.012, 0.012, 0.014), rough=0.55),
     "glass": mat("glass", (0.004, 0.004, 0.005), rough=0.06, coat=1.0),
     "port": mat("port", (0.005, 0.005, 0.005), rough=0.6),
-    "pcb": mat("pcb", (0.012, 0.012, 0.014), rough=0.32, coat=0.6),
+    "pcb": mat("pcb", (0.012, 0.012, 0.014), rough=0.38, coat=0.25),
     "chip": mat("chip", (0.03, 0.03, 0.032), rough=0.55),
     "silk": mat("silk", (0.75, 0.75, 0.72), rough=0.7),
     "mark": mat("mark", (0.22, 0.22, 0.23), rough=0.8),
@@ -255,7 +255,9 @@ snt = screen_mat.node_tree
 sb = snt.nodes["Principled BSDF"]
 sb.inputs["Base Color"].default_value = (0, 0, 0, 1)
 sb.inputs["Roughness"].default_value = 0.05
-sb.inputs["Coat Weight"].default_value = 0.6
+sb.inputs["Coat Weight"].default_value = 0.0      # matte panel: a glossy one mirrored the soft lights as a dark arc
+sb.inputs["Specular IOR Level"].default_value = 0.08
+sb.inputs["Roughness"].default_value = 0.35
 sb.inputs["Emission Strength"].default_value = 1.0
 first = sorted(f for f in os.listdir(A.screen) if f.endswith(".jpg"))[0]
 img = bpy.data.images.load(os.path.join(A.screen, first))
@@ -310,13 +312,13 @@ text("s_boot", "BOOT0", (0.0168, 0.0083, top + 0.00001), 0.0009, M["silk"], boar
 text("s_nrst", "NRST", (0.0168, -0.0083, top + 0.00001), 0.0009, M["silk"], board)
 text("s_key", "KEY", (-0.0175, 0.0071, top + 0.00001), 0.0009, M["silk"], board)
 text("s_name", "Black Pill  F411", (-0.006, -0.0060, top + 0.00001), 0.0011, M["silk"], board)
-text("s_pc13", "C13", (0.0229, 0.0042, top + 0.00001), 0.0007, M["silk"], board, rot_z=math.radians(90))
-text("s_pwr", "PWR", (0.0229, -0.0040, top + 0.00001), 0.0007, M["silk"], board, rot_z=math.radians(90))
+text("s_pc13", "C13", (0.0142, 0.0031, top + 0.00001), 0.0007, M["silk"], board)
+text("s_pwr", "PWR", (0.0146, -0.0025, top + 0.00001), 0.0007, M["silk"], board)
 # passives scattered around the MCU (seeded so every render is the same board)
 rnd = random.Random(411)
 bm_c, bm_r = bmesh.new(), bmesh.new()
 spots = [(-0.0105, 0.0035), (-0.0100, 0.0005), (0.0015, 0.0045), (0.0015, -0.0045), (-0.0045, 0.0052), (-0.0045, -0.0052),
-         (0.0035, 0.0), (0.0040, -0.0022), (-0.0125, -0.0015), (0.0130, 0.0004), (0.0135, -0.0010), (0.0085, -0.0005),
+         (0.0035, 0.0), (0.0040, -0.0022), (-0.0125, -0.0015), (0.0100, 0.0012), (0.0085, -0.0020), (0.0085, -0.0005),
          (0.0060, 0.0062), (0.0040, 0.0063), (-0.0090, -0.0060), (-0.0215, -0.0025), (-0.0215, 0.0000), (0.0110, 0.0060)]
 for i, (x, y) in enumerate(spots):
     r = rnd.choice([0, math.pi / 2])
@@ -346,9 +348,9 @@ def led(name, x, y, color, on_fn):
     for n in range(1, NF + 1):
         s = on_fn(n)
         if s != prev or n in (1, NF):
-            es.default_value = 60.0 * s
+            es.default_value = 18.0 * s
             es.keyframe_insert("default_value", frame=n)
-            ld.energy = 0.05 * s
+            ld.energy = 0.003 * s
             ld.keyframe_insert("energy", frame=n)
             prev = s
 
@@ -372,8 +374,8 @@ def pc13(n):
 
 
 bpy.context.preferences.edit.keyframe_new_interpolation_type = "CONSTANT"
-led("pwr", 0.0222, -0.0016, (1.0, 0.06, 0.04), lambda n: 1.0 if tof(n) >= T["power"] else 0.0)
-led("pc13", 0.0222, 0.0016, (0.10, 0.38, 1.0), pc13)
+led("pwr", 0.0140, -0.0011, (1.0, 0.06, 0.04), lambda n: 1.0 if tof(n) >= T["power"] else 0.0)
+led("pc13", 0.0140, 0.0015, (0.10, 0.38, 1.0), pc13)
 # in DFU the bootloader leaves PC13 dark; while flashing it flickers like the real one does on activity
 bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
 
@@ -448,7 +450,7 @@ for n in range(1, NF + 1):
         set_cable(t, n)
 
 # ---------------------------------------------------------------- lights
-def area(name, loc, aim, size, power, color=(1, 1, 1)):
+def area(name, loc, aim, size, power, color=(1, 1, 1), glossy=True):
     ld = bpy.data.lights.new(name, "AREA")
     ld.shape = "DISK"
     ld.size = size
@@ -459,12 +461,16 @@ def area(name, loc, aim, size, power, color=(1, 1, 1)):
     ob.location = loc
     d = Vector(aim) - Vector(loc)
     ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+    ob.visible_camera = False          # never a white disc in frame or in the screen glass
+    ob.visible_glossy = glossy
     return ob
 
 
-area("key", (-0.55, -0.55, 0.65), (-0.15, -0.02, 0.0), 0.9, 22.0, (1.0, 0.95, 0.9))
-area("rim", (0.45, 0.65, 0.35), (-0.2, -0.05, 0.02), 0.5, 14.0, (0.55, 0.8, 1.0))
-area("fill", (-0.9, 0.2, 0.15), (-0.3, -0.06, 0.01), 0.6, 4.0, (0.7, 0.85, 1.0))
+area("key", (-0.55, -0.55, 0.65), (-0.15, -0.02, 0.0), 0.9, 7.0, (1.0, 0.95, 0.9), glossy=False)
+area("rim", (0.45, 0.65, 0.35), (-0.2, -0.05, 0.02), 0.5, 10.0, (0.55, 0.8, 1.0))
+area("fill", (-0.9, 0.2, 0.15), (-0.3, -0.06, 0.01), 0.6, 2.5, (0.7, 0.85, 1.0), glossy=False)
+# a soft top light the metal can reflect without it landing on the screen (it sits behind the camera's view of the lid)
+area("top", (0.0, -0.25, 0.9), (0.0, 0.0, 0.0), 1.2, 6.0, (0.9, 0.95, 1.0))
 
 # ---------------------------------------------------------------- camera (computed per frame: Hermite through shot keys)
 bpy.context.view_layer.update()
@@ -477,27 +483,29 @@ def at(base, off):
     return Vector(base) + Vector(off)
 
 
+WIDE = BC + (SC - BC) * 0.42 + Vector((0, 0, -0.045))   # between the board and the screen, for the closing shot
+WIDE16 = BC + (SC - BC) * 0.42 + Vector((0, 0, -0.012))
 if A.aspect == "9x16":
-    LENS = 40
-    KEYS = [  # t, camera, aim, f-stop
-        (0.0, at(BC, (-0.03, -0.17, 0.08)), at(BC, (0.012, 0.0, 0.0)), 2.4),
-        (3.0, at(BC, (-0.02, -0.14, 0.065)), at(BC, (0.016, 0.0, 0.0)), 2.4),
-        (5.6, SC + SN * 0.62 + Vector((0.0, 0, -0.01)), SC + Vector((0, 0, -0.02)), 5.0),
-        (15.2, SC + SN * 0.56 + Vector((0.02, 0, 0.0)), SC + Vector((0.03, 0, 0.0)), 5.0),
-        (18.0, at(BC, (-0.06, -0.36, 0.26)), at((BC + SC) / 2, (0.0, 0.0, -0.01)), 6.0),
-        (24.0, at(BC, (-0.04, -0.33, 0.24)), at((BC + SC) / 2, (0.0, 0.0, -0.01)), 6.0),
+    KEYS = [  # t, camera, aim, f-stop, lens
+        (0.0, at(SEAT, (-0.060, -0.230, 0.110)), at(SEAT, (0.004, 0.012, 0.0)), 11.0, 40.0),
+        (3.0, at(SEAT, (-0.050, -0.200, 0.095)), at(SEAT, (0.006, 0.012, 0.0)), 11.0, 40.0),
+        (5.8, SC + SN * 0.62 + Vector((0.03, 0, -0.01)), SC + Vector((0.0, 0, -0.025)), 8.0, 40.0),
+        (11.0, SC + SN * 0.36 + Vector((0.09, 0, 0.0)), SC + Vector((0.075, 0, 0.0)), 8.0, 40.0),
+        (15.4, SC + SN * 0.36 + Vector((-0.04, 0, 0.0)), SC + Vector((-0.055, 0, 0.0)), 8.0, 40.0),
+        (18.2, at(BC, (-0.09, -0.34, 0.23)), WIDE, 40.0, 30.0),
+        (24.0, at(BC, (-0.08, -0.325, 0.22)), WIDE, 40.0, 30.0),
     ]
 else:
-    LENS = 50
     KEYS = [
-        (0.0, at(BC, (-0.075, -0.150, 0.055)), at(BC, (0.035, 0.012, 0.0)), 2.2),
-        (3.0, at(BC, (-0.060, -0.128, 0.046)), at(BC, (0.040, 0.016, 0.0)), 2.2),
-        (5.8, SC + SN * 0.50 + Vector((0.07, 0, -0.01)), SC + Vector((0.01, 0, -0.01)), 4.0),
-        (11.0, SC + SN * 0.46 + Vector((0.035, 0, 0.0)), SC, 4.0),
-        (15.4, SC + SN * 0.44 + Vector((0.0, 0, 0.0)), SC, 4.0),
-        (18.2, at(BC, (-0.16, -0.40, 0.22)), at((BC + SC) / 2, (0.03, 0.0, -0.015)), 6.0),
-        (24.0, at(BC, (-0.13, -0.37, 0.205)), at((BC + SC) / 2, (0.03, 0.0, -0.015)), 6.0),
+        (0.0, at(SEAT, (-0.090, -0.220, 0.080)), at(SEAT, (0.020, 0.010, 0.0)), 11.0, 50.0),
+        (3.0, at(SEAT, (-0.075, -0.190, 0.068)), at(SEAT, (0.022, 0.012, 0.0)), 11.0, 50.0),
+        (5.8, SC + SN * 0.50 + Vector((0.07, 0, -0.01)), SC + Vector((0.01, 0, -0.01)), 8.0, 50.0),
+        (11.0, SC + SN * 0.46 + Vector((0.035, 0, 0.0)), SC, 8.0, 50.0),
+        (15.4, SC + SN * 0.44 + Vector((0.0, 0, 0.0)), SC, 8.0, 50.0),
+        (18.2, at(BC, (-0.20, -0.36, 0.19)), WIDE16, 40.0, 35.0),
+        (24.0, at(BC, (-0.185, -0.345, 0.18)), WIDE16, 40.0, 35.0),
     ]
+LENS = KEYS[0][4]
 
 
 def hermite(t, idx):
@@ -513,15 +521,8 @@ def hermite(t, idx):
     p0, p1 = ks[i][idx], ks[i + 1][idx]
     h = t1 - t0
 
-    def tan(j):
-        if j == 0 or j == len(ks) - 1:
-            return p0 * 0 if not isinstance(p0, float) else 0.0
-        return (ks[j + 1][idx] - ks[j - 1][idx]) / (ks[j + 1][0] - ks[j - 1][0])
-
-    m0, m1 = tan(i) * h, tan(i + 1) * h
-    s = (t - t0) / h
-    s2, s3 = s * s, s * s * s
-    return p0 * (2 * s3 - 3 * s2 + 1) + m0 * (s3 - 2 * s2 + s) + p1 * (-2 * s3 + 3 * s2) + m1 * (s3 - s2)
+    # eased per segment (zero speed at every key): neighbour tangents made the camera swing sideways before a move
+    return p0 + (p1 - p0) * ease((t - t0) / h)
 
 
 cd = bpy.data.cameras.new("cam")
@@ -543,9 +544,11 @@ for n in range(1, NF + 1):
     cam.location = hermite(t, 1)
     aim.location = hermite(t, 2)
     cd.dof.aperture_fstop = hermite(t, 3)
+    cd.lens = hermite(t, 4)
     cam.keyframe_insert("location", frame=n)
     aim.keyframe_insert("location", frame=n)
     cd.dof.keyframe_insert("aperture_fstop", frame=n)
+    cd.keyframe_insert("lens", frame=n)
 
 # ---------------------------------------------------------------- render settings
 r = scn.render
@@ -595,7 +598,7 @@ for nd in list(ct.nodes):
 rl = ct.nodes.new("CompositorNodeRLayers")
 gl = ct.nodes.new("CompositorNodeGlare")
 gl.glare_type = "FOG_GLOW"
-for k, v in (("quality", "HIGH"), ("threshold", 1.6), ("size", 7)):
+for k, v in (("quality", "HIGH"), ("threshold", 1.6), ("size", 7), ("Threshold", 1.6), ("Size", 0.12), ("Strength", 0.6)):
     if k in gl.inputs:           # 4.4+ moved the options to sockets
         try:
             gl.inputs[k].default_value = v

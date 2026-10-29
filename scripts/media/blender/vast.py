@@ -13,7 +13,7 @@ import json, os, sys, subprocess, pathlib
 import requests
 
 API = "https://console.vast.ai/api/v0"
-ENV = pathlib.Path.home() / ".config/emwaver/vast.env"
+ENV = pathlib.Path.home() / ".config/continualmi/vast/vast.env"
 SSHKEY = pathlib.Path.home() / ".ssh/id_ed25519_vast"
 IMAGE = "nvidia/cuda:12.4.1-runtime-ubuntu22.04"
 
