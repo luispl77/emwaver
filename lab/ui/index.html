@@ -1115,6 +1115,9 @@ fetch('/api/plans').then(r=>r.json()).then(p=>{if(p.open&&p.price){const f=docum
 (()=>{
   const el=document.getElementById('consent');
   let seen=false;try{seen=localStorage.getItem('emw-consent')==='1';}catch(e){}
+  // ?replayintro shows it again, for tuning (Luís 28007); the flag is dropped from the address so a reload is normal
+  const q=new URLSearchParams(location.search);
+  if(q.has('replayintro')){seen=false;q.delete('replayintro');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}
   if(seen)return;
   const INK='#d6ecf8',L=[3,4,4,3],X0=150,X1=246;
   const cols=L.map((n,l)=>Array.from({length:n},(_,i)=>({x:X0+(X1-X0)*l/(L.length-1),y:28+(126-28)*(i+.5)/n})));
