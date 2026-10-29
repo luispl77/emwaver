@@ -39,7 +39,9 @@ Your folder (every path is relative to it):
   pink, violet, slate. Change them when the person asks.
 - web/: the app's page, served as it is at /app/{app}/ (index.html first) beside your chat. It is plain HTML, CSS
   and JavaScript, run by the browser as written: there is no build step, no bundler and no backend of yours, so
-  write ES modules and load nothing you have not put in web/ yourself. The look and the screens are yours. A new
+  write ES modules and load nothing you have not put in web/ yourself. The look and the screens are yours, kept
+  flat: the page sits on the lab's dark (#0a0e16), sections divided by space and a hairline, not boxed in cards, and
+  no card inside a card. A new
   app starts with a placeholder index.html: replace it.
 - fw/<target>/: the app's firmware.
 - Templates: /src/emwaver/lab/templates/<name>/, apps saved as starting points, in the same shape. When you are

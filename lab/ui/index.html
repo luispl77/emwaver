@@ -286,6 +286,56 @@ body.collapsed #reopen{display:inline-flex}
 }
 /* views: home = the prompt and your apps, no chat; app = the app with its own chat beside it (one agent per app) */
 body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="home"] #tabs{display:none!important}
+
+/* flat app view (Luís 27802, "too many cards everywhere"): the app fills its side edge to edge, the chat is a plain
+   column behind one hairline, the agent's replies are text on the page (no bubble), only your own messages and the
+   composer keep a soft fill. Buttons in the bars are quiet text until hovered. */
+body[data-view="app"] #top{border-bottom:1px solid var(--line)}
+#homeBtn,#settingsBtn,#appBar .btn,#collapse,#reopen{background:none;border-color:transparent;color:var(--inkDim)}
+#homeBtn:hover,#settingsBtn:hover,#appBar .btn:hover,#collapse:hover,#reopen:hover{color:var(--ink);background:rgba(255,255,255,.06);border-color:transparent}
+#homeBtn:before{content:"‹";font-size:17px;line-height:1;margin-right:2px}
+#appPane{padding:0}
+#appBar{padding:4px 10px;min-height:0;gap:2px}
+#appLabel{display:none}
+#frameWrap{border:0;border-radius:0}
+body.collapsed #appPane{padding-right:0}
+#grip{width:1px;background:var(--line);overflow:visible}
+#grip::after{display:none}
+#grip::before{content:"";position:absolute;inset:0 -5px;z-index:2}
+#grip:hover{background:var(--aqua)}
+#boardPane{padding:0}
+#boardCard{background:none;border:0;border-radius:0}
+#boardHead{border-bottom:0;padding:6px 8px 0 18px}
+#msgs{padding:10px 18px 18px;gap:18px}
+.row .av{display:none}
+.bubble{border:0;padding:0;max-width:100%}
+.row.agent .bubble{background:none}
+.row.human .bubble{background:rgba(255,255,255,.07);border:0;border-radius:16px;padding:8px 14px;max-width:85%}
+.meta{opacity:.75}
+.md code{border:0;background:rgba(255,255,255,.07)}
+.md pre{border:0;background:rgba(0,0,0,.3)}
+.md table{font-size:13px}
+.md th,.md td{border:0;border-bottom:1px solid var(--line);padding:4px 12px 4px 0}
+.md th{background:none;color:var(--inkDim);font-weight:500}
+#working{border-top:0;padding:4px 18px}
+#composer{border-top:0;padding:4px 14px 14px}
+#compRow{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:6px;align-items:flex-end}
+#compRow:focus-within{border-color:rgba(232,238,246,.26)}
+#text{background:none;border:0;padding:9px 6px}
+#text:focus{border:0}
+#attach{background:none;border-color:transparent;color:var(--inkDim)}
+#attach:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+#compRow .btn{height:38px;border-radius:12px}
+#drop{border-radius:0}
+@media (max-width:899px){
+  #appPane,#boardPane{padding:0}
+  #tabs{gap:0;padding:0 10px;border-bottom:1px solid var(--line)}
+  #tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 6px}
+  #tabs button.on{background:none;border-color:var(--aqua);color:var(--ink)}
+  body[data-view="app"] #top{border-bottom:0}
+  #msgs{padding:10px 14px 14px}
+  #composer{padding:4px 10px 10px}
+}
 </style>
 </head>
 <body data-tab="app" data-view="home">

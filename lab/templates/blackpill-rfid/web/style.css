@@ -1,10 +1,12 @@
-:root { color-scheme: dark; --bg:#12151a; --card:#1b2028; --line:#2b3340; --fg:#e4e8ee; --mut:#8c97a8; --acc:#4cc2ff; --ok:#5ad19a; --bad:#ff6b6b; }
+:root { color-scheme: dark; --bg:#0a0e16; --card:#1b2028; --line:#2b3340; --fg:#e4e8ee; --mut:#8c97a8; --acc:#4cc2ff; --ok:#5ad19a; --bad:#ff6b6b; }
 * { box-sizing: border-box; }
 body { margin:0; font:15px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
 header, main, footer { max-width: 820px; margin: 0 auto; padding: 12px 16px; }
 h1 { font-size: 20px; margin: 8px 0 0; } h1 span { color: var(--mut); font-weight: 400; font-size: 14px; margin-left: 6px; }
 h2 { font-size: 16px; margin: 0 0 8px; } h2 b { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--acc); color:#001; margin-right:8px; font-size:13px; }
-.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin:12px 0; }
+/* flat: sections are divided by a hairline and space, not boxed (Luís 27802) */
+.card { padding:22px 0; margin:0; border-top:1px solid var(--line); }
+.card:first-of-type { border-top:0; }
 .note { color: var(--mut); font-size: 13px; margin: 6px 0; }
 .row { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
 button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#242b36; color:var(--fg); cursor:pointer; }
