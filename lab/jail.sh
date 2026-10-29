@@ -1,7 +1,7 @@
 #!/bin/sh
 # Every command an app's agent runs (its bash, its attaches, its subagents' bash) goes through this. main.py hands it to
-# the kernel as Popen's `executable`, so the kernel still asks for `bash -c <command>` and this script receives
-# `-c <command>`. It runs the command in a box of its own, inside the lab's sandbox (run.sh):
+# the kernel as the session's launcher, [jail.sh, -c], so this script receives `-c <command>` and only PATH and the
+# session's env (EMW_*, LAB_*). It runs the command in a box of its own, inside the lab's sandbox (run.sh):
 #   - one app's folder writable, and its owner's home; nothing else of $LAB_STATE: not the other apps, not the other
 #     people, not the model logins (claude.json) and not billing.json.
 #   - its own pid namespace, so /proc does not show the lab's process or its environment.
@@ -27,7 +27,7 @@ fi
 exec bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin \
   --ro-bind /etc /etc --ro-bind /run/systemd/resolve /run/systemd/resolve --proc /proc --dev /dev --tmpfs /tmp \
   --ro-bind "$ARM" "$ARM" --ro-bind "$ARDUINO" "$ARDUINO" $SRC $ARD \
-  --bind "$HOMEDIR" "$HOMEDIR" --bind "$APP" "$APP" \
+  --bind "$HOMEDIR" "$HOMEDIR" --bind "$APP" "$APP" --symlink "$APP" /me \
   --unshare-pid --unshare-ipc --unshare-uts --hostname app --die-with-parent --chdir "$APP" \
   --clearenv --setenv HOME "$HOMEDIR" --setenv LANG C.UTF-8 --setenv TERM dumb --setenv LAB_URL "${LAB_URL:-}" \
   --setenv LAB_ARM "$LAB_ARM" --setenv PYTHONDONTWRITEBYTECODE 1 \

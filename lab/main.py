@@ -34,7 +34,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 LAB = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(LAB, "kernel"))
+# lab/kernel is the private-kernel repository at a release tag; the kernel itself is its kernel/ directory.
+sys.path.insert(0, os.path.join(LAB, "kernel", "kernel"))
 
 from kernel.boards.session import Session  # noqa: E402
 from kernel.harness.knowledge import Knowledge, load  # noqa: E402
@@ -416,6 +417,29 @@ class Route:
             return self.wrap(self.models.build(spec, name))
         return None  # OpenRouter: a subagent runs on the agent's own model
 
+
+class Card(Knowledge):
+    """The kernel's prompt has one region a shell fills, <agents_md>: here the lab's card (knowledge/prompt.md, for this
+    app) and then the app's own AGENTS.md, which its agent keeps true, read again each time the prompt is built."""
+
+    def __init__(self, folder, name, pack, app):
+        self.card = pack["prompt.md"].replace("{app}", app).replace("{name}", name)
+        super().__init__(folder, name, pack)
+
+    @property
+    def agents_md(self):
+        try:
+            with open(os.path.join(self.folder, "AGENTS.md"), encoding="utf-8") as f:
+                own = f.read().strip()
+        except OSError:
+            own = ""
+        return self.card.strip() + (f"\n\nThis app's AGENTS.md (in your folder; keep it true):\n\n{own}" if own else "")
+
+    @agents_md.setter
+    def agents_md(self, value):
+        pass  # Knowledge.__init__ sets it empty; the card above is what this region holds
+
+
 class Lab:
     """One kernel entity per app, per person (Luis 20215, 20218): users/<who>/apps/<name>/ is that entity's folder
     (AGENTS.md, memory/, web/, fw/, workspace/) and users/<who>/entities/<name>/ its kernel state (kernel.db,
@@ -461,13 +485,16 @@ class Lab:
                 shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(folder, "AGENTS.md"))
             state = os.path.join(self.users, self.who(email), "entities", name)
             os.makedirs(state, exist_ok=True)
-            pack = {k: v.replace("{app}", name) if k == "prompt.md" else v for k, v in self.pack.items()}
             admin = email in ADMINS
+            # jail.sh's box, chosen per app; under a launcher the kernel hands a command only PATH and this env, so the
+            # lab's own settings jail.sh reads are passed on here too
             jail = {"EMW_APP": os.path.realpath(folder), "EMW_HOME": os.path.join(self.users, self.who(email), "home"),
-                    "EMW_ROLE": "admin" if admin else "subscriber"}
-            s = Session(folder, ENTITY, Knowledge(folder, NAME, pack, prompt="prompt.md"), None, state, env=jail,
-                        run_as={"executable": JAIL}, logins=Route(self.models, self.billing, email, admin),
-                        readable=["/src/emwaver"] if admin else [TEMPLATES])
+                    "EMW_ROLE": "admin" if admin else "subscriber",
+                    **{k: os.environ[k] for k in ("LAB_STATE", "LAB_ARM", "LAB_ARDUINO", "LAB_URL") if k in os.environ}}
+            s = Session(folder, ENTITY, Card(folder, NAME, self.pack, app=name), None, state, env=jail, launcher=[JAIL, "-c"],
+                        logins=Route(self.models, self.billing, email, admin), readable=["/src/emwaver"] if admin else [TEMPLATES])
+            s.kernel.tools.home = s.folder  # the prompt's /me (its home: memory/) is the app's folder, for read/edit/write
+            s.final_post = True  # one person's board: a turn that posted nothing answers there with its last words
             s.start()
             self.sessions[key] = s
             return s
