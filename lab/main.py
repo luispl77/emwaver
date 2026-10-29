@@ -236,8 +236,11 @@ class Billing:
                 month[k] = month.get(k, 0) + v
             self.write(email, "usage.json", book)
 
-    def checkout(self, email, base):
+    def checkout(self, email, base, embedded=False):
+        """A Checkout Session for the plan: {"url"} for Stripe's hosted page, or with `embedded` (and a publishable key in
+        billing.json) {"clientSecret", "publishableKey"} for the form mounted in the page's plan modal, like Monte Lua."""
         c, plan = self.config(), self.plan(email)
+        embedded = embedded and bool(c.get("publishable_key"))
         session = self.stripe("POST", "checkout/sessions", {
             "mode": "subscription", "line_items": [{"price": c["price"], "quantity": 1}],
             **({"customer": plan["customer"]} if plan.get("customer") else {"customer_email": email}),
@@ -249,8 +252,11 @@ class Billing:
                 "automatic_tax": {"enabled": bool(c.get("automatic_tax"))}, "managed_payments": {"enabled": False}}
                if c.get("managed") is False else {}),
             **({"customer_update": {"address": "auto", "name": "auto"}} if plan.get("customer") else {}),
-            "success_url": base + "/?billing=done", "cancel_url": base + "/?billing=cancel"})
-        return session["url"]
+            **({"ui_mode": "embedded", "return_url": base + "/?billing=done"} if embedded else
+               {"success_url": base + "/?billing=done", "cancel_url": base + "/?billing=cancel"})})
+        if embedded:
+            return {"clientSecret": session["client_secret"], "publishableKey": c["publishable_key"]}
+        return {"url": session["url"]}
 
     def portal(self, email, base):
         customer = self.plan(email).get("customer")
@@ -729,10 +735,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {"error": "subscriptions are not open yet" if not admin else "admins do not subscribe"})
             base = os.environ.get("LAB_URL", "https://emwaver.ai").rstrip("/")
             try:
-                url = bill.checkout(user["email"], base) if path.endswith("checkout") else bill.portal(user["email"], base)
+                out = (bill.checkout(user["email"], base, (self.body(4096) or {}).get("ui") == "embedded") if path.endswith("checkout")
+                       else {"url": bill.portal(user["email"], base)})
             except (RuntimeError, KeyError, OSError) as err:
                 return self.send(502, {"error": str(err)})
-            return self.send(200, {"url": url})
+            return self.send(200, out)
         if path == "/api/templates/save" and not admin:
             return self.send(403, {"error": "admins only"})
         if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/post") and not admin:

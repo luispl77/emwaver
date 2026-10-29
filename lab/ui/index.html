@@ -287,6 +287,35 @@ body.collapsed #reopen{display:inline-flex}
 #modal{background:var(--paper2);border:1px solid var(--line);border-radius:14px;width:min(520px,100%);max-height:100%;overflow-y:auto;padding:18px}
 #modal h2{margin:0;font-size:17px}
 #modal .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+/* the plan modal (Luís 28826, Monte Lua's checkout): what you get and the price, Continue, then Stripe's embedded
+   checkout mounted in the same modal. Flat inside: space and hairlines, no card in the card. */
+#modal.plan{width:min(500px,100%);padding:22px 24px 20px}
+#modal.plan.pay{width:min(560px,100%);padding:18px 14px 14px}
+.pl-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.pl-mark{display:flex;align-items:center;gap:12px}
+.pl-mark img{width:38px;height:38px;border-radius:10px}
+.pl-kick{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--inkFade)}
+.pl-head h2{margin:2px 0 0;font-size:19px;font-weight:500}
+.pl-x{background:none;border:0;color:var(--inkDim);cursor:pointer;padding:4px;border-radius:8px;line-height:0}
+.pl-x:hover{color:var(--ink);background:rgba(255,255,255,.07)}
+.pl-x svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round}
+.pl-price{display:flex;align-items:baseline;gap:8px;padding:4px 0 2px}
+.pl-price b{font-size:40px;font-weight:500;letter-spacing:-.02em}
+.pl-price span{color:var(--inkDim)}
+.pl-vat{color:var(--inkFade);font-size:12.5px;margin-bottom:16px}
+.pl-list{list-style:none;margin:0;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:9px}
+.pl-list li{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:14.5px;line-height:1.45}
+.pl-list li:before{content:"";flex:none;width:14px;height:14px;margin-top:3px;background:no-repeat center/14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232EE6F0' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5.5 5.5L20 7'/%3E%3C/svg%3E")}
+.pl-facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 4px;color:var(--inkDim);font-size:12.5px}
+.pl-facts span+span:before{content:"·";margin-right:14px;color:var(--inkFade)}
+.pl-note{color:var(--inkFade);font-size:12.5px;line-height:1.55;margin:14px 0 0}
+.pl-note a{color:var(--inkDim)}
+.pl-err{color:var(--danger);font-size:13.5px;margin:12px 0 0}
+.pl-msg{color:var(--inkDim);font-size:13.5px;margin:12px 0 0}
+.pl-act{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.pl-act .btn{padding:9px 18px;border-radius:999px}
+#plPay{min-height:420px;border-radius:10px;overflow:hidden;background:#fff}
+.pl-load{display:grid;place-items:center;min-height:420px;color:#555;font-size:14px}
 .sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
 .sec .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sec .state{color:var(--inkDim);overflow-wrap:anywhere}
@@ -645,11 +674,11 @@ function renderMe(){
   else{p.textContent='no model';p.classList.add('none');}
 }
 const isAdmin=()=>me&&me.role==='admin';
-// a 402 from Build or the chat: Settings opens on the plan, with the reason
-function planWall(err){openSettings(err.message);}
+// a 402 from Build or the chat: the plan modal opens, with the reason
+function planWall(err){openPlan(err.message);}
 async function loadMe(){
   me=await api('/api/me');renderMe();applyAuthUI();
-  if(modalOpen)renderSettings();
+  if(modalOpen&&!modal.classList.contains('plan'))renderSettings();
   return me;
 }
 
@@ -1141,6 +1170,54 @@ function startPoll(){stopPoll();pollTimer=setInterval(async()=>{
   if(!uiState.gpt)return;
   try{await loadMe();if(me.chatgpt){uiState.gpt=null;renderSettings();}}catch(e){}},3000);}
 function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
+/* the plan modal (Luís 28826): EMWaver Lab, what it includes, the price, Continue → Stripe's embedded checkout in the
+   same modal (hosted page when there is no publishable key). Opened from the account menu, a 402, the footer, #subscribe. */
+const X_SVG='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4L4 12"/></svg>';
+let planCheckout=null;
+function closePlan(){if(planCheckout){try{planCheckout.destroy();}catch(e){}planCheckout=null;}closeSettings();modal.className='';}
+function openPlan(note){
+  if(!me){signIn('/#subscribe');return;}
+  acctOpen(false);modalOpen=true;$('#modalBg').classList.add('on');modal.className='plan';
+  const p=me.plan||{},live=['active','trialing','past_due'].includes(p.status),price=(p.price||'€20 / month').split('/');
+  let h='<div class="pl-head"><div class="pl-mark"><img src="/ui/logo.png" alt=""><div><div class="pl-kick">'+(live?'Your plan':'Secure checkout')+'</div><h2>EMWaver Lab</h2></div></div>'+
+    '<button class="pl-x" id="plX" aria-label="Close">'+X_SVG+'</button></div>';
+  if(note)h+='<p class="pl-msg" style="margin:0 0 12px">'+esc(note)+'</p>';
+  h+='<div class="pl-price"><b>'+esc(price[0].trim())+'</b><span>/ '+esc((price[1]||'month').trim())+'</span></div><div class="pl-vat">VAT included where it applies</div>'+
+    '<ul class="pl-list"><li>'+esc(agentName())+' writes your firmware and the web app that drives it</li><li>Arduino, ESP32 and STM32 builds, compiled on our servers</li>'+
+    '<li>Flash and talk to your board from the browser, nothing to install</li><li>Unlimited apps, each with its own chat and history</li><li>A monthly allowance that covers regular building</li></ul>'+
+    '<div class="pl-facts"><span>Billed monthly</span><span>Cancel any time</span><span>14-day refund</span></div>';
+  const why=isAdmin()?'You are an admin: you build without a plan.':live?'':!p.open?'Subscriptions open soon. Early access is by invitation.':'';
+  if(live)h+='<p class="pl-msg">'+(p.status==='past_due'?'Your last payment did not go through.':p.ending?'Subscribed until '+new Date(p.renews*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'})+'. It will not renew.':'You are subscribed.')+' This month: '+Math.round((p.used||0)*100)+'% of your allowance used.</p>';
+  else h+='<p class="pl-note">By continuing you agree to the <a href="/terms" target="_blank">terms</a> and the <a href="/privacy" target="_blank">privacy policy</a>, and ask us to start the service straight away. Payment is handled by Link (Stripe) as merchant of record.</p>';
+  if(why)h+='<p class="pl-msg">'+esc(why)+(!p.open&&!isAdmin()?' <a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Ask for access</a>':'')+'</p>';
+  h+='<p class="pl-err" id="plErr" hidden></p><div class="pl-act"><button class="btn" id="plCancel">'+(live?'Close':'Cancel')+'</button>'+
+    (live&&p.manage?'<button class="btn primary" id="plMan">Manage billing</button>':live?'':'<button class="btn primary" id="plGo"'+(why?' disabled':'')+'>Continue</button>')+'</div>';
+  modal.innerHTML=h;
+  $('#plX').onclick=closePlan;$('#plCancel').onclick=closePlan;
+  const err=m=>{const e=$('#plErr');e.textContent=m;e.hidden=!m;};
+  if($('#plMan'))$('#plMan').onclick=async()=>{const b=$('#plMan');b.disabled=true;try{location.href=(await jpost('/api/billing/portal',{})).url;}catch(e){b.disabled=false;err(e.message);}};
+  if($('#plGo'))$('#plGo').onclick=async()=>{
+    const b=$('#plGo');b.disabled=true;b.textContent='Opening checkout…';err('');
+    try{
+      const r=await jpost('/api/billing/checkout',{ui:'embedded'});
+      if(!r.clientSecret){location.href=r.url;return;}
+      await payStep(r);
+    }catch(e){b.disabled=false;b.textContent='Continue';err(e.message);}
+  };
+}
+function loadStripe(){return window.Stripe?Promise.resolve(window.Stripe):new Promise((ok,no)=>{const s=document.createElement('script');
+  s.src='https://js.stripe.com/v3/';s.onload=()=>ok(window.Stripe);s.onerror=()=>no(new Error('Could not load Stripe. Check your connection and try again.'));document.head.appendChild(s);});}
+async function payStep(r){
+  modal.className='plan pay';
+  modal.innerHTML='<div class="pl-head" style="padding:0 8px"><div class="pl-mark"><img src="/ui/logo.png" alt=""><div><div class="pl-kick">Secure checkout</div><h2>EMWaver Lab</h2></div></div>'+
+    '<button class="pl-x" id="plX" aria-label="Close">'+X_SVG+'</button></div><div id="plPay"><div class="pl-load">Loading the payment form…</div></div>';
+  $('#plX').onclick=closePlan;
+  const S=await loadStripe();
+  const stripe=S(r.publishableKey);
+  planCheckout=await stripe.initEmbeddedCheckout({clientSecret:r.clientSecret});
+  $('#plPay').innerHTML='';planCheckout.mount('#plPay');
+}
+
 /* the account menu (Luís 28766/28775, Monte Lua's pattern): avatar and name top right, a dropdown with the plan,
    this month's allowance, billing and sign out. Replaces the Settings button. */
 const initial=()=>((me&&(me.name||me.email))||'?').trim()[0].toUpperCase();
@@ -1163,17 +1240,16 @@ function renderAcct(){
   }else h+='<div class="am-row"><b>No plan</b>'+(p.open&&p.price?'<span class="am-pill">'+esc(p.price)+'</span>':'')+'</div><div class="am-meta">'+
     (p.open?'Subscribe to have '+esc(agentName())+' build for you.':'Early access is by invitation.')+'</div>';
   h+='</div><div class="am-sep"></div>';
-  if(!isAdmin()&&!live&&p.open)h+='<button type="button" class="am-item" data-a="sub">Subscribe</button>';
+  if(!isAdmin())h+='<button type="button" class="am-item" data-a="sub">'+(live?'Your plan':'Subscribe')+'</button>';
   if(!isAdmin()&&p.manage)h+='<button type="button" class="am-item" data-a="man">Manage billing</button>';
-  if(!isAdmin()&&!live&&!p.open)h+='<a class="am-item" href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Ask for access</a>';
   h+='<a class="am-item" href="/pricing">Pricing</a><a class="am-item" href="mailto:support@emwaver.ai">Support</a>'+
     '<div class="am-sep"></div><a class="am-item" href="/logout">Sign out</a>';
   m.innerHTML=h;
   const bill=async(path,b)=>{b.disabled=true;try{const r=await jpost(path,{});location.href=r.url;}catch(err){b.disabled=false;b.textContent=err.message;}};
-  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>bill(b.dataset.a==='sub'?'/api/billing/checkout':'/api/billing/portal',b));
+  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a==='sub'?openPlan():bill('/api/billing/portal',b));
 }
-$('#modalBg').addEventListener('mousedown',e=>{if(e.target===$('#modalBg'))closeSettings();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closeSettings();});
+$('#modalBg').addEventListener('mousedown',e=>{if(e.target===$('#modalBg'))closePlan();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closePlan();});
 
 function planSection(){
   const p=me.plan||{},e=uiState.err,live=['active','trialing','past_due'].includes(p.status);
@@ -1223,8 +1299,9 @@ function renderSettings(){
   await sendPending();
   const back=new URLSearchParams(location.search).get('billing');
   if(back){history.replaceState(null,'',location.pathname+location.hash);
-    if(back==='done'){openSettings('Thank you. Your subscription is starting.');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}}}
-  else if(location.hash==='#subscribe'){history.replaceState(null,'',location.pathname);openSettings();}
+    if(back==='done'){openPlan('Thank you. Your subscription is starting…');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}
+      if(modalOpen)openPlan(['active','trialing'].includes((me.plan||{}).status)?'Thank you. You are subscribed: describe what you want to build.':'Thank you. Your payment is being confirmed; this can take a minute.');}}
+  else if(location.hash==='#subscribe'){history.replaceState(null,'',location.pathname);openPlan();}
   poll();
 })();
 })();
