@@ -290,11 +290,12 @@ waits for Luís's personal Stripe key and for the five gates in `docs/store.md`:
   are the only people who see the model logins, the model's name, and "Save as template". Everyone else is a
   *subscriber* while their Stripe subscription is `active`, `trialing` or `past_due`, and otherwise may sign in
   and look but not build (the API answers 402 and the page opens the plan).
-- **The model.** Everyone, subscribers included, runs on the logins the admins signed in to in Settings: our own
-  Claude/ChatGPT subscriptions, one kernel on this machine (20258). A subscriber's turns are metered, not routed.
+- **The model.** Per role, chosen on console → Models (§11): subscribers on DeepSeek V4.1 Flash through OpenRouter
+  (EMWaver's OpenRouter account, BYOK DeepSeek, key in `models.json`; live since 2026-10-29), admins on the logins.
 - **The allowance.** Each model response's token usage is priced at API list rates (`PRICES` in `main.py`, cache
   writes ×1.25, reads ×0.1) into `users/<who>/usage.json` by month. At `cap_usd` (default USD 12) a subscriber's
-  model calls are refused until the next month. The page shows a percentage, never dollars or tokens.
+  model calls are refused until the next month. The page shows a percentage, never dollars or tokens. Sizing (Luís
+  27732): a 2× margin, so the allowance is about half the €20 price in real model cost; `cap_usd` 11.5 ≈ €10.
 - **Stripe.** Checkout in subscription mode (`/api/billing/checkout`), the customer portal (`/api/billing/portal`)
   for cards, invoices and cancelling, and a webhook (`/api/billing/webhook`, HMAC-checked, five-minute window) that
   writes `users/<who>/plan.json`. The subscription carries the person's email in its metadata, which is how events
