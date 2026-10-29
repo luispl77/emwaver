@@ -277,7 +277,7 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
 </style>
 </head>
 <body data-tab="app" data-view="home">
-<div id="bgv" aria-hidden="true"><img src="/ui/bg-poster.jpg" alt=""><video muted loop playsinline preload="none" poster="/ui/bg-poster.jpg"></video></div>
+<div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/bg3p/emwaver-bg-portrait-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="appsDlg" aria-label="Your apps"><div id="appsSec"><div class="shead"><span>Your apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
@@ -966,13 +966,16 @@ function renderSettings(){
 // background film: real footage behind Home. Muted, looped, never on reduced motion or Save-Data; paused off Home.
 (()=>{
   const bg=document.getElementById('bgv'),v=bg.querySelector('video');
-  const BG='https://media.emwaver.ai/lab/bg3/emwaver-bg.mp4';
+  // phones held upright get the 9:16 cut with the action in the top half, above the controls (Luís 27782, like Monte Lua)
+  const tall=matchMedia('(orientation: portrait)'),M='https://media.emwaver.ai/lab/';
+  const pick=()=>tall.matches?M+'bg3p/emwaver-bg-portrait.mp4':M+'bg3/emwaver-bg.mp4';
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
     const on=!still&&document.body.dataset.view==='home'&&!document.hidden;
-    if(on){if(!v.src){v.src=BG;v.addEventListener('playing',()=>bg.querySelector('img').remove(),{once:true});}v.play().catch(()=>{});}
+    if(on){if(!v.src){v.src=pick();v.addEventListener('playing',()=>{const p=bg.querySelector('picture');if(p)p.remove();},{once:true});}v.play().catch(()=>{});}
     else if(v.src)v.pause();
   };
+  tall.addEventListener('change',()=>{if(v.src&&v.src!==pick()){v.src=pick();sync();}});  // turning the phone swaps the cut
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view']});
   document.addEventListener('visibilitychange',sync);
   // a browser that refused autoplay (iOS Low Power Mode) gets another go on the first touch; a stall resumes
