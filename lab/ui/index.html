@@ -130,22 +130,39 @@ body[data-auth="in"] #home .sub{display:none}
 .nameForm{width:100%;max-width:420px;margin:14px auto 0;display:flex;flex-direction:column;gap:8px;text-align:left}
 .nameForm .input{font-family:var(--mono);font-size:14px;padding:9px 12px;border-radius:12px}
 .nameForm .hrow{justify-content:flex-end}
-#appsDlg{padding:0;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.94);color:var(--ink);border-radius:18px;width:min(640px,94vw);max-height:min(640px,80vh);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+/* apps, variant C (Luis 27795): recent apps on a shelf above the prompt, every app in a sheet of icons */
+.aic{--c1:#3b7bff;--c2:#0c2a80;width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--c1),var(--c2));box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2)}
+.aic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.aic.new{background:rgba(255,255,255,.07);border:1.5px dashed rgba(232,238,246,.4);box-shadow:none}
+#shelfSec{width:100%}
+#shelfHead{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 8px;font-size:13px;color:var(--inkDim);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#allBtn{background:none;border:0;padding:2px 0;cursor:pointer;color:var(--inkDim);font-size:13px}
+#allBtn:hover{color:var(--ink)}
+#shelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px;margin:-2px;
+  mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+#shelf::-webkit-scrollbar{display:none}
+.acard{flex:none;width:212px;scroll-snap-align:start;display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;
+  background:rgba(10,14,22,.6);border:1px solid rgba(232,238,246,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--ink);text-decoration:none}
+.acard:hover{background:rgba(10,14,22,.78);border-color:rgba(232,238,246,.3)}
+.acard .txt{min-width:0;display:flex;flex-direction:column}
+.acard b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acard span{font-size:12px;color:var(--inkFade);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#appsDlg{padding:0;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.94);color:var(--ink);border-radius:20px;width:min(640px,94vw);max-height:min(640px,82vh);box-shadow:0 30px 80px rgba(0,0,0,.55)}
 #appsDlg::backdrop{background:rgba(4,6,10,.6);backdrop-filter:blur(3px)}
-#appsSec{padding:6px 8px 10px;text-align:left}
-#appsSec .shead{display:flex;align-items:center;justify-content:space-between;font-size:15px;color:var(--ink);padding:10px 8px 10px 14px}
+#appsSec{padding:6px 10px 18px;text-align:left}
+#appsSec .shead{display:flex;align-items:center;justify-content:space-between;font-size:16px;color:var(--ink);padding:10px 6px 14px 10px}
 #appsSec .shead form{margin:0}
 #appsSec .shead button{background:none;border:0;color:var(--inkDim);font-size:22px;line-height:1;cursor:pointer;padding:2px 8px;border-radius:8px}
 #appsSec .shead button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
-#appsList{display:flex;flex-direction:column}
-.arow{display:flex;align-items:center;gap:20px;min-width:0;padding:14px;border-top:1px solid rgba(232,238,246,.07);border-radius:12px;color:var(--ink);text-decoration:none}
-.arow:hover{background:rgba(255,255,255,.045);border-top-color:transparent}
-.arow .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.arow b{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.arow .desc{font-size:14px;color:rgba(232,238,246,.56);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.arow .when{flex:none;font-size:13px;color:var(--inkFade);white-space:nowrap}
-.empty-row{padding:14px;color:var(--inkFade);font-size:14px}
-body[data-auth="out"] #dockRow{display:none}
+#appsList{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 8px;justify-items:center}
+.atile{width:96px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:6px 2px;border-radius:14px;color:var(--ink);text-decoration:none;background:none;border:0;cursor:pointer;font:inherit}
+.atile:hover{background:rgba(255,255,255,.05)}
+.atile .aic{width:56px;height:56px;border-radius:15px}
+.atile .aic svg{width:28px;height:28px}
+.atile b{font-weight:400;font-size:13px;line-height:1.25;text-align:center;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty-row{grid-column:1/-1;padding:14px;color:var(--inkFade);font-size:14px}
+@media (max-width:899px){.acard{width:176px}#appsDlg{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:78vh}}
 /* the film behind Home: the real footage, muted and looping; shaded only at the top bar and under the dock */
 #bgv{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--paper)}
 #bgv video,#bgv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -155,11 +172,6 @@ body[data-auth="out"] #dockRow{display:none}
 #home h1,#home .sub{text-shadow:0 2px 24px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)}
 body[data-view="home"] .panel{background:rgba(10,14,22,.58);border-color:rgba(232,238,246,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 body[data-view="home"] .panel:focus-within{background:rgba(10,14,22,.7);border-color:rgba(232,238,246,.26)}
-#dockRow{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.dbtn{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(232,238,246,.18);cursor:pointer;
-  background:rgba(10,14,22,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);border-radius:999px;padding:7px 16px;font-size:13.5px;min-height:38px}
-.dbtn:hover{background:rgba(10,14,22,.72);border-color:rgba(232,238,246,.34)}
-#appsN{color:var(--inkFade)}
 #tplSec{width:100%}
 body[data-view="app"] #bgv{display:none}
 #top,#banner,#tabs,#main{position:relative;z-index:1}
@@ -278,7 +290,7 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
 </head>
 <body data-tab="app" data-view="home">
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/bg3p/emwaver-bg-portrait-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
-<dialog id="appsDlg" aria-label="Your apps"><div id="appsSec"><div class="shead"><span>Your apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
+<dialog id="appsDlg" aria-label="All apps"><div id="appsSec"><div class="shead"><span>All apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
@@ -310,6 +322,7 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
           <p class="sub">Plug in an Arduino, ESP32 or STM32. <span class="agentName">EMWaver SI</span> writes it and flashes it.</p>
         </div>
         <div id="dock">
+          <div id="shelfSec" hidden><div id="shelfHead"><span>Continue</span><button type="button" id="allBtn" aria-haspopup="dialog"></button></div><div id="shelf"></div></div>
           <form id="build">
             <div class="panel">
               <textarea id="want" rows="3" placeholder="e.g. Blink the LED on my board and show a button in the app to change the speed." autocomplete="off" aria-label="What do you want to build?"></textarea>
@@ -324,9 +337,6 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
             <div id="boardMsg"></div>
             <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
           </form>
-          <div id="dockRow">
-            <button type="button" class="dbtn" id="appsBtn" aria-haspopup="dialog">Your apps<span id="appsN"></span></button>
-          </div>
           <div id="tplSec" hidden><div id="tplList"></div></div>
           <footer id="foot">
             <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div>
@@ -359,6 +369,7 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
 
 <div id="modalBg"><div id="modal" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 
+<script src="/ui/icons.js"></script>
 <script>
 (function(){
 'use strict';
@@ -496,9 +507,27 @@ function freeName(base){
   for(let n=2;;n++){const suf='-'+n;const c=base.slice(0,40-suf.length).replace(/-+$/,'')+suf;if(!taken.has(c))return c;}
 }
 let naming=null; // {tpl, value, err, busy}
-function rowHTML(a){
-  return '<a class="arow" href="#app='+esc(a.name)+'"><span class="txt"><b>'+esc(a.title||a.name)+'</b>'+
-    '<span class="desc">'+esc(a.description||'')+'</span></span><span class="when">'+esc(relTime(a.updated))+'</span></a>';
+// an app's icon: app.json "icon"/"color" (EMWaver SI sets them), else a guess from its words and a colour from its name
+const GUESS=[[/rfid|mifare|card|uid|badge/,'card'],[/\bir\b|infra|remote/,'wave'],[/433|\brf\b|radio|sniff|lora|cc1101/,'radio'],
+  [/temp|thermo|ds18|dht|bme|weather/,'temperature'],[/humid|soil|plant|garden|water/,'plant'],[/led|blink|neopixel|ws2812|light/,'led'],
+  [/motor|servo|stepper/,'motor'],[/buzz|tone|music|sound|audio/,'music'],[/oled|lcd|display|screen|tft/,'display'],
+  [/lock|door|key/,'lock'],[/wifi|esp|web/,'wifi'],[/bluetooth|ble\b/,'bluetooth'],[/timer|clock|rtc/,'clock'],
+  [/robot|car|rover/,'robot'],[/game|joystick/,'game'],[/serial|console|uart|terminal/,'terminal']];
+function iconHTML(a,cls){
+  const I=window.APP_ICONS||{},C=window.APP_COLORS||{},words=((a.title||'')+' '+(a.description||'')+' '+(a.board||'')+' '+a.name).toLowerCase();
+  const icon=I[a.icon]?a.icon:((GUESS.find(g=>g[0].test(words))||[0,'chip'])[1]);
+  const keys=Object.keys(C);let h=0;for(const ch of a.name)h=(h*31+ch.charCodeAt(0))>>>0;
+  const col=C[a.color]||C[keys[h%keys.length]]||['#3b7bff','#0c2a80'];
+  return '<span class="aic'+(cls?' '+cls:'')+'" style="--c1:'+col[0]+';--c2:'+col[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(I[icon]||'')+'</svg></span>';
+}
+const byRecent=()=>apps.slice().sort((x,y)=>(y.updated||0)-(x.updated||0));
+function cardHTML(a){
+  const sub=[a.board,relTime(a.updated).replace(' ago','')].filter(Boolean).join(' · ');
+  return '<a class="acard" href="#app='+esc(a.name)+'" title="'+esc(a.description||'')+'">'+iconHTML(a)+
+    '<span class="txt"><b>'+esc(a.title||a.name)+'</b><span>'+esc(sub)+'</span></span></a>';
+}
+function tileHTML(a){
+  return '<a class="atile" href="#app='+esc(a.name)+'" title="'+esc(a.description||'')+'">'+iconHTML(a)+'<b>'+esc(a.title||a.name)+'</b></a>';
 }
 function tplHTML(){
   if(!templates.length)return '';
@@ -520,9 +549,13 @@ function renderApps(){
   if(naming&&!naming.force&&ae&&ae.closest&&ae.closest('.nameForm'))return;
   if(naming)naming.force=false;
   const L=$('#appsList');
-  if(apps.length)L.innerHTML=apps.map(rowHTML).join('');
-  else L.innerHTML='<div class="empty-row">'+(appsFail&&!appsLoaded?'Could not load your apps.':'No apps yet: describe one on Home.')+'</div>';
-  $('#appsN').textContent=apps.length?' · '+apps.length:'';
+  const recent=byRecent();
+  L.innerHTML='<button type="button" class="atile" id="newTile">'+'<span class="aic new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>New app</b></button>'+
+    (recent.length?recent.map(tileHTML).join(''):'<div class="empty-row">'+(appsFail&&!appsLoaded?'Could not load your apps.':'No apps yet.')+'</div>');
+  $('#shelfSec').hidden=!(signedIn&&recent.length);
+  $('#shelf').innerHTML=recent.slice(0,8).map(cardHTML).join('');
+  $('#allBtn').textContent='All apps ('+recent.length+') ›';
+  $('#want').placeholder=recent.length?'Describe a new app…':'e.g. Blink the LED on my board and show a button in the app to change the speed.';
   $('#tplSec').hidden=!templates.length;
   $('#tplList').innerHTML=tplHTML();
   const f=$('#tplList .nameForm input');
@@ -549,8 +582,10 @@ function refreshApps(){clearTimeout(appsTimer);appsTimer=setTimeout(loadApps,250
 setInterval(()=>{if(document.body.dataset.view==='home'&&!document.hidden)loadApps();},60000);
 
 // Your apps opens over the film, like Monte Lua's Collection; picking one closes it
-$('#appsBtn').onclick=()=>{loadApps();$('#appsDlg').showModal();};
-$('#appsDlg').addEventListener('click',e=>{if(e.target.id==='appsDlg'||e.target.closest('.arow'))$('#appsDlg').close();});
+$('#allBtn').onclick=()=>{loadApps();$('#appsDlg').showModal();};
+$('#appsDlg').addEventListener('click',e=>{
+  if(e.target.closest('#newTile')){$('#appsDlg').close();$('#want').focus();return;}
+  if(e.target.id==='appsDlg'||e.target.closest('.atile'))$('#appsDlg').close();});
 $('#tplList').addEventListener('click',e=>{
   if(e.target.closest('[data-cancel]')){naming=null;renderApps();return;}
   const pill=e.target.closest('[data-use]');if(!pill)return;

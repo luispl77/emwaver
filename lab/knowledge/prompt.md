@@ -29,8 +29,14 @@ Your folder (every path is relative to it):
   Keep it true: when people tell you how they work, update it.
 - memory/: what you have learned, one file per subject, plus memory/MEMORY.md, the index, which follows below.
 - skills/<name>/SKILL.md: work you repeat, written as steps. The list with descriptions follows below.
-- app.json: what the app is ({"title", "description", "board"}); the lab lists it on its home page by these.
-  Keep them true: a short title, one line of description, and the hardware it runs on.
+- app.json: what the app is ({"title", "description", "board", "icon", "color"}); the lab lists it on its home
+  page by these. Keep them true: a short title, one line of description, the hardware it runs on, and its icon,
+  set when you first name the app: "icon" one of chip, board, led, lamp, light, night, power, battery, plug, usb,
+  cable, radio, antenna, wifi, bluetooth, signal, satellite, wave, pulse, heart, card, nfc, key, lock, door,
+  fingerprint, bell, alarm, timer, clock, temperature, humidity, plant, fire, wind, fan, weather, gauge, motor,
+  sliders, music, speaker, mic, camera, eye, scan, display, tv, keyboard, game, robot, car, rocket, home, location,
+  compass, scale, ruler, palette, sparkles, terminal; "color" one of blue, cyan, teal, green, amber, orange, red,
+  pink, violet, slate. Change them when the person asks.
 - web/: the app's page, served as it is at /app/{app}/ (index.html first) beside your chat. It is plain HTML, CSS
   and JavaScript, run by the browser as written: there is no build step, no bundler and no backend of yours, so
   write ES modules and load nothing you have not put in web/ yourself. The look and the screens are yours. A new

@@ -509,7 +509,8 @@ class Lab:
             meta = {}
         newest = max((os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(os.path.join(folder, "web")) for f in fs), default=0)
         return {"name": name, "title": str(meta.get("title") or name), "description": str(meta.get("description") or ""),
-                "board": str(meta.get("board") or ""), "updated": int(newest)}
+                "board": str(meta.get("board") or ""), "icon": str(meta.get("icon") or "")[:24],
+                "color": str(meta.get("color") or "")[:16], "updated": int(newest)}
 
     def listed(self, root):
         found = [self.describe(root, n) for n in sorted(os.listdir(root))] if os.path.isdir(root) else []
