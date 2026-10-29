@@ -377,7 +377,7 @@ body.collapsed #appPane{padding-right:0}
     <button type="button" class="cagree" id="cAgree">I agree</button>
   </div>
 </section>
-<div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/bg3p/emwaver-bg-portrait-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
+<div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/film1/emwaver-bg-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="appsDlg" aria-label="All apps"><div id="appsSec"><div class="shead"><span>All apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
@@ -1093,7 +1093,7 @@ function renderSettings(){
   const bg=document.getElementById('bgv'),v=bg.querySelector('video');
   // phones held upright get the 9:16 cut with the action in the top half, above the controls (Luís 27782, like Monte Lua)
   const tall=matchMedia('(orientation: portrait)'),M='https://media.emwaver.ai/lab/';
-  const pick=()=>tall.matches?M+'bg3p/emwaver-bg-portrait.mp4':M+'bg3/emwaver-bg.mp4';
+  const pick=()=>tall.matches?M+'film1/emwaver-bg-9x16.mp4':M+'film1/emwaver-bg-16x9.mp4';  // the rendered film's loop (Luís 28041)
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
     const on=!still&&document.body.dataset.view==='home'&&!document.hidden;
