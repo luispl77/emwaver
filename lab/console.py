@@ -145,7 +145,7 @@ def usage(lab):
 
 def stripe_mode(lab):
     c = lab.billing.config()
-    return "off" if not lab.billing.open() else "live" if c.get("live") or str(c.get("stripe_key", "")).startswith("sk_live_") else "test"
+    return "off" if not lab.billing.configured() else "live" if c.get("live") or str(c.get("stripe_key", "")).startswith("sk_live_") else "test"
 
 
 def disk(path):

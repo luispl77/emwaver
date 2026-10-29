@@ -158,7 +158,16 @@ class Billing:
         except (OSError, ValueError):
             return {}
 
-    def open(self):
+    def open(self, email=None):
+        """Whether `email` (None: the public) can subscribe. With a test key only billing.json "testers" can: since
+        anyone can sign in (Google, Luís 28775), a test checkout (card 4242) must not hand strangers a free plan."""
+        c = self.config()
+        ready = bool(c.get("stripe_key") and c.get("price") and c.get("webhook_secret"))
+        if not ready or str(c.get("stripe_key", "")).startswith("sk_live_") or c.get("live"):
+            return ready
+        return bool(email) and email.lower() in [t.lower() for t in c.get("testers") or []]
+
+    def configured(self):
         c = self.config()
         return bool(c.get("stripe_key") and c.get("price") and c.get("webhook_secret"))
 
@@ -709,14 +718,14 @@ class Handler(BaseHTTPRequestHandler):
             me = {"email": user["email"], "name": user["name"] or user["email"], "picture": user.get("picture") or "",
                   "title": TITLE, "agent": NAME, "signed_in": True,
                   "role": user["role"], "plan": None if admin else {
-                      "open": bill.open(), "price": bill.config().get("price_label"), "status": plan.get("status"),
+                      "open": bill.open(user["email"]), "price": bill.config().get("price_label"), "status": plan.get("status"),
                       "renews": plan.get("period_end"), "ending": plan.get("cancel_at_period_end", False),
                       "used": min(1.0, round(bill.spent(user["email"]) / bill.cap(), 3)), "manage": bool(plan.get("customer"))}}
             if admin:  # the model setup is the console's (console.emwaver.ai); the page only warns when there is none
                 me.update({"model": lab.models.spec("admins"), "console": "https://console.emwaver.ai/"})
             return self.send(200, me)
         if path in ("/api/billing/checkout", "/api/billing/portal") and method == "POST":
-            if admin or not bill.open():
+            if admin or not bill.open(user["email"]):
                 return self.send(400, {"error": "subscriptions are not open yet" if not admin else "admins do not subscribe"})
             base = os.environ.get("LAB_URL", "https://emwaver.ai").rstrip("/")
             try:
@@ -729,7 +738,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/post") and not admin:
             why = bill.refusal(user["email"])
             if why:
-                return self.send(402, {"error": why, "subscribe": user["role"] == "none", "open": bill.open()})
+                return self.send(402, {"error": why, "subscribe": user["role"] == "none", "open": bill.open(user["email"])})
         if path == "/api/apps/create" and method == "POST":  # Build on home: a new app, its entity, the request in its chat
             text = str((self.body() or {}).get("text", "")).strip()
             if not text:
