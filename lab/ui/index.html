@@ -86,16 +86,16 @@ body[data-view="app"] #home{display:none}
 body[data-view="app"] #frameWrap{display:block}
 
 /* arrival: the page before a build. One focal point, one panel, quiet links (claude.ai as the reference) */
-#home{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(8px,2.5vh,28px) clamp(20px,4vw,48px) 24px}
-#homeIn{min-height:100%;max-width:1320px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
-body[data-auth="out"] #homeIn{justify-content:flex-start}
-#lead{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center}
-body[data-auth="out"] #lead{padding-top:clamp(4px,3vh,28px)}
-body[data-auth="in"] #lead{padding-top:clamp(20px,8vh,96px)}
+/* Home is a title screen, Monte Lua's layout (Luís 27745/27746): the film fills the screen and keeps playing, the
+   question sits in the open middle, and every control docks at the bottom. Nothing to scroll past. */
+#home{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 clamp(16px,4vw,48px) max(12px,env(safe-area-inset-bottom))}
+#homeIn{min-height:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
+#lead{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(16px,5vh,56px) 0}
+#dock{width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center;gap:12px}
 #home h1{margin:0;font-family:var(--sans);font-weight:400;font-size:clamp(40px,4.6vw,60px);line-height:1.04;letter-spacing:-.035em;color:var(--ink);text-wrap:balance}
 #home .sub{margin:16px 0 0;color:var(--inkDim);font-size:16px;line-height:1.5}
 body[data-auth="in"] #home .sub{display:none}
-#build{width:100%;max-width:600px;margin-top:32px;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left}
+#build{width:100%;margin:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left}
 .panel{background:rgba(255,255,255,.035);border:1px solid rgba(232,238,246,.08);border-radius:22px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:8px;transition:background .15s,border-color .15s}
 .panel:focus-within{background:rgba(255,255,255,.05);border-color:rgba(232,238,246,.2)}
 #want{display:block;width:100%;min-height:76px;max-height:42vh;background:none;border:0;border-radius:0;padding:4px 0 0;outline:0;resize:none;field-sizing:content;overflow-y:auto;font-size:16px;line-height:1.5;color:var(--ink)}
@@ -118,9 +118,8 @@ body[data-auth="in"] #home .sub{display:none}
 #boardMsg.err{color:var(--danger)}
 #boardMsg:empty{display:none}
 .hint{font-size:12px;color:var(--inkFade);text-align:center;line-height:1.45}
-#works{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;font-size:13px;color:var(--inkFade)}
-#works img{height:16px;width:auto;opacity:.6}
-#tplSec{margin-top:18px;width:100%;max-width:600px}
+#works{display:inline-flex;align-items:center;gap:12px}
+#works img{height:14px;width:auto;opacity:.75}
 #tplList{display:flex;flex-direction:column;align-items:center}
 .pills{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
 .pills .from{font-size:13px;color:var(--inkFade);margin-right:2px}
@@ -130,8 +129,13 @@ body[data-auth="in"] #home .sub{display:none}
 .nameForm{width:100%;max-width:420px;margin:14px auto 0;display:flex;flex-direction:column;gap:8px;text-align:left}
 .nameForm .input{font-family:var(--mono);font-size:14px;padding:9px 12px;border-radius:12px}
 .nameForm .hrow{justify-content:flex-end}
-#appsSec{width:100%;max-width:600px;margin-top:44px;text-align:left}
-#appsSec .shead{font-size:13px;color:var(--inkFade);padding:0 14px 8px}
+#appsDlg{padding:0;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.94);color:var(--ink);border-radius:18px;width:min(640px,94vw);max-height:min(640px,80vh);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+#appsDlg::backdrop{background:rgba(4,6,10,.6);backdrop-filter:blur(3px)}
+#appsSec{padding:6px 8px 10px;text-align:left}
+#appsSec .shead{display:flex;align-items:center;justify-content:space-between;font-size:15px;color:var(--ink);padding:10px 8px 10px 14px}
+#appsSec .shead form{margin:0}
+#appsSec .shead button{background:none;border:0;color:var(--inkDim);font-size:22px;line-height:1;cursor:pointer;padding:2px 8px;border-radius:8px}
+#appsSec .shead button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
 #appsList{display:flex;flex-direction:column}
 .arow{display:flex;align-items:center;gap:20px;min-width:0;padding:14px;border-top:1px solid rgba(232,238,246,.07);border-radius:12px;color:var(--ink);text-decoration:none}
 .arow:hover{background:rgba(255,255,255,.045);border-top-color:transparent}
@@ -140,50 +144,39 @@ body[data-auth="in"] #home .sub{display:none}
 .arow .desc{font-size:14px;color:rgba(232,238,246,.56);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .arow .when{flex:none;font-size:13px;color:var(--inkFade);white-space:nowrap}
 .empty-row{padding:14px;color:var(--inkFade);font-size:14px}
-body[data-auth="out"] #appsSec{display:none}
+body[data-auth="out"] #appsBtn{display:none}
 /* background film: the real footage, muted and looping behind Home; it darkens to paper as you scroll */
+/* the film behind Home: the real footage, muted and looping; shaded only at the top bar and under the dock */
 #bgv{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--paper)}
 #bgv video,#bgv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 #bgv::after{content:"";position:absolute;inset:0;background:
-  radial-gradient(ellipse 60% 55% at 50% 42%,rgba(10,14,22,.55),rgba(10,14,22,0) 75%),
-  linear-gradient(180deg,rgba(10,14,22,.62) 0%,rgba(10,14,22,.48) 40%,rgba(10,14,22,.7) 80%,rgba(10,14,22,.92) 100%)}
-#bgv .shade{position:absolute;inset:0;z-index:1;background:var(--paper);opacity:var(--fade,0)}
-body[data-view="app"] #bgv{display:none}
-#top,#banner,#tabs,#main{position:relative;z-index:1}
-#home h1,#home .sub{text-shadow:0 2px 24px rgba(0,0,0,.45)}
+  radial-gradient(ellipse 50% 30% at 50% 38%,rgba(10,14,22,.42),rgba(10,14,22,0) 80%),
+  linear-gradient(180deg,rgba(10,14,22,.6) 0,rgba(10,14,22,.12) 14%,rgba(10,14,22,.08) 42%,rgba(10,14,22,.5) 68%,rgba(10,14,22,.88) 100%)}
+#home h1,#home .sub{text-shadow:0 2px 24px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)}
 body[data-view="home"] .panel{background:rgba(10,14,22,.58);border-color:rgba(232,238,246,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 body[data-view="home"] .panel:focus-within{background:rgba(10,14,22,.7);border-color:rgba(232,238,246,.26)}
-body[data-view="home"] #works{color:var(--inkDim)}
-body[data-view="home"] #works img{opacity:.8}
-body[data-auth="out"] #lead{min-height:calc(100dvh - 56px - 48px);justify-content:center;padding-bottom:6vh}
-#filmBtn{margin-top:22px;display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(232,238,246,.16);cursor:pointer;
-  background:rgba(10,14,22,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);border-radius:999px;padding:6px 14px 6px 6px;font-size:13.5px}
-#filmBtn:hover{background:rgba(10,14,22,.7);border-color:rgba(232,238,246,.3)}
+#dockRow{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.dbtn{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(232,238,246,.18);cursor:pointer;
+  background:rgba(10,14,22,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);border-radius:999px;padding:7px 16px;font-size:13.5px;min-height:38px}
+.dbtn:hover{background:rgba(10,14,22,.72);border-color:rgba(232,238,246,.34)}
+#filmBtn{padding-left:7px}
 #filmBtn i{width:24px;height:24px;border-radius:50%;background:#e8eef6;display:grid;place-items:center;flex:none}
 #filmBtn i:after{content:"";border-left:8px solid #0a0f16;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
+#appsN{color:var(--inkFade)}
+#tplSec{width:100%}
+body[data-view="app"] #bgv{display:none}
+#top,#banner,#tabs,#main{position:relative;z-index:1}
 #film{padding:0;border:0;background:#000;border-radius:16px;overflow:hidden;width:min(1100px,94vw);max-height:90vh;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 #film::backdrop{background:rgba(4,6,10,.82);backdrop-filter:blur(4px)}
 #film video{display:block;width:100%;height:auto;max-height:90vh;background:#000}
 #film form{position:absolute;top:10px;right:10px;margin:0}
 #film button{background:rgba(8,12,18,.7);border:0;color:#e8eef6;border-radius:999px;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer}
-#how{display:none;grid-column:1/-1;width:100%;margin-top:clamp(56px,9vh,104px)}
-body[data-auth="out"] #how{display:block;margin-top:24px}
-body[data-auth="in"] #how{display:block;max-width:760px;margin:48px auto 8px}
-body[data-auth="in"] #how h2{font-size:22px}
-#how h2{margin:0 0 22px;font-weight:400;font-size:clamp(24px,2.4vw,30px);letter-spacing:-.02em;color:var(--ink)}
-#how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px)}
-#how li img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;display:block;background:#05080e}
-#how li b{display:block;margin:14px 0 4px;font-weight:500;font-size:16px;color:var(--ink)}
-#how li b span{font-family:var(--mono);font-size:12px;color:var(--inkFade);margin-right:8px;font-weight:400}
-#how li p{margin:0;color:var(--inkDim);font-size:14.5px;line-height:1.5}
-@media (max-width:899px){#how ol{grid-template-columns:1fr}}
-#foot{display:none;grid-column:1/-1;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 0;margin-top:40px;font-size:12.5px;color:var(--inkFade)}
-body[data-auth="out"] #foot{display:flex}
-#foot p,#foot nav{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
-#foot a{color:var(--inkFade);text-decoration:none}
-#foot a:hover{color:var(--inkDim);text-decoration:underline}
-#foot .sep{margin:0 9px;opacity:.5}
-@media (max-width:899px){#foot .sep{display:none}#foot p,#foot nav{column-gap:14px}}
+#foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 22px;margin-top:2px;font-size:12.5px;color:var(--inkDim);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#foot p,#foot nav{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px}
+#foot a{color:var(--inkDim);text-decoration:none}
+#foot a:hover{color:var(--ink);text-decoration:underline}
+#foot .sep{margin:0 8px;opacity:.5}
+@media (max-width:899px){#foot{gap:6px 14px}#foot .sep{margin:0 6px}}
 #grip{width:10px;flex:none;cursor:col-resize;position:relative}
 #grip::after{content:"";position:absolute;left:4px;top:50%;height:44px;width:2px;margin-top:-22px;border-radius:2px;background:var(--line)}
 #grip:hover::after{background:var(--aqua)}
@@ -270,7 +263,8 @@ body.collapsed #reopen{display:inline-flex}
   #appLabel{display:none}
   #appBar{gap:6px}
   body[data-view="home"] #appBar{display:none}
-  #home{padding:12px 18px 24px}
+  #home{padding:0 16px max(10px,env(safe-area-inset-bottom))}
+  #want{min-height:52px}
   #want{font-size:16px}
   .nameForm{max-width:none}
   #tabs{display:flex;flex:none;gap:6px;padding:8px 10px 0}
@@ -291,8 +285,9 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
 </style>
 </head>
 <body data-tab="app" data-view="home">
-<div id="bgv" aria-hidden="true"><img src="/ui/bg-poster.jpg" alt=""><video muted loop playsinline preload="none" poster="/ui/bg-poster.jpg"></video><div class="shade"></div></div>
+<div id="bgv" aria-hidden="true"><img src="/ui/bg-poster.jpg" alt=""><video muted loop playsinline preload="none" poster="/ui/bg-poster.jpg"></video></div>
 <dialog id="film" aria-label="EMWaver in 35 seconds"><video controls playsinline preload="none" poster="/ui/hero.jpg" src="https://media.emwaver.ai/lab/v1/emwaver-lab.mp4"></video><form method="dialog"><button aria-label="Close">×</button></form></dialog>
+<dialog id="appsDlg" aria-label="Your apps"><div id="appsSec"><div class="shead"><span>Your apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
@@ -322,6 +317,8 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
         <div id="lead">
           <h1>What do you want to build?</h1>
           <p class="sub">Plug in an Arduino, ESP32 or STM32. <span class="agentName">EMWaver SI</span> writes it and flashes it.</p>
+        </div>
+        <div id="dock">
           <form id="build">
             <div class="panel">
               <textarea id="want" rows="3" placeholder="e.g. Blink the LED on my board and show a button in the app to change the speed." autocomplete="off" aria-label="What do you want to build?"></textarea>
@@ -336,24 +333,17 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
             <div id="boardMsg"></div>
             <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
           </form>
-          <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div>
-          <button type="button" id="filmBtn" aria-haspopup="dialog"><i></i>Watch it build · 35 s</button>
-          <div id="tplSec" hidden><div id="tplList"></div></div>
-          <div id="appsSec">
-            <div class="shead">Your apps</div>
-            <div id="appsList"></div>
+          <div id="dockRow">
+            <button type="button" class="dbtn" id="filmBtn" aria-haspopup="dialog"><i></i>Watch it build · 35 s</button>
+            <button type="button" class="dbtn" id="appsBtn" aria-haspopup="dialog">Your apps<span id="appsN"></span></button>
           </div>
+          <div id="tplSec" hidden><div id="tplList"></div></div>
+          <footer id="foot">
+            <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div>
+            <p id="footPlan">Early access, by invitation<span class="sep">·</span><a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Request access</a></p>
+            <nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
+          </footer>
         </div>
-        
-        <section id="how" aria-label="How it works"><h2>From a sentence to a working board.</h2><ol>
-<li><img src="/ui/step1.jpg" alt="A Black Pill STM32 board wired to an RC522 RFID reader, about to be plugged into a laptop" loading="lazy"><b><span>01</span>Plug in your board</b><p>Arduino, ESP32 or STM32 over USB. Connect your board tells EMWaver SI what it is.</p></li>
-<li><img src="/ui/step2.jpg" alt="EMWaver SI on the board confirming a magic card's UID was written and verified" loading="lazy"><b><span>02</span>Say what you want</b><p>Describe it in plain words. <span class="agentName">EMWaver SI</span> asks about wiring when it needs to.</p></li>
-<li><img src="/ui/step3.jpg" alt="The Black Pill flashed and running, its serial console open on the laptop" loading="lazy"><b><span>03</span>It builds and flashes</b><p>Firmware compiled on our side, flashed over WebUSB from the page, with an app to drive it.</p></li>
-</ol></section>
-        <footer id="foot">
-          <p id="footPlan">Early access, by invitation<span class="sep">·</span><a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Request access</a></p>
-          <nav><span class="sep">·</span><a href="/pricing">Pricing</a><span class="sep">·</span><a href="/terms">Terms</a><span class="sep">·</span><a href="/privacy">Privacy</a></nav>
-        </footer>
       </div>
     </section>
   </section>
@@ -541,7 +531,8 @@ function renderApps(){
   if(naming)naming.force=false;
   const L=$('#appsList');
   if(apps.length)L.innerHTML=apps.map(rowHTML).join('');
-  else L.innerHTML='<div class="empty-row">'+(appsFail&&!appsLoaded?'Could not load your apps.':'No apps yet: describe one above.')+'</div>';
+  else L.innerHTML='<div class="empty-row">'+(appsFail&&!appsLoaded?'Could not load your apps.':'No apps yet: describe one on Home.')+'</div>';
+  $('#appsN').textContent=apps.length?' · '+apps.length:'';
   $('#tplSec').hidden=!templates.length;
   $('#tplList').innerHTML=tplHTML();
   const f=$('#tplList .nameForm input');
@@ -567,6 +558,9 @@ let appsTimer=null;
 function refreshApps(){clearTimeout(appsTimer);appsTimer=setTimeout(loadApps,250);}
 setInterval(()=>{if(document.body.dataset.view==='home'&&!document.hidden)loadApps();},60000);
 
+// Your apps opens over the film, like Monte Lua's Collection; picking one closes it
+$('#appsBtn').onclick=()=>{loadApps();$('#appsDlg').showModal();};
+$('#appsDlg').addEventListener('click',e=>{if(e.target.id==='appsDlg'||e.target.closest('.arow'))$('#appsDlg').close();});
 $('#tplList').addEventListener('click',e=>{
   if(e.target.closest('[data-cancel]')){naming=null;renderApps();return;}
   const pill=e.target.closest('[data-use]');if(!pill)return;
@@ -984,7 +978,7 @@ function renderSettings(){
 
 // background film: real footage behind Home. Muted, looped, never on reduced motion or Save-Data; paused off Home.
 (()=>{
-  const bg=document.getElementById('bgv'),v=bg.querySelector('video'),home=document.getElementById('home');
+  const bg=document.getElementById('bgv'),v=bg.querySelector('video');
   const BG='https://media.emwaver.ai/lab/bg3/emwaver-bg.mp4';
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
@@ -992,9 +986,6 @@ function renderSettings(){
     if(on){if(!v.src){v.src=BG;v.addEventListener('playing',()=>bg.querySelector('img').remove(),{once:true});}v.play().catch(()=>{});}
     else if(v.src)v.pause();
   };
-  let raf=0;
-  home.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
-    bg.style.setProperty('--fade',Math.min(1,home.scrollTop/(home.clientHeight*.75)).toFixed(3));});},{passive:true});
   const film=document.getElementById('film'),fv=film.querySelector('video');
   document.getElementById('filmBtn').onclick=()=>{film.showModal();fv.currentTime=0;fv.play().catch(()=>{});sync();};
   film.addEventListener('close',()=>{fv.pause();sync();});
