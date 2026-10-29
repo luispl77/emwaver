@@ -66,7 +66,33 @@ body[data-auth="out"] #appPane{display:flex!important;padding:0}
 .usage{height:6px;border-radius:3px;background:rgba(232,238,246,.1);overflow:hidden;margin-top:4px}
 .usage i{display:block;height:100%;background:var(--aqua);border-radius:3px}
 .usage.full i{background:var(--copper)}
-#who{color:var(--inkDim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:20vw}
+#who{color:var(--ink);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:16vw}
+/* account pill + dropdown (Monte Lua's pattern) */
+#acct{position:relative}
+body[data-auth="out"] #acct{display:none}
+#acctBtn{display:flex;align-items:center;gap:8px;background:none;border:1px solid transparent;border-radius:999px;padding:3px 10px 3px 3px;cursor:pointer;color:var(--ink)}
+#acctBtn:hover,#acctBtn[aria-expanded="true"]{background:rgba(255,255,255,.07)}
+#acctBtn .av{width:28px;height:28px;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#1FA8FF,#2EE6F0);
+  color:#04101c;font-weight:600;font-size:13px}
+#acctBtn .av img{width:100%;height:100%;object-fit:cover;display:block}
+#acctBtn .car{width:12px;height:12px;color:var(--inkFade);transition:transform .15s}
+#acctBtn[aria-expanded="true"] .car{transform:rotate(180deg)}
+#acctMenu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:280px;background:rgba(14,20,34,.97);border:1px solid var(--line);border-radius:14px;
+  padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:amIn .14s ease-out}
+@keyframes amIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#acctMenu .am-id{padding:10px 12px 8px}
+#acctMenu .am-name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acctMenu .am-mail{color:var(--inkFade);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acctMenu .am-sep{height:1px;background:var(--line);margin:4px 6px}
+#acctMenu .am-sec{padding:8px 12px 10px;display:flex;flex-direction:column;gap:5px}
+#acctMenu .am-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#acctMenu .am-row b{font-weight:500}
+#acctMenu .am-pill{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--inkDim)}
+#acctMenu .am-pill.on{color:var(--sky);border-color:rgba(46,230,240,.4)}
+#acctMenu .am-meta{color:var(--inkDim);font-size:12.5px}
+#acctMenu .usage{margin-top:3px}
+#acctMenu .am-item{display:block;width:100%;text-align:left;background:none;border:0;border-radius:9px;padding:8px 12px;color:var(--ink);text-decoration:none;cursor:pointer;font-size:14px}
+#acctMenu .am-item:hover{background:rgba(255,255,255,.07)}
 
 /* main */
 #main{flex:1;min-height:0;display:flex}
@@ -412,10 +438,12 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
   <span id="appTitle"></span>
   <div class="sp"></div>
-  <a class="btn sm" id="signInBtn" href="/login?next=%2F">Sign in</a>
+  <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
   <span id="modelPill" class="none">no model</span>
-  <button class="btn sm" id="settingsBtn">Settings</button>
-  <span id="who"></span>
+  <div id="acct">
+    <button type="button" id="acctBtn" aria-haspopup="menu" aria-expanded="false"><span class="av" id="acctAv"></span><span id="who"></span><svg class="car" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div id="acctMenu" role="menu" hidden></div>
+  </div>
 </header>
 <div id="tabs"><button data-tab="app" class="on">App</button><button data-tab="board">Chat</button></div>
 <div id="banner"></div>
@@ -511,7 +539,7 @@ const jpost=(p,b,m)=>api(p,{method:m||'POST',headers:{'content-type':'applicatio
 function showBanner(t,link){const b=$('#banner');b.textContent=t;
   if(link){const a=document.createElement('a');a.href=loginURL();a.textContent=link;b.appendChild(a);}
   b.classList.add('on');}
-function loginURL(next){return '/login?next='+encodeURIComponent(next||(location.pathname+location.search+location.hash));}
+function loginURL(next){return '/signin?next='+encodeURIComponent(next||(location.pathname+location.search+location.hash));}
 function signIn(next){visit('signin');location.href=loginURL(next);}
 /* the visit funnel (lab/visits.py, the console's Ads page): a random visitor id in localStorage, no cookie; the first
    source it came with (utm tags, Reddit's rdt_cid, else the referrer) is the one it keeps. Each step once per visit. */
@@ -605,8 +633,12 @@ function md(src){
 /* ---------- topbar ---------- */
 function renderMe(){
   if(!me)return;
-  $('#who').textContent=me.name||me.email||'';
-  $('#who').title=me.email||'';
+  $('#who').textContent=(me.name||me.email||'').split(' ')[0];
+  $('#acctBtn').title=me.email||'';
+  const av=$('#acctAv');av.textContent='';av.style.backgroundImage='';
+  if(me.picture){const i=new Image();i.referrerPolicy='no-referrer';i.alt='';i.onerror=()=>{i.remove();av.textContent=initial();};i.src=me.picture;av.appendChild(i);}
+  else av.textContent=initial();
+  if(!$('#acctMenu').hidden)renderAcct();
   document.body.dataset.role=me.role||'none';
   const p=$('#modelPill');
   if(me.model){p.textContent=me.model;p.classList.remove('none');}
@@ -1109,7 +1141,37 @@ function startPoll(){stopPoll();pollTimer=setInterval(async()=>{
   if(!uiState.gpt)return;
   try{await loadMe();if(me.chatgpt){uiState.gpt=null;renderSettings();}}catch(e){}},3000);}
 function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
-$('#settingsBtn').onclick=()=>openSettings();
+/* the account menu (Luís 28766/28775, Monte Lua's pattern): avatar and name top right, a dropdown with the plan,
+   this month's allowance, billing and sign out. Replaces the Settings button. */
+const initial=()=>((me&&(me.name||me.email))||'?').trim()[0].toUpperCase();
+function acctOpen(on){const m=$('#acctMenu');m.hidden=!on;$('#acctBtn').setAttribute('aria-expanded',on?'true':'false');if(on)renderAcct();}
+$('#acctBtn').onclick=e=>{e.stopPropagation();acctOpen($('#acctMenu').hidden);};
+document.addEventListener('mousedown',e=>{if(!$('#acctMenu').hidden&&!$('#acct').contains(e.target))acctOpen(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#acctMenu').hidden)acctOpen(false);});
+function renderAcct(){
+  if(!me)return;
+  const p=me.plan||{},live=['active','trialing','past_due'].includes(p.status),m=$('#acctMenu');
+  const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'});
+  let h='<div class="am-id"><div class="am-name">'+esc(me.name||me.email)+'</div><div class="am-mail">'+esc(me.email||'')+'</div></div><div class="am-sep"></div>';
+  h+='<div class="am-sec"><div class="micro">Plan</div>';
+  if(isAdmin())h+='<div class="am-row"><b>Admin</b><span class="am-pill">unmetered</span></div>';
+  else if(live){
+    const pct=Math.round((p.used||0)*100);
+    h+='<div class="am-row"><b>EMWaver Lab</b><span class="am-pill on">'+(p.status==='past_due'?'payment due':p.ending?'ending':'active')+'</span></div>'+
+      '<div class="am-meta">'+(p.ending?'Until '+day(p.renews):p.renews?'Renews '+day(p.renews):'')+'</div>'+
+      '<div class="am-meta">This month: '+pct+'% of your allowance</div><div class="usage'+(pct>=100?' full':'')+'"><i style="width:'+Math.min(100,pct)+'%"></i></div>';
+  }else h+='<div class="am-row"><b>No plan</b>'+(p.open&&p.price?'<span class="am-pill">'+esc(p.price)+'</span>':'')+'</div><div class="am-meta">'+
+    (p.open?'Subscribe to have '+esc(agentName())+' build for you.':'Early access is by invitation.')+'</div>';
+  h+='</div><div class="am-sep"></div>';
+  if(!isAdmin()&&!live&&p.open)h+='<button type="button" class="am-item" data-a="sub">Subscribe</button>';
+  if(!isAdmin()&&p.manage)h+='<button type="button" class="am-item" data-a="man">Manage billing</button>';
+  if(!isAdmin()&&!live&&!p.open)h+='<a class="am-item" href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Ask for access</a>';
+  h+='<a class="am-item" href="/pricing">Pricing</a><a class="am-item" href="mailto:support@emwaver.ai">Support</a>'+
+    '<div class="am-sep"></div><a class="am-item" href="/logout">Sign out</a>';
+  m.innerHTML=h;
+  const bill=async(path,b)=>{b.disabled=true;try{const r=await jpost(path,{});location.href=r.url;}catch(err){b.disabled=false;b.textContent=err.message;}};
+  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>bill(b.dataset.a==='sub'?'/api/billing/checkout':'/api/billing/portal',b));
+}
 $('#modalBg').addEventListener('mousedown',e=>{if(e.target===$('#modalBg'))closeSettings();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closeSettings();});
 
@@ -1135,7 +1197,7 @@ function planSection(){
 function renderSettings(){
   if(!me)return;
   const e=uiState.err;
-  let h='<div class="head"><h2>Settings</h2><button class="btn sm" id="mClose">Close</button></div>';
+  let h='<div class="head"><h2>Your plan</h2><button class="btn sm" id="mClose">Close</button></div>';
   if(uiState.note)h+='<p class="note">'+esc(uiState.note)+'</p>';
   if(!isAdmin())h+=planSection();
   h+='<div class="micro"'+(isAdmin()?'':' style="margin-top:14px"')+'>Account</div><div class="sec"><div class="top"><span class="state">Signed in as '+esc(me.email||me.name||'')+'</span><button class="btn sm" id="soBtn">Sign out</button></div></div>';
@@ -1190,7 +1252,7 @@ function renderSettings(){
 
 // the subscription, once open, replaces "by invitation" in the footer
 fetch('/api/plans').then(r=>r.json()).then(p=>{if(p.open&&p.price){const f=document.getElementById('footPlan');
-  f.innerHTML='EMWaver Lab · '+p.price.replace(/[<>&]/g,'')+'<span class="sep">·</span><a href="/login?next=%2F%23subscribe">Subscribe</a>';}}).catch(()=>{});
+  f.innerHTML='EMWaver Lab · '+p.price.replace(/[<>&]/g,'')+'<span class="sep">·</span><a href="/signin?next=%2F%23subscribe">Subscribe</a>';}}).catch(()=>{});
 
 // consent screen (Luís 27989): the diagram is drawn here, like Monte Lua's ConsentDiagram; I agree is remembered per browser
 (()=>{

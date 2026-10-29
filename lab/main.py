@@ -45,6 +45,7 @@ from kernel.harness.models import Chat, Claude, ModelError  # noqa: E402
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
 from preview import Preview  # noqa: E402  (lab/preview.py: the plan a visitor sees before signing in)
 from visits import Visits  # noqa: E402  (lab/visits.py: the visit funnel the console's Ads page reads)
+import auth  # noqa: E402  (lab/auth.py: Firebase sign-in, the lab's own session cookie)
 
 NAME = "EMWaver"  # the agent, as people and the agent itself see it (Luís 28308: "EMWaver", formerly "EMWaver SI")
 ENTITY = "EMWaver SI"  # its identity on the boards: kept, so existing chats keep their read cursor and authorship
@@ -124,7 +125,7 @@ class Access:
         if len(sig) != k or pow(int.from_bytes(sig, "big"), e, n).to_bytes(k, "big") != b"\x00\x01" + b"\xff" * (k - len(info) - 3) + b"\x00" + info:
             return ""
         aud = payload.get("aud")
-        if payload.get("exp", 0) <= time.time() or payload.get("iss") != f"https://{self.team}" or self.aud not in (aud if isinstance(aud, list) else [aud]):
+        if payload.get("exp", 0) <= time.time() or payload.get("iss") != f"https://{self.team}" or not set(self.aud.split(",")) & set(aud if isinstance(aud, list) else [aud]):  # LAB_ACCESS_AUD: one or more apps' audiences, comma-separated (emwaver.ai/login, console.emwaver.ai)
             return ""
         return (payload.get("email") or "").lower()
 
@@ -457,6 +458,7 @@ class Lab:
         self.pack = load(os.path.join(LAB, "knowledge"))
         self.preview = Preview(state, self.models, NAME)
         self.visits = Visits(state)
+        self.sessions_auth = auth.Sessions(state)
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
     @staticmethod
@@ -560,13 +562,25 @@ class Lab:
         return None
 
     def user(self, headers):
-        token = self.token(headers)
-        email = self.access.email(token) if token else ""
+        """The signed-in person: the lab's Firebase session (emwaver.ai) first, else an Access JWT (the console, the
+        email-code fallback). The console host only takes Access: it is an admin door behind Access's own policy."""
+        console_host = (headers.get("Host") or "").split(":")[0].startswith("console.")
+        fb = None if console_host else self.sessions_auth.from_headers(headers)
+        if fb:
+            email, name, picture = fb["email"], fb["name"], fb["picture"]
+        else:
+            token = self.token(headers)
+            email, name, picture = (self.access.email(token) if token else ""), "", ""
         if not email:
             return None
+        if fb and email not in ADMINS:
+            known = self.billing.read(email, "person.json")
+            if known.get("name") != name or known.get("picture") != picture or not known:
+                self.billing.write(email, "person.json", {"since": int(time.time()), **known, "email": email, "name": name,
+                                                          "picture": picture, "via": "google"})
         if email not in ADMINS and not os.path.isfile(self.billing.file(email, "person.json")):
             self.billing.write(email, "person.json", {"email": email, "since": int(time.time())})
-        return {"email": email, "name": email.split("@")[0], "role": self.role(email)}
+        return {"email": email, "name": name or email.split("@")[0], "picture": picture, "role": self.role(email)}
 
     def serve(self):
         for who in sorted(os.listdir(self.users)):  # every app's entity runs, so its attaches and pending turns resume
@@ -661,9 +675,21 @@ class Handler(BaseHTTPRequestHandler):
             back = back if back.startswith("/") and not back.startswith("//") else "/"
             return self.send(302, "", headers=[("Location", back), ("Set-Cookie", f"{SESSION}={token}; Path=/; Max-Age="
                                                                 f"{max(0, int(payload.get('exp', 0) - time.time()))}; HttpOnly; Secure; SameSite=Lax")])
-        if path == "/logout":
-            return self.send(302, "", headers=[("Location", "/cdn-cgi/access/logout"),
-                                               ("Set-Cookie", f"{SESSION}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")])
+        if path == "/signin":  # the sign-in page (Luís 28775, Monte Lua's pattern): Google through Firebase, email code below
+            return self.static(UI, "signin.html")
+        if path == "/api/auth/config":
+            return self.send(200, {"firebase": auth.FIREBASE})
+        if path == "/api/auth/firebase" and method == "POST":
+            who = auth.verify_firebase(str((self.body(16384) or {}).get("idToken", "")))
+            if not who:
+                return self.send(401, {"error": "Google did not confirm that sign-in. Try again."})
+            token = lab.sessions_auth.mint(who["email"], who["name"], who["picture"])
+            return self.send(200, {"ok": True, "email": who["email"]}, headers=[("Set-Cookie", lab.sessions_auth.cookie(token))])
+        if path == "/logout":  # both doors: the Firebase session, and Access's (its own logout only when it was the door)
+            via_access = not lab.sessions_auth.from_headers(self.headers) and lab.token(self.headers)
+            return self.send(302, "", headers=[("Location", "/cdn-cgi/access/logout" if via_access else "/"),
+                                               ("Set-Cookie", f"{SESSION}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"),
+                                               ("Set-Cookie", lab.sessions_auth.clear())])
         if method in ("GET", "HEAD") and not path.startswith(("/api/", "/app")):
             return self.send(302, "", headers=[("Location", "/")])  # the old static site's paths (device, news, docs…) are retired
         if not user:
@@ -680,7 +706,8 @@ class Handler(BaseHTTPRequestHandler):
         admin, bill = user["role"] == "admin", lab.billing
         if path == "/api/me":
             lg, plan = lab.logins, bill.plan(user["email"])
-            me = {"email": user["email"], "name": user["name"] or user["email"], "title": TITLE, "agent": NAME, "signed_in": True,
+            me = {"email": user["email"], "name": user["name"] or user["email"], "picture": user.get("picture") or "",
+                  "title": TITLE, "agent": NAME, "signed_in": True,
                   "role": user["role"], "plan": None if admin else {
                       "open": bill.open(), "price": bill.config().get("price_label"), "status": plan.get("status"),
                       "renews": plan.get("period_end"), "ending": plan.get("cancel_at_period_end", False),

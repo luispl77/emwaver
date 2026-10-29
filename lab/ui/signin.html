@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sign in · EMWaver</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/ui/logo.png">
+<style>
+/* The sign-in page (Luís 28775, Monte Lua's pattern): one column over the blurred film still, Google first, the email
+   code below it. Flat: no card, space and a hairline. */
+:root{--paper:#0A0E16;--ink:#E8EEF6;--inkDim:rgba(232,238,246,.70);--inkFade:rgba(232,238,246,.42);--line:rgba(232,238,246,.14);
+  --aqua:#1FA8FF;--aquaBright:#7FCAFF;--danger:#FF5C6E;--sans:"Space Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+@font-face{font-family:"Space Grotesk";src:url(/ui/fonts/SpaceGrotesk-Regular.ttf) format("truetype");font-weight:300 449;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url(/ui/fonts/SpaceGrotesk-Medium.ttf) format("truetype");font-weight:450 900;font-display:swap}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);display:grid;place-items:center;padding:24px}
+.bg{position:fixed;inset:-40px;background:url(/ui/bg-poster.jpg) center/cover;filter:blur(20px) saturate(.8) brightness(.38);z-index:0}
+.bg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 45%,rgba(10,14,22,.45),rgba(10,14,22,.92))}
+main{position:relative;z-index:1;width:min(100%,360px);display:flex;flex-direction:column;align-items:center;text-align:center;
+  animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.logo{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:500;color:var(--ink);text-decoration:none;margin-bottom:26px}
+.logo img{width:40px;height:40px;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+h1{font-size:22px;font-weight:500;margin:0 0 6px;letter-spacing:-.005em}
+p.copy{margin:0 0 26px;color:var(--inkDim)}
+button,a.btn{font:inherit;cursor:pointer}
+.google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:0;border-radius:999px;
+  padding:12px 18px;font-weight:500;transition:transform .15s ease,box-shadow .15s ease}
+.google:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.google:disabled{opacity:.6;cursor:default;transform:none}
+.google svg{width:18px;height:18px}
+.or{display:flex;align-items:center;gap:12px;width:100%;color:var(--inkFade);font-size:12px;margin:22px 0;text-transform:uppercase;letter-spacing:.14em}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+a.email{color:var(--inkDim);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:11px 18px;width:100%;display:block}
+a.email:hover{color:var(--ink);border-color:rgba(232,238,246,.32)}
+.err{color:var(--danger);margin:16px 0 0;font-size:14px;min-height:1px}
+.fine{margin-top:30px;color:var(--inkFade);font-size:12.5px;line-height:1.55}
+.fine a{color:var(--inkDim)}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<main>
+  <a class="logo" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
+  <h1>Sign in to EMWaver</h1>
+  <p class="copy">Then describe what you want and plug in your board.</p>
+  <button class="google" id="google" type="button">
+    <svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#EA4335" d="M9 3.58c1.28 0 2.43.44 3.33 1.3l2.5-2.5C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.96l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"/><path fill="#34A853" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72l2.91 2.26c1.7-1.56 2.69-3.86 2.69-6.62Z"/><path fill="#FBBC05" d="M3.97 10.71a5.42 5.42 0 0 1 0-3.42L.96 4.96a9 9 0 0 0 0 8.08l3.01-2.33Z"/><path fill="#4285F4" d="M9 18c2.43 0 4.46-.8 5.95-2.18l-2.91-2.26c-.8.54-1.82.86-3.04.86-2.34 0-4.32-1.58-5.03-3.71L.96 13.04A9 9 0 0 0 9 18Z"/></svg>
+    <span id="gLabel">Continue with Google</span>
+  </button>
+  <div class="or">or</div>
+  <a class="email" id="email" href="/login">Sign in with an email code</a>
+  <p class="err" id="err" role="alert"></p>
+  <p class="fine">By signing in you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>. EMWaver is for educational purposes only.</p>
+</main>
+<script type="module">
+const V = '12.4.0';
+const q = new URLSearchParams(location.search);
+let next = q.get('next') || '/';
+if (!next.startsWith('/') || next.startsWith('//')) next = '/';
+document.getElementById('email').href = '/login?next=' + encodeURIComponent(next);
+const btn = document.getElementById('google'), label = document.getElementById('gLabel'), err = document.getElementById('err');
+// already signed in: straight back
+fetch('/api/me', {credentials: 'same-origin'}).then(r => { if (r.ok) location.replace(next); }).catch(() => {});
+let auth = null, provider = null, mods = null;
+async function ready() {
+  if (auth) return;
+  const cfg = (await (await fetch('/api/auth/config')).json()).firebase;
+  const [{initializeApp}, a] = await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`)]);
+  mods = a;
+  auth = a.getAuth(initializeApp(cfg));
+  provider = new a.GoogleAuthProvider();
+  provider.setCustomParameters({prompt: 'select_account'});
+}
+ready().catch(() => {});  // load the SDK early so the popup opens on the click itself (popup blockers)
+btn.onclick = async () => {
+  err.textContent = ''; btn.disabled = true; label.textContent = 'Opening Google…';
+  try {
+    await ready();
+    const cred = await mods.signInWithPopup(auth, provider);
+    label.textContent = 'Signing in…';
+    const r = await fetch('/api/auth/firebase', {method: 'POST', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({idToken: await cred.user.getIdToken()})});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Sign-in failed. Try again.');
+    mods.signOut(auth).catch(() => {});  // the lab keeps its own session; Firebase's is not needed after this
+    location.replace(next);
+  } catch (e) {
+    const c = e && e.code || '';
+    err.textContent = c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? ''
+      : c === 'auth/popup-blocked' ? 'Your browser blocked the Google window. Allow pop-ups for emwaver.ai and try again.'
+      : (e && e.message || 'Sign-in failed. Try again.').replace(/^Firebase: /, '');
+    btn.disabled = false; label.textContent = 'Continue with Google';
+  }
+};
+</script>
+</body>
+</html>
