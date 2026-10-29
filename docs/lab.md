@@ -319,3 +319,10 @@ guards the whole host (the same Access app as `emwaver.ai/login`); the Lab then 
   those logins or on an **Anthropic API key** (`$LAB_STATE/models.json`, 600). Metering is the same either way.
 - **Settings** edits the monthly allowance (`cap_usd` in `billing.json`).
 - Caddy: a `console.emwaver.ai` vhost to :3470 (backup `Caddyfile.bak-20261029-console`); DNS A record proxied.
+
+## 12. Where it runs
+
+Since 2026-10-29 (Luís 27599) on its own box, `emwaver-prod` (Hetzner cx33, 0.0.0.0), as user `dev`
+with the dev box's exact paths, user unit `emwaver-lab` (lab/run.sh), behind apt Caddy with the Cloudflare
+origin cert. The dev box keeps the source and its unit is retired. Ship with `scripts/box/deploy.sh`; the move,
+the relay and the checks are in `scripts/box/README.md`.
