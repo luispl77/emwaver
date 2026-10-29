@@ -137,7 +137,9 @@ const variantName = q.get("variant") || "film-16x9";
   const cfg = await (await fetch("/scripts/media/film/config.json", { cache: "no-store" })).json();
   const man = await (await fetch(`/${cfg.work}/frames/manifest.json`, { cache: "no-store" })).json();
   const V = cfg.variants[variantName];
-  const W = V.width, H = V.height, portrait = H > W, film = V.mode === "film";
+  // "home": the film with its UI for emwaver.ai's background, no end card, UI kept clear of the page's own controls (Luís 28049)
+  const home = V.mode === "home";
+  const W = V.width, H = V.height, portrait = H > W, film = V.mode === "film" || home;
   const fps = cfg.fps, F = `/${cfg.work}/frames`;
   const S = cfg.story;
 
@@ -150,14 +152,14 @@ const variantName = q.get("variant") || "film-16x9";
   const T1 = P, T2 = P + HOLD, T3 = P + HOLD + C;   // hold start, card start, card end
   const L = T3;                                    // core timeline length
   const X = cfg.bg.loopBlend;
-  const END = film ? cfg.film.end : 0;
+  const END = film && !home ? cfg.film.end : 0;
   const duration = film ? T3 + END : L - X;
 
   /* ---- geometry: where footage sits per variant ---- */
   const full = { x: 0, y: 0, w: W, h: H };
   const geo = portrait
     ? { plug: { x: 0, y: 0, w: W, h: film ? 1240 : 1060, feather: 220 }, card: full }
-    : film ? { plug: full, card: { x: 470, y: 0, w: 608, h: H, feather: 0 } }
+    : film && !home ? { plug: full, card: { x: 470, y: 0, w: 608, h: H, feather: 0 } }
     : { plug: full, card: full };   // the landscape loop crops the portrait card clip to a band instead of pillarboxing it
   const track = cfg.plug.portraitTrack;
   function trackAt(src) {
@@ -208,7 +210,7 @@ const variantName = q.get("variant") || "film-16x9";
     return {
       fg: `${F}/card/${pad5(n + 1)}.jpg`, fill: portrait || geo.card === full ? null : `${F}/cardfill16/${pad5(n + 1)}.jpg`,
       sw: man.cardW, sh: man.cardH, box: geo.card,
-      focus: !portrait && !film ? cfg.card.bandFocus : cfg.card.focus, zoom: 1 + 0.05 * (s.lt / C), origin: cfg.card.focus,
+      focus: !portrait && (!film || home) ? cfg.card.bandFocus : cfg.card.focus, zoom: 1 + 0.05 * (s.lt / C), origin: cfg.card.focus,
     };
   }
 
@@ -252,6 +254,7 @@ const variantName = q.get("variant") || "film-16x9";
         cap: { x: 96, y: 930, size: 46, center: false },
         res: { x: 1180, y: 440, w: 680, size: 56, lsize: 22, center: false, grad: "linear-gradient(to right,transparent 50%,rgba(5,8,14,.6) 100%)" },
         end: { logo: 170, h1: 80, url: 32, gap: 36 } };
+  for (const [k, v] of Object.entries(V.ui || {})) U[k] = { ...U[k], ...v };
 
   // caption
   const cap = $("#caption");

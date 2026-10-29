@@ -1,71 +1,300 @@
 {
   "fps": 30,
   "work": ".vidwork/film",
-
   "plug": {
     "src": "/home/dev/.continualmi/kernel/rooms/emwaver/files/1318-VID_20261013_155146.mp4",
     "in": 0.3,
     "out": 8.233,
     "speed": 1.45,
     "holdAt": 8.233,
-    "holdFocus": [0.18, 0.68],
-    "portraitTrack": [[0, 0.30], [1, 0.34], [2.5, 0.33], [4.5, 0.22], [5.5, 0.24], [6.3, 0.27], [7.5, 0.26], [8.3, 0.24]],
+    "holdFocus": [
+      0.18,
+      0.68
+    ],
+    "portraitTrack": [
+      [
+        0,
+        0.3
+      ],
+      [
+        1,
+        0.34
+      ],
+      [
+        2.5,
+        0.33
+      ],
+      [
+        4.5,
+        0.22
+      ],
+      [
+        5.5,
+        0.24
+      ],
+      [
+        6.3,
+        0.27
+      ],
+      [
+        7.5,
+        0.26
+      ],
+      [
+        8.3,
+        0.24
+      ]
+    ],
     "caption": "Plug in your board."
   },
-
   "card": {
     "src": "/home/dev/.continualmi/kernel/rooms/emwaver/files/1319-VID_20261013_155217.mp4",
     "in": 1.0,
     "out": 8.0,
     "speed": 1.0,
-    "focus": [0.5, 0.3],
-    "bandFocus": [0.5, 0.22]
+    "focus": [
+      0.5,
+      0.3
+    ],
+    "bandFocus": [
+      0.5,
+      0.22
+    ]
   },
-
   "film": {
     "hold": 18.8,
     "fadeToCard": 0.35,
     "end": 3.4,
-    "holdPush": 1.10,
+    "holdPush": 1.1,
     "holdShade": 0.42
   },
-
   "bg": {
     "hold": 4.5,
-    "holdPush": 1.10,
+    "holdPush": 1.1,
     "fadeToCard": 0.5,
     "loopBlend": 1.0,
     "crf": 31
   },
-
   "story": {
     "prompt": "read RFID cards with the Black Pill and an RC522, and write a magic card: I put a UID and you write",
     "chip": "STM32 in DFU bootloader",
-    "composer": { "in": 0.4, "connect": 0.9, "chip": 1.2, "typeFrom": 1.5, "cps": 32, "build": 5.0, "out": 5.4 },
+    "composer": {
+      "in": 0.4,
+      "connect": 0.9,
+      "chip": 1.2,
+      "typeFrom": 1.5,
+      "cps": 32,
+      "build": 5.0,
+      "out": 5.4
+    },
     "chat": [
-      { "at": 5.7,  "kind": "human", "text": "@prompt" },
-      { "at": 6.4,  "kind": "agent", "text": "Here’s the RC522 wiring. 3.3 V only, with the board unplugged." },
-      { "at": 6.8,  "kind": "table", "head": ["RC522", "Black Pill"], "step": 0.1, "rows": [
-          ["SDA (SS)", "A4 (PA4)"], ["SCK", "A5 (PA5)"], ["MOSI", "A7 (PA7)"], ["MISO", "A6 (PA6)"],
-          ["RST", "A3 (PA3)"], ["3.3V", "3V3"], ["GND", "G"] ] },
-      { "at": 9.8,  "kind": "human", "text": "done, wired" },
-      { "at": 10.5, "kind": "agent", "text": "Writing the RFID firmware, with the RC522 driver from the product firmware." },
-      { "at": 11.2, "kind": "agent", "dim": true, "text": "Compiled: blackpill.bin, 20 KB." },
-      { "at": 11.8, "kind": "progress", "text": "Flashing over USB (DFU)", "dur": 1.8 },
-      { "at": 13.9, "kind": "log", "text": "EMWaver Lab Black Pill bp411-0.2 ready, sysclk=96000000 Hz" },
-      { "at": 14.8, "kind": "log", "text": "rfid: scan uid=83173580 sak=8", "note": "MIFARE Classic 1K" },
-      { "at": 15.8, "kind": "agent", "text": "Writing UID 087317ab to block 0 of the magic card." },
-      { "at": 16.5, "kind": "log", "text": "rfid: write block 0 verified" },
-      { "at": 17.2, "kind": "log", "text": "rfid: scan uid=087317ab sak=8" }
+      {
+        "at": 5.7,
+        "kind": "human",
+        "text": "@prompt"
+      },
+      {
+        "at": 6.4,
+        "kind": "agent",
+        "text": "Here’s the RC522 wiring. 3.3 V only, with the board unplugged."
+      },
+      {
+        "at": 6.8,
+        "kind": "table",
+        "head": [
+          "RC522",
+          "Black Pill"
+        ],
+        "step": 0.1,
+        "rows": [
+          [
+            "SDA (SS)",
+            "A4 (PA4)"
+          ],
+          [
+            "SCK",
+            "A5 (PA5)"
+          ],
+          [
+            "MOSI",
+            "A7 (PA7)"
+          ],
+          [
+            "MISO",
+            "A6 (PA6)"
+          ],
+          [
+            "RST",
+            "A3 (PA3)"
+          ],
+          [
+            "3.3V",
+            "3V3"
+          ],
+          [
+            "GND",
+            "G"
+          ]
+        ]
+      },
+      {
+        "at": 9.8,
+        "kind": "human",
+        "text": "done, wired"
+      },
+      {
+        "at": 10.5,
+        "kind": "agent",
+        "text": "Writing the RFID firmware, with the RC522 driver from the product firmware."
+      },
+      {
+        "at": 11.2,
+        "kind": "agent",
+        "dim": true,
+        "text": "Compiled: blackpill.bin, 20 KB."
+      },
+      {
+        "at": 11.8,
+        "kind": "progress",
+        "text": "Flashing over USB (DFU)",
+        "dur": 1.8
+      },
+      {
+        "at": 13.9,
+        "kind": "log",
+        "text": "EMWaver Lab Black Pill bp411-0.2 ready, sysclk=96000000 Hz"
+      },
+      {
+        "at": 14.8,
+        "kind": "log",
+        "text": "rfid: scan uid=83173580 sak=8",
+        "note": "MIFARE Classic 1K"
+      },
+      {
+        "at": 15.8,
+        "kind": "agent",
+        "text": "Writing UID 087317ab to block 0 of the magic card."
+      },
+      {
+        "at": 16.5,
+        "kind": "log",
+        "text": "rfid: write block 0 verified"
+      },
+      {
+        "at": 17.2,
+        "kind": "log",
+        "text": "rfid: scan uid=087317ab sak=8"
+      }
     ],
-    "result": { "at": 0.8, "title": "Magic card written ✓", "lines": ["rfid: write block 0 verified", "rfid: scan uid=087317ab sak=8"] },
-    "end": { "title": "What do you want to build?", "url": "emwaver.ai" }
+    "result": {
+      "at": 0.8,
+      "title": "Magic card written ✓",
+      "lines": [
+        "rfid: write block 0 verified",
+        "rfid: scan uid=087317ab sak=8"
+      ]
+    },
+    "end": {
+      "title": "What do you want to build?",
+      "url": "emwaver.ai"
+    }
   },
-
   "variants": {
-    "film-16x9": { "mode": "film", "width": 1920, "height": 1080, "scale": 1, "crf": 18, "out": "emwaver-film-16x9.mp4" },
-    "film-9x16": { "mode": "film", "width": 1080, "height": 1920, "scale": 1, "crf": 18, "out": "emwaver-film-9x16.mp4" },
-    "bg-16x9":   { "mode": "bg",   "width": 1920, "height": 1080, "scale": 0.6666667, "crf": 31, "out": "emwaver-bg-16x9.mp4" },
-    "bg-9x16":   { "mode": "bg",   "width": 1080, "height": 1920, "scale": 0.6666667, "crf": 31, "out": "emwaver-bg-9x16.mp4" }
+    "film-16x9": {
+      "mode": "film",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1,
+      "crf": 18,
+      "out": "emwaver-film-16x9.mp4"
+    },
+    "film-9x16": {
+      "mode": "film",
+      "width": 1080,
+      "height": 1920,
+      "scale": 1,
+      "crf": 18,
+      "out": "emwaver-film-9x16.mp4"
+    },
+    "bg-16x9": {
+      "mode": "bg",
+      "width": 1920,
+      "height": 1080,
+      "scale": 0.6666667,
+      "crf": 31,
+      "out": "emwaver-bg-16x9.mp4"
+    },
+    "bg-9x16": {
+      "mode": "bg",
+      "width": 1080,
+      "height": 1920,
+      "scale": 0.6666667,
+      "crf": 31,
+      "out": "emwaver-bg-9x16.mp4"
+    },
+    "home-16x9": {
+      "mode": "home",
+      "width": 1920,
+      "height": 1080,
+      "scale": 0.6666667,
+      "crf": 28,
+      "out": "emwaver-home-16x9.mp4",
+      "ui": {
+        "comp": {
+          "x": 1150,
+          "y": 150,
+          "w": 700,
+          "k": 1.45
+        },
+        "chat": {
+          "x": 1170,
+          "y": 70,
+          "w": 690,
+          "h": 560,
+          "k": 1.4
+        },
+        "res": {
+          "x": 1180,
+          "y": 200,
+          "w": 680,
+          "size": 54,
+          "lsize": 21,
+          "grad": "radial-gradient(ellipse 42% 38% at 78% 26%,rgba(5,8,14,.78),transparent 78%)"
+        }
+      }
+    },
+    "home-9x16": {
+      "mode": "home",
+      "width": 1080,
+      "height": 1920,
+      "scale": 0.6666667,
+      "crf": 28,
+      "out": "emwaver-home-9x16.mp4",
+      "ui": {
+        "comp": {
+          "x": 60,
+          "y": 420,
+          "w": 960,
+          "k": 1.6
+        },
+        "chat": {
+          "x": 48,
+          "y": 150,
+          "w": 984,
+          "h": 700,
+          "k": 1.6
+        },
+        "cap": {
+          "y": 700
+        },
+        "res": {
+          "x": 80,
+          "y": 300,
+          "size": 60,
+          "lsize": 24,
+          "grad": "linear-gradient(to bottom,rgba(5,8,14,.75) 0%,transparent 45%)"
+        }
+      }
+    }
   }
 }
