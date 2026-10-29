@@ -1104,7 +1104,7 @@ function renderSettings(){
   const bg=document.getElementById('bgv'),v=bg.querySelector('video');
   // phones held upright get the 9:16 cut with the action in the top half, above the controls (Luís 27782, like Monte Lua)
   const tall=matchMedia('(orientation: portrait)'),M='https://media.emwaver.ai/lab/';
-  const pick=()=>tall.matches?M+'film3/emwaver-home-9x16.mp4':M+'film3/emwaver-home-16x9.mp4';  // the rendered film with its UI, clear of the page's controls (Luís 28041/28049)
+  const pick=()=>tall.matches?M+'film3/emwaver-home-9x16.mp4':M+'film4/emwaver-home-16x9.mp4';  // the rendered film with its UI, clear of the page's controls (Luís 28041/28049)
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
     const on=!still&&document.body.dataset.view==='home'&&!document.hidden;

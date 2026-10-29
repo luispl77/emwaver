@@ -88,49 +88,17 @@
     "states": {
       "a": {
         "dfu": "No DFU device selected.",
-        "flashLog": [
-          "firmware 20520 bytes",
-          "DFU memory: (unnamed)",
-          "erase sector @0x8000000 (16 KB)",
-          "erase sector @0x8004000 (16 KB)",
-          "wrote 20520 bytes",
-          "read-back not supported by this bootloader: not verified",
-          "done; board resets into the new firmware"
-        ],
+        "flashLog": ["firmware 20520 bytes", "DFU memory: (unnamed)", "erase sector @0x8000000 (16 KB)", "erase sector @0x8004000 (16 KB)", "wrote 20520 bytes", "read-back not supported by this bootloader: not verified", "done; board resets into the new firmware"],
         "serial": "Connected at 115200 (CDC ignores the rate).",
-        "term": [
-          "EMWaver Lab Black Pill bp411-0.2 ready, sysclk=96000000 Hz",
-          "tick 1 uptime=1000 ms",
-          "tick 2 uptime=2000 ms",
-          "tick 3 uptime=3000 ms",
-          "tick 4 uptime=4000 ms",
-          "tick 5 uptime=5000 ms",
-          "tick 6 uptime=6000 ms"
-        ],
+        "term": ["EMWaver Lab Black Pill bp411-0.2 ready, sysclk=96000000 Hz", "tick 1 uptime=1000 ms", "tick 2 uptime=2000 ms", "tick 3 uptime=3000 ms", "tick 4 uptime=4000 ms", "tick 5 uptime=5000 ms", "tick 6 uptime=6000 ms"],
         "rfid": "Card found.",
         "uid": "83173580"
       },
       "b": {
         "dfu": "No DFU device selected.",
-        "flashLog": [
-          "firmware 20520 bytes",
-          "DFU memory: (unnamed)",
-          "erase sector @0x8000000 (16 KB)",
-          "erase sector @0x8004000 (16 KB)",
-          "wrote 20520 bytes",
-          "read-back not supported by this bootloader: not verified",
-          "done; board resets into the new firmware"
-        ],
+        "flashLog": ["firmware 20520 bytes", "DFU memory: (unnamed)", "erase sector @0x8000000 (16 KB)", "erase sector @0x8004000 (16 KB)", "wrote 20520 bytes", "read-back not supported by this bootloader: not verified", "done; board resets into the new firmware"],
         "serial": "Connected at 115200 (CDC ignores the rate).",
-        "term": [
-          "EMWaver Lab Black Pill bp411-0.2 ready, sysclk=96000000 Hz",
-          "tick 1 uptime=1000 ms",
-          "tick 2 uptime=2000 ms",
-          "tick 3 uptime=3000 ms",
-          "tick 4 uptime=4000 ms",
-          "tick 5 uptime=5000 ms",
-          "tick 6 uptime=6000 ms"
-        ],
+        "term": ["EMWaver Lab Black Pill bp411-0.2 ready, sysclk=96000000 Hz", "tick 1 uptime=1000 ms", "tick 2 uptime=2000 ms", "tick 3 uptime=3000 ms", "tick 4 uptime=4000 ms", "tick 5 uptime=5000 ms", "tick 6 uptime=6000 ms"],
         "rfid": "UID is now 087317AB (verified by a fresh scan).",
         "uid": "087317AB",
         "uidNew": "087317ab"
@@ -178,40 +146,16 @@
       {
         "at": 6.8,
         "kind": "table",
-        "head": [
-          "RC522",
-          "Black Pill"
-        ],
+        "head": ["RC522", "Black Pill"],
         "step": 0.1,
         "rows": [
-          [
-            "SDA (SS)",
-            "A4 (PA4)"
-          ],
-          [
-            "SCK",
-            "A5 (PA5)"
-          ],
-          [
-            "MOSI",
-            "A7 (PA7)"
-          ],
-          [
-            "MISO",
-            "A6 (PA6)"
-          ],
-          [
-            "RST",
-            "A3 (PA3)"
-          ],
-          [
-            "3.3V",
-            "3V3"
-          ],
-          [
-            "GND",
-            "G"
-          ]
+          ["SDA (SS)", "A4 (PA4)"],
+          ["SCK", "A5 (PA5)"],
+          ["MOSI", "A7 (PA7)"],
+          ["MISO", "A6 (PA6)"],
+          ["RST", "A3 (PA3)"],
+          ["3.3V", "3V3"],
+          ["GND", "G"]
         ]
       },
       {
@@ -266,10 +210,7 @@
     "result": {
       "at": 0.8,
       "title": "Magic card written ✓",
-      "lines": [
-        "rfid: write block 0 verified",
-        "rfid: scan uid=087317ab sak=8"
-      ]
+      "lines": ["rfid: write block 0 verified", "rfid: scan uid=087317ab sak=8"]
     },
     "end": {
       "title": "What do you want to build?",
@@ -339,7 +280,7 @@
           "grad": "radial-gradient(ellipse 42% 38% at 72% 26%,rgba(5,8,14,.78),transparent 78%)"
         },
         "cap": {
-          "x": 1080,
+          "x": 1000,
           "y": 178,
           "w": 740,
           "size": 76,
@@ -349,14 +290,14 @@
           "grad": "radial-gradient(ellipse 44% 34% at 80% 20%,rgba(5,8,14,.80) 0%,rgba(5,8,14,.55) 45%,transparent 80%)"
         },
         "app": {
-          "x": 1000,
+          "x": 940,
           "y": 60,
-          "w": 820,
+          "w": 800,
           "h": 480,
           "bar": 32,
           "paper": 0.86,
           "title": {
-            "x": 120,
+            "x": 180,
             "y": 170,
             "w": 640,
             "size": 62,
@@ -373,7 +314,7 @@
           "wordSize": 48
         }
       },
-      "note": "UI kept inside x 96-1824: a 16:10 screen crops 5% off each side of a 16:9 cover"
+      "note": "UI kept inside x 180-1740: a 16:10 screen crops 96 px off each side of a 16:9 cover; keep ~80 px margin inside that"
     },
     "home-9x16": {
       "mode": "home",
