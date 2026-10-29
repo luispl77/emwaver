@@ -209,6 +209,9 @@ input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
   table.stack tr.click:hover{background:rgba(255,255,255,.025)}
   table.stack tr.sel{background:rgba(31,168,255,.07)}
 }
+.pick{display:grid;grid-template-columns:220px 1fr;gap:12px 24px;padding:14px 0;border-top:1px solid var(--line)}
+.pick:first-of-type{border-top:0}
+@media (max-width:899px){.pick{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -356,7 +359,7 @@ async function vOverview(vb,my){
     stat('Apps',num(d.apps))+
     stat('Disk free',esc(gb(disk.free_gb)),disk.total_gb!=null?'of '+esc(gb(disk.total_gb)):'')+
     '</div><div class="lines">';
-  if(!d.model)h+='<div class="warn">No model signed in — set one in <a href="#/models">Models</a></div>';
+  if(!d.model)h+='<div class="warn">No model can run — set one up in <a href="#/models">Models</a></div>';
   if(disk.free_gb!=null&&disk.free_gb<20)h+='<div class="warn">Disk is low: '+esc(gb(disk.free_gb))+' free — see <a href="#/storage">Storage</a></div>';
   if(st.mode==='test')h+='<div class="fade">Stripe is in test mode</div>';
   else if(st.mode==='off')h+='<div class="fade">Stripe is off</div>';
@@ -507,28 +510,30 @@ function drawModels(){
   if(e.chatgpt)h+='<div class="err">'+esc(e.chatgpt)+'</div>';
   h+='</div><div>'+(d.chatgpt?'<button class="btn sm" id="gOut">Sign out</button>':ms.gpt?'':'<button class="btn primary" id="gIn">Sign in with ChatGPT</button>')+'</div></div>';
   h+='</section>';
-  // Model
-  h+='<section><h2>Model</h2>';
-  const models=d.models||[];
-  if(models.length){
-    const opts=(d.model&&!models.includes(d.model)?['<option value="" selected disabled>'+esc(d.model)+' (unavailable)</option>']:!d.model?['<option value="" selected disabled>Choose a model</option>']:[])
-      .concat(models.map(m=>'<option value="'+esc(m)+'"'+(m===d.model?' selected':'')+'>'+esc(m)+'</option>'));
-    h+='<div class="narrow"><select id="mSel" class="input mono">'+opts.join('')+'</select></div>';
-  }else h+='<div class="warn">Sign in above first</div>';
-  if(e.model)h+='<div class="err" style="margin-top:8px">'+esc(e.model)+'</div>';
-  h+='</section>';
-  // Subscribers
-  const key=d.api_key||{},on=d.subscribers_on==='api'?'api':'logins';
-  h+='<section><h2>Subscribers</h2><div class="fade" style="font-size:13.5px">Subscribers run on</div><div class="radios">'+
-    '<label><input type="radio" name="subOn" value="logins"'+(on==='logins'?' checked':'')+'> Our logins (above)</label>'+
-    '<label><input type="radio" name="subOn" value="api"'+(on==='api'?' checked':'')+'> Anthropic API key</label></div>';
-  h+='<div class="micro" style="margin-bottom:8px">Anthropic API key</div>';
-  if(key.set)h+='<div class="row"><span class="mono dim">sk-ant-…'+esc(key.last4||'')+'</span><button class="btn sm" id="kRm">Remove</button></div>';
-  else h+='<div class="hrow"><input id="kIn" type="password" class="input mono" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"><button class="btn primary" id="kSave">Save</button></div>';
-  if(on==='api'&&!key.set)h+='<div class="warn" style="margin-top:10px;font-size:14px">Subscribers are set to run on an API key, but no key is saved.</div>';
+  // Which model each role runs on
+  const opts=d.options||[],lbl=id=>{const o=opts.find(x=>x.id===id);return o?o.label+' · '+o.via:(id||'nothing')};
+  const pick=(role,title,hint)=>{
+    const cur=d[role]||'',run=(d.running||{})[role];
+    let x='<div class="pick"><div><b>'+title+'</b><div class="fade" style="font-size:13px">'+hint+'</div></div><div class="narrow"><select class="input" data-role="'+role+'">'+
+      (cur?'':'<option value="" selected disabled>Choose a model</option>')+
+      opts.map(o=>'<option value="'+esc(o.id)+'"'+(o.id===cur?' selected':'')+'>'+esc(o.label+' · '+o.via)+(o.ready?'':' (not set up)')+'</option>').join('')+'</select>';
+    if(!run)x+='<div class="warn" style="margin-top:8px;font-size:14px">Nothing can run: set up a login or a key below.</div>';
+    else if(cur&&run!==cur)x+='<div class="warn" style="margin-top:8px;font-size:14px">Not set up yet, so running on '+esc(lbl(run))+'.</div>';
+    else x+='<div class="fade" style="margin-top:6px;font-size:13px">Running on '+esc(lbl(run))+'.</div>';
+    return x+'</div></div>';};
+  h+='<section><h2>Model</h2>'+pick('admins','Admins','You and the admin list, unmetered')+
+    pick('subscribers','Subscribers','Metered against the monthly allowance')+
+    (e.model?'<div class="err" style="margin-top:8px">'+esc(e.model)+'</div>':'')+'</section>';
+  // API keys
+  const keys=d.keys||{};
+  const keyRow=(kind,title,prefix)=>{const k=keys[kind]||{};
+    return '<div class="login"><b>'+title+'</b><div class="body">'+(k.set?'<span class="mono dim">'+prefix+'…'+esc(k.last4||'')+'</span>':
+      '<div class="hrow"><input id="k_'+kind+'" type="password" class="input mono" placeholder="'+prefix+'…" autocomplete="off" spellcheck="false"><button class="btn primary" data-save="'+kind+'" data-prefix="'+prefix+'">Save</button></div>')+
+      '</div><div>'+(k.set?'<button class="btn sm" data-rm="'+kind+'">Remove</button>':'')+'</div></div>';};
+  h+='<section><h2>API keys</h2>'+keyRow('openrouter','OpenRouter','sk-or-')+keyRow('anthropic','Anthropic','sk-ant-');
   if(e.sub)h+='<div class="err" style="margin-top:8px">'+esc(e.sub)+'</div>';
   else if(ms.keyMsg)h+='<div class="ok" style="margin-top:8px">'+esc(ms.keyMsg)+'</div>';
-  h+='<div class="hint">Paying customers should run on an API key: consumer Claude/ChatGPT plans are for personal use.</div></section>';
+  h+='<div class="hint">Paying customers should run on an API key (OpenRouter or Anthropic): consumer Claude/ChatGPT plans are for personal use.</div></section>';
   vb.innerHTML=h;
   bindModels(vb);
 }
@@ -553,18 +558,16 @@ function bindModels(vb){
     drawModels();if(ms.gpt)startPoll();});
   on('gOut',async()=>{e.chatgpt='';try{await jpost('/api/login/chatgpt',null,'DELETE');ms.gpt=null;}catch(err){if(err instanceof Gate)return;e.chatgpt=err.message;}reload();});
   const ci=$('#cCode');if(ci)ci.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#cConnect').click();}});
-  const sel=$('#mSel');
-  if(sel)sel.onchange=async()=>{e.model='';sel.disabled=true;
-    try{await jpost('/api/login/model',{model:sel.value});}catch(err){if(err instanceof Gate)return;e.model=err.message;}reload();};
-  vb.querySelectorAll('input[name=subOn]').forEach(r=>r.onchange=async()=>{e.sub='';ms.keyMsg='';
-    try{await jpost('/api/console/models',{subscribers_on:r.value});}catch(err){if(err instanceof Gate)return;e.sub=err.message;}reload();});
-  const saveKey=async v=>{e.sub='';ms.keyMsg='';
-    try{await jpost('/api/console/models',{anthropic_key:v});ms.keyMsg=v?'Key saved.':'Key removed.';}catch(err){if(err instanceof Gate)return;e.sub=err.message;}reload();};
-  on('kSave',()=>{const v=$('#kIn').value.trim();if(!v){e.sub='Paste a key first.';drawModels();return;}
-    if(!/^sk-ant-/.test(v)){e.sub='That does not look like an Anthropic key (sk-ant-…).';drawModels();return;}
-    $('#kSave').disabled=true;saveKey(v);});
-  const ki=$('#kIn');if(ki)ki.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#kSave').click();}});
-  on('kRm',()=>{$('#kRm').disabled=true;saveKey('');});
+  vb.querySelectorAll('select[data-role]').forEach(sel=>sel.onchange=async()=>{e.model='';sel.disabled=true;
+    try{await jpost('/api/console/models',{[sel.dataset.role]:sel.value});}catch(err){if(err instanceof Gate)return;e.model=err.message;}reload();});
+  const saveKey=async(kind,v)=>{e.sub='';ms.keyMsg='';
+    try{await jpost('/api/console/models',{[kind+'_key']:v});ms.keyMsg=v?'Key saved.':'Key removed.';}catch(err){if(err instanceof Gate)return;e.sub=err.message;}reload();};
+  vb.querySelectorAll('[data-save]').forEach(b=>{const kind=b.dataset.save,inp=$('#k_'+kind);
+    b.onclick=()=>{const v=inp.value.trim();if(!v){e.sub='Paste a key first.';drawModels();return;}
+      if(!v.startsWith(b.dataset.prefix)){e.sub='That does not look like a '+(kind==='openrouter'?'OpenRouter':'Anthropic')+' key ('+b.dataset.prefix+'…).';drawModels();return;}
+      b.disabled=true;saveKey(kind,v);};
+    inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();b.click();}});});
+  vb.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{b.disabled=true;saveKey(b.dataset.rm,'');});
 }
 
 /* ---------- usage ---------- */

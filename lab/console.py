@@ -147,7 +147,7 @@ def route(h, path, args, method, user):
                             "spend_usd": round(sum((bill.read(e, "usage.json").get(month) or {}).get("usd", 0) for _, e in people(lab)), 4),
                             "mrr_eur": len(subs) * price_eur(bill.config().get("price_label")),
                             "stripe": {"mode": stripe_mode(lab), "price_label": bill.config().get("price_label")},
-                            "disk": disk(lab.state), "model": lg.chosen() if lg.available() else None})
+                            "disk": disk(lab.state), "model": lab.models.spec("admins")})
     if what == "users":
         return h.send(200, {"users": users(lab)})
     if what == "apps":
@@ -160,24 +160,29 @@ def route(h, path, args, method, user):
             return h.send(404, {"error": "no such app"})
         return h.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts")} for m in boards.messages(bid, 0)]})
     if what == "models":
-        cfg = lab.models.read()
+        cfg, models = lab.models.read(), lab.models
         if method == "POST":
             body = h.body(8192) or {}
-            if body.get("subscribers_on") in ("logins", "api"):
-                cfg["subscribers_on"] = body["subscribers_on"]
-            if "anthropic_key" in body:
-                key = str(body["anthropic_key"] or "").strip()
-                if key and not key.startswith("sk-ant-"):
-                    return h.send(400, {"error": "an Anthropic API key starts with sk-ant-"})
-                cfg["anthropic_key"] = key
-            lab.models.write(cfg)
+            for role in ("admins", "subscribers"):
+                if role in body:
+                    if not any(o[0] == body[role] for o in main_options(lab)):
+                        return h.send(400, {"error": "unknown model"})
+                    cfg[role] = body[role]
+            for kind, prefix in (("anthropic", "sk-ant-"), ("openrouter", "sk-or-")):
+                if kind + "_key" in body:
+                    key = str(body[kind + "_key"] or "").strip()
+                    if key and not key.startswith(prefix):
+                        return h.send(400, {"error": f"that does not look like an {kind.title()} key ({prefix}…)"})
+                    cfg[kind + "_key"] = key
+            cfg.pop("subscribers_on", None)
+            models.write(cfg)
             return h.send(200, {"ok": True})
-        key = cfg.get("anthropic_key") or ""
-        return h.send(200, {"model": lg.chosen() if lg.available() else None, "models": lg.available(), "claude": lg.who("claude"),
-                            "chatgpt": lg.who("chatgpt"),
+        keys = {k: {"set": bool(cfg.get(k + "_key")), "last4": (cfg.get(k + "_key") or "")[-4:] or None} for k in ("anthropic", "openrouter")}
+        return h.send(200, {"claude": lg.who("claude"), "chatgpt": lg.who("chatgpt"),
                             "pending": {k: v for k, v in lg.pending.items() if k in ("kind", "url", "code")},
-                            "api_key": {"set": bool(key), "last4": key[-4:] if key else None},
-                            "subscribers_on": cfg.get("subscribers_on", "logins")})
+                            "options": [{"id": i, "label": label, "via": via, "ready": models.ready(i, cfg)} for i, label, via in main_options(lab)],
+                            "admins": cfg.get("admins"), "subscribers": cfg.get("subscribers"),
+                            "running": {r: models.spec(r, cfg) for r in ("admins", "subscribers")}, "keys": keys})
     if what == "usage":
         return h.send(200, usage(lab))
     if what == "subscriptions":
@@ -205,6 +210,10 @@ def route(h, path, args, method, user):
     if what == "storage":
         return h.send(200, storage(lab))
     return h.send(404, {"error": "not found"})
+
+
+def main_options(lab):
+    return lab.options
 
 
 def lab_ui():

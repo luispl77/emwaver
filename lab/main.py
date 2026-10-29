@@ -39,7 +39,7 @@ sys.path.insert(0, os.path.join(LAB, "kernel"))
 from kernel.boards.session import Session  # noqa: E402
 from kernel.harness.knowledge import Knowledge, load  # noqa: E402
 from kernel.harness.login import Logins  # noqa: E402
-from kernel.harness.models import Claude, ModelError  # noqa: E402
+from kernel.harness.models import Chat, Claude, ModelError  # noqa: E402
 
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
 
@@ -57,7 +57,16 @@ JAIL = os.path.join(LAB, "jail.sh")
 # A subscriber's allowance is measured in what their tokens would cost on the API, though they run on our own
 # subscription logins: USD per million tokens (input, output) by family; a cache write is 1.25x input, a read 0.1x.
 # billing.json "prices": {"sonnet": [3, 15]} overrides one; "cap_usd" is the month's allowance.
-PRICES = {"opus": (5, 25), "sonnet": (3, 15), "haiku": (1, 5), "gpt": (1.25, 10)}
+PRICES = {"opus": (5, 25), "sonnet": (3, 15), "haiku": (1, 5), "gpt": (1.25, 10), "deepseek": (0.15, 0.6)}
+# What the console offers as the agent's model, per role (Luis 27696/27697: switched there, never on emwaver.ai).
+# login:<id> runs on the Claude/ChatGPT logins signed in on the console, anthropic:<id> on the Anthropic API key,
+# openrouter:<id> on the OpenRouter key.
+OPTIONS = [("openrouter:deepseek/deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash 1017", "OpenRouter"),
+           ("login:claude-sonnet-5-5", "Claude Sonnet 5.5", "our Claude login"),
+           ("login:claude-opus-5-5", "Claude Opus 5.5", "our Claude login"),
+           ("login:gpt-5.5", "GPT-5.5", "our ChatGPT login"),
+           ("anthropic:claude-sonnet-5-5", "Claude Sonnet 5.5", "Anthropic API key")]
+OPENROUTER = "https://openrouter.ai/api/v1"
 LIVE = ("active", "trialing", "past_due")  # past_due: Stripe is still retrying the card
 UI = os.path.join(LAB, "ui")
 TEMPLATES = os.path.join(LAB, "templates")
@@ -297,6 +306,10 @@ class Tap:
                     continue
                 u = ((event.get("message") or {}).get("usage") if event.get("type") == "message_start"
                      else event.get("usage") or (event.get("response") or {}).get("usage"))  # Claude, or ChatGPT's last event
+                if isinstance(u, dict) and "prompt_tokens" in u:  # chat completions (OpenRouter): cache hits inside prompt
+                    cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
+                    u = {"input_tokens": (u.get("prompt_tokens") or 0) - cached, "cache_read_input_tokens": cached,
+                         "output_tokens": u.get("completion_tokens") or 0}
                 if isinstance((u or {}).get("input_tokens_details"), dict):  # ChatGPT counts its cache hits inside input
                     cached = u["input_tokens_details"].get("cached_tokens") or 0
                     u = {"input_tokens": u.get("input_tokens", 0) - cached, "cache_read_input_tokens": cached,
@@ -330,51 +343,77 @@ def metered(model, billing, email):
 
 
 class ModelsConfig:
-    """What the console's Models page sets beyond the logins: whether subscribers run on the admins' logins (Luis
-    20258) or on an Anthropic API key, and that key. $LAB_STATE/models.json, owner-only."""
+    """The console's Models page: which model admins and subscribers run on (OPTIONS specs) and the API keys behind
+    them. $LAB_STATE/models.json, owner-only. The Claude/ChatGPT logins themselves are the kernel's Logins."""
 
-    def __init__(self, state):
-        self.path = os.path.join(state, "models.json")
+    def __init__(self, state, logins):
+        self.path, self.logins = os.path.join(state, "models.json"), logins
 
     def read(self):
         try:
             with open(self.path, encoding="utf-8") as f:
-                return json.load(f)
+                cfg = json.load(f)
         except (OSError, ValueError):
-            return {}
+            cfg = {}
+        if "subscribers" not in cfg and cfg.get("subscribers_on") == "api":  # the first console's switch
+            cfg["subscribers"] = "anthropic:" + MODEL
+        return cfg
 
     def write(self, cfg):
         with open(os.open(self.path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
         os.replace(self.path + ".tmp", self.path)
 
-    def api_key(self):
-        """The key subscribers run on, or None when they run on the logins."""
+    def ready(self, spec, cfg=None):
+        cfg = self.read() if cfg is None else cfg
+        kind, _, mid = (spec or "").partition(":")
+        if kind == "login":
+            return mid in self.logins.available()
+        return bool(kind in ("anthropic", "openrouter") and cfg.get(kind + "_key") and any(o[0] == spec for o in OPTIONS))
+
+    def spec(self, role, cfg=None):
+        """The model `role` ("admins" or "subscribers") runs on: the console's choice when it can run, else the
+        logins' chosen model; None when nothing can run."""
+        cfg = self.read() if cfg is None else cfg
+        chosen = cfg.get(role) or ("openrouter:deepseek/deepseek-v4.1-flash-1017" if role == "subscribers" else None)
+        if chosen and self.ready(chosen, cfg):
+            return chosen
+        return "login:" + self.logins.chosen() if self.logins.available() else None
+
+    def build(self, spec, name=None):
+        kind, _, mid = (spec or "").partition(":")
         cfg = self.read()
-        return cfg.get("anthropic_key") or None if cfg.get("subscribers_on") == "api" else None
+        if kind == "login":
+            return self.logins.model(name if name in self.logins.available() else mid)
+        if kind == "anthropic":
+            return Claude(name or mid, api_key=cfg["anthropic_key"], cc_version="0")
+        if kind == "openrouter":
+            return Chat(mid, OPENROUTER, cfg["openrouter_key"], {"HTTP-Referer": "https://emwaver.ai", "X-Title": "EMWaver"})
+        return None
 
 
-class Subscriber:
-    """What the kernel asks a `logins` for, for a subscriber's app: model() before each turn, claude_model() for a
-    subagent. On the admins' logins (Luis 20258) or, when the console says so, on the Anthropic API key; metered
-    against the monthly allowance either way."""
+class Route:
+    """What the kernel asks a `logins` for, for one person's app: model() before each turn, claude_model() for a
+    subagent. Admins run on the console's admin model; subscribers on the subscriber model, metered against the
+    monthly allowance (Luis 20258, 27696)."""
 
-    def __init__(self, logins, billing, email, models):
-        self.logins, self.billing, self.email, self.models = logins, billing, email, models
+    def __init__(self, models, billing, email, admin):
+        self.models, self.billing, self.email, self.admin = models, billing, email, admin
+
+    def wrap(self, model):
+        return model if self.admin else metered(model, self.billing, self.email)
 
     def model(self, name=None):
-        key = self.models.api_key()
-        if key:
-            name = name if name and name.startswith("claude") else MODEL if MODEL.startswith("claude") else "claude-sonnet-5-5"
-            return metered(Claude(name, api_key=key, cc_version="0"), self.billing, self.email)
-        return metered(self.logins.model(name), self.billing, self.email)
+        return self.wrap(self.models.build(self.models.spec("admins" if self.admin else "subscribers")))
 
     def claude_model(self, name):
-        key = self.models.api_key()
-        if key:
-            return metered(Claude(name, api_key=key, cc_version="0"), self.billing, self.email)
-        return metered(self.logins.claude_model(name), self.billing, self.email)
-
+        spec = self.models.spec("admins" if self.admin else "subscribers") or ""
+        kind = spec.partition(":")[0]
+        if kind == "login":
+            return self.wrap(self.models.logins.claude_model(name))
+        if kind == "anthropic":
+            return self.wrap(self.models.build(spec, name))
+        return None  # OpenRouter: a subagent runs on the agent's own model
 
 class Lab:
     """One kernel entity per app, per person (Luis 20215, 20218): users/<who>/apps/<name>/ is that entity's folder
@@ -387,7 +426,7 @@ class Lab:
         os.makedirs(self.users, exist_ok=True)
         self.logins = Logins(state, default=MODEL)
         self.billing = Billing(state, self.users)
-        self.models, self.admins = ModelsConfig(state), ADMINS
+        self.models, self.admins, self.options = ModelsConfig(state, self.logins), ADMINS, OPTIONS
         self.pack = load(os.path.join(LAB, "knowledge"))
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
@@ -426,7 +465,7 @@ class Lab:
             jail = {"EMW_APP": os.path.realpath(folder), "EMW_HOME": os.path.join(self.users, self.who(email), "home"),
                     "EMW_ROLE": "admin" if admin else "subscriber"}
             s = Session(folder, NAME, Knowledge(folder, NAME, pack, prompt="prompt.md"), None, state, env=jail,
-                        run_as={"executable": JAIL}, logins=self.logins if admin else Subscriber(self.logins, self.billing, email, self.models),
+                        run_as={"executable": JAIL}, logins=Route(self.models, self.billing, email, admin),
                         readable=["/src/emwaver"] if admin else [TEMPLATES])
             s.start()
             self.sessions[key] = s
@@ -604,7 +643,7 @@ class Handler(BaseHTTPRequestHandler):
                       "renews": plan.get("period_end"), "ending": plan.get("cancel_at_period_end", False),
                       "used": min(1.0, round(bill.spent(user["email"]) / bill.cap(), 3)), "manage": bool(plan.get("customer"))}}
             if admin:  # the model setup is the console's (console.emwaver.ai); the page only warns when there is none
-                me.update({"model": lg.chosen() if lg.available() else None, "console": "https://console.emwaver.ai/"})
+                me.update({"model": lab.models.spec("admins"), "console": "https://console.emwaver.ai/"})
             return self.send(200, me)
         if path in ("/api/billing/checkout", "/api/billing/portal") and method == "POST":
             if admin or not bill.open():
