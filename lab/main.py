@@ -709,7 +709,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(302, "", headers=[("Location", "/")])  # the old static site's paths (device, news, docs…) are retired
         if not user:
             if path.startswith("/app/"):
-                return self.send(302, "", headers=[("Location", "/login?next=" + quote(path))])
+                found = re.fullmatch(r"/app/([a-z0-9-]+)(/.*)?", path)  # Home first, then sign in (Luís 29179)
+                return self.send(302, "", headers=[("Location", "/#app=" + found[1] if found else "/")])
             return self.send(401, {"error": "not signed in", "signed_in": False})
         found = re.fullmatch(r"/app/([a-z0-9-]+)(/.*)?", path)
         if found:

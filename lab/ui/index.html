@@ -565,8 +565,8 @@ async function api(path,opt){
   const t=await r.text();return t?JSON.parse(t):{};
 }
 const jpost=(p,b,m)=>api(p,{method:m||'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b==null?{}:b)});
-function showBanner(t,link){const b=$('#banner');b.textContent=t;
-  if(link){const a=document.createElement('a');a.href=loginURL();a.textContent=link;b.appendChild(a);}
+function showBanner(t,link,next){const b=$('#banner');b.textContent=t;
+  if(link){b.append(' ');const a=document.createElement('a');a.href=loginURL(next);a.textContent=link;b.appendChild(a);}
   b.classList.add('on');}
 function loginURL(next){return '/signin?next='+encodeURIComponent(next||(location.pathname+location.search+location.hash));}
 function signIn(next){visit('signin');location.href=loginURL(next);}
@@ -844,7 +844,8 @@ function goHome(replace){
 function route(keepNotice){
   const m=/^#app=([a-z0-9-]{1,40})$/.exec(location.hash);
   const name=m?m[1]:null;
-  if(name&&signedIn===false){signIn();return;}
+  // signed out, a link into an app: Home first (consent, the film), with a banner to sign in and open it (Luís 29179)
+  if(name&&signedIn===false){history.replaceState(null,'',location.pathname+location.search);showBanner('Sign in to open this app.','Sign in','/#app='+name);route();return;}
   if(name===curApp&&document.body.dataset.view===(name?'app':'home'))return;
   if(!keepNotice)setNotice('');
   curApp=name;
@@ -1292,7 +1293,6 @@ function renderSettings(){
   try{await loadMe();setAuth(true);visit('landed');visit('signed_in');}
   catch(e){
     setAuth(false);visit('landed');
-    if(/^#app=/.test(location.hash)){signIn();return;}   // a shared link to an app: sign in first
     route();loadApps();return;
   }
   route();loadApps();
@@ -1337,7 +1337,9 @@ fetch('/api/plans').then(r=>r.json()).then(p=>{if(p.open&&p.price){const f=docum
   // on every load, like Monte Lua's (Luís 28320); ?replayintro, from tuning it, is still accepted and dropped
   const q=new URLSearchParams(location.search);
   if(q.has('replayintro')){q.delete('replayintro');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}
-  if(/^#app=/.test(location.hash))return;   // a link straight into an app is not an arrival
+  // a link straight into an app is not an arrival, for someone who agreed before; a first visit still sees this first (29179)
+  let agreed=false;try{agreed=!!localStorage.getItem('emw-consent');}catch(e){}
+  if(/^#app=/.test(location.hash)&&agreed)return;
   const INK='#d6ecf8',L=[3,4,4,3],X0=150,X1=246;
   const cols=L.map((n,l)=>Array.from({length:n},(_,i)=>({x:X0+(X1-X0)*l/(L.length-1),y:28+(126-28)*(i+.5)/n})));
   let g='';
