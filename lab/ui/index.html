@@ -108,14 +108,17 @@ body[data-auth="in"] #home .sub{display:none}
 #buildRow .btn.primary{padding:8px 20px;font-size:14.5px;border-radius:12px}
 .linkbtn{background:none;border:0;padding:4px 2px;cursor:pointer;color:var(--inkFade);font-size:13px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(232,238,246,.2)}
 .linkbtn:hover{color:var(--inkDim);text-decoration-color:var(--inkDim)}
-#boardChip{display:flex;justify-content:center}
+/* the board's state lives in the prompt's own row (Luís 27913): the chip takes the Connect button's place, a note or
+   an error is one line beside it, and nothing appears under the panel to push the layout around */
+#boardChip{display:inline-flex;min-width:0;max-width:100%}
 #boardChip:empty{display:none}
-.bchip{display:inline-flex;align-items:center;gap:8px;max-width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--inkDim);border-radius:999px;padding:3px 4px 3px 10px;font-family:var(--mono);font-size:12px}
-.bchip i{width:7px;height:7px;border-radius:50%;background:var(--inkDim);flex:none}
-.bchip span{overflow-wrap:anywhere;line-height:1.35}
+#buildRow.has-board #connectBtn,#buildRow.has-board #dfuBtn{display:none}
+.bchip{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;background:rgba(46,230,240,.08);border:1px solid rgba(46,230,240,.3);color:var(--ink);border-radius:12px;padding:5px 4px 5px 12px;font-size:13.5px}
+.bchip i{width:7px;height:7px;border-radius:50%;background:var(--sky);flex:none;box-shadow:0 0 8px var(--sky)}
+.bchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
 .bchip button{background:none;border:0;cursor:pointer;color:var(--inkFade);font-size:15px;line-height:1;padding:2px 6px}
 .bchip button:hover{color:var(--danger)}
-#boardMsg{font-size:13px;color:var(--inkDim);text-align:center}
+#boardMsg{flex:1 1 0;min-width:0;font-size:13px;color:var(--inkFade);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #boardMsg.err{color:var(--danger)}
 #boardMsg:empty{display:none}
 .hint{font-size:12px;color:var(--inkFade);text-align:center;line-height:1.45}
@@ -379,12 +382,12 @@ body.collapsed #appPane{padding-right:0}
               <div id="buildRow">
                 <button type="button" class="btn" id="connectBtn">Connect your board</button>
                 <button type="button" class="linkbtn" id="dfuBtn">In DFU mode?</button>
+                <span id="boardChip"></span>
+                <span id="boardMsg" role="status"></span>
                 <span class="sp"></span>
                 <button type="submit" class="btn primary" id="buildBtn">Sign in and build</button>
               </div>
             </div>
-            <div id="boardChip"></div>
-            <div id="boardMsg"></div>
             <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
           </form>
           <div id="tplSec" hidden><div id="tplList"></div></div>
@@ -758,11 +761,13 @@ function boardName(v,p){
 let board=null; // {name, ids, api, text, chip}
 function renderBoard(msg,isErr){
   const c=$('#boardChip');
+  $('#buildRow').classList.toggle('has-board',!!board);
   if(board){
-    c.innerHTML='<span class="bchip" title="'+esc(board.title||'')+'"><i></i><span>'+esc(board.chip)+'</span><button type="button" aria-label="Forget this board">×</button></span>';
+    c.innerHTML='<span class="bchip" title="'+esc([board.chip,board.title].filter(Boolean).join('\n'))+'"><i></i><span>'+esc(board.name)+'</span><button type="button" aria-label="Forget this board">×</button></span>';
     c.querySelector('button').onclick=()=>{board=null;renderBoard();updateBuild();};
   }else c.innerHTML='';
-  const m=$('#boardMsg');m.textContent=msg||'';m.classList.toggle('err',!!isErr);
+  const m=$('#boardMsg');m.textContent=msg||'';m.title=msg||'';m.classList.toggle('err',!!isErr);
+  clearTimeout(renderBoard.t);if(msg&&isErr)renderBoard.t=setTimeout(()=>{if(m.textContent===msg)m.textContent='';},8000);
 }
 function describe(vid,pid,api,productName){
   const hasIds=vid!=null&&pid!=null;
@@ -789,15 +794,15 @@ async function identify(kind){
     board=b;renderBoard();updateBuild();
   }catch(err){
     // closing the browser's picker throws NotFoundError: that is not a failure
-    if(err&&err.name==='NotFoundError')renderBoard(board?'':'No board selected.',false);
-    else renderBoard('Could not select a board: '+((err&&err.message)||err),true);
+    if(err&&err.name==='NotFoundError')renderBoard();   // closing the picker is a choice, not news
+    else{renderBoard('Couldn’t connect',true);$('#boardMsg').title=String((err&&err.message)||err);}
   }
 }
 (function(){
   const hasS=!!navigator.serial,hasU=!!navigator.usb;
   if(!hasS&&!hasU){   // a phone, or Safari/Firefox: build the same; the board is plugged in later, on a computer (Luís 27479)
     $('#connectBtn').hidden=true;$('#dfuBtn').hidden=true;
-    $('#boardMsg').textContent='Build from here. You plug the board in later, on a computer with Chrome or Edge.';
+    const m=$('#boardMsg');m.textContent='Plug in the board later, on a computer with Chrome or Edge.';m.style.whiteSpace='normal';
     return;
   }
   if(!hasU)$('#dfuBtn').hidden=true;
