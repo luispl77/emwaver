@@ -121,6 +121,22 @@ td.own{max-width:0;width:26%;overflow:hidden;text-overflow:ellipsis;white-space:
 .mode{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--inkDim)}
 .mode.live{color:var(--aquaBright);border-color:rgba(31,168,255,.45)}
 .mode.test{color:var(--copper);border-color:rgba(255,176,32,.45)}
+/* conversations (Luis 28042, PM Hub's Agents' conversations) */
+.seg{display:inline-flex;gap:2px;background:rgba(255,255,255,.04);border-radius:10px;padding:3px}
+.seg button{background:none;border:0;border-radius:8px;padding:4px 12px;cursor:pointer;color:var(--inkDim);font-size:13.5px}
+.seg button.on{background:rgba(255,255,255,.1);color:var(--ink)}
+.seg button i{font-style:normal;color:var(--inkFade);margin-left:6px;font-family:var(--mono);font-size:12px}
+#cq{max-width:320px}
+#cw{max-width:240px;width:auto}
+td.conv{max-width:0;width:46%}
+td.conv b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.conv .d{color:var(--inkFade);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.conv .d .tag{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:6px;color:var(--inkDim)}
+td.per b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+td.per .d{color:var(--inkFade);font-size:12.5px}
+.ws{white-space:nowrap}.ws.working{color:var(--sky)}.ws.working:before{content:"● "}.ws.asleep{color:var(--inkFade)}
+.aic{width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;vertical-align:middle;margin-right:8px;background:linear-gradient(145deg,var(--c1,#3b7bff),var(--c2,#0c2a80))}
+.aic svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 11px;font-size:13px;color:var(--inkDim)}
 .chip button{background:none;border:0;cursor:pointer;color:var(--inkFade);font-size:15px;line-height:1;padding:1px 6px}
 .chip button:hover{color:var(--ink)}
@@ -202,7 +218,8 @@ input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
   table.stack tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--hair)}
   table.stack td{border:0;padding:0;display:block;background:none!important}
   table.stack td.own{max-width:none;width:auto;white-space:normal;overflow-wrap:anywhere}
-  table.stack td.em,table.stack td.title{flex:1 1 100%;max-width:none;width:auto;min-width:0}
+  table.stack td.em,table.stack td.title,table.stack td.conv{flex:1 1 100%;max-width:none;width:auto;min-width:0}
+  table.stack td.per{flex:1 1 100%}
   table.stack td.hn{display:none}
   table.stack td.n{text-align:left}
   table.stack td[data-l]::before{content:attr(data-l) " ";color:var(--inkFade);font-family:var(--sans)}
@@ -228,6 +245,7 @@ input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
     <a href="#/users" data-r="/users">Users</a>
     <a href="#/signups" data-r="/signups">Sign-ups</a>
     <div class="micro grp">Agent</div>
+    <a href="#/conversations" data-r="/conversations">Conversations</a>
     <a href="#/apps" data-r="/apps">Apps</a>
     <a href="#/models" data-r="/models">Models</a>
     <div class="micro grp">Money</div>
@@ -254,6 +272,7 @@ input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
   <p id="gText"></p>
   <p id="gLink"></p>
 </div></div>
+<script src="/ui/icons.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -316,7 +335,7 @@ const errLine=e=>'<div class="err">Could not load: '+esc(e.message||e)+'</div>';
 /* ---------- router ---------- */
 const VIEWS={
   '/':['Overview',vOverview],'/users':['Users',vUsers],'/signups':['Sign-ups',vSignups],
-  '/apps':['Apps',vApps],'/models':['Models',vModels],'/usage':['Usage',vUsage],
+  '/conversations':['Conversations',vConvs],'/apps':['Apps',vApps],'/models':['Models',vModels],'/usage':['Usage',vUsage],
   '/subscriptions':['Subscriptions',vSubs],'/ads':['Ads',vAds],'/settings':['Settings',vSettings],'/storage':['Storage',vStorage]};
 let seq=0,route={path:'/',q:new URLSearchParams()};
 function parseHash(){const h=location.hash.replace(/^#/,'')||'/';const i=h.indexOf('?');
@@ -404,6 +423,53 @@ async function vSignups(vb,my){
   }
   vb.innerHTML=h;
   vb.querySelectorAll('tr[data-who]').forEach(tr=>tr.onclick=()=>{location.hash='#/apps?who='+encodeURIComponent(tr.dataset.who);});
+}
+
+/* ---------- conversations: every app's chat, every person (Luis 28042) ---------- */
+let cf={q:'',state:'all',who:''};
+function aicon(c){
+  const I=window.APP_ICONS||{},C=window.APP_COLORS||{},keys=Object.keys(C);
+  let h=0;for(const ch of c.name)h=(h*31+ch.charCodeAt(0))>>>0;
+  const col=C[c.color]||C[keys[h%(keys.length||1)]]||['#3b7bff','#0c2a80'];
+  return '<span class="aic" style="--c1:'+col[0]+';--c2:'+col[1]+'"><svg viewBox="0 0 24 24">'+(I[c.icon]||I.chip||'')+'</svg></span>';
+}
+async function vConvs(vb,my){
+  const d=await api('/api/console/conversations');if(!live(my))return;
+  const all=d.conversations||[];
+  if(route.q.get('who'))cf.who=route.q.get('who');
+  const people=[...new Map(all.map(c=>[c.who,c.email||c.who])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  const count=st=>all.filter(c=>st==='all'||c.status===st).length;
+  const draw=()=>{
+    const q=cf.q.trim().toLowerCase();
+    const rows=all.filter(c=>(cf.state==='all'||c.status===cf.state)&&(!cf.who||c.who===cf.who)&&
+      (!q||[c.email,c.who,c.title,c.name,c.latest,c.first,c.board].join(' ').toLowerCase().includes(q)));
+    let h='';
+    if(!rows.length)h='<div class="empty">'+(all.length?'Nothing matches.':'No conversations yet.')+'</div>';
+    else{
+      h='<div class="fade" style="font-size:13px;margin:-6px 0 10px;text-align:right">'+rows.length+' conversation'+(rows.length===1?'':'s')+'</div>'+
+        '<div class="tw"><table class="stack"><thead><tr><th>Person</th><th>Conversation</th><th>Status</th><th class="hn">App</th><th class="hn">Model</th><th class="n">Msgs</th><th class="n hn">Turns</th><th>Last</th></tr></thead><tbody>';
+      rows.forEach(c=>{
+        const lt=c.last?(c.last.kind==='human'?'You: ':'')+c.last.text:'';
+        h+='<tr class="click" data-k="'+esc(c.who+'/'+c.name)+'"><td class="per"><b title="'+esc(c.email)+'">'+esc(c.email||c.who)+'</b><div class="d">'+pill(c.role)+'</div></td>'+
+          '<td class="conv"><b title="'+esc(c.latest)+'">'+esc(c.latest||'—')+'</b><div class="d"><span class="tag">'+num(c.requests)+' asks</span>'+esc(lt.replace(/\s+/g,' '))+'</div></td>'+
+          '<td><span class="ws '+esc(c.status)+'">'+esc(c.status)+'</span></td>'+
+          '<td class="hn" style="white-space:nowrap">'+aicon(c)+esc(c.title||c.name)+(c.board?'<div class="fade mono" style="font-size:11.5px;margin:2px 0 0 34px;max-width:220px;overflow:hidden;text-overflow:ellipsis" title="'+esc(c.board)+'">'+esc(c.board)+'</div>':'')+'</td>'+
+          '<td class="hn mono dim" style="font-size:12.5px;white-space:nowrap" title="'+esc(c.model)+'">'+esc((c.model||'—').split('/').pop().replace(/-\d{4}$/,''))+'</td>'+
+          '<td class="n" data-l="msgs">'+num(c.messages)+'</td><td class="n hn">'+num(c.turns)+'</td><td class="t">'+rel(c.updated)+'</td></tr>';
+      });
+      h+='</tbody></table></div>';
+    }
+    $('#cRows').innerHTML=h;
+    $('#cRows').querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>{const c=all.find(x=>x.who+'/'+x.name===tr.dataset.k);openChat(c,tr);});
+    if(chatKey)$('#cRows').querySelectorAll('tr[data-k]').forEach(tr=>tr.classList.toggle('sel',tr.dataset.k===chatKey));
+  };
+  vb.innerHTML='<div class="tools"><input id="cq" class="input" placeholder="Search person, app or message…" value="'+esc(cf.q)+'">'+
+    '<div class="seg" id="cs">'+[['all','All'],['working','Working'],['idle','Idle'],['asleep','Asleep']].map(([k,l])=>'<button data-s="'+k+'"'+(cf.state===k?' class="on"':'')+'>'+l+'<i>'+count(k)+'</i></button>').join('')+'</div>'+
+    '<select id="cw" class="input"><option value="">All people</option>'+people.map(([w,e])=>'<option value="'+esc(w)+'"'+(cf.who===w?' selected':'')+'>'+esc(e)+'</option>').join('')+'</select></div><div id="cRows"></div>';
+  $('#cq').oninput=e=>{cf.q=e.target.value;draw();};
+  $('#cs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cf.state=b.dataset.s;$('#cs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw();};
+  $('#cw').onchange=e=>{cf.who=e.target.value;draw();};
+  draw();
 }
 
 /* ---------- apps + chat ---------- */

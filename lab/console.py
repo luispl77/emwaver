@@ -6,6 +6,7 @@ Luis 27479). Cloudflare Access guards the whole host; admins (LAB_ADMINS) only.
 
 import json
 import os
+import sqlite3
 import re
 import shutil
 import subprocess
@@ -42,12 +43,61 @@ def last_active(lab, who):
     return int(newest) or None
 
 
-def board(lab, email, name):
-    sess = lab.session(email, name)
-    if not sess:
-        return None, None
-    boards = sess.boards
-    return boards, boards.own(boards.person(email, role="operator"))
+def db_messages(lab, who, name):
+    """An app entity's board messages, read straight from its kernel.db (read-only): listing never starts an agent."""
+    path = os.path.join(lab.users, who, "entities", name, "kernel.db")
+    if not os.path.isfile(path):
+        return []
+    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2)
+    try:
+        db.row_factory = sqlite3.Row
+        return [dict(r) for r in db.execute("SELECT id, author, kind, text, ts, model FROM messages ORDER BY id")]
+    finally:
+        db.close()
+
+
+def turns(lab, who, name):
+    """How many turns the entity has run: its events log's turn-end lines."""
+    path, n = os.path.join(lab.users, who, "entities", name, "events.jsonl"), 0
+    try:
+        with open(path, "rb") as f:
+            for line in f:
+                if b'"kind": "turn"' in line and b'"text": "end"' in line:
+                    n += 1
+    except OSError:
+        pass
+    return n
+
+
+def conversations(lab):
+    """Every app conversation of every person (Luis 28042, PM Hub's Agents' conversations): one entity per app."""
+    out = []
+    for who, email in people(lab):
+        for a in lab.listed(lab.apps(email)):
+            try:
+                ms = db_messages(lab, who, a["name"])
+            except sqlite3.Error:
+                ms = []
+            humans = [m for m in ms if m["kind"] == "human"]
+            first = next((m["text"] for m in humans if len(m["text"].split()) > 2), humans[0]["text"] if humans else "")
+            latest = next((m["text"] for m in reversed(humans) if len(m["text"].split()) > 2), first)
+            last = ms[-1] if ms else None
+            role = lab.role(email)
+            model = next((m["model"] for m in reversed(ms) if m.get("model")), "")
+            if not model and getattr(lab, "models", None):  # the board does not record it: what this role runs on now
+                model = (lab.models.spec("admins" if role == "admin" else "subscribers") or "").partition(":")[2]
+            sess = lab.sessions.get((who, a["name"]))
+            try:
+                state = "working" if sess and sess.busy() else "idle" if sess else "asleep"
+            except Exception:  # noqa: BLE001 - a session mid-start
+                state = "idle"
+            out.append({"who": who, "email": email, "role": role, "latest": latest[:300], "name": a["name"], "title": a["title"],
+                        "board": a.get("board", ""), "icon": a.get("icon", ""), "color": a.get("color", ""),
+                        "first": first[:300], "last": {"text": last["text"][:300], "author": last["author"], "kind": last["kind"],
+                                                       "ts": last["ts"]} if last else None,
+                        "messages": len(ms), "requests": len(humans), "turns": turns(lab, who, a["name"]),
+                        "model": model, "status": state, "updated": max(a["updated"], last["ts"] if last else 0)})
+    return sorted(out, key=lambda c: -c["updated"])
 
 
 def users(lab):
@@ -70,9 +120,8 @@ def apps(lab):
     for who, email in people(lab):
         for a in lab.listed(lab.apps(email)):
             try:
-                boards, bid = board(lab, email, a["name"])
-                count = len(boards.messages(bid, 0)) if boards else 0
-            except Exception:  # noqa: BLE001 - one broken entity never hides the others
+                count = len(db_messages(lab, who, a["name"]))
+            except sqlite3.Error:  # one broken entity never hides the others
                 count = 0
             out.append({"who": who, "email": email, **a, "messages": count})
     return sorted(out, key=lambda a: -a["updated"])
@@ -155,10 +204,11 @@ def route(h, path, args, method, user):
     if what == "chat":
         who, name = args.get("who", ""), args.get("app", "")
         email = lab.email_of(who) if who in os.listdir(lab.users) else None
-        boards, bid = board(lab, email, name) if email and lab.describe(lab.apps(email), name) else (None, None)
-        if not boards:
+        if not email or not lab.describe(lab.apps(email), name):
             return h.send(404, {"error": "no such app"})
-        return h.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts")} for m in boards.messages(bid, 0)]})
+        return h.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "model")} for m in db_messages(lab, who, name)]})
+    if what == "conversations":
+        return h.send(200, {"conversations": conversations(lab)})
     if what == "models":
         cfg, models = lab.models.read(), lab.models
         if method == "POST":
