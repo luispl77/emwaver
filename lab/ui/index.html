@@ -339,9 +339,42 @@ body.collapsed #appPane{padding-right:0}
   #msgs{padding:10px 14px 14px}
   #composer{padding:4px 10px 10px}
 }
+
+/* consent screen (Luís 27989, Monte Lua's IntroScreen): what EMWaver is at a glance, educational use only, I agree.
+   Once per browser (localStorage emw-consent); the page under it is already loaded, so nothing waits on the click. */
+#consent{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:2rem;overflow-y:auto;background:#060809}
+#consent[hidden]{display:none}
+#consent .cbg{position:fixed;inset:-40px;background:url(/ui/bg-poster.jpg) center/cover;filter:blur(18px) saturate(.8) brightness(.45);pointer-events:none}
+#consent .cbg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 45%,rgba(6,8,9,.55),rgba(6,8,9,.9))}
+#consent .ccard{position:relative;width:min(100%,620px);display:flex;flex-direction:column;align-items:center;gap:1.3rem;text-align:center}
+#consent .clogo{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:500;letter-spacing:-.01em}
+#consent .clogo img{width:52px;height:52px;border-radius:13px;box-shadow:0 10px 24px rgba(0,0,0,.6)}
+.cdiag{display:block;width:min(560px,100%);height:auto;overflow:visible;fill:#d6ecf8;font-family:var(--sans)}
+.cdiag .cap{fill-opacity:.65;letter-spacing:1.6px}
+.cdiag .sig{stroke-dasharray:14 200;animation:cdSig 2.4s linear infinite}
+@keyframes cdSig{from{stroke-dashoffset:214}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){.cdiag .sig{animation:none;stroke-dasharray:none}}
+@media (max-height:520px){.cdiag{display:none}}
+#consent .cbody{margin:0;max-width:34rem;color:var(--inkDim);font-size:15.5px;line-height:1.6}
+#consent .cnote{margin:0;max-width:36rem;color:#dce9f5;line-height:1.65;font-size:14.5px;font-style:italic}
+#consent .cagree{margin-top:.6rem;border:1px solid rgba(31,168,255,.55);border-radius:999px;padding:.8rem 2.6rem;color:#eaf8ff;
+  background:rgba(26,37,54,.54);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;font-size:14px;animation:cGlow 3.2s ease-in-out 1.7s infinite}
+#consent .cagree:hover{border-color:rgba(31,168,255,.85);transform:translateY(-1px)}
+@keyframes cGlow{50%{box-shadow:0 0 22px rgba(31,168,255,.35)}}
+@media (max-width:560px){#consent{padding:1.5rem 1.25rem}#consent .clogo{font-size:26px}}
 </style>
 </head>
 <body data-tab="app" data-view="home">
+<section id="consent" hidden aria-label="EMWaver is for educational use">
+  <div class="cbg" aria-hidden="true"></div>
+  <div class="ccard">
+    <div class="clogo"><img src="/ui/logo.png" alt=""><span>EMWaver</span></div>
+    <svg class="cdiag" id="cdiag" viewBox="-2 0 474 166" role="img" aria-label="You plug an STM32, ESP32 or Arduino board into your computer; a neural network writes the firmware, flashes it and runs it."></svg>
+    <p class="cbody">Plug a microcontroller into your computer and say what you want it to do. <span class="agentName">EMWaver SI</span>, an AI, writes the firmware and the app, flashes the board and runs it, all from this page.</p>
+    <p class="cnote">EMWaver is for educational purposes only. Use it on hardware, radios and cards you own or are authorised to test, and within the law where you are. What the AI writes can be wrong: check it before you rely on it.</p>
+    <button type="button" class="cagree" id="cAgree">I agree</button>
+  </div>
+</section>
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/bg3p/emwaver-bg-portrait-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="appsDlg" aria-label="All apps"><div id="appsSec"><div class="shead"><span>All apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <header id="top">
@@ -1077,6 +1110,42 @@ function renderSettings(){
 // the subscription, once open, replaces "by invitation" in the footer
 fetch('/api/plans').then(r=>r.json()).then(p=>{if(p.open&&p.price){const f=document.getElementById('footPlan');
   f.innerHTML='EMWaver Lab · '+p.price.replace(/[<>&]/g,'')+'<span class="sep">·</span><a href="/login?next=%2F%23subscribe">Subscribe</a>';}}).catch(()=>{});
+
+// consent screen (Luís 27989): the diagram is drawn here, like Monte Lua's ConsentDiagram; I agree is remembered per browser
+(()=>{
+  const el=document.getElementById('consent');
+  let seen=false;try{seen=localStorage.getItem('emw-consent')==='1';}catch(e){}
+  if(seen)return;
+  const INK='#d6ecf8',L=[3,4,4,3],X0=150,X1=246;
+  const cols=L.map((n,l)=>Array.from({length:n},(_,i)=>({x:X0+(X1-X0)*l/(L.length-1),y:28+(126-28)*(i+.5)/n})));
+  let g='';
+  // you plug in: a board (chip, pin rows, LED) and its USB cable running into the net
+  g+='<rect x="0" y="34" width="128" height="84" fill="rgba(5,10,16,.55)" stroke="'+INK+'" stroke-opacity=".55"/>';
+  g+='<rect x="22" y="58" width="62" height="36" rx="3" fill="#0b1520" stroke="'+INK+'" stroke-width="1.1"/>';
+  for(let i=0;i<8;i++){g+='<circle cx="'+(28+i*7)+'" cy="62" r="1.2" fill="'+INK+'" fill-opacity=".8"/><circle cx="'+(28+i*7)+'" cy="90" r="1.2" fill="'+INK+'" fill-opacity=".8"/>';}
+  g+='<rect x="45" y="68" width="16" height="16" fill="none" stroke="'+INK+'" stroke-width="1"/><circle cx="76" cy="70" r="1.8" fill="#ff5c6e"/>';
+  g+='<rect x="84" y="71" width="9" height="10" fill="none" stroke="'+INK+'" stroke-width="1"/>';
+  g+='<path d="M93 76 C110 76 112 76 131 76" fill="none" stroke="'+INK+'" stroke-width="1.6" stroke-opacity=".8"/>';
+  g+='<text x="64" y="108" text-anchor="middle" font-size="8.5" fill-opacity=".8">STM32 · ESP32 · ARDUINO</text>';
+  g+='<text x="64" y="158" text-anchor="middle" font-size="11" class="cap">YOU PLUG IN</text>';
+  g+='<line x1="131" y1="76" x2="144" y2="76" stroke="'+INK+'" stroke-opacity=".5"/>';
+  cols.slice(0,-1).forEach((c,l)=>c.forEach(a=>cols[l+1].forEach(b=>{g+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="rgba(214,236,248,.2)" stroke-width=".8"/>';})));
+  [[0,1,2,1],[1,3,0,2],[2,0,3,0]].forEach((r,s)=>r.slice(1).forEach((n,st)=>{const a=cols[st][r[st]],b=cols[st+1][n];
+    g+='<line class="sig" style="animation-delay:'+(-(s*.7+(st+1)*.25)).toFixed(2)+'s" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+INK+'" stroke-width="1.3" stroke-linecap="round"/>';}));
+  cols.flat().forEach(n=>{g+='<circle cx="'+n.x+'" cy="'+n.y+'" r="3" fill="#0b1520" stroke="'+INK+'" stroke-width="1.1"/>';});
+  g+='<text x="198" y="158" text-anchor="middle" font-size="11" class="cap">EMWAVER SI</text>';
+  g+='<line x1="252" y1="76" x2="265" y2="76" stroke="'+INK+'" stroke-opacity=".5"/>';
+  // it builds and flashes: the real board running, with what it says over USB
+  g+='<image href="/ui/step3.jpg" x="268" y="14" width="202" height="124" preserveAspectRatio="xMidYMid slice"/>';
+  g+='<rect x="268" y="14" width="202" height="124" fill="none" stroke="'+INK+'" stroke-opacity=".55"/>';
+  g+='<rect x="274" y="110" width="190" height="22" fill="rgba(3,6,10,.78)"/>';
+  g+='<text x="369" y="125" text-anchor="middle" font-size="9.5" font-family="IBM Plex Mono,monospace">bp411-0.2 ready · UID read</text>';
+  g+='<text x="369" y="158" text-anchor="middle" font-size="11" class="cap">IT CODES, FLASHES AND RUNS</text>';
+  document.getElementById('cdiag').innerHTML=g;
+  el.hidden=false;
+  const btn=document.getElementById('cAgree');btn.focus({preventScroll:true});
+  btn.onclick=()=>{try{localStorage.setItem('emw-consent','1');}catch(e){}el.hidden=true;const w=document.getElementById('want');if(w&&matchMedia('(pointer:fine)').matches)w.focus();};
+})();
 </script>
 </body>
 </html>
