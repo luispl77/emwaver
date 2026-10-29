@@ -93,8 +93,10 @@ body[data-view="app"] #frameWrap{display:block}
 #homeIn{min-height:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
 #lead{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(16px,5vh,56px) 0}
 #dock{width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center;gap:12px}
-#home h1{margin:0;font-family:var(--sans);font-weight:400;font-size:clamp(40px,4.6vw,60px);line-height:1.04;letter-spacing:-.035em;color:var(--ink);text-wrap:balance}
-#home .sub{margin:16px 0 0;color:var(--inkDim);font-size:16px;line-height:1.5}
+/* no headline over the film (Luís 28014): kept for screen readers and search, not shown; the line under it sits just above the prompt */
+#home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+#lead{justify-content:flex-end!important;padding-bottom:14px!important}
+#home .sub{margin:0;color:var(--ink);font-size:16px;line-height:1.5}
 body[data-auth="in"] #home .sub{display:none}
 #build{width:100%;margin:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left}
 .panel{background:rgba(255,255,255,.035);border:1px solid rgba(232,238,246,.08);border-radius:22px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:8px;transition:background .15s,border-color .15s}
