@@ -179,6 +179,16 @@ body[data-view="home"] .panel{background:rgba(10,14,22,.58);border-color:rgba(23
 body[data-view="home"] .panel:focus-within{background:rgba(10,14,22,.7);border-color:rgba(232,238,246,.26)}
 #tplSec{width:100%}
 body[data-view="app"] #bgv{display:none}
+/* a visitor's plan before sign-in (lab/preview.py): flat text over the film, which dims behind it; no box */
+#plan{width:100%;max-width:640px;text-align:left;color:var(--ink);font-size:15px;line-height:1.55;max-height:min(46vh,420px);overflow-y:auto;
+  text-shadow:0 1px 3px rgba(0,0,0,.6);padding:4px 2px;margin-bottom:6px}
+#plan .who{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim,#8a96a8);margin-bottom:8px}
+#plan.wait .md{color:var(--ink-dim,#8a96a8)}
+#plan .md code,#plan .md pre{background:rgba(10,14,22,.6)}
+#bgv video,#bgv img{transition:opacity .4s}
+body.planOn #bgv video,body.planOn #bgv img{opacity:.1}
+@media (max-width:640px){#plan{max-height:58vh;font-size:14.5px}}
+body.planOn #home .sub{display:none}
 #top,#banner,#tabs,#main{position:relative;z-index:1}
 #foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 22px;margin-top:2px;font-size:12.5px;color:var(--inkDim);text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #foot p,#foot nav{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px}
@@ -408,6 +418,7 @@ body.collapsed #appPane{padding-right:0}
         <div id="lead">
           <h1>What do you want to build?</h1>
           <p class="sub">Plug in an Arduino, ESP32 or STM32. <span class="agentName">EMWaver</span> writes it and flashes it.</p>
+          <div id="plan" hidden aria-live="polite"><div class="who"><span class="agentName">EMWaver</span>'s plan</div><div class="md" id="planBody"></div></div>
         </div>
         <div id="dock">
           <div id="shelfSec" hidden><div id="shelfHead"><span>Continue</span><button type="button" id="allBtn" aria-haspopup="dialog"></button></div><div id="shelf"></div></div>
@@ -500,7 +511,7 @@ function applyAuthUI(){
   const out=signedIn===false,a=agentName();
   document.querySelectorAll('.agentName').forEach(e=>e.textContent=a);
   $('#text').placeholder='Message '+a+'…';
-  $('#buildBtn').textContent=out?'Sign in and build':'Build';
+  $('#buildBtn').textContent=out?(previewed&&previewed===previewKey()?'Sign in and build':'See the plan'):'Build';
   $('#buildHint').textContent=out?'You will sign in with an email code, then your request goes to '+a+'. Connecting only identifies the board.'
     :'Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.';
 }
@@ -851,7 +862,26 @@ function noUsbNote(){
   return 'Sent from '+kind+' without WebUSB or Web Serial: no board can be connected here.';
 }
 const want=$('#want');
-function updateBuild(){$('#buildBtn').disabled=!(want.value.trim()||board);}
+function updateBuild(){$('#buildBtn').disabled=!(want.value.trim()||board);if(signedIn===false)applyAuthUI();}
+/* The plan before sign-in (Luís 27680 item 6; lab/preview.py): signed out, the first press shows EMWaver's short plan
+   for what was typed; the second (same text) signs in and builds it. Over the limit or with no model, straight to sign-in. */
+var previewed=null;
+function previewKey(){try{return (board&&board.text||'')+'\n'+want.value.trim();}catch(e){return '';}}
+function planShow(state,html){const p=$('#plan');p.hidden=!state;p.classList.toggle('wait',state==='wait');
+  document.body.classList.toggle('planOn',!!state);if(html!=null)$('#planBody').innerHTML=html;if(state)p.scrollTop=0;}
+async function seePlan(){
+  const key=previewKey();
+  planShow('wait','<p>Reading what you want…</p>');$('#buildBtn').disabled=true;
+  try{
+    const r=await fetch('/api/preview',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({text:want.value.trim(),board:board?board.text:''})});
+    const j=await r.json().catch(()=>({}));
+    if(j.plan){previewed=key;planShow('on',md(j.plan));return;}
+    if(j.error==='limit'||j.error==='busy'){previewed=key;planShow('on','<p>That is all the plans for now. Sign in and '+esc(agentName())+' builds it.</p>');return;}
+    planShow(null);previewed=key;$('#build').requestSubmit();
+  }catch(e){planShow(null);previewed=key;$('#build').requestSubmit();}
+  finally{updateBuild();}
+}
 want.addEventListener('input',updateBuild);
 want.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('#build').requestSubmit();}});
 function showBoardPane(){
@@ -874,6 +904,7 @@ $('#build').addEventListener('submit',async e=>{
   const t=want.value.trim();
   const text=[board&&board.text,noUsbNote(),t].filter(Boolean).join('\n');
   if(!text)return;
+  if(signedIn===false&&previewed!==previewKey()){seePlan();return;}
   if(signedIn===false){
     // keep what they typed across the sign-in round trip; boot posts it once they are back
     try{localStorage.setItem('emw.pendingBuild',JSON.stringify({text:t,board:board?board.text:'',ts:Date.now()}));}catch(err){}

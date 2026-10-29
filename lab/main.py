@@ -43,6 +43,7 @@ from kernel.harness.login import Logins  # noqa: E402
 from kernel.harness.models import Chat, Claude, ModelError  # noqa: E402
 
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
+from preview import Preview  # noqa: E402  (lab/preview.py: the plan a visitor sees before signing in)
 
 NAME = "EMWaver"  # the agent, as people and the agent itself see it (Luís 28308: "EMWaver", formerly "EMWaver SI")
 ENTITY = "EMWaver SI"  # its identity on the boards: kept, so existing chats keep their read cursor and authorship
@@ -453,6 +454,7 @@ class Lab:
         self.billing = Billing(state, self.users)
         self.models, self.admins, self.options = ModelsConfig(state, self.logins), ADMINS, OPTIONS
         self.pack = load(os.path.join(LAB, "knowledge"))
+        self.preview = Preview(state, self.models, NAME)
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
     @staticmethod
@@ -630,6 +632,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"apps": [], "templates": lab.listed(TEMPLATES)})
         if path == "/api/plans":  # public: whether the subscription is open, and its price
             return self.send(200, {"open": lab.billing.open(), "price": lab.billing.config().get("price_label") if lab.billing.open() else None})
+        if path == "/api/preview" and method == "POST":  # public: a visitor's plan before sign-in, rate-limited (preview.py)
+            b = self.body(1 << 16) or {}
+            out = lab.preview.answer(self.headers, b.get("text"), b.get("board"))
+            return self.send(200 if "plan" in out else 429 if out["error"] in ("limit", "busy") else 400 if out["error"] == "empty" else 503, out)
         if path == "/api/billing/webhook" and method == "POST":
             size = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(size) if size < 1 << 20 else b""

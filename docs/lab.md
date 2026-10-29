@@ -307,6 +307,12 @@ waits for Luís's personal Stripe key and for the five gates in `docs/store.md`:
 - **Isolation.** Every command an app's agent runs goes through `lab/jail.sh`: a bwrap box with that app's folder
   and its owner's home, the toolchains read-only, its own pid namespace. It cannot see other apps or people, the
   model logins, `billing.json` or the lab's process. Admins' boxes also get the repository at `/src/emwaver`.
+- **The plan before sign-in** (Luís 27680 item 6, `lab/preview.py`). Signed out, the first press of the build button
+  ("See the plan") posts what was typed to `/api/preview` and shows EMWaver's short plan above the prompt: one
+  answer from the subscribers' API model (never a Claude/ChatGPT login), no tools, nothing built. The second press
+  ("Sign in and build") signs in and builds it. Limits: 4 an hour and 10 a day per visitor (hashed client IP), and
+  for everyone together $1 or 400 answers a day; past them the page says so and goes to sign-in. The day's totals
+  are in `preview.json`, each answer in `preview.jsonl` (for the visit funnel).
 
 ## 11. Console
 
