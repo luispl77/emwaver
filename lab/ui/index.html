@@ -374,6 +374,24 @@ body.collapsed #appPane{padding-right:0}
 #consent .cagree:hover{border-color:rgba(31,168,255,.85);transform:translateY(-1px)}
 @keyframes cGlow{50%{box-shadow:0 0 22px rgba(31,168,255,.35)}}
 @media (max-width:560px){#consent{padding:1.5rem 1.25rem}#consent .clogo{font-size:26px}}
+/* consent → Home (Luís 28723): the card lifts away, the blurred still pulls into focus and dissolves into the film,
+   which starts from its first frame, and Home's line, prompt and footer rise in one after another */
+#consent{transition:opacity .8s ease .35s}
+#consent .ccard{transition:opacity .4s ease,transform .55s cubic-bezier(.3,.6,.2,1),filter .4s ease}
+#consent .cbg{transition:filter 1.1s cubic-bezier(.3,.6,.2,1),transform 1.4s cubic-bezier(.3,.6,.2,1)}
+#consent.leaving{opacity:0;pointer-events:none}
+#consent.leaving .ccard{opacity:0;transform:translateY(-18px) scale(.985);filter:blur(6px)}
+#consent.leaving .cbg{filter:blur(0) saturate(1) brightness(.85);transform:scale(1.03)}
+@keyframes homeRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes filmSettle{from{transform:scale(1.06)}to{transform:none}}
+body.entering #bgv video,body.entering #bgv img{animation:filmSettle 1.8s cubic-bezier(.2,.7,.2,1) both}
+body.entering #lead{animation:homeRise .8s cubic-bezier(.2,.7,.2,1) .55s both}
+body.entering #build{animation:homeRise .8s cubic-bezier(.2,.7,.2,1) .7s both}
+body.entering #tplSec,body.entering #shelfSec{animation:homeRise .8s cubic-bezier(.2,.7,.2,1) .82s both}
+body.entering #foot{animation:homeRise .8s cubic-bezier(.2,.7,.2,1) .92s both}
+body.entering #top{animation:homeRise .7s ease .5s both}
+@media (prefers-reduced-motion:reduce){#consent,#consent .ccard,#consent .cbg{transition:opacity .3s ease}
+  #consent.leaving .ccard,#consent.leaving .cbg{transform:none;filter:none}body.entering *{animation:none!important}}
 </style>
 </head>
 <body data-tab="app" data-view="home">
@@ -1198,7 +1216,7 @@ fetch('/api/plans').then(r=>r.json()).then(p=>{if(p.open&&p.price){const f=docum
   [[0,1,2,1],[1,3,0,2],[2,0,3,0]].forEach((r,s)=>r.slice(1).forEach((n,st)=>{const a=cols[st][r[st]],b=cols[st+1][n];
     g+='<line class="sig" style="animation-delay:'+(-(s*.7+(st+1)*.25)).toFixed(2)+'s" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+INK+'" stroke-width="1.3" stroke-linecap="round"/>';}));
   cols.flat().forEach(n=>{g+='<circle cx="'+n.x+'" cy="'+n.y+'" r="3" fill="#0b1520" stroke="'+INK+'" stroke-width="1.1"/>';});
-  g+='<text x="198" y="158" text-anchor="middle" font-size="11" class="cap">EMWAVER SI</text>';
+  g+='<text x="198" y="158" text-anchor="middle" font-size="11" class="cap">EMWAVER</text>';
   g+='<line x1="252" y1="76" x2="265" y2="76" stroke="'+INK+'" stroke-opacity=".5"/>';
   // it builds and flashes: the real board running, with what it says over USB
   g+='<image href="/ui/step3.jpg" x="268" y="14" width="202" height="124" preserveAspectRatio="xMidYMid slice"/>';
@@ -1209,7 +1227,15 @@ fetch('/api/plans').then(r=>r.json()).then(p=>{if(p.open&&p.price){const f=docum
   document.getElementById('cdiag').innerHTML=g;
   el.hidden=false;
   const btn=document.getElementById('cAgree');btn.focus({preventScroll:true});
-  btn.onclick=()=>{try{localStorage.setItem('emw-consent','1');}catch(e){}el.hidden=true;const w=document.getElementById('want');if(w&&matchMedia('(pointer:fine)').matches)w.focus();};
+  btn.onclick=()=>{
+    if(el.classList.contains('leaving'))return;
+    try{localStorage.setItem('emw-consent','1');}catch(e){}
+    const v=document.querySelector('#bgv video');if(v&&v.src){try{v.currentTime=0;}catch(e){}}  // the film opens on its first shot
+    el.classList.add('leaving');document.body.classList.add('entering');
+    setTimeout(()=>{el.hidden=true;el.classList.remove('leaving');
+      const w=document.getElementById('want');if(w&&matchMedia('(pointer:fine)').matches)w.focus({preventScroll:true});},1200);
+    setTimeout(()=>document.body.classList.remove('entering'),1900);
+  };
 })();
 </script>
 </body>
