@@ -3,9 +3,9 @@
   "work": ".vidwork/film",
   "plug": {
     "src": "/home/dev/.continualmi/kernel/rooms/emwaver/files/1318-VID_20261013_155146.mp4",
-    "in": 0.3,
+    "in": 2.8,
     "out": 8.233,
-    "speed": 1.45,
+    "speed": 1.6,
     "holdAt": 8.233,
     "holdFocus": [
       0.18,
