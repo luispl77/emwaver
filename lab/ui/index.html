@@ -909,6 +909,16 @@ try{if(localStorage.getItem('lab.collapsed'))document.body.classList.add('collap
 
 /* ---------- messages ---------- */
 const msgs=$('#msgs');const seen=new Set();let lastId=0;
+// the status line shows what the step does, never where (Luís 28295): the first line of the command, a leading
+// `cd … &&` dropped, and every path cut to its last name (/home/dev/…/fw/blackpill/main.c -> main.c)
+function shortLine(line){
+  let s=String(line||'').split('\n')[0].trim();
+  const i=s.indexOf(': '),tool=i>0&&i<20?s.slice(0,i):'';let rest=tool?s.slice(i+2):s;
+  rest=rest.replace(/^cd\s+\S+\s*(&&|;)\s*/,'');
+  rest=rest.replace(/[^\s'"`;|&()<>,=]*\/[^\s'"`;|&()<>,]*/g,p=>{if(/^[a-z]+:\/\//i.test(p))return p;const n=p.split('/').filter(Boolean).pop();return n||p;});
+  rest=rest.replace(/\s+/g,' ').trim();
+  return tool?(tool==='bash'?rest:tool+' '+rest):rest;
+}
 function nearBottom(){return msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<120;}
 function scrollDown(force){if(force||stick)msgs.scrollTop=msgs.scrollHeight;}
 let stick=true;
@@ -950,8 +960,9 @@ function addMessages(list){
 function setWorking(w){
   const el=$('#working');
   if(!w){el.classList.remove('on');el.textContent='';return;}
-  el.innerHTML='<i></i>'+esc('working · '+(w.steps||0)+' step'+(w.steps===1?'':'s')+(w.line?' · '+w.line:''));
-  el.title=w.line||'';el.classList.add('on');
+  const line=shortLine(w.line);
+  el.innerHTML='<i></i>'+esc('working · '+(w.steps||0)+' step'+(w.steps===1?'':'s')+(line?' · '+line:''));
+  el.title=line;el.classList.add('on');
   if(stick)requestAnimationFrame(()=>scrollDown(true));
 }
 let lastWorking=false;
