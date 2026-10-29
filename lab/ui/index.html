@@ -144,8 +144,7 @@ body[data-auth="in"] #home .sub{display:none}
 .arow .desc{font-size:14px;color:rgba(232,238,246,.56);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .arow .when{flex:none;font-size:13px;color:var(--inkFade);white-space:nowrap}
 .empty-row{padding:14px;color:var(--inkFade);font-size:14px}
-body[data-auth="out"] #appsBtn{display:none}
-/* background film: the real footage, muted and looping behind Home; it darkens to paper as you scroll */
+body[data-auth="out"] #dockRow{display:none}
 /* the film behind Home: the real footage, muted and looping; shaded only at the top bar and under the dock */
 #bgv{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--paper)}
 #bgv video,#bgv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -159,18 +158,10 @@ body[data-view="home"] .panel:focus-within{background:rgba(10,14,22,.7);border-c
 .dbtn{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(232,238,246,.18);cursor:pointer;
   background:rgba(10,14,22,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);border-radius:999px;padding:7px 16px;font-size:13.5px;min-height:38px}
 .dbtn:hover{background:rgba(10,14,22,.72);border-color:rgba(232,238,246,.34)}
-#filmBtn{padding-left:7px}
-#filmBtn i{width:24px;height:24px;border-radius:50%;background:#e8eef6;display:grid;place-items:center;flex:none}
-#filmBtn i:after{content:"";border-left:8px solid #0a0f16;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
 #appsN{color:var(--inkFade)}
 #tplSec{width:100%}
 body[data-view="app"] #bgv{display:none}
 #top,#banner,#tabs,#main{position:relative;z-index:1}
-#film{padding:0;border:0;background:#000;border-radius:16px;overflow:hidden;width:min(1100px,94vw);max-height:90vh;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-#film::backdrop{background:rgba(4,6,10,.82);backdrop-filter:blur(4px)}
-#film video{display:block;width:100%;height:auto;max-height:90vh;background:#000}
-#film form{position:absolute;top:10px;right:10px;margin:0}
-#film button{background:rgba(8,12,18,.7);border:0;color:#e8eef6;border-radius:999px;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer}
 #foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 22px;margin-top:2px;font-size:12.5px;color:var(--inkDim);text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #foot p,#foot nav{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px}
 #foot a{color:var(--inkDim);text-decoration:none}
@@ -286,7 +277,6 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
 </head>
 <body data-tab="app" data-view="home">
 <div id="bgv" aria-hidden="true"><img src="/ui/bg-poster.jpg" alt=""><video muted loop playsinline preload="none" poster="/ui/bg-poster.jpg"></video></div>
-<dialog id="film" aria-label="EMWaver in 35 seconds"><video controls playsinline preload="none" poster="/ui/hero.jpg" src="https://media.emwaver.ai/lab/v1/emwaver-lab.mp4"></video><form method="dialog"><button aria-label="Close">×</button></form></dialog>
 <dialog id="appsDlg" aria-label="Your apps"><div id="appsSec"><div class="shead"><span>Your apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
@@ -334,7 +324,6 @@ body[data-view="home"] #boardPane,body[data-view="home"] #grip,body[data-view="h
             <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
           </form>
           <div id="dockRow">
-            <button type="button" class="dbtn" id="filmBtn" aria-haspopup="dialog"><i></i>Watch it build · 35 s</button>
             <button type="button" class="dbtn" id="appsBtn" aria-haspopup="dialog">Your apps<span id="appsN"></span></button>
           </div>
           <div id="tplSec" hidden><div id="tplList"></div></div>
@@ -982,14 +971,10 @@ function renderSettings(){
   const BG='https://media.emwaver.ai/lab/bg3/emwaver-bg.mp4';
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
-    const on=!still&&document.body.dataset.view==='home'&&!document.hidden&&!film.open;
+    const on=!still&&document.body.dataset.view==='home'&&!document.hidden;
     if(on){if(!v.src){v.src=BG;v.addEventListener('playing',()=>bg.querySelector('img').remove(),{once:true});}v.play().catch(()=>{});}
     else if(v.src)v.pause();
   };
-  const film=document.getElementById('film'),fv=film.querySelector('video');
-  document.getElementById('filmBtn').onclick=()=>{film.showModal();fv.currentTime=0;fv.play().catch(()=>{});sync();};
-  film.addEventListener('close',()=>{fv.pause();sync();});
-  film.addEventListener('click',e=>{if(e.target===film)film.close();});
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view']});
   document.addEventListener('visibilitychange',sync);
   // a browser that refused autoplay (iOS Low Power Mode) gets another go on the first touch; a stall resumes
