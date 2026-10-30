@@ -7,10 +7,10 @@ description: Building firmware here and flashing it from your own page over WebU
 
 ## The loop, all of it yours
 
-1. Write the firmware in `fw/<target>/` (your folder is the app) and build it with `make`. Start from a template in
+1. Write the firmware in `<app>/fw/<target>/` (your folder holds all the apps; each is `<app>/`) and build it with `make`. Start from a template in
    `/src/emwaver/lab/templates/` when one fits: `blackpill-rfid` is a working F411 CDC + DfuSe + RC522 base. The output has to be a raw `.bin`
    (`arm-none-eabi-objcopy -O binary`). Check its size against the part's flash and RAM.
-2. `make` copies the `.bin` into the app's `web/fw/<target>.bin`. The lab serves `web/` as it is at
+2. `make` copies the `.bin` into `<app>/web/fw/<target>.bin`. The lab serves `web/` as it is at
    `/app/<app>/`, so the page fetches `fw/<target>.bin` with no build step.
 3. Your page flashes it:
    - A "Connect" button calls `navigator.usb.requestDevice({filters:[{vendorId:0x0483, productId:0xdf11}]})`.
@@ -18,7 +18,7 @@ description: Building firmware here and flashing it from your own page over WebU
    - Once Chrome has been granted the bootloader, `navigator.usb.getDevices()` returns it with no click.
 4. After the reset, the board's USB CDC port appears. A page button calls `navigator.serial.requestPort()`.
    Read the port, show the lines, and POST them to `/api/stream?name=<app>`; they land in
-   `workspace/streams/<app>.log`, which you `tail -f | grep` in an attach.
+   `<app>/workspace/streams/<app>.log`, which you `tail -f | grep` in an attach.
 
 ## Toolchain (STM32)
 

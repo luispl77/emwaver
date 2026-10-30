@@ -437,21 +437,27 @@ class Route:
 
 
 class Card(Knowledge):
-    """The kernel's prompt has one region a shell fills, <agents_md>: here the lab's card (knowledge/prompt.md, for this
-    app) and then the app's own AGENTS.md, which its agent keeps true, read again each time the prompt is built."""
+    """The kernel's prompt has one region a shell fills, <agents_md>: here the lab's card (knowledge/prompt.md), then
+    the person's own AGENTS.md (in /me, which the agent keeps true) and the list of their apps, each a folder and a
+    board, read again each time the prompt is built."""
 
-    def __init__(self, folder, name, pack, app):
-        self.card = pack["prompt.md"].replace("{app}", app).replace("{name}", name)
-        super().__init__(folder, name, pack)
+    def __init__(self, folder, name, pack, lab, email, home):
+        self.card = pack["prompt.md"].replace("{name}", name)
+        self.lab, self.email = lab, email
+        super().__init__(folder, name, pack, home=home)
 
     @property
     def agents_md(self):
         try:
-            with open(os.path.join(self.folder, "AGENTS.md"), encoding="utf-8") as f:
+            with open(os.path.join(self.home_dir, "AGENTS.md"), encoding="utf-8") as f:
                 own = f.read().strip()
         except OSError:
             own = ""
-        return self.card.strip() + (f"\n\nThis app's AGENTS.md (in your folder; keep it true):\n\n{own}" if own else "")
+        apps = self.lab.listed(self.folder)
+        listing = "\n".join(f"- {a['name']}/ — {a['title']}" + (f": {a['description']}" if a.get("description") else "")
+                             + (f" (runs on {a['board']})" if a.get("board") else "") for a in apps) or "(none yet)"
+        return (self.card.strip() + (f"\n\nYour AGENTS.md (in /me; keep it true):\n\n{own}" if own else "")
+                + f"\n\nTheir apps (each a folder here and a board titled with its name):\n{listing}")
 
     @agents_md.setter
     def agents_md(self, value):
@@ -493,32 +499,85 @@ class Lab:
         os.makedirs(path, exist_ok=True)
         return path
 
-    def session(self, email, name):
-        """The person's app's entity, started on first use; None when they have no such app."""
+    def agent(self, email):
+        """The person's EMWaver: one kernel entity per person (Luis 29697/29699), started on first use. Its working folder
+        is users/<who>/apps/ (every app a folder in it), its home (/me: memory/, AGENTS.md about the person) is
+        users/<who>/agent/, its state users/<who>/entity/. Each app is a board of its own in it (app_board)."""
         with self.lock:
-            key = (self.who(email), name)
-            if key in self.sessions:
-                return self.sessions[key]
-            folder = os.path.join(self.apps(email), name)
-            if not self.describe(self.apps(email), name):
-                return None
-            if not os.path.isfile(os.path.join(folder, "AGENTS.md")):
-                shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(folder, "AGENTS.md"))
-            state = os.path.join(self.users, self.who(email), "entities", name)
+            who = self.who(email)
+            if who in self.sessions:
+                return self.sessions[who]
+            folder = self.apps(email)
+            home = os.path.join(self.users, who, "agent")
+            os.makedirs(os.path.join(home, "memory"), exist_ok=True)
+            if not os.path.isfile(os.path.join(home, "AGENTS.md")):
+                shutil.copy2(os.path.join(LAB, "seed", "PERSON.md"), os.path.join(home, "AGENTS.md"))
+            state = os.path.join(self.users, who, "entity")
             os.makedirs(state, exist_ok=True)
             admin = email in ADMINS
-            # jail.sh's box, chosen per app; under a launcher the kernel hands a command only PATH and this env, so the
-            # lab's own settings jail.sh reads are passed on here too
-            jail = {"EMW_APP": os.path.realpath(folder), "EMW_HOME": os.path.join(self.users, self.who(email), "home"),
-                    "EMW_ROLE": "admin" if admin else "subscriber",
+            # jail.sh's box: the person's apps folder and their homes; under a launcher the kernel hands a command only
+            # PATH and this env, so the lab's own settings jail.sh reads are passed on here too
+            jail = {"EMW_APP": os.path.realpath(folder), "EMW_ME": os.path.realpath(home),
+                    "EMW_HOME": os.path.join(self.users, who, "home"), "EMW_ROLE": "admin" if admin else "subscriber",
                     **{k: os.environ[k] for k in ("LAB_STATE", "LAB_ARM", "LAB_ARDUINO", "LAB_URL") if k in os.environ}}
-            s = Session(folder, ENTITY, Card(folder, NAME, self.pack, app=name), None, state, env=jail, launcher=[JAIL, "-c"],
-                        logins=Route(self.models, self.billing, email, admin), readable=["/src/emwaver"] if admin else [TEMPLATES])
-            s.kernel.tools.home = s.folder  # the prompt's /me (its home: memory/) is the app's folder, for read/edit/write
-            s.final_post = True  # one person's board: a turn that posted nothing answers there with its last words
+            s = Session(folder, ENTITY, Card(folder, NAME, self.pack, lab=self, email=email, home=home), None, state, env=jail,
+                        launcher=[JAIL, "-c"], logins=Route(self.models, self.billing, email, admin),
+                        readable=["/src/emwaver"] if admin else [TEMPLATES])
+            s.kernel.tools.home = home  # the prompt's /me (memory/, AGENTS.md) for read/edit/write
+            s.final_post = True  # a turn that posted nothing answers on its app's board with its last words
+            s.boards.person(email, role="operator")
+            self.migrate(s, email)
             s.start()
-            self.sessions[key] = s
+            self.sessions[who] = s
             return s
+
+    def session(self, email, name):
+        """The entity that runs the person's app `name` (their one EMWaver), or None when they have no such app."""
+        if not self.describe(self.apps(email), name):
+            return None
+        folder = os.path.join(self.apps(email), name)
+        if not os.path.isfile(os.path.join(folder, "AGENTS.md")):
+            shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(folder, "AGENTS.md"))
+        return self.agent(email)
+
+    def app_board(self, sess, email, name):
+        """The app's board in the person's entity (channel app-<name>, titled with the app's name, so the agent's envelope
+        says which app a message is about), made on first use."""
+        b = sess.boards
+        with b.lock:
+            rows = b.q("SELECT id FROM channels WHERE name = ?", "app-" + name)
+            if rows:
+                return rows[0]["id"]
+            bid = b.save({"title": name, "people": [email], "agents": [ENTITY]})["id"]
+            b.ex("UPDATE channels SET name = ? WHERE id = ?", "app-" + name, bid)
+        b.changed()
+        return bid
+
+    def migrate(self, sess, email):
+        """From one entity per app (until 2026-10-30) to one per person: each app's old chat (users/<who>/entities/<app>/
+        kernel.db, the person's own board there) is imported onto the app's board here, once; the old state is left in
+        place with a MIGRATED mark. Messages with no text (an attachment alone) are not carried."""
+        import sqlite3
+        old = os.path.join(self.users, self.who(email), "entities")
+        if not os.path.isdir(old):
+            return
+        for name in sorted(os.listdir(old)):
+            db_path, mark = os.path.join(old, name, "kernel.db"), os.path.join(old, name, "MIGRATED")
+            if not os.path.isfile(db_path) or os.path.exists(mark) or not self.describe(self.apps(email), name):
+                continue
+            db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
+            try:
+                rows = db.execute("SELECT kind, text, ts FROM messages WHERE kind IN ('human', 'agent') ORDER BY id").fetchall()
+            finally:
+                db.close()
+            msgs = [{"kind": k, "text": t, "ts": ts, **({"email": email} if k == "human" else {"author": ENTITY})}
+                    for k, t, ts in rows if (t or "").strip() and ts]
+            bid = self.app_board(sess, email, name)
+            for i in range(0, len(msgs), 1000):
+                sess.boards.import_messages(bid, msgs[i:i + 1000])  # imported rows never wake anyone (waiting() skips import_key)
+            with open(mark, "w", encoding="utf-8") as f:
+                f.write(f"imported {len(msgs)} messages onto board {bid} of {self.who(email)}/entity at {int(time.time())}\n")
+            print(f"migrated {self.who(email)}/{name}: {len(msgs)} messages", flush=True)
 
     def create(self, email, name, title, description, template=None):
         """A new app folder: a template's copy, or a placeholder page its entity replaces. Then its entity."""
@@ -540,6 +599,8 @@ class Lab:
 
     def free_name(self, email, text):
         base = "-".join(re.findall(r"[a-z0-9]+", text.lower())[:4])[:32].strip("-") or "app"
+        if base in ("workspace", "memory"):  # the agent's own folders beside the apps
+            base = "app-" + base
         name, n = base, 2
         while os.path.exists(os.path.join(self.apps(email), name)):
             name, n = f"{base}-{n}", n + 1
@@ -598,9 +659,12 @@ class Lab:
         return {"email": email, "name": name or email.split("@")[0], "picture": picture, "role": self.role(email)}
 
     def serve(self):
-        for who in sorted(os.listdir(self.users)):  # every app's entity runs, so its attaches and pending turns resume
-            for a in self.listed(os.path.join(self.users, who, "apps")):
-                self.session(self.email_of(who), a["name"])
+        for who in sorted(os.listdir(self.users)):  # every person's entity runs, so its attaches and pending turns resume
+            if self.listed(os.path.join(self.users, who, "apps")):
+                try:
+                    self.agent(self.email_of(who))
+                except Exception as err:  # noqa: BLE001 - one person's broken state never keeps the lab down
+                    print(f"{who}: could not start: {err}", flush=True)
         lab = self
         ThreadingHTTPServer(("0.0.0.0", self.port), type("H", (Handler,), {"lab": lab})).serve_forever()
 
@@ -755,7 +819,7 @@ class Handler(BaseHTTPRequestHandler):
             first = ask.split("\n")[0]
             name = lab.free_name(user["email"], first)
             sess = lab.create(user["email"], name, first[:60].rstrip("."), first[:200])
-            bid = sess.boards.own(sess.boards.person(user["email"], role="operator"))
+            bid = lab.app_board(sess, user["email"], name)
             sess.boards.post(bid, user["name"], "human", text)
             sess.wake(bid)
             lab.visits.record("built", email=user["email"])
@@ -766,14 +830,14 @@ class Handler(BaseHTTPRequestHandler):
             source = lab.describe(TEMPLATES, template)
             if not source:
                 return self.send(400, {"error": "no such template"})
-            if not APP_NAME.fullmatch(name):
-                return self.send(400, {"error": "a name is lowercase letters, digits and dashes, up to 40"})
+            if not APP_NAME.fullmatch(name) or name in ("workspace", "memory"):
+                return self.send(400, {"error": "a name is lowercase letters, digits and dashes, up to 40 (not workspace or memory)"})
             if os.path.exists(os.path.join(lab.apps(user["email"]), name)):
                 return self.send(400, {"error": f"there is already an app called {name}"})
             sess = lab.create(user["email"], name, None, None, template)
-            bid = sess.boards.own(sess.boards.person(user["email"], role="operator"))
+            bid = lab.app_board(sess, user["email"], name)
             sess.boards.post(bid, user["name"], "human", f"I started this app from the {source['title']} template. Build what "
-                             "it needs (its firmware, from fw/ and its README) so its page can flash it.")
+                             f"it needs (its firmware, from {name}/fw/ and its README) so its page can flash it.")
             sess.wake(bid)
             return self.send(200, {"name": name})
         app = str(args.get("app") or "")
@@ -783,7 +847,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(404, {"error": "no such app"})
             boards = sess.boards
             person = boards.person(user["email"], role="operator")
-            bid = boards.own(person)
+            bid = lab.app_board(sess, user["email"], app)
         if path == "/api/messages":
             since, seen = int(args.get("since", 0) or 0), boards.version
             rows = boards.messages(bid, since)

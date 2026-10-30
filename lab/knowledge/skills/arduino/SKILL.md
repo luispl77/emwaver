@@ -11,7 +11,7 @@ description: Arduino (AVR) and ESP32 boards — compiling sketches with arduino-
 `$LAB_STATE/arduino`. That folder is yours: `arduino-cli lib install <name>` and `core install` work. The
 cores already installed are `arduino:avr` and `esp32:esp32`.
 
-- Each sketch lives in its own folder, named after it: `fw/<sketch>/<sketch>.ino` (your folder is the app).
+- Each sketch lives in its own folder, named after it: `<app>/fw/<sketch>/<sketch>.ino` (your folder holds all the apps; each is `<app>/`).
 - **Compile:** `arduino-cli compile -b <fqbn> --output-dir ../../web/fw <sketch>/`. The build lands where the
   page fetches it. Read the size line it prints.
 - **FQBNs:**
@@ -61,8 +61,8 @@ You write this in the page. It is about 150 lines.
 ## Flash an ESP32: esptool-js
 
 - Espressif's `esptool-js` (Apache-2.0) is the flasher. Vendor it into the page:
-  1. Run `npm pack esptool-js@<version>` in `workspace/`.
-  2. Copy `package/bundle.js` (one ES module, no imports) to `web/vendor/esptool.js`, and keep its `LICENSE`
+  1. Run `npm pack esptool-js@<version>` in `<app>/workspace/`.
+  2. Copy `package/bundle.js` (one ES module, no imports) to `<app>/web/vendor/esptool.js`, and keep its `LICENSE`
      beside it.
   3. Read the package README for the API of the version you took. It changes between versions.
 - The 0.x shape is:

@@ -44,33 +44,58 @@ def last_active(lab, who):
 
 
 def db_messages(lab, who, name):
-    """An app entity's board messages, read straight from its kernel.db (read-only): listing never starts an agent."""
-    path = os.path.join(lab.users, who, "entities", name, "kernel.db")
-    if not os.path.isfile(path):
-        return []
-    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2)
-    try:
-        db.row_factory = sqlite3.Row
-        rows = [dict(r) for r in db.execute("SELECT id, author, kind, text, ts, model FROM messages ORDER BY id")]
+    """An app's chat, read straight from the person's entity (users/<who>/entity/kernel.db, the app's board app-<name>)
+    read-only, so listing never starts an agent; an app not yet moved over is read from its old entity."""
+    for path, where in ((os.path.join(lab.users, who, "entity", "kernel.db"), "app-" + name),
+                        (os.path.join(lab.users, who, "entities", name, "kernel.db"), None)):
+        if not os.path.isfile(path):
+            continue
+        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2)
+        try:
+            db.row_factory = sqlite3.Row
+            if where:
+                rows = [dict(r) for r in db.execute("SELECT id, author, kind, text, ts, model FROM messages WHERE channel = ? ORDER BY id", (where,))]
+                if not rows and not os.path.isfile(os.path.join(lab.users, who, "entities", name, "MIGRATED")) \
+                        and os.path.isfile(os.path.join(lab.users, who, "entities", name, "kernel.db")):
+                    continue
+            else:
+                rows = [dict(r) for r in db.execute("SELECT id, author, kind, text, ts, model FROM messages ORDER BY id")]
+        finally:
+            db.close()
         for r in rows:  # the boards keep the agent's old identities (EMWaver SI, EMWaver Lab); people see its name (Luis 28308, 28494)
             if r["kind"] == "agent" or r["author"] in ("EMWaver SI", "EMWaver Lab"):
                 r["author"] = "EMWaver"
         return rows
-    finally:
-        db.close()
+    return []
 
 
-def turns(lab, who, name):
-    """How many turns the entity has run: its events log's turn-end lines."""
-    path, n = os.path.join(lab.users, who, "entities", name, "events.jsonl"), 0
-    try:
-        with open(path, "rb") as f:
-            for line in f:
-                if b'"kind": "turn"' in line and b'"text": "end"' in line:
-                    n += 1
-    except OSError:
-        pass
+def turns(lab, who, name=None):
+    """How many turns the person's EMWaver has run (its events log's turn-end lines); for one app, its replies on that
+    app's board (the events log does not say which board a turn was for)."""
+    if name:
+        return sum(1 for m in db_messages(lab, who, name) if m["kind"] == "agent")
+    n = 0
+    for path in [os.path.join(lab.users, who, "entity", "events.jsonl")] + [
+            os.path.join(lab.users, who, "entities", e, "events.jsonl") for e in
+            (os.listdir(os.path.join(lab.users, who, "entities")) if os.path.isdir(os.path.join(lab.users, who, "entities")) else [])]:
+        try:
+            with open(path, "rb") as f:
+                n += sum(1 for line in f if b'"kind": "turn"' in line and b'"text": "end"' in line)
+        except OSError:
+            pass
     return n
+
+
+def app_state(lab, who, email, name):
+    """working (a turn on this app's board), idle (the person's EMWaver is up) or asleep."""
+    sess = lab.sessions.get(who)
+    if not sess:
+        return "asleep"
+    try:
+        rows = sess.boards.q("SELECT id FROM channels WHERE name = ?", "app-" + name)
+        return "working" if rows and sess.boards.working.get(rows[0]["id"]) else "idle"
+    except Exception:  # noqa: BLE001 - a session mid-start
+        return "idle"
 
 
 def conversations(lab):
@@ -90,11 +115,7 @@ def conversations(lab):
             model = next((m["model"] for m in reversed(ms) if m.get("model")), "")
             if not model and getattr(lab, "models", None):  # the board does not record it: what this role runs on now
                 model = (lab.models.spec("admins" if role == "admin" else "subscribers") or "").partition(":")[2]
-            sess = lab.sessions.get((who, a["name"]))
-            try:
-                state = "working" if sess and sess.busy() else "idle" if sess else "asleep"
-            except Exception:  # noqa: BLE001 - a session mid-start
-                state = "idle"
+            state = app_state(lab, who, email, a["name"])
             out.append({"who": who, "email": email, "role": role, "latest": latest[:300], "name": a["name"], "title": a["title"],
                         "board": a.get("board", ""), "icon": a.get("icon", ""), "color": a.get("color", ""),
                         "first": first[:300], "last": {"text": last["text"][:300], "author": last["author"], "kind": last["kind"],
@@ -129,6 +150,73 @@ def apps(lab):
                 count = 0
             out.append({"who": who, "email": email, **a, "messages": count})
     return sorted(out, key=lambda a: -a["updated"])
+
+
+def agents(lab):
+    """Each person's EMWaver (Luís 29697): one row per person, with the app agents it runs today (one kernel entity
+    per app), their state, turns, latest activity, the model their role runs on and this month's cost."""
+    out, month = [], lab.billing.month()
+    for who, email in people(lab):
+        role = lab.role(email)
+        spec = (lab.models.spec("admins" if role == "admin" else "subscribers") or "").partition(":")[2]
+        ents, states = [], []
+        for a in lab.listed(lab.apps(email)):
+            state = app_state(lab, who, email, a["name"])
+            states.append(state)
+            ents.append({"name": a["name"], "title": a["title"], "icon": a.get("icon", ""), "color": a.get("color", ""),
+                         "state": state, "turns": turns(lab, who, a["name"]), "updated": a["updated"],
+                         "memory": len(memory_files(lab, email, a["name"]))})
+        sess = lab.sessions.get(who)
+        try:
+            busy = bool(sess and sess.busy())
+        except Exception:  # noqa: BLE001
+            busy = False
+        status = "working" if busy or "working" in states else "idle" if sess else "asleep"
+        out.append({"who": who, "email": email, "name": (lab.billing.read(email, "person.json").get("name") or ""),
+                    "picture": lab.billing.read(email, "person.json").get("picture") or "", "role": role, "status": status,
+                    "apps": sorted(ents, key=lambda e: -e["updated"]), "turns": turns(lab, who),
+                    "memory": len(person_memory(lab, who)),
+                    "last_active": last_active(lab, who), "model": spec,
+                    "usd": round((lab.billing.read(email, "usage.json").get(month) or {}).get("usd", 0), 4)})
+    return sorted(out, key=lambda r: ({"working": 0, "idle": 1}.get(r["status"], 2), -(r["last_active"] or 0)))
+
+
+def person_memory(lab, who):
+    """The person's EMWaver's own memory: users/<who>/agent/memory/*.md."""
+    root = os.path.join(lab.users, who, "agent", "memory")
+    return sorted(os.path.relpath(os.path.join(b, f), root) for b, _, fs in os.walk(root) for f in fs if f.endswith(".md"))
+
+
+def memory_files(lab, email, name):
+    """An app agent's memory: memory/*.md in its folder, (path relative to memory/, size, mtime)."""
+    root = os.path.join(lab.apps(email), name, "memory")
+    out = []
+    for base, _, files in os.walk(root):
+        for f in files:
+            if f.endswith(".md"):
+                p = os.path.join(base, f)
+                out.append((os.path.relpath(p, root), os.path.getsize(p), int(os.path.getmtime(p))))
+    return sorted(out)
+
+
+def agent_memory(lab, who, name=None):
+    """The memory of the person's EMWaver (name None): /me/AGENTS.md and memory/*.md; or one app's own notes (its
+    AGENTS.md and the memory/ it kept when it had an agent of its own). Text capped per file."""
+    if name:
+        folder = os.path.join(lab.apps(lab.email_of(who)), name)
+        rels = ["AGENTS.md"] + ["memory/" + r for r, _, _ in memory_files(lab, lab.email_of(who), name)]
+    else:
+        folder = os.path.join(lab.users, who, "agent")
+        rels = ["AGENTS.md"] + ["memory/" + r for r in person_memory(lab, who)]
+    files = []
+    for rel in rels:
+        p = os.path.join(folder, rel)
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                files.append({"path": rel, "text": f.read(20000), "mtime": int(os.path.getmtime(p))})
+        except OSError:
+            pass
+    return files
 
 
 def usage(lab):
@@ -213,6 +301,13 @@ def route(h, path, args, method, user):
         return h.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "model")} for m in db_messages(lab, who, name)]})
     if what == "conversations":
         return h.send(200, {"conversations": conversations(lab)})
+    if what == "agents":
+        return h.send(200, {"agents": agents(lab)})
+    if what == "agent-memory":
+        who, name = args.get("who", ""), args.get("app", "")
+        if who not in os.listdir(lab.users) or (name and not lab.describe(lab.apps(lab.email_of(who)), name)):
+            return h.send(404, {"error": "no such agent"})
+        return h.send(200, {"files": agent_memory(lab, who, name or None)})
     if what == "models":
         cfg, models = lab.models.read(), lab.models
         if method == "POST":

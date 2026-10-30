@@ -22,11 +22,16 @@ what only a shell adds:
   are the person's apps and the templates. Templates are apps saved into this repo at `lab/templates/<name>/`,
   which is the only writable part of the repo inside the sandbox. Build output and vendor code are left out, and
   each firmware fetches its vendor code pinned. The first one is `blackpill-rfid`.
-- **One kernel entity per app, per person (Luís 20215, 20218):** every app is its own agent (a kernel `Session`
-  with its own folder, memory, chat and attaches) under `users/<who>/`. Home has no chat; Build creates an app
-  and its chat opens beside it.
+- **One EMWaver per person, each app a board in it (Luís 29697/29699, 2026-10-30; replaces one entity per app,
+  20215):** a person's EMWaver is one kernel `Session`. Its working folder is `users/<who>/apps/` (every app a
+  folder), its home (`/me`: `AGENTS.md` about the person, `memory/`) is `users/<who>/agent/` (seeded from
+  `lab/seed/PERSON.md`), its state (`kernel.db`, events) `users/<who>/entity/`. Each app is a board `app-<name>`
+  titled with the app's name, shown as that app's chat; one turn at a time per person. On first start the old
+  per-app chats (`users/<who>/entities/<app>/kernel.db`) are imported onto the app boards (they never wake the
+  agent) and a `MIGRATED` mark is left; the old state stays in place. Old per-app notes stay in
+  `<app>/memory/`. Console → Agents shows each person's EMWaver, its memory, and per app its chat and notes.
 - **The way back:** a page POSTs device output to `/api/stream?name=`. The output lands in
-  `workspace/streams/<name>.log`, and the agent attaches a `tail -f | grep` to it.
+  `<app>/workspace/streams/<app>.log`, and the agent attaches a `tail -f | grep` to it.
 
 The sandbox (`lab/run.sh`), the toolchain, the Access app and the firmware skill are unchanged. §4 below
 describes earlier builds and is history. Its tools, bridge and app building no longer exist.

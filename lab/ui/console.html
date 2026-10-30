@@ -155,6 +155,9 @@ td.per .d{color:var(--inkFade);font-size:12.5px}
 .radios label{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
 input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
 .hint{font-size:12.5px;color:var(--inkFade);margin-top:10px;max-width:680px}
+.pp{display:inline-flex;align-items:center;gap:10px}
+.pp .av{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:linear-gradient(135deg,#1FA8FF,#2EE6F0);color:#04101c;font-weight:600;font-size:12px}
+.memf{margin:0 0 16px}.memf pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--inkDim);border-top:1px solid var(--line);padding-top:8px;max-height:360px;overflow:auto}
 .spark{display:flex;align-items:flex-end;gap:3px;height:68px;border-bottom:1px solid var(--line)}
 .spark>div{flex:1;max-width:22px;display:flex;align-items:flex-end;height:100%}
 .spark i{display:block;width:100%;background:var(--sky);opacity:.75;border-radius:2px 2px 0 0}
@@ -248,6 +251,7 @@ input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
     <a href="#/users" data-r="/users">Users</a>
     <a href="#/signups" data-r="/signups">Sign-ups</a>
     <div class="micro grp">Agent</div>
+    <a href="#/agents" data-r="/agents">Agents</a>
     <a href="#/conversations" data-r="/conversations">Conversations</a>
     <a href="#/apps" data-r="/apps">Apps</a>
     <a href="#/models" data-r="/models">Models</a>
@@ -338,7 +342,7 @@ const errLine=e=>'<div class="err">Could not load: '+esc(e.message||e)+'</div>';
 /* ---------- router ---------- */
 const VIEWS={
   '/':['Overview',vOverview],'/users':['Users',vUsers],'/signups':['Sign-ups',vSignups],
-  '/conversations':['Conversations',vConvs],'/apps':['Apps',vApps],'/models':['Models',vModels],'/usage':['Usage',vUsage],
+  '/agents':['Agents',vAgents],'/conversations':['Conversations',vConvs],'/apps':['Apps',vApps],'/models':['Models',vModels],'/usage':['Usage',vUsage],
   '/subscriptions':['Subscriptions',vSubs],'/ads':['Ads',vAds],'/settings':['Settings',vSettings],'/storage':['Storage',vStorage]};
 let seq=0,route={path:'/',q:new URLSearchParams()};
 function parseHash(){const h=location.hash.replace(/^#/,'')||'/';const i=h.indexOf('?');
@@ -693,6 +697,45 @@ async function vSubs(vb,my){
     h+='</tbody></table></div>';
   }
   vb.innerHTML=h;
+}
+
+/* ---------- agents (Luís 29697/29699): each person's EMWaver, one kernel entity per person, each app a board in it ---------- */
+async function vAgents(vb,my){
+  const d=await api('/api/console/agents');if(!live(my))return;
+  const rows=d.agents||[];
+  if(!rows.length){vb.innerHTML='<div class="empty">No agents yet.</div>';return;}
+  const pick=route.q.get('who');
+  let h='<div class="tw"><table class="stack"><thead><tr><th>Person</th><th>Status</th><th class="n">Apps</th><th class="n hn">Turns</th><th class="hn">Model</th><th class="n hn">This month</th><th class="hn">Last active</th></tr></thead><tbody>';
+  for(const r of rows){
+    const av=r.picture?'<img class="av" src="'+esc(r.picture)+'" referrerpolicy="no-referrer" alt="">':'<span class="av">'+esc(((r.name||r.email||'?').trim()[0]||'?').toUpperCase())+'</span>';
+    h+='<tr class="click'+(pick===r.who?' sel':'')+'" data-who="'+esc(r.who)+'"><td class="em"><span class="pp">'+av+'<span>'+esc(r.name||r.email)+(r.name?'<br><span class="fade">'+esc(r.email)+'</span>':'')+'</span></span></td>'+
+      '<td><span class="ws '+esc(r.status)+'">'+esc(r.status)+'</span> '+pill(r.role)+'</td><td class="n">'+num(r.apps.length)+'</td><td class="n hn">'+num(r.turns)+
+      '</td><td class="hn mono fade">'+esc(r.model||'—')+'</td><td class="n hn">'+(r.role==='admin'?'<span class="fade">—</span>':esc(usd(r.usd)))+'</td><td class="t hn">'+rel(r.last_active)+'</td></tr>';
+  }
+  h+='</tbody></table></div><div id="agentDetail"></div><div class="hint">One EMWaver per person: a kernel entity with its own memory, every app of theirs a folder and a board in it. Click a person for their apps, chats and memory.</div>';
+  vb.innerHTML=h;
+  const show=r=>{
+    vb.querySelectorAll('tr[data-who]').forEach(t=>t.classList.toggle('sel',t.dataset.who===r.who));
+    let x='<div class="tools" style="margin-top:26px;margin-bottom:8px"><h2 style="margin:0">'+esc(r.name||r.email)+'\'s EMWaver</h2><span class="ws '+esc(r.status)+'">'+esc(r.status)+'</span><span class="fade">'+num(r.turns)+' turns · '+num(r.memory)+' memory file'+(r.memory===1?'':'s')+'</span><button class="btn sm" data-mem="">Memory</button></div>';
+    if(!r.apps.length)x+='<div class="empty">No apps yet.</div>';
+    else{
+      x+='<div class="tw"><table class="stack"><thead><tr><th>App</th><th>State</th><th class="n">Replies</th><th class="n hn">App notes</th><th class="hn">Updated</th><th></th></tr></thead><tbody>';
+      for(const a of r.apps)x+='<tr><td>'+esc(a.title||a.name)+' <span class="mono fade">'+esc(a.name)+'</span></td><td><span class="ws '+esc(a.state)+'">'+esc(a.state)+'</span></td><td class="n">'+num(a.turns)+
+        '</td><td class="n hn">'+num(a.memory)+' file'+(a.memory===1?'':'s')+'</td><td class="t hn">'+rel(a.updated)+'</td><td class="n"><button class="btn sm" data-chat="'+esc(a.name)+'">Chat</button> <button class="btn sm" data-mem="'+esc(a.name)+'">Notes</button></td></tr>';
+      x+='</tbody></table></div>';
+    }
+    x+='<div id="memBox"></div>';
+    const box=$('#agentDetail');box.innerHTML=x;
+    box.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>{const a=r.apps.find(z=>z.name===b.dataset.chat);openChat({who:r.who,email:r.email,name:a.name,title:a.title},null);});
+    box.querySelectorAll('[data-mem]').forEach(b=>b.onclick=async()=>{
+      const mb=$('#memBox');mb.innerHTML='<div class="loading">Loading…</div>';
+      try{const m=await api('/api/console/agent-memory?who='+encodeURIComponent(r.who)+'&app='+encodeURIComponent(b.dataset.mem));
+        mb.innerHTML='<h2 style="margin-top:22px">'+(b.dataset.mem?'App notes · <span class="mono fade">'+esc(b.dataset.mem)+'</span>':'Memory · '+esc(r.name||r.email)+'\'s EMWaver')+'</h2>'+((m.files||[]).length?m.files.map(f=>'<div class="memf"><div class="micro">'+esc(f.path)+' · '+esc(relText(f.mtime))+'</div><pre>'+esc(f.text)+'</pre></div>').join(''):'<div class="empty">No memory yet.</div>');
+      }catch(e){mb.innerHTML=errLine(e);}
+    });
+  };
+  vb.querySelectorAll('tr[data-who]').forEach(tr=>tr.onclick=()=>{history.replaceState(null,'','#/agents?who='+encodeURIComponent(tr.dataset.who));route=parseHash();show(rows.find(r=>r.who===tr.dataset.who));});
+  const first=rows.find(r=>r.who===pick);if(first)show(first);
 }
 
 /* ---------- ads ---------- */
