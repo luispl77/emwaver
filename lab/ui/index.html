@@ -753,7 +753,7 @@ function renderApps(){
   $('#shelf').innerHTML=recent.slice(0,8).map(cardHTML).join('');
   $('#allBtn').textContent='All apps ('+recent.length+') ›';
   $('#want').placeholder=recent.length?'Describe a new app…':'e.g. Blink the LED on my board and show a button in the app to change the speed.';
-  $('#tplSec').hidden=!templates.length;
+  $('#tplSec').hidden=true;  // no "Start from" templates on Home (Luís 29682); the agent still copies from templates itself
   $('#tplList').innerHTML=tplHTML();
   const f=$('#tplList .nameForm input');
   if(f&&naming&&naming.focus){naming.focus=false;f.focus();f.select();}
