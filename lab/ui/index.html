@@ -1182,12 +1182,12 @@ function openPlan(note){
   if(!me){signIn('/#subscribe');return;}
   acctOpen(false);modalOpen=true;$('#modalBg').classList.add('on');modal.className='plan';
   const p=me.plan||{},live=['active','trialing','past_due'].includes(p.status),price=(p.price||'€20 / month').split('/');
-  let h='<div class="pl-head"><div class="pl-mark"><img src="/ui/logo.png" alt=""><div><div class="pl-kick">'+(live?'Your plan':'Secure checkout')+'</div><h2>EMWaver Lab</h2></div></div>'+
+  let h='<div class="pl-head"><div class="pl-mark"><img src="/ui/logo.png" alt=""><div><div class="pl-kick">'+(live?'Your plan':'Upgrade')+'</div><h2>EMWaver Plus</h2></div></div>'+
     '<button class="pl-x" id="plX" aria-label="Close">'+X_SVG+'</button></div>';
   if(note)h+='<p class="pl-msg" style="margin:0 0 12px">'+esc(note)+'</p>';
   h+='<div class="pl-price"><b>'+esc(price[0].trim())+'</b><span>/ '+esc((price[1]||'month').trim())+'</span></div><div class="pl-vat">VAT included where it applies</div>'+
     '<ul class="pl-list"><li>'+esc(agentName())+' writes your firmware and the web app that drives it</li><li>Arduino, ESP32 and STM32 builds, compiled on our servers</li>'+
-    '<li>Flash and talk to your board from the browser, nothing to install</li><li>Unlimited apps, each with its own chat and history</li><li>A monthly allowance that covers regular building</li></ul>'+
+    '<li>Flash and talk to your board from the browser, nothing to install</li><li>Unlimited apps, each with its own chat and history</li><li>A monthly allowance that covers regular building, renewed every month</li></ul>'+
     '<div class="pl-facts"><span>Billed monthly</span><span>Cancel any time</span><span>14-day refund</span></div>';
   const why=isAdmin()?'You are an admin: you build without a plan.':live?'':!p.open?'Subscriptions open soon. Early access is by invitation.':'';
   if(live)h+='<p class="pl-msg">'+(p.status==='past_due'?'Your last payment did not go through.':p.ending?'Subscribed until '+new Date(p.renews*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'})+'. It will not renew.':'You are subscribed.')+' This month: '+Math.round((p.used||0)*100)+'% of your allowance used.</p>';
@@ -1234,16 +1234,22 @@ function renderAcct(){
   const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'});
   let h='<div class="am-id"><div class="am-name">'+esc(me.name||me.email)+'</div><div class="am-mail">'+esc(me.email||'')+'</div></div><div class="am-sep"></div>';
   h+='<div class="am-sec"><div class="micro">Plan</div>';
-  if(isAdmin())h+='<div class="am-row"><b>Admin</b><span class="am-pill">unmetered</span></div>';
+  // the usage meter (Luís 29754): Free has a one-time allowance, Plus a monthly one; admins are unmetered but see their use
+  const meter=(label,frac)=>{const pct=Math.round((frac||0)*100);return '<div class="am-row am-meta"><span>'+label+'</span><span>'+pct+'%</span></div>'+
+    '<div class="usage'+(pct>=100?' full':'')+'"><i style="width:'+Math.min(100,pct)+'%"></i></div>';};
+  if(isAdmin())h+='<div class="am-row"><b>Admin</b><span class="am-pill">unmetered</span></div>'+
+    '<div class="am-meta">This month: $'+(me.spent_usd||0).toFixed(2)+' of model use</div>';
   else if(live){
-    const pct=Math.round((p.used||0)*100);
-    h+='<div class="am-row"><b>EMWaver Lab</b><span class="am-pill on">'+(p.status==='past_due'?'payment due':p.ending?'ending':'active')+'</span></div>'+
-      '<div class="am-meta">'+(p.ending?'Until '+day(p.renews):p.renews?'Renews '+day(p.renews):'')+'</div>'+
-      '<div class="am-meta">This month: '+pct+'% of your allowance</div><div class="usage'+(pct>=100?' full':'')+'"><i style="width:'+Math.min(100,pct)+'%"></i></div>';
-  }else h+='<div class="am-row"><b>No plan</b>'+(p.open&&p.price?'<span class="am-pill">'+esc(p.price)+'</span>':'')+'</div><div class="am-meta">'+
-    (p.open?'Subscribe to have '+esc(agentName())+' build for you.':'Early access is by invitation.')+'</div>';
+    h+='<div class="am-row"><b>Plus</b><span class="am-pill on">'+(p.status==='past_due'?'payment due':p.ending?'ending':'active')+'</span></div>'+
+      meter('This month\'s usage',p.used)+
+      '<div class="am-meta">'+(p.ending?'Ends '+day(p.renews):p.renews?'Resets '+day(p.renews):'')+'</div>';
+  }else{
+    h+='<div class="am-row"><b>Free</b>'+(p.open&&p.price?'<span class="am-pill">Plus '+esc(p.price)+'</span>':'')+'</div>'+
+      meter('Free usage',p.free_used)+
+      '<div class="am-meta">'+((p.free_used||0)>=1?'Used up. Upgrade to Plus to keep building.':'A one-time allowance to try '+esc(agentName())+'.')+'</div>';
+  }
   h+='</div><div class="am-sep"></div>';
-  if(!isAdmin())h+='<button type="button" class="am-item" data-a="sub">'+(live?'Your plan':'Subscribe')+'</button>';
+  if(!isAdmin())h+='<button type="button" class="am-item" data-a="sub">'+(live?'Your plan':'Upgrade to Plus')+'</button>';
   if(!isAdmin()&&p.manage)h+='<button type="button" class="am-item" data-a="man">Manage billing</button>';
   h+='<a class="am-item" href="/pricing">Pricing</a><a class="am-item" href="mailto:support@emwaver.ai">Support</a>'+
     '<div class="am-sep"></div><a class="am-item out" href="/logout">Sign out</a>';
@@ -1257,7 +1263,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closePlan
 function planSection(){
   const p=me.plan||{},e=uiState.err,live=['active','trialing','past_due'].includes(p.status);
   const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'});
-  let h='<div class="micro">Plan</div><div class="sec"><div class="top"><b>EMWaver Lab</b>'+(p.price&&!live?'<span class="state">'+esc(p.price)+'</span>':'')+'</div>';
+  let h='<div class="micro">Plan</div><div class="sec"><div class="top"><b>'+(live?'Plus':'Free')+'</b>'+(p.price&&!live?'<span class="state">Plus '+esc(p.price)+'</span>':'')+'</div>';
+  if(!live){const fp=Math.round((p.free_used||0)*100);
+    h+='<div class="state">Free usage: '+fp+'% of your one-time allowance used</div><div class="usage'+(fp>=100?' full':'')+'"><i style="width:'+Math.min(100,fp)+'%"></i></div>';}
   if(live){
     h+='<div class="state">'+(p.status==='past_due'?'Your last payment did not go through. Update your card to keep building.':
       p.ending?'Subscribed until '+day(p.renews)+'. It will not renew.':'Subscribed'+(p.renews?'. Renews on '+day(p.renews)+'.':'.'))+'</div>';
@@ -1265,8 +1273,8 @@ function planSection(){
     h+='<div class="state">This month: '+pct+'% of your allowance used</div><div class="usage'+(pct>=100?' full':'')+'"><i style="width:'+Math.min(100,pct)+'%"></i></div>';
     if(p.manage)h+='<div><button class="btn sm" id="manBtn">Manage billing</button></div>';
   }else if(p.open){
-    h+='<div class="state">'+esc(agentName())+' builds your firmware and apps while you are subscribed. Cancel any time.</div>'+
-      '<div><button class="btn primary" id="subBtn">Subscribe'+(p.price?' · '+esc(p.price):'')+'</button></div>'+
+    h+='<div class="state">Plus: '+esc(agentName())+' builds your firmware and apps with a monthly allowance. Cancel any time.</div>'+
+      '<div><button class="btn primary" id="subBtn">Upgrade to Plus'+(p.price?' · '+esc(p.price):'')+'</button></div>'+
       '<div class="micro" style="text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:12px">By subscribing you agree to the <a href="/terms" target="_blank">terms</a> and <a href="/privacy" target="_blank">privacy policy</a>. Sold through Link (Stripe). <a href="/pricing" target="_blank">Pricing</a></div>';
     if(p.manage)h+='<div><button class="btn sm" id="manBtn">Billing history</button></div>';
   }else h+='<div class="state">Subscriptions open soon. Early access is by invitation: <a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">ask for access</a>.</div>';

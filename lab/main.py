@@ -210,6 +210,14 @@ class Billing:
     def cap(self):
         return float(self.config().get("cap_usd") or 12)
 
+    # The Free plan (Luís 29754): everyone signed in gets a one-time allowance to try it, measured like Plus's (API
+    # list prices); billing.json "free_usd" sets it. It never renews: what is left is free_usd minus all their use ever.
+    def free_cap(self):
+        return float(self.config().get("free_usd") or 1.0)
+
+    def lifetime(self, email):
+        return float(sum((m or {}).get("usd", 0) for m in self.read(email, "usage.json").values()))
+
     def plan(self, email):
         return self.read(email, "plan.json")
 
@@ -217,7 +225,9 @@ class Billing:
         """Why this person cannot use the model now; None when they can."""
         plan = self.plan(email)
         if plan.get("status") not in LIVE:
-            return "Building needs an EMWaver Lab subscription."
+            if self.lifetime(email) < self.free_cap():
+                return None
+            return "You have used your free EMWaver allowance. Upgrade to Plus to keep building."
         if self.spent(email) >= self.cap():
             renews = time.strftime("%-d %B", time.gmtime(plan["period_end"])) if plan.get("period_end") else "next month"
             return f"You have used this month's EMWaver allowance. It renews on {renews}."
@@ -345,15 +355,16 @@ class Tap:
             self.charge(self.usage)
 
 
-def metered(model, billing, email):
-    """`model` (one of the shared logins' models) for one subscriber: refused when they are not subscribed or are past
-    the month's allowance, and each response's tokens priced into their month."""
+def metered(model, billing, email, gate=True):
+    """`model` (one of the shared logins' models) for one person: refused when they are past their plan's allowance
+    (Free: one-time; Plus: monthly), and each response's tokens priced into their month. Admins are metered with
+    gate=False: never refused, but their use is counted so the account menu can show it (Luís 29754)."""
     if model is None:
         return None
     send = model.open
 
     def open_(url, body, headers):
-        why = billing.refusal(email)
+        why = gate and billing.refusal(email)
         if why:
             raise ModelError(why)
         model.current = Tap(send(url, body, headers), lambda usage: billing.charge(email, model.name, usage))
@@ -421,7 +432,7 @@ class Route:
         self.models, self.billing, self.email, self.admin = models, billing, email, admin
 
     def wrap(self, model):
-        return model if self.admin else metered(model, self.billing, self.email)
+        return metered(model, self.billing, self.email, gate=not self.admin)
 
     def model(self, name=None):
         return self.wrap(self.models.build(self.models.spec("admins" if self.admin else "subscribers")))
@@ -832,7 +843,11 @@ class Handler(BaseHTTPRequestHandler):
                   "role": user["role"], "plan": None if admin else {
                       "open": bill.open(user["email"]), "price": bill.config().get("price_label"), "status": plan.get("status"),
                       "renews": plan.get("period_end"), "ending": plan.get("cancel_at_period_end", False),
-                      "used": min(1.0, round(bill.spent(user["email"]) / bill.cap(), 3)), "manage": bool(plan.get("customer"))}}
+                      "used": min(1.0, round(bill.spent(user["email"]) / bill.cap(), 3)), "manage": bool(plan.get("customer")),
+                      "tier": "plus" if plan.get("status") in LIVE else "free",
+                      "free_used": min(1.0, round(bill.lifetime(user["email"]) / bill.free_cap(), 3))}}
+            if admin:  # unmetered, but the menu shows this month's use at API prices
+                me["spent_usd"] = round(bill.spent(user["email"]), 2)
             if admin:  # the model setup is the console's (console.emwaver.ai); the page only warns when there is none
                 me.update({"model": lab.models.spec("admins"), "console": "https://console.emwaver.ai/"})
             return self.send(200, me)
