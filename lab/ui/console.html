@@ -232,6 +232,46 @@ input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
   table.stack tr.click:hover{background:rgba(255,255,255,.025)}
   table.stack tr.sel{background:rgba(31,168,255,.07)}
 }
+/* library (Luís 29798) */
+.lt{display:flex;align-items:center;min-width:0}
+.lt>div{min-width:0;flex:1}
+.lt .aic{flex:none}
+td.title .d .mono{font-size:12px}
+tr.off td.title b{color:var(--inkDim)}
+tr.off .aic{filter:grayscale(.85);opacity:.6}
+tr.busy{opacity:.5;pointer-events:none}
+.csel{width:auto;max-width:170px;padding:3px 28px 3px 9px;font-size:13px;border-radius:8px}
+.cat{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.by{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--inkFade);border:1px solid var(--hair);border-radius:6px;padding:0 5px;cursor:default}
+.by.admin{color:var(--aquaBright);border-color:rgba(31,168,255,.35)}
+.by.auto{color:var(--copper);border-color:rgba(255,176,32,.3)}
+.tg{margin-top:4px;line-height:1.2}
+.tg .tag{display:inline-block;font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin:2px 4px 0 0;color:var(--inkDim)}
+td.brd{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+td.sw0{width:1%;text-align:center}
+.sw{position:relative;display:inline-block;width:32px;height:18px;vertical-align:middle}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:999px;background:rgba(232,238,246,.14);transition:background .15s}
+.sw i:after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--inkDim);transition:transform .15s,background .15s}
+.sw input:checked+i{background:var(--aqua)}
+.sw input:checked+i:after{transform:translateX(14px);background:#fff}
+.sw input:focus-visible+i{outline:2px solid var(--aquaBright);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:0 12px;width:196px}
+.acts .linkbtn{padding:1px 0;white-space:nowrap}
+.acts a.linkbtn{color:var(--aquaBright);text-decoration-color:rgba(127,202,255,.35)}
+.acts .linkbtn.danger:hover{color:var(--danger)}
+tr.edit td{background:rgba(255,255,255,.025);padding:14px 16px}
+.ef{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;max-width:860px}
+.ef label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--inkFade)}
+.ef .wide{grid-column:1/-1}
+.ef .input{padding:6px 9px}
+#lPick{width:320px;max-width:100%}
+td.pub{white-space:nowrap;text-align:right;width:1%}
+.inlib{font-size:13px;color:var(--inkDim);text-decoration:none}
+.inlib:hover{color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--paper2);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:14px;z-index:40;box-shadow:0 12px 40px rgba(0,0,0,.45);max-width:min(560px,90vw)}
+#toast.bad{color:var(--danger);border-color:rgba(255,92,110,.4)}
+@media (max-width:560px){table.stack td.sw0{width:auto}.acts{width:auto;max-width:none}table.stack td.brd{max-width:none}.ef{grid-template-columns:1fr}td.pub{text-align:left}}
 .pick{display:grid;grid-template-columns:220px 1fr;gap:12px 24px;padding:14px 0;border-top:1px solid var(--line)}
 .pick:first-of-type{border-top:0}
 @media (max-width:899px){.pick{grid-template-columns:1fr}}
@@ -254,6 +294,7 @@ input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
     <a href="#/agents" data-r="/agents">Agents</a>
     <a href="#/conversations" data-r="/conversations">Conversations</a>
     <a href="#/apps" data-r="/apps">Apps</a>
+    <a href="#/library" data-r="/library">Library</a>
     <a href="#/models" data-r="/models">Models</a>
     <div class="micro grp">Money</div>
     <a href="#/usage" data-r="/usage">Usage</a>
@@ -342,7 +383,7 @@ const errLine=e=>'<div class="err">Could not load: '+esc(e.message||e)+'</div>';
 /* ---------- router ---------- */
 const VIEWS={
   '/':['Overview',vOverview],'/users':['Users',vUsers],'/signups':['Sign-ups',vSignups],
-  '/agents':['Agents',vAgents],'/conversations':['Conversations',vConvs],'/apps':['Apps',vApps],'/models':['Models',vModels],'/usage':['Usage',vUsage],
+  '/agents':['Agents',vAgents],'/conversations':['Conversations',vConvs],'/apps':['Apps',vApps],'/library':['Library',vLibrary],'/models':['Models',vModels],'/usage':['Usage',vUsage],
   '/subscriptions':['Subscriptions',vSubs],'/ads':['Ads',vAds],'/settings':['Settings',vSettings],'/storage':['Storage',vStorage]};
 let seq=0,route={path:'/',q:new URLSearchParams()};
 function parseHash(){const h=location.hash.replace(/^#/,'')||'/';const i=h.indexOf('?');
@@ -351,6 +392,7 @@ function parseHash(){const h=location.hash.replace(/^#/,'')||'/';const i=h.index
 const live=my=>my===seq&&$('#gate').hidden;
 async function render(){
   route=parseHash();const my=++seq;
+  const tst=$('#toast');if(tst)tst.hidden=true;
   if(route.path!=='/models')stopPoll();
   closeChat();
   document.querySelectorAll('#side a').forEach(a=>a.classList.toggle('on',a.dataset.r===route.path));
@@ -482,7 +524,11 @@ async function vConvs(vb,my){
 /* ---------- apps + chat ---------- */
 let chatSeq=0,chatKey=null;
 async function vApps(vb,my){
-  const d=await api('/api/console/apps');if(!live(my))return;
+  const [d,lib]=await Promise.all([api('/api/console/apps'),
+    api('/api/console/library').catch(e=>{if(e instanceof Gate)throw e;return null;})]);  // the library is optional here: no Publish state if it fails
+  if(!live(my))return;
+  if(lib)lb.cats=lib.categories||lb.cats;
+  const inLib=a=>lib&&(lib.entries||[]).find(e=>e.from&&e.from.who===a.who&&e.from.app===a.name);
   const who=route.q.get('who');
   let apps=(d.apps||[]).slice().sort((a,b)=>(b.updated||0)-(a.updated||0));
   let h='';
@@ -493,17 +539,28 @@ async function vApps(vb,my){
   }
   if(!apps.length)h+='<div class="empty">'+(who?'This person has no apps.':'No apps yet.')+'</div>';
   else{
-    h+='<div class="tw"><table class="stack"><thead><tr><th>App</th><th>Owner</th><th class="hn">Board</th><th class="n">Messages</th><th>Updated</th></tr></thead><tbody>';
+    h+='<div class="tw"><table class="stack"><thead><tr><th>App</th><th>Owner</th><th class="hn">Board</th><th class="n">Messages</th><th>Updated</th><th></th></tr></thead><tbody>';
     apps.forEach((a,i)=>{
       h+='<tr class="click" data-i="'+i+'"><td class="title"><b title="'+esc(a.name)+'">'+esc(a.title||a.name)+'</b>'+(a.description?'<div class="d" title="'+esc(a.description)+'">'+esc(a.description)+'</div>':'')+
-        '</td><td class="own dim" title="'+esc(a.email||a.who)+'">'+esc(a.email||a.who)+'</td><td class="mono fade hn" style="white-space:nowrap">'+esc(a.board||'—')+'</td><td class="n" data-l="messages">'+num(a.messages)+'</td><td class="t">'+rel(a.updated)+'</td></tr>';
+        '</td><td class="own dim" title="'+esc(a.email||a.who)+'">'+esc(a.email||a.who)+'</td><td class="mono fade hn" style="white-space:nowrap">'+esc(a.board||'—')+'</td><td class="n" data-l="messages">'+num(a.messages)+'</td><td class="t">'+rel(a.updated)+'</td><td class="pub">'+pubCell(a,inLib(a),i)+'</td></tr>';
     });
     h+='</tbody></table></div>';
   }
   vb.innerHTML=h;
   const c=$('#clrWho');if(c)c.onclick=()=>{location.hash='#/apps';};
   vb.querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>openChat(apps[+tr.dataset.i],tr));
+  vb.querySelectorAll('td.pub').forEach(td=>td.addEventListener('click',ev=>ev.stopPropagation()));  // the cell never opens the chat drawer
+  vb.querySelectorAll('[data-pub]').forEach(b=>b.onclick=async()=>{
+    const a=apps[+b.dataset.pub],td=b.closest('td');b.disabled=true;b.textContent='Publishing…';
+    try{const r=await jpost('/api/console/library/publish',{who:a.who,app:a.name});const e=r.entry||{};
+      td.innerHTML='<span class="ok">Published to '+esc(catLabel(e.category))+'</span> <a class="inlib" href="#/library?slug='+encodeURIComponent(e.slug||'')+'">View →</a>';}
+    catch(err){if(err instanceof Gate)return;b.disabled=false;b.textContent='Publish';toast('Could not publish '+(a.title||a.name)+': '+err.message,true);}
+  });
   if(chatKey)vb.querySelectorAll('tr[data-i]').forEach(tr=>{const a=apps[+tr.dataset.i];if(a.who+'/'+a.name===chatKey)tr.classList.add('sel');});
+}
+function pubCell(a,e,i){
+  return e?'<a class="inlib" href="#/library?slug='+encodeURIComponent(e.slug)+'" title="'+esc(catLabel(e.category)+(e.public?'':' · hidden'))+'">✓ In library</a>'
+    :'<button class="btn sm" data-pub="'+i+'" title="Copy this app into the public library">Publish</button>';
 }
 async function openChat(a,tr){
   const my=++chatSeq;chatKey=a.who+'/'+a.name;
@@ -538,6 +595,119 @@ async function openChat(a,tr){
 function closeChat(){chatSeq++;chatKey=null;$('#drawer').hidden=true;document.body.classList.remove('chat');document.querySelectorAll('#vb tr.sel').forEach(r=>r.classList.remove('sel'));}
 $('#dClose').onclick=closeChat;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#drawer').hidden)closeChat();});
+
+/* ---------- library (Luís 29798): apps copied out of people's accounts, public at emwaver.ai/lib/<slug>/,
+   each sorted into a category by a model (keywords when no model answers; an admin's pick sticks) ---------- */
+let lb={cat:'',edit:null,cats:[]};
+const LIB='https://emwaver.ai/lib/';
+const catLabel=id=>{const c=lb.cats.find(x=>x.id===id);return c?c.label:(id||'Uncategorised');};
+const BY={model:['model','Sorted by the model'],keywords:['auto','Sorted by keywords: the model did not answer'],admin:['admin','Set by an admin: publishing again keeps it']};
+function toast(text,bad){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t);}
+  t.className=bad?'bad':'';t.textContent=text;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true;},bad?7000:3500);}
+async function vLibrary(vb,my){
+  const [d,ad]=await Promise.all([api('/api/console/library'),
+    api('/api/console/apps').catch(e=>{if(e instanceof Gate)throw e;return {apps:[]};})]);
+  if(!live(my))return;
+  lb.cats=d.categories||[];
+  const ents=(d.entries||[]).slice().sort((a,b)=>(b.published||0)-(a.published||0));
+  const apps=(ad.apps||[]).slice().sort((a,b)=>(a.email||a.who).localeCompare(b.email||b.who)||(a.title||a.name).localeCompare(b.title||b.name));
+  const emailOf=w=>{const a=apps.find(x=>x.who===w);return a&&a.email||w;};
+  const fromOf=a=>ents.find(e=>e.from&&e.from.who===a.who&&e.from.app===a.name);
+  let hl=route.q.get('slug'),pickV='';
+  const put=e=>{const i=ents.findIndex(x=>x.slug===e.slug);if(i>=0)ents[i]=e;else ents.unshift(e);};
+  const draw=()=>{
+    const nPub=ents.filter(e=>e.public).length,counts={};
+    ents.forEach(e=>{counts[e.category]=(counts[e.category]||0)+1;});
+    if(lb.cat&&!counts[lb.cat])lb.cat='';
+    const cats=lb.cats.filter(c=>counts[c.id]).concat(Object.keys(counts).filter(k=>!lb.cats.some(c=>c.id===k)).map(k=>({id:k,label:catLabel(k)})));
+    // owners as option groups; an app already in the library says so (publishing it again refreshes that entry)
+    const groups=new Map();apps.forEach((a,i)=>{const k=a.email||a.who;if(!groups.has(k))groups.set(k,[]);groups.get(k).push([a,i]);});
+    let h='<div class="tools"><span>'+num(ents.length)+' app'+(ents.length===1?'':'s')+' <span class="fade">· '+num(nPub)+' public'+(ents.length>nPub?' · '+num(ents.length-nPub)+' hidden':'')+'</span></span><div style="flex:1"></div>'+
+      '<select id="lPick" class="input"><option value="">Publish an app…</option>'+[...groups].map(([k,xs])=>'<optgroup label="'+esc(k)+'">'+
+        xs.map(([a,i])=>'<option value="'+i+'"'+(String(i)===pickV?' selected':'')+'>'+esc(a.title||a.name)+(fromOf(a)?' · in library':'')+'</option>').join('')+'</optgroup>').join('')+'</select>'+
+      '<button class="btn primary" id="lPub"'+(pickV===''?' disabled':'')+'>Publish</button></div>';
+    if(cats.length)h+='<div class="tools"><div class="seg" id="lCats" style="flex-wrap:wrap"><button data-c=""'+(lb.cat?'':' class="on"')+'>All<i>'+ents.length+'</i></button>'+
+      cats.map(c=>'<button data-c="'+esc(c.id)+'"'+(lb.cat===c.id?' class="on"':'')+'>'+esc(c.label)+'<i>'+counts[c.id]+'</i></button>').join('')+'</div></div>';
+    const rows=ents.filter(e=>!lb.cat||e.category===lb.cat);
+    if(!ents.length)h+='<div class="empty">The library is empty. Publish an app from here or from <a href="#/apps">Apps</a>.</div>';
+    else{
+      h+='<div class="tw"><table class="stack"><thead><tr><th>App</th><th>Category · tags</th><th class="hn">Board</th><th class="n">Uses</th><th style="text-align:center">Public</th><th style="text-align:center">Featured</th><th></th></tr></thead><tbody>';
+      for(const e of rows){
+        const by=BY[e.category_by]||[e.category_by||'?',''],f=e.from||{};
+        const opts=(lb.cats.some(c=>c.id===e.category)?'':'<option value="'+esc(e.category||'')+'" selected>'+esc(catLabel(e.category))+'</option>')+
+          lb.cats.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===e.category?' selected':'')+'>'+esc(c.label)+'</option>').join('');
+        const tip=(e.description||'')+'\nPublished '+(e.published?absDate(e.published,true):'?')+(e.published_by?' by '+e.published_by:'')+(e.updated?'\nUpdated '+absDate(e.updated,true):'');
+        h+='<tr data-s="'+esc(e.slug)+'" class="'+(e.public?'':'off')+(e.slug===hl?' sel':'')+'"><td class="title"><div class="lt">'+aicon({name:e.slug,icon:e.icon,color:e.color})+
+          '<div><b title="'+esc(tip.trim())+'">'+esc(e.title||e.slug)+'</b><div class="d"><span class="mono">'+esc(e.slug)+'</span> · from '+esc(emailOf(f.who))+' / <span class="mono">'+esc(f.app||'?')+'</span></div></div></div></td>'+
+          '<td><div class="cat"><select class="input csel" data-cat aria-label="Category">'+opts+'</select><span class="by '+esc(by[0])+'" title="'+esc(by[1])+'">'+esc(by[0])+'</span></div>'+
+          ((e.tags||[]).length?'<div class="tg">'+e.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+'</td>'+
+          '<td class="brd mono fade hn" title="'+esc(e.board)+'">'+esc(e.board||'—')+'</td><td class="n" data-l="uses">'+num(e.uses)+'</td>'+
+          '<td class="sw0" data-l="public"><label class="sw" title="'+(e.public?'Public: listed on emwaver.ai':'Hidden: not listed')+'"><input type="checkbox" data-f="public"'+(e.public?' checked':'')+' aria-label="Public"><i></i></label></td>'+
+          '<td class="sw0" data-l="featured"><label class="sw" title="'+(e.featured?'Featured':'Not featured')+'"><input type="checkbox" data-f="featured"'+(e.featured?' checked':'')+' aria-label="Featured"><i></i></label></td>'+
+          '<td><div class="acts"><a class="linkbtn" href="'+esc(LIB+encodeURIComponent(e.slug)+'/')+'" target="_blank" rel="noopener">Open page ↗</a>'+
+          '<button class="linkbtn" data-a="edit">Edit</button><button class="linkbtn" data-a="reclassify" title="Ask the model for the category and tags again">Re-sort</button>'+
+          '<button class="linkbtn" data-a="refresh" title="Copy the app again from '+esc(emailOf(f.who)+' / '+(f.app||''))+'">Refresh from app</button><button class="linkbtn danger" data-a="remove">Remove</button></div></td></tr>';
+        if(lb.edit===e.slug)h+='<tr class="edit" data-s="'+esc(e.slug)+'"><td colspan="7"><div class="ef">'+
+          '<label>Title<input class="input" data-e="title" maxlength="80" value="'+esc(e.title)+'"></label>'+
+          '<label>Board<input class="input mono" data-e="board" maxlength="120" value="'+esc(e.board)+'"></label>'+
+          '<label class="wide">Description<input class="input" data-e="description" maxlength="400" value="'+esc(e.description)+'"></label>'+
+          '<label class="wide">Tags, comma separated (up to 6)<input class="input mono" data-e="tags" value="'+esc((e.tags||[]).join(', '))+'"></label>'+
+          '<div class="row wide"><button class="btn primary sm" data-a="save">Save</button><button class="btn sm" data-a="cancel">Cancel</button></div></div></td></tr>';
+      }
+      if(!rows.length)h+='<tr><td colspan="7" class="empty">Nothing in this category.</td></tr>';
+      h+='</tbody></table></div>';
+    }
+    h+='<div class="hint">Publishing copies the app as it is now; “Refresh from app” copies it again. The category comes from a model (<span class="by">auto</span> = keywords, when the model did not answer); one you pick here is kept when the app is published again.</div>';
+    vb.innerHTML=h;
+    const sel=vb.querySelector('tr.sel');if(sel&&hl){sel.scrollIntoView({block:'center'});hl=null;}
+  };
+  // one POST for a row: the row greys out while it runs, the table redraws with the answer (or back as it was on an error)
+  const post=async(slug,act,body,said)=>{
+    const tr=vb.querySelector('tr[data-s="'+CSS.escape(slug)+'"]');if(tr)tr.classList.add('busy');
+    try{const r=await jpost('/api/console/library/'+act,Object.assign({slug},body||{}));
+      if(r.entry)put(r.entry);if(live(my)){draw();if(said)toast(said(r.entry));}return r;}
+    catch(err){if(err instanceof Gate)return null;if(live(my))draw();toast('Could not '+(act==='update'?'save':act)+': '+err.message,true);return null;}
+  };
+  vb.onchange=ev=>{
+    const t=ev.target,tr=t.closest('tr[data-s]');
+    if(t.id==='lPick'){pickV=t.value;$('#lPub').disabled=pickV==='';return;}
+    if(!tr)return;const slug=tr.dataset.s;
+    if(t.matches('select[data-cat]'))post(slug,'update',{category:t.value},e=>'Moved to '+catLabel(e.category));
+    else if(t.dataset.f==='public')post(slug,'update',{public:t.checked},e=>(e.title||e.slug)+(e.public?' is public':' is hidden'));
+    else if(t.dataset.f==='featured')post(slug,'update',{featured:t.checked},e=>(e.title||e.slug)+(e.featured?' is featured':' is not featured'));
+  };
+  vb.onclick=async ev=>{
+    const sb=ev.target.closest('#lCats button');if(sb){lb.cat=sb.dataset.c;draw();return;}
+    if(ev.target.closest('#lPub')){
+      const a=apps[+pickV];if(!a)return;const b=$('#lPub');b.disabled=true;b.textContent='Publishing…';$('#lPick').disabled=true;
+      try{const r=await jpost('/api/console/library/publish',{who:a.who,app:a.name});
+        if(!live(my))return;put(r.entry);pickV='';hl=r.entry.slug;if(lb.cat&&lb.cat!==r.entry.category)lb.cat='';draw();
+        toast('Published '+(r.entry.title||r.entry.slug)+' to '+catLabel(r.entry.category));}
+      catch(err){if(err instanceof Gate)return;if(live(my))draw();toast('Could not publish: '+err.message,true);}
+      return;}
+    const b=ev.target.closest('button[data-a]');if(!b)return;
+    const tr=b.closest('tr[data-s]'),slug=tr.dataset.s,e=ents.find(x=>x.slug===slug);if(!e)return;
+    const a=b.dataset.a;
+    if(a==='edit'){lb.edit=lb.edit===slug?null:slug;draw();const i=vb.querySelector('tr.edit input');if(i)i.focus();}
+    else if(a==='cancel'){lb.edit=null;draw();}
+    else if(a==='save'){
+      const v=k=>tr.querySelector('[data-e="'+k+'"]').value.trim();
+      const body={title:v('title'),description:v('description'),board:v('board'),tags:v('tags').split(',').map(s=>s.trim()).filter(Boolean)};
+      if(!body.title){toast('A title is needed.',true);return;}
+      lb.edit=null;post(slug,'update',body,()=>'Saved');}
+    else if(a==='reclassify')post(slug,'reclassify',null,x=>'Sorted into '+catLabel(x.category)+' ('+((BY[x.category_by]||[x.category_by])[0])+')');
+    else if(a==='refresh')post(slug,'refresh',null,x=>'Copied again from '+((x.from||{}).app||'the app'));
+    else if(a==='remove'){
+      if(!confirm('Remove “'+(e.title||slug)+'” from the library?\nIts page at emwaver.ai/lib/'+slug+'/ goes away. The person\'s own app is not touched.'))return;
+      const r=await post(slug,'remove',null,null);
+      if(r&&r.ok&&live(my)){const i=ents.findIndex(x=>x.slug===slug);if(i>=0)ents.splice(i,1);if(lb.edit===slug)lb.edit=null;draw();toast('Removed '+(e.title||slug));}
+    }
+  };
+  vb.onkeydown=ev=>{if(!ev.target.matches('tr.edit input'))return;
+    if(ev.key==='Enter'){ev.preventDefault();const s=ev.target.closest('tr').querySelector('[data-a="save"]');if(s)s.click();}
+    else if(ev.key==='Escape'){lb.edit=null;draw();}};
+  draw();
+}
 
 /* ---------- models ---------- */
 let ms={claudeStep:null,claudeUrl:null,gpt:null,err:{},dismissed:false,keyMsg:''},mdata=null,pollT=null;

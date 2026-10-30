@@ -301,6 +301,35 @@ def route(h, path, args, method, user):
         return h.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "model")} for m in db_messages(lab, who, name)]})
     if what == "conversations":
         return h.send(200, {"conversations": conversations(lab)})
+    if what.startswith("library"):  # the app library (Luís 29798): publish, edit, hide, re-sort, refresh, remove
+        lib, act = lab.library, what[8:]
+        if not act:
+            return h.send(200, {"categories": lib.public()["categories"], "entries": lib.entries(False)})
+        if method != "POST":
+            return h.send(405, {"error": "POST"})
+        body = h.body(16384) or {}
+        slug = str(body.get("slug", ""))
+        if act in ("publish", "refresh"):
+            if act == "refresh":
+                e = lib.entry(slug)
+                if not e:
+                    return h.send(404, {"error": "no such entry"})
+                who, name = e["from"]["who"], e["from"]["app"]
+            else:
+                who, name = str(body.get("who", "")), str(body.get("app", ""))
+            email = lab.email_of(who) if who in os.listdir(lab.users) else None
+            if not email or not lab.describe(lab.apps(email), name):
+                return h.send(404, {"error": "that app is gone" if act == "refresh" else "no such app"})
+            return h.send(200, {"entry": lib.publish(os.path.join(lab.apps(email), name), user["email"], {"who": who, "app": name})})
+        if act == "update":
+            e = lib.update(slug, body)
+            return h.send(200, {"entry": e}) if e else h.send(404, {"error": "no such entry"})
+        if act == "reclassify":
+            e = lib.reclassify(slug)
+            return h.send(200, {"entry": e}) if e else h.send(404, {"error": "no such entry"})
+        if act == "remove":
+            return h.send(200, {"ok": True}) if lib.remove(slug) else h.send(404, {"error": "no such entry"})
+        return h.send(404, {"error": "not found"})
     if what == "agents":
         return h.send(200, {"agents": agents(lab)})
     if what == "agent-memory":

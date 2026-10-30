@@ -45,6 +45,7 @@ from kernel.harness.models import Chat, Claude, ModelError  # noqa: E402
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
 from preview import Preview  # noqa: E402  (lab/preview.py: the plan a visitor sees before signing in)
 from visits import Visits  # noqa: E402  (lab/visits.py: the visit funnel the console's Ads page reads)
+from library import Library  # noqa: E402  (lab/library.py: the public app library, Luís 29798)
 import auth  # noqa: E402  (lab/auth.py: Firebase sign-in, the lab's own session cookie)
 
 NAME = "EMWaver"  # the agent, as people and the agent itself see it (Luís 28308: "EMWaver", formerly "EMWaver SI")
@@ -490,6 +491,7 @@ class Lab:
         self.pack = load(os.path.join(LAB, "knowledge"))
         self.preview = Preview(state, self.models, NAME)
         self.visits = Visits(state)
+        self.library = Library(state, self.models)
         self.sessions_auth = auth.Sessions(state)
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
@@ -649,6 +651,10 @@ class Lab:
             json.dump(meta, f, indent=2, ensure_ascii=False)
         return self.session(email, name)
 
+    def create_from(self, email, name):
+        """The entity of an app folder already copied into place (a library app)."""
+        return self.session(email, name)
+
     def free_name(self, email, text):
         base = "-".join(re.findall(r"[a-z0-9]+", text.lower())[:4])[:32].strip("-") or "app"
         if base in ("workspace", "memory"):  # the agent's own folders beside the apps
@@ -777,6 +783,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.static(os.path.join(UI, "pages"), path.strip("/") + ".html")
         if path == "/api/apps" and not user:
             return self.send(200, {"apps": [], "templates": lab.listed(TEMPLATES)})
+        if path == "/api/library":  # public: the app library (Luís 29798)
+            return self.send(200, lab.library.public())
+        lib = re.fullmatch(r"/lib/([a-z0-9][a-z0-9-]{0,39})(/.*)?", path)
+        if lib:  # public: a library app's own page, a live preview
+            if not lib[2]:
+                return self.send(302, "", headers=[("Location", path + "/")])
+            web = lab.library.web(lib[1])
+            return self.static(web, unquote(lib[2][1:])) if web else self.send(404, "not found")
         if path == "/api/plans":  # public: whether the subscription is open, and its price
             return self.send(200, {"open": lab.billing.open(), "price": lab.billing.config().get("price_label") if lab.billing.open() else None})
         if path == "/api/preview" and method == "POST":  # public: a visitor's plan before sign-in, rate-limited (preview.py)
@@ -864,7 +878,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, out)
         if path == "/api/templates/save" and not admin:
             return self.send(403, {"error": "admins only"})
-        if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/post") and not admin:
+        if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/post", "/api/library/use") and not admin:
             why = bill.refusal(user["email"])
             if why:
                 return self.send(402, {"error": why, "subscribe": user["role"] == "none", "open": bill.open(user["email"])})
@@ -880,6 +894,20 @@ class Handler(BaseHTTPRequestHandler):
             sess.boards.post(bid, user["name"], "human", text)
             sess.wake(bid)
             lab.visits.record("built", email=user["email"])
+            return self.send(200, {"name": name})
+        if path == "/api/library/use" and method == "POST":  # a library app copied into this person's apps
+            slug = str((self.body(4096) or {}).get("slug", ""))
+            entry = lab.library.entry(slug)
+            if not entry or not entry.get("public"):
+                return self.send(404, {"error": "no such library app"})
+            name = lab.free_name(user["email"], slug)
+            shutil.copytree(lab.library.app_dir(slug), os.path.join(lab.apps(user["email"]), name), ignore=SKIP)
+            sess = lab.create_from(user["email"], name)
+            lab.library.used(slug)
+            bid = lab.app_board(sess, user["email"], name)
+            sess.boards.post(bid, user["name"], "human", f"I added {entry['title']} from the library. Build its firmware (from "
+                             f"{name}/fw/ and its README) so its page can flash it, then tell me what to wire and how to use it.")
+            sess.wake(bid)
             return self.send(200, {"name": name})
         if path == "/api/apps/new" and method == "POST":
             body = self.body(4096) or {}

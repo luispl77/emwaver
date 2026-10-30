@@ -184,8 +184,9 @@ body[data-auth="in"] #home .sub{display:none}
 .aic.new{background:rgba(255,255,255,.07);border:1.5px dashed rgba(232,238,246,.4);box-shadow:none}
 #shelfSec{width:100%}
 #shelfHead{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 8px;font-size:13px;color:var(--inkDim);text-shadow:0 1px 8px rgba(0,0,0,.6)}
-#allBtn{background:none;border:0;padding:2px 0;cursor:pointer;color:var(--inkDim);font-size:13px}
-#allBtn:hover{color:var(--ink)}
+#shelfHead .shr{display:flex;gap:16px}
+#allBtn,#shelfLib{background:none;border:0;padding:2px 0;cursor:pointer;color:var(--inkDim);font-size:13px}
+#allBtn:hover,#shelfLib:hover{color:var(--ink)}
 #shelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px;margin:-2px;
   mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 #shelf::-webkit-scrollbar{display:none}
@@ -210,6 +211,37 @@ body[data-auth="in"] #home .sub{display:none}
 .atile b{font-weight:400;font-size:13px;line-height:1.25;text-align:center;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty-row{grid-column:1/-1;padding:14px;color:var(--inkFade);font-size:14px}
 @media (max-width:899px){.acard{width:176px}#appsDlg{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:78vh}}
+/* the public app library (Luís 29798): the same sheet as All apps, entries as rows divided by hairlines, no cards */
+#libBtn{color:var(--inkDim);border-color:transparent;background:none}
+#libBtn:hover{color:var(--ink);background:var(--card)}
+#libDlg{padding:0;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.95);color:var(--ink);border-radius:20px;width:min(720px,94vw);max-height:min(720px,86vh);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+#libDlg::backdrop{background:rgba(4,6,10,.6);backdrop-filter:blur(3px)}
+#libSec{padding:6px 18px 18px;text-align:left;outline:none}
+#libSec .shead{display:flex;align-items:center;justify-content:space-between;font-size:16px;color:var(--ink);padding:10px 0 2px 2px}
+#libSec .shead form{margin:0}
+#libSec .shead button{background:none;border:0;color:var(--inkDim);font-size:22px;line-height:1;cursor:pointer;padding:2px 8px;border-radius:8px}
+#libSec .shead button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+#libSec .lsub{margin:0 0 12px 2px;font-size:13px;color:var(--inkFade)}
+#libCats{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:10px}
+#libCats .pill{font-size:13px;padding:4px 12px}
+#libCats .pill i{font-style:normal;color:var(--inkFade);margin-left:5px;font-size:12px}
+#libCats .pill.on{color:var(--ink);border-color:rgba(46,230,240,.45);background:rgba(46,230,240,.07)}
+.lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 2px;border-top:1px solid var(--line)}
+.lrow .aic{width:48px;height:48px;border-radius:13px}
+.lrow .aic svg{width:25px;height:25px}
+.lrow .ltx{min-width:0}
+.lrow b{display:block;font-weight:500;font-size:15px;line-height:1.3}
+.lrow p{margin:2px 0 0;font-size:13.5px;line-height:1.4;color:var(--inkDim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lrow .lmeta{margin-top:3px;font-size:12px;color:var(--inkFade);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .lmeta .lcat{color:var(--sky);opacity:.8}
+.lrow .lact{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.lrow .lopen{font-size:12.5px;color:var(--inkDim);text-decoration:none;white-space:nowrap}
+.lrow .lopen:hover{color:var(--ink)}
+.lrow .lerr{grid-column:2/-1;font-size:12.5px;color:var(--danger)}
+#libList .empty-row{padding:22px 2px;border-top:1px solid var(--line)}
+@media (max-width:899px){#libDlg{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:86vh}#libSec{padding:4px 16px max(16px,env(safe-area-inset-bottom))}
+  #libCats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 10px}#libCats::-webkit-scrollbar{display:none}#libCats .pill{flex:none}}
+@media (max-width:560px){.lrow{grid-template-columns:auto minmax(0,1fr);align-items:start}.lrow .lact{grid-column:2;flex-direction:row;align-items:center;gap:14px;margin-top:6px}.lrow .lerr{grid-column:2}}
 /* the film behind Home: the real footage, muted and looping; shaded only at the top bar and under the dock */
 #bgv{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--paper)}
 #bgv video,#bgv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -479,9 +511,11 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 </section>
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="appsDlg" aria-label="All apps"><div id="appsSec"><div class="shead"><span>All apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
+<dialog id="libDlg" aria-label="Library"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span>Library</span><form method="dialog"><button aria-label="Close">×</button></form></div><p class="lsub">Ready-made apps. Use one and it is copied into your apps; <span class="agentName">EMWaver</span> builds its firmware.</p><div id="libCats" role="tablist" aria-label="Categories"></div><div id="libList"></div></div></dialog>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
+  <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Ready-made apps anyone can use">Library</button>
   <span id="appTitle"></span>
   <div class="sp"></div>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
@@ -513,7 +547,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
           <div id="plan" hidden aria-live="polite"><div class="who"><span class="agentName">EMWaver</span>'s plan</div><div class="md" id="planBody"></div></div>
         </div>
         <div id="dock">
-          <div id="shelfSec" hidden><div id="shelfHead"><span>Continue</span><button type="button" id="allBtn" aria-haspopup="dialog"></button></div><div id="shelf"></div></div>
+          <div id="shelfSec" hidden><div id="shelfHead"><span>Continue</span><span class="shr"><button type="button" id="shelfLib" aria-haspopup="dialog">Library</button><button type="button" id="allBtn" aria-haspopup="dialog"></button></span></div><div id="shelf"></div></div>
           <form id="build">
             <div class="panel">
               <textarea id="want" rows="3" placeholder="e.g. Blink the LED on my board and show a button in the app to change the speed." autocomplete="off" aria-label="What do you want to build?"></textarea>
@@ -721,7 +755,7 @@ function freeName(base){
 }
 let naming=null; // {tpl, value, err, busy}
 // an app's icon: app.json "icon"/"color" (EMWaver sets them), else a guess from its words and a colour from its name
-const GUESS=[[/rfid|mifare|card|uid|badge/,'card'],[/\bir\b|infra|remote/,'wave'],[/433|\brf\b|radio|sniff|lora|cc1101/,'radio'],
+const GUESS=[[/rfid|nfc|mifare|card|uid|badge/,'card'],[/\bir\b|infra|remote/,'wave'],[/433|\brf\b|radio|sniff|lora|cc1101/,'radio'],
   [/temp|thermo|ds18|dht|bme|weather/,'temperature'],[/humid|soil|plant|garden|water/,'plant'],[/led|blink|neopixel|ws2812|light/,'led'],
   [/motor|servo|stepper/,'motor'],[/buzz|tone|music|sound|audio/,'music'],[/oled|lcd|display|screen|tft/,'display'],
   [/lock|door|key/,'lock'],[/wifi|esp|web/,'wifi'],[/bluetooth|ble\b/,'bluetooth'],[/timer|clock|rtc/,'clock'],
@@ -799,6 +833,71 @@ $('#allBtn').onclick=()=>{loadApps();$('#appsDlg').showModal();};
 $('#appsDlg').addEventListener('click',e=>{
   if(e.target.closest('#newTile')){$('#appsDlg').close();$('#want').focus();return;}
   if(e.target.id==='appsDlg'||e.target.closest('.atile'))$('#appsDlg').close();});
+
+/* the public app library (Luís 29798): GET /api/library is public; "Use this app" copies an entry into the person's apps
+   (POST /api/library/use) and their agent builds the firmware. Opened from the top bar, the shelf head and #library. */
+let lib=null,libCat='all',libFail=false;
+const libBusy={},libErr={};
+function renderLib(){
+  const C=$('#libCats'),L=$('#libList');
+  if(!lib){C.innerHTML='';L.innerHTML='<div class="empty-row">'+(libFail?'Could not load the library.':'Loading…')+'</div>';return;}
+  const cats=lib.categories||[],list=lib.apps||[],label={};cats.forEach(c=>label[c.id]=c.label);
+  const n={};list.forEach(a=>n[a.category]=(n[a.category]||0)+1);
+  const used=cats.filter(c=>n[c.id]).concat(Object.keys(n).filter(id=>!label[id]).map(id=>({id,label:id})));
+  if(libCat!=='all'&&!n[libCat])libCat='all';
+  C.hidden=used.length<2;
+  C.innerHTML=[{id:'all',label:'All'}].concat(used).map(c=>'<button type="button" class="pill'+(c.id===libCat?' on':'')+'" role="tab" aria-selected="'+(c.id===libCat)+'" data-cat="'+esc(c.id)+'">'+
+    esc(c.label)+'<i>'+(c.id==='all'?list.length:n[c.id])+'</i></button>').join('');
+  const shown=list.filter(a=>libCat==='all'||a.category===libCat).sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
+  L.innerHTML=shown.length?shown.map(a=>{const busy=libBusy[a.slug];
+    return '<div class="lrow">'+iconHTML(Object.assign({},a,{name:a.slug}))+
+      '<div class="ltx"><b>'+esc(a.title||a.slug)+'</b>'+(a.description?'<p title="'+esc(a.description)+'">'+esc(a.description)+'</p>':'')+
+      '<div class="lmeta">'+[label[a.category]?'<span class="lcat">'+esc(label[a.category])+'</span>':'',a.board?esc(a.board):''].filter(Boolean).join(' · ')+'</div></div>'+
+      '<div class="lact"><button type="button" class="btn primary sm" data-use-lib="'+esc(a.slug)+'"'+(busy?' disabled':'')+'>'+(busy?'Adding…':'Use this app')+'</button>'+
+      '<a class="lopen" href="/lib/'+encodeURIComponent(a.slug)+'/" target="_blank" rel="noopener">Open page ↗</a></div>'+
+      (libErr[a.slug]?'<div class="lerr">'+esc(libErr[a.slug])+'</div>':'')+'</div>';}).join('')
+    :'<div class="empty-row">No apps in the library yet.</div>';
+}
+async function loadLib(){
+  try{lib=await api('/api/library');libFail=false;}catch(e){libFail=true;}
+  renderLib();
+}
+function openLibrary(){
+  const d=$('#libDlg');
+  // a first visit still sees the consent screen first; the library opens when it is agreed
+  const c=$('#consent');
+  if(c&&!c.hidden){const o=new MutationObserver(()=>{if(c.hidden){o.disconnect();openLibrary();}});o.observe(c,{attributes:true,attributeFilter:['hidden']});return;}
+  if($('#appsDlg').open)$('#appsDlg').close();
+  renderLib();if(!d.open)d.showModal();loadLib();
+}
+$('#libBtn').onclick=openLibrary;
+$('#shelfLib').onclick=openLibrary;
+$('#libDlg').addEventListener('click',async e=>{
+  if(e.target.id==='libDlg'){$('#libDlg').close();return;}
+  const chip=e.target.closest('[data-cat]');
+  if(chip){libCat=chip.dataset.cat;renderLib();return;}
+  const b=e.target.closest('[data-use-lib]');if(!b)return;
+  const slug=b.dataset.useLib;
+  if(signedIn!==true){signIn('/#library');return;}
+  if(libBusy[slug])return;
+  libBusy[slug]=true;delete libErr[slug];renderLib();
+  try{
+    const r=await jpost('/api/library/use',{slug});
+    const a=((lib&&lib.apps)||[]).find(x=>x.slug===slug)||{};
+    $('#libDlg').close();stick=true;
+    setNotice(agentName()+' is building the firmware for '+(a.title||r.name)+'. Follow along on the board.');
+    openApp(r.name,true);
+    loadApps();
+  }catch(err){
+    if(err instanceof PlanError){$('#libDlg').close();planWall(err);}
+    else if(err instanceof AuthError){signIn('/#library');}
+    else libErr[slug]='Could not add it: '+err.message;
+  }
+  libBusy[slug]=false;renderLib();
+});
+// #library opens it from anywhere (a link, the way back from sign-in)
+function libHash(){if(location.hash!=='#library')return false;history.replaceState(null,'',location.pathname+location.search);openLibrary();return true;}
+window.addEventListener('hashchange',libHash);
 $('#tplList').addEventListener('click',e=>{
   if(e.target.closest('[data-cancel]')){naming=null;renderApps();return;}
   const pill=e.target.closest('[data-use]');if(!pill)return;
@@ -1321,7 +1420,7 @@ function renderSettings(){
   try{await loadMe();setAuth(true);visit('landed');visit('signed_in');}
   catch(e){
     setAuth(false);visit('landed');
-    route();loadApps();return;
+    route();loadApps();libHash();return;
   }
   route();loadApps();
   await sendPending();
@@ -1330,6 +1429,7 @@ function renderSettings(){
     if(back==='done'){openPlan('Thank you. Your subscription is starting…');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}
       if(modalOpen)openPlan(['active','trialing'].includes((me.plan||{}).status)?'Thank you. You are subscribed: describe what you want to build.':'Thank you. Your payment is being confirmed; this can take a minute.');}}
   else if(location.hash==='#subscribe'){history.replaceState(null,'',location.pathname);openPlan();}
+  else libHash();
   poll();
 })();
 })();
@@ -1368,7 +1468,7 @@ function renderSettings(){
   if(q.has('replayintro')){q.delete('replayintro');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}
   // a link straight into an app is not an arrival, for someone who agreed before; a first visit still sees this first (29179)
   let agreed=false;try{agreed=!!localStorage.getItem('emw-consent');}catch(e){}
-  if(/^#app=/.test(location.hash)&&agreed)return;
+  if(/^#(app=|library$)/.test(location.hash)&&agreed)return;
   const INK='#d6ecf8',L=[3,4,4,3],X0=150,X1=246;
   const cols=L.map((n,l)=>Array.from({length:n},(_,i)=>({x:X0+(X1-X0)*l/(L.length-1),y:28+(126-28)*(i+.5)/n})));
   let g='';
