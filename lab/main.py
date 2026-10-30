@@ -515,13 +515,14 @@ class Lab:
             state = os.path.join(self.users, who, "entity")
             os.makedirs(state, exist_ok=True)
             admin = email in ADMINS
-            # jail.sh's box: the person's apps folder and their homes; under a launcher the kernel hands a command only
-            # PATH and this env, so the lab's own settings jail.sh reads are passed on here too
-            jail = {"EMW_APP": os.path.realpath(folder), "EMW_ME": os.path.realpath(home),
-                    "EMW_HOME": os.path.join(self.users, who, "home"), "EMW_ROLE": "admin" if admin else "subscriber",
-                    **{k: os.environ[k] for k in ("LAB_STATE", "LAB_ARM", "LAB_ARDUINO", "LAB_URL") if k in os.environ}}
-            s = Session(folder, ENTITY, Card(folder, NAME, self.pack, lab=self, email=email, home=home), None, state, env=jail,
-                        launcher=[JAIL, "-c"], logins=Route(self.models, self.billing, email, admin),
+            box, jail = self.box(who, folder, home, admin), {}
+            if box is None:  # the kernel's sandbox could not be built here: jail.sh, the lab's own bwrap, is the fallback
+                jail = {"EMW_APP": os.path.realpath(folder), "EMW_ME": os.path.realpath(home),
+                        "EMW_HOME": os.path.join(self.users, who, "home"), "EMW_ROLE": "admin" if admin else "subscriber",
+                        **{k: os.environ[k] for k in ("LAB_STATE", "LAB_ARM", "LAB_ARDUINO", "LAB_URL") if k in os.environ}}
+            s = Session(folder, ENTITY, Card(folder, NAME, self.pack, lab=self, email=email, home=home), None, state,
+                        env=jail or None, launcher=[] if box else [JAIL, "-c"], box=box,
+                        logins=Route(self.models, self.billing, email, admin),
                         readable=["/src/emwaver"] if admin else [TEMPLATES])
             s.kernel.tools.home = home  # the prompt's /me (memory/, AGENTS.md) for read/edit/write
             s.final_post = True  # a turn that posted nothing answers on its app's board with its last words
@@ -530,6 +531,46 @@ class Lab:
             s.start()
             self.sessions[who] = s
             return s
+
+    def box(self, who, folder, home, admin):
+        """The person's firmware box (Luís 29712: the kernel's sandbox isolates each person's builds): every bash,
+        attach and subagent command of their EMWaver runs in a bwrap the kernel builds from this policy, and the file
+        tools see exactly its mounts. Inside: the lab's / read-only with /home, /tmp, /run (and /src for subscribers)
+        empty; their apps folder and homes writable, /me their agent home; the ARM toolchain and arduino-cli read-only;
+        admins also the repository and the shared arduino-cli folder. Not another person's apps, not $LAB_STATE's
+        logins, keys or billing. The network is the lab's (run.sh's pasta: the internet, not this machine).
+        None when the kernel refuses the box here (no bwrap): the caller falls back to jail.sh."""
+        from kernel.harness.sandbox import Sandbox, SandboxUnavailable
+        state = os.environ.get("LAB_STATE") or self.state
+        arm = (os.environ.get("LAB_ARM") or "").removesuffix("/usr")
+        arduino = os.environ.get("LAB_ARDUINO") or ""
+        homedir = os.path.join(self.users, who, "home")
+        os.makedirs(homedir, exist_ok=True)
+        auser, adl = ((f"{state}/arduino/user", f"{state}/arduino/downloads") if admin
+                      else (f"{homedir}/Arduino", f"{homedir}/.arduino-downloads"))
+        mounts = [{"source": p, "ro": True} for p in (arm, arduino) if p]
+        if admin:  # the repository is named too, so the file tools (which see only mounts) read it as bash does
+            mounts += [{"source": "/src/emwaver", "ro": True}, {"source": f"{state}/arduino"}]
+        else:
+            mounts += [{"source": f"{state}/arduino/data", "ro": True},
+                       {"source": os.path.join(LAB, "templates"), "target": "/src/emwaver/lab/templates", "ro": True},
+                       {"source": os.path.join(LAB, "bin"), "target": "/src/emwaver/lab/bin", "ro": True}]
+        mounts += [{"source": homedir}, {"source": os.path.realpath(folder)}, {"source": os.path.realpath(home), "target": "/me"}]
+        policy = {
+            "root": "/", "net": "on", "cgroup": False, "hostname": "app", "home": homedir, "mounts": mounts,
+            "tmpfs": ["/tmp", "/run", "/home", "/srv", "/mnt", "/data", "/app"] + ([] if admin else ["/src"]),
+            "path": f"/src/emwaver/lab/bin:{arm}/usr/bin:{arduino}/bin:/usr/local/bin:/usr/bin:/bin",
+            "env": {"LANG": "C.UTF-8", "TERM": "dumb", "PYTHONDONTWRITEBYTECODE": "1", "LAB_URL": os.environ.get("LAB_URL", ""),
+                    "LAB_ARM": os.environ.get("LAB_ARM", ""), "ARDUINO_DIRECTORIES_DATA": f"{state}/arduino/data",
+                    "ARDUINO_DIRECTORIES_USER": auser, "ARDUINO_DIRECTORIES_DOWNLOADS": adl,
+                    "ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS": "https://espressif.github.io/arduino-esp32/package_esp32_index.json"}}
+        try:
+            box = Sandbox(policy, os.path.realpath(folder))
+            box.check()
+            return box
+        except SandboxUnavailable as err:
+            print(f"{who}: kernel sandbox unavailable, using jail.sh: {err}", flush=True)
+            return None
 
     def session(self, email, name):
         """The entity that runs the person's app `name` (their one EMWaver), or None when they have no such app."""
