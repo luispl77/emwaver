@@ -1,84 +1,53 @@
 ---
 name: arduino
-description: Arduino (AVR) and ESP32 boards — compiling sketches with arduino-cli here and flashing them from your page over Web Serial (STK500 for an Uno/Nano, esptool-js for an ESP32). Read before any Arduino or ESP32 work.
+description: Arduino AVR boards (Uno, Nano first) — compile with arduino-cli here, flash from the app's page over Web Serial with STK500v1, run and read its serial. Read before any Arduino Uno/Nano/AVR work (ESP32 has its own skill, esp32).
 ---
 
-# Arduino and ESP32 in the lab
+# Arduino (AVR) in the lab
 
-## Build: arduino-cli
+**Start from the template:** `/src/emwaver/lab/templates/arduino-uno/`, an Uno / Nano (ATmega328P) app: blink on
+pin 13, a line a second at 115200, echo, a page that flashes over STK500v1 and shows the console. Compiled here on
+the lab's toolchain and flashed end to end in a browser against a simulated Optiboot; not yet on a real board, so
+the first real flash is a test: say so to the person. Copy it into `<app>/` (your folder holds all the person's
+apps; every path below is inside `<app>/`) and keep `web/stk500.js`, `web/serial.js` and `web/log.js` as they are
+unless something is wrong with them.
 
-`arduino-cli` is on PATH. The environment already points its data, user and download directories at
-`$LAB_STATE/arduino`. That folder is yours: `arduino-cli lib install <name>` and `core install` work. The
-cores already installed are `arduino:avr` and `esp32:esp32`.
+## 1. Compile
 
-- Each sketch lives in its own folder, named after it: `<app>/fw/<sketch>/<sketch>.ino` (your folder holds all the apps; each is `<app>/`).
-- **Compile:** `arduino-cli compile -b <fqbn> --output-dir ../../web/fw <sketch>/`. The build lands where the
-  page fetches it. Read the size line it prints.
-- **FQBNs:**
-  - `arduino:avr:uno`, `arduino:avr:nano` (`arduino:avr:nano:cpu=atmega328old` for the old bootloader at
-    57600), `arduino:avr:mega`, `arduino:avr:leonardo`.
-  - `esp32:esp32:esp32` (a classic DevKit), `esp32:esp32:esp32s3`, `esp32:esp32:esp32c3`.
-  - `arduino-cli board listall <word>` finds others.
-- **Outputs:**
-  - AVR gives `<sketch>.ino.hex`, which is Intel HEX for the application only. Never flash the
-    `with_bootloader` files.
-  - ESP32 (core 3.3) gives `<sketch>.ino.merged.bin`: bootloader, partitions and app in one image, written at
-    `0x0`. It is padded to the whole flash (4 MB), so flash it with `compress: true`, or write the parts:
-    `<sketch>.ino.bootloader.bin` (0x1000 on a classic ESP32, 0x0 on S3/C3), `.partitions.bin` at 0x8000 and
-    `<sketch>.ino.bin` at 0x10000.
-  - A generic `esp32:esp32:esp32` has no `LED_BUILTIN`; use the board's pin (2 on most DevKits) or pick its own FQBN.
-- Write the core version (`arduino-cli core list`) and any libraries into the sketch folder's README.
+- `arduino-cli` is on PATH with the `arduino:avr` core **1.8.8** installed; its data, user and download folders
+  are already set. `arduino-cli lib install <name>` works (libraries land in your home); never `core install`.
+- A sketch is `<app>/fw/<sketch>/<sketch>.ino`. Build with **`<app>/fw/build.sh [sketch] [fqbn]`** (from the
+  template). It compiles into `<app>/workspace/build/` and copies `<sketch>.ino.hex` to `<app>/web/fw/`, which
+  the page flashes. A build takes seconds.
+- **FQBNs:** `arduino:avr:uno` (default), `arduino:avr:nano`, `arduino:avr:nano:cpu=atmega328old` (a Nano with the
+  old bootloader at 57600). `arduino-cli board listall <word>` finds others.
+- **The HEX:** `<sketch>.ino.hex` is the application only, from 0x0000: that is the one. Never flash the
+  `with_bootloader` files through the bootloader.
+- Read the size line: Uno max 32256 bytes (Optiboot), old Nano 30720; 2048 bytes of RAM. Write the core version and
+  libraries in `fw/README.md`.
 
-## Which board is on the desk
+## 2. Flash: STK500v1 over Web Serial, from the page
 
-A person's first message may start with `Board connected: … (vid:pid, Web Serial)`. Map it like this:
+- `web/stk500.js`: `parseIntelHex(text)` and `flash(port, image, {baudRate, onProgress, log, verify})`. It resets
+  the board by DTR/RTS (low, 250 ms, high), sends `GET_SYNC` until `0x14 0x10`, reads the signature (ATmega328P
+  `1e950f`), `ENTER_PROGMODE`, then per 128-byte page `LOAD_ADDRESS` (a **word** address, lo hi) + `PROG_PAGE`,
+  reads every page back with `READ_PAGE` and compares, and `LEAVE_PROGMODE` (the sketch starts).
+- **Baud:** Uno and new Nano: Optiboot at 115200. Old Nano: 57600. The page offers both and tries the other once
+  when the chosen one gets no answer.
+- **Which port:** `2341:0043` is a genuine Uno (16U2); `1a86:7523` a CH340, usually a Nano clone (try 57600, then
+  115200) though some ESP32 boards use it too; `0403:6001` an FTDI. If you can't tell, ask what the board says on it.
+- **Not this protocol:** the Mega 2560 is STK500v2; a Leonardo, Micro or anything with a 32u4 is AVR109 after a
+  1200-baud touch and comes back as a different port. Say so before you start, and say that it is untested here.
 
-- `2341:0043` is an Uno (STK500v1 at 115200). `1a86:7523` is a CH340, which is usually a Nano clone (try
-  57600, the old bootloader, then 115200) or an ESP32 board.
-- `10c4:ea60` is a CP210x, almost always an ESP32 DevKit. `303a:*` is an ESP32-S3 or C3 on its native USB.
-- If you can't tell, ask what the board says on it rather than guessing.
+## 3. Run: the serial console and the way back to you
 
-## Flash an AVR (Uno, Nano): STK500v1 over Web Serial
+- The page opens the port at 115200 (`web/serial.js`), shows the lines, has a send box, and POSTs what the board
+  prints to `/api/stream?name=<app>` (`web/log.js`). Opening the port resets an Uno (DTR): the sketch starts over.
+- It lands in `<app>/workspace/streams/<app>.log`. Attach `tail -f <app>/workspace/streams/<app>.log | grep
+  --line-buffered '<what matters>'` to be woken by the lines that matter, never by every line, and never poll.
 
-You write this in the page. It is about 150 lines.
+## Never
 
-1. Open the port at the bootloader's baud rate. Reset into the bootloader with
-   `port.setSignals({dataTerminalReady:false, requestToSend:false})`, wait 250 ms, then set both `true`. The
-   bootloader then listens for about a second.
-2. Send `GET_SYNC` (`0x30 0x20`) until it answers `0x14 0x10`. Try a few times, 50 ms apart.
-3. Send `ENTER_PROGMODE` (`0x50 0x20`).
-4. For each 128-byte page:
-   - `LOAD_ADDRESS` is `0x55 lo hi 0x20`. The address is a **word** address, so divide the byte address by 2.
-   - `PROG_PAGE` is `0x64 sizeHi sizeLo 0x46 <data> 0x20`.
-   - Every reply is `0x14 … 0x10`.
-5. Verify with `READ_PAGE` (`0x74 sizeHi sizeLo 0x46 0x20`), then send `LEAVE_PROGMODE` (`0x51 0x20`). The
-   board starts the sketch.
-6. Parse the Intel HEX in the page. Data records are type 00, and type 01 is the end. Fill gaps with `0xFF`.
-
-**Not this protocol:** the Mega 2560 uses STK500v2. The Leonardo, and anything with a 32u4, uses AVR109 after a
-1200-baud touch, and comes back as a different port. Say so before you start.
-
-## Flash an ESP32: esptool-js
-
-- Espressif's `esptool-js` (Apache-2.0) is the flasher. Vendor it into the page:
-  1. Run `npm pack esptool-js@<version>` in `<app>/workspace/`.
-  2. Copy `package/bundle.js` (one ES module, no imports) to `<app>/web/vendor/esptool.js`, and keep its `LICENSE`
-     beside it.
-  3. Read the package README for the API of the version you took. It changes between versions.
-- The 0.x shape is:
-  1. `new Transport(port, true)`
-  2. `new ESPLoader({transport, baudrate: 921600, terminal})`
-  3. `await loader.main()`, which returns the chip name
-  4. `await loader.writeFlash({fileArray: [{data, address: 0}], flashSize: 'keep', compress: true, reportProgress})`
-  5. `await loader.after()`
-- **Reset:** most DevKits reset into the ROM loader on their own (DTR/RTS). If `main()` times out, ask the person
-  to hold **BOOT**, tap **EN/RST**, and release BOOT.
-- **Native-USB S3/C3 boards** re-enumerate after the reset. Choose the port again after flashing to read the
-  serial output.
-
-## The rest is the same as STM32
-
-- Device output goes to `/api/stream?name=<app>`, and you attach `tail -f | grep` to the log.
-- A person picks the port. You say exactly what to press.
-- Never erase or overwrite a bootloader. On an AVR that means never writing the `with_bootloader` image, and
-  never touching fuses. On an ESP32 it means never touching eFuses or flash encryption.
+- Touch fuses, lock bits or the bootloader, or flash a `with_bootloader` image.
+- Guess wiring or which board is on the desk: ask, and say exactly which pin goes where. An Uno is 5 V logic:
+  say so before wiring a 3.3 V module to it.

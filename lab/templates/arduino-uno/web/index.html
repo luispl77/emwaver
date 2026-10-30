@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMWaver Lab · Arduino Uno / Nano</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>EMWaver Lab <span>Arduino Uno / Nano</span></h1>
+  <p id="support" class="warn"></p>
+</header>
+
+<main>
+  <section id="flash-sec">
+    <h2><b>1</b> Connect and flash</h2>
+    <p class="note">Plug the board in over USB and press <em>Connect</em>; pick its port. Flashing resets the board into its bootloader by itself (DTR).</p>
+    <div class="row">
+      <button id="btn-connect">Connect</button>
+      <button id="btn-flash" class="primary" disabled>Flash firmware</button>
+      <label class="inline">Bootloader <select id="boot">
+        <option value="uno">Uno / Nano (Optiboot, 115200)</option>
+        <option value="nano-old">Nano, old bootloader (57600)</option>
+      </select></label>
+    </div>
+    <div class="status" id="flash-status">No port selected.</div>
+    <progress id="bar" max="100" value="0" hidden></progress>
+    <pre class="log" id="flash-log" aria-live="polite" hidden></pre>
+    <details>
+      <summary>Firmware &amp; flashing details</summary>
+      <ul class="note">
+        <li><code>fw/blink.ino.hex</code> (the application only) is written page by page over STK500v1, then read back and compared.</li>
+        <li>Fuses, lock bits, EEPROM and the bootloader are never touched.</li>
+        <li>No answer from the bootloader? Try the other bootloader setting (many Nano clones with a CH340 have the old one), or press <kbd>RESET</kbd> on the board right before <em>Flash firmware</em>.</li>
+        <li>Mega 2560 (STK500v2) and Leonardo / Micro (AVR109) use other protocols and are not supported here.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="serial-sec">
+    <h2><b>2</b> Serial console</h2>
+    <p class="note">The firmware blinks the LED on pin 13, prints <code>emwaver avr alive N</code> every second at 115200 baud, and answers each line you send with <code>echo: …</code>. Opening the console resets an Uno (DTR), so the count starts again.</p>
+    <div class="row">
+      <button id="btn-open" disabled>Open console</button>
+      <button id="btn-close" disabled>Close</button>
+    </div>
+    <div class="status" id="serial-status">Console closed.</div>
+    <pre class="term" id="term" aria-live="polite"></pre>
+    <form id="send-form" class="row">
+      <input id="send-input" placeholder="a line to send" autocomplete="off" disabled>
+      <button id="btn-send" disabled>Send</button>
+      <button type="button" id="btn-clear">Clear</button>
+    </form>
+  </section>
+</main>
+<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial only after you click.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

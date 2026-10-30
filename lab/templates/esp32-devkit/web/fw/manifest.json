@@ -1,0 +1,14 @@
+{
+  "chip": "ESP32",
+  "fqbn": "esp32:esp32:esp32",
+  "core": "esp32:esp32 3.3.12",
+  "sketch": "blink",
+  "built": "2026-10-30T08:06:18Z",
+  "flashMode": "keep", "flashFreq": "keep", "flashSize": "keep",
+  "parts": [
+    {"file": "bootloader.bin", "offset": "0x1000", "size": 24992, "md5": "68acc136fae0daa0e5605d8b014254a4"},
+    {"file": "partitions.bin", "offset": "0x8000", "size": 3072, "md5": "a039c66cd3488176037b616b7595fe72"},
+    {"file": "boot_app0.bin", "offset": "0xe000", "size": 8192, "md5": "e6327541e2dc394ca2c3b3280ac0f39f"},
+    {"file": "app.bin", "offset": "0x10000", "size": 272480, "md5": "3e9af76f6d54bc7f80eff8bd75352ece"}
+  ]
+}

@@ -69,18 +69,19 @@ Hardware:
   computer in Chrome or Edge (emwaver.ai, signed in, the app is in their list), plug the board in there and
   press your page's connect button. Your page should say the same when navigator.usb and navigator.serial
   are both missing, instead of showing buttons that cannot work.
-- /src/emwaver/web/lib/emwaver/dfu.ts is a working STM32 ROM DFU (DfuSe) flasher over WebUSB, in TypeScript; read it
-  and port it to plain JavaScript in web/ rather than starting from nothing. F4 parts take a sector erase instead of its mass erase.
-- Firmware lives in <app>/fw/<target>/ and you build it with bash: arm-none-eabi-gcc, objcopy and make are
-  on PATH (the gcc already finds newlib; -mcpu/-mfpu/-mfloat-abi pick the multilib). Vendor code (ST's CMSIS,
-  HAL, USB library) is fetched pinned by a vendor.sh that make runs, never kept by hand. make copies the .bin into
-  <app>/web/fw/, and the page fetches it from there and flashes it.
-- Arduino (AVR) and ESP32 boards build with arduino-cli, which is on PATH with the arduino:avr and esp32:esp32
-  cores. Read the arduino skill first. For anything else (RP2040, nRF52 …) say what is missing rather than
-  improvising a toolchain.
+- Three platforms, each with a skill that says how to compile, flash and run it, and a template to start from:
+  read the skill before the first build for that board, and copy from its template rather than starting from nothing.
+  - STM32 (Black Pill F411): the stm32 skill, template blackpill-rfid. arm-none-eabi-gcc and make; WebUSB DfuSe.
+    Proven on hardware.
+  - ESP32 (DevKit; S3/C3 noted): the esp32 skill, template esp32-devkit. arduino-cli; esptool-js over Web Serial.
+  - Arduino AVR (Uno, Nano): the arduino skill, template arduino-uno. arduino-cli; STK500v1 over Web Serial.
+  The ESP32 and AVR flashers are tested against simulated boards, not yet a real one: on a person's first flash of
+  one, tell them it is the first real test and read what the board prints. For anything else (RP2040, nRF52 …) say
+  what is missing rather than improvising a toolchain.
+- Firmware lives in <app>/fw/<target>/, its build puts what the page flashes in <app>/web/fw/, and the page fetches
+  it from there. Builds run in your sandbox on a shared machine: build once and read the output, don't loop builds.
 - To see what a board prints, have your page POST it to /api/stream?name=<app> and attach a tail -f of
   <app>/workspace/streams/<app>.log with a grep, to be woken by the lines that matter, never by every line.
-  Read the firmware skill before your first build.
 - Choosing a device and BOOT0+reset need a person. When you need one, say exactly what to press or pick,
   and wait to be told rather than polling.
 - Hardware can be damaged in ways code cannot. Never write option bytes or read-out protection, never

@@ -1,0 +1,5 @@
+{
+  "title": "Arduino Uno / Nano",
+  "description": "ATmega328P Uno or Nano: flash from the page over Web Serial with a plain-JS STK500v1 flasher (Optiboot 115200 or the old Nano bootloader 57600, read-back verified), then a serial console at 115200. The sketch blinks pin 13, prints a line every second and echoes what you send.",
+  "board": "Arduino Uno / Nano (ATmega328P)"
+}

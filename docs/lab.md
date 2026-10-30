@@ -33,7 +33,18 @@ what only a shell adds:
 - **The way back:** a page POSTs device output to `/api/stream?name=`. The output lands in
   `<app>/workspace/streams/<app>.log`, and the agent attaches a `tail -f | grep` to it.
 
-The sandbox (`lab/run.sh`), the toolchain, the Access app and the firmware skill are unchanged. §4 below
+- **Each person's commands in the kernel's sandbox (Luís 29712):** `Lab.box()` builds a kernel `Sandbox` policy per
+  person (their apps folder and homes writable, `/me` their agent home, toolchains read-only, admins also the repo;
+  `/home`, `/tmp`, `/run` and, for subscribers, `/src` empty). Every bash, attach and subagent command runs in it, and
+  the file tools see only its mounts. `lab/jail.sh` runs only when the kernel refuses the box. Checked on the box
+  2026-10-30: no billing/keys/other people visible, internet yes, loopback no.
+- **Three platforms, a skill and a template each (Luís 29704):** `stm32` + `blackpill-rfid` (proven on hardware),
+  `esp32` + `esp32-devkit` (esptool-js 0.7.0, parts at 0x1000/0x8000/0xe000/0x10000 from the core's flash_args),
+  `arduino` + `arduino-uno` (STK500v1, `web/stk500.js`). Both new templates compile on the box inside the sandbox
+  (Uno 1.5 s, Black Pill 9 s, ESP32 15 s first / 5.5 s rebuild) and flash end to end in headless Chromium against
+  simulated boards (`.vidwork/tpltest/`, not committed); no real ESP32 or Uno flashed yet.
+
+The sandbox (`lab/run.sh`), the toolchain and the Access app are unchanged. §4 below
 describes earlier builds and is history. Its tools, bridge and app building no longer exist.
 
 Earlier, the minimal layer (15618–15620) had removed `fw_build`, the `device_*` tools and the bridge. Before

@@ -1,0 +1,5 @@
+{
+  "title": "ESP32 DevKit",
+  "description": "Classic ESP32 DevKit: flash from the page over Web Serial with esptool-js (bootloader, partitions, boot_app0, app, each MD5-verified), then a serial console at 115200. The sketch blinks GPIO 2, prints a line every second and echoes what you send.",
+  "board": "ESP32 DevKit (ESP32-WROOM-32)"
+}
