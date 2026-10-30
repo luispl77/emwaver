@@ -1313,7 +1313,11 @@ function renderSettings(){
   const bg=document.getElementById('bgv'),v=bg.querySelector('video');
   // phones held upright get the 9:16 cut with the action in the top half, above the controls (Luís 27782, like Monte Lua)
   const tall=matchMedia('(orientation: portrait)'),M='https://media.emwaver.ai/lab/';
-  const pick=()=>tall.matches?M+'blender1/emwaver-blender-9x16-web.mp4':M+'blender1/emwaver-blender-16x9-web.mp4';  // the rendered film with its UI, clear of the page's controls (Luís 28041/28049)
+  // two Blender films back to back, Blink then RFID, round and round (Luís 29677, 29749 "next to the first one")
+  const FILMS=['blender1/emwaver-blender-','blender-rfid1/emwaver-rfid-'];let fi=0;
+  const pick=()=>M+FILMS[fi]+(tall.matches?'9x16':'16x9')+'-web.mp4';
+  v.loop=false;v.removeAttribute('loop');
+  v.addEventListener('ended',()=>{fi=(fi+1)%FILMS.length;v.src=pick();v.play().catch(()=>{});});
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
     const on=!still&&document.body.dataset.view==='home'&&!document.hidden;
