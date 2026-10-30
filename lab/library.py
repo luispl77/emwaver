@@ -103,8 +103,10 @@ class Library:
         if self.models is not None:
             try:
                 from kernel.harness.models import message, text_of
-                spec = self.models.spec("subscribers") or ""
-                if spec.partition(":")[0] in ("openrouter", "anthropic"):
+                # the cheap DeepSeek on the OpenRouter key when it is set up, else whatever subscribers run on
+                cheap = "openrouter:deepseek/deepseek-v4.1-flash-1017"
+                spec = cheap if self.models.ready(cheap) else (self.models.spec("subscribers") or "")
+                if spec:
                     model = self.models.build(spec)
                     model.max_out = 200
                     cats = "\n".join(f"{i}: {l}" for i, l, _ in CATEGORIES)
