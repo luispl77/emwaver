@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EMWaver Lab — laptop screen for the Blender RFID film</title>
+<link rel="icon" href="data:,">
+<!--
+  The laptop screen of the RFID film (scripts/media/blender/rfid.json): the real Lab page (lab/ui/index.html), 1280x800 CSS.
+  Home with no board connected, the wiring question typed and sent, then the app view: the chat answers with a wiring
+  table (rows light up as scene_rfid.py draws each wire, per rfid.json wireRule), the board is plugged in, EMWaver writes and
+  flashes the RFID firmware, checks the reader, reads a card and clones it onto a blank; the RFID app it built is on the left.
+  Everything visible is a pure function of t: window.screen_.seek(t) sets every style and text; nothing animates on its own
+  (no CSS transitions or animations), so screen.mjs steps it frame by frame. ?config=<file in this folder> (default rfid.json).
+-->
+<style>
+@font-face{font-family:"Space Grotesk";src:url(/lab/ui/fonts/SpaceGrotesk-Regular.ttf) format("truetype");font-weight:300 449}
+@font-face{font-family:"Space Grotesk";src:url(/lab/ui/fonts/SpaceGrotesk-Medium.ttf) format("truetype");font-weight:450 900}
+@font-face{font-family:"IBM Plex Mono";src:url(/lab/ui/fonts/IBMPlexMono-Regular.ttf) format("truetype")}
+/* the Lab's own tokens (lab/ui/index.html :root) */
+:root{
+  --paper:#0A0E16;--paper2:#0E1422;--ink:#E8EEF6;--inkDim:rgba(232,238,246,.70);--inkFade:rgba(232,238,246,.42);
+  --line:rgba(232,238,246,.12);--aqua:#1FA8FF;--aquaBright:#7FCAFF;--sky:#2EE6F0;--card:rgba(255,255,255,.05);--well:rgba(0,0,0,.28);
+  --sans:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:800px;overflow:hidden;background:var(--paper)}
+body{color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:var(--paper)}
+.micro{font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--inkFade);font-family:var(--mono)}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:var(--ink);display:inline-flex;align-items:center;gap:6px;line-height:1.3;white-space:nowrap;font:inherit}
+.btn.primary{background:var(--aqua);border-color:var(--aqua);color:#04101c;font-weight:600}
+.btn.sm{padding:3px 10px;font-size:12.5px;border-radius:8px}
+.btn.quiet{background:none;border-color:transparent;color:var(--inkDim)}
+svg.tick{display:inline-block;flex:none}
+
+/* top bar */
+.top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;position:relative;z-index:1}
+.top .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.01em}
+.top .brand img{width:26px;height:26px;border-radius:7px}
+.top .sp{flex:1}
+.top .title{font-weight:600;white-space:nowrap}
+#app .top{border-bottom:1px solid var(--line)}
+.homeBtn:before{content:"‹";font-size:17px;line-height:1;margin-right:2px}
+
+/* Home, no film behind it here (it would be recursive): paper and a very faint aqua glow */
+#glow{position:absolute;inset:0;background:
+  radial-gradient(ellipse 58% 46% at 50% 66%,rgba(31,168,255,.075),rgba(31,168,255,.025) 55%,rgba(31,168,255,0) 80%),
+  radial-gradient(ellipse 30% 22% at 50% 70%,rgba(46,230,240,.035),rgba(46,230,240,0) 100%)}
+#homeMain{flex:1;min-height:0;position:relative;padding:0 48px 118px}
+#homeIn{height:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
+#lead{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding-bottom:14px}
+#lead .sub{margin:0;color:var(--ink);font-size:16px;line-height:1.5;text-shadow:0 2px 24px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)}
+#dock{width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.panel{width:100%;background:rgba(10,14,22,.7);border:1px solid rgba(232,238,246,.26);border-radius:22px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:8px;text-align:left}
+#want{min-height:76px;padding:4px 0 0;font-size:16px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+#want .ph{color:var(--inkFade)}
+.caret{display:inline-block;width:1.5px;height:1.2em;background:var(--ink);vertical-align:-.25em;margin:0 -1.5px 0 0}
+#buildRow{display:flex;align-items:center;gap:8px;height:37px}
+#buildRow .sp{flex:1}
+#connectBtn{background:none;border-color:rgba(232,238,246,.14);color:var(--inkDim);border-radius:12px;padding:6px 12px;font-size:14px}
+.linkbtn{padding:4px 2px;color:var(--inkFade);font-size:13px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(232,238,246,.2)}
+#buildBtn{padding:8px 20px;font-size:14.5px;border-radius:12px}
+#foot{display:flex;justify-content:center;align-items:center;margin-top:2px;font-size:12.5px;color:var(--inkDim)}
+#works{display:inline-flex;align-items:center;gap:12px}
+#works img{height:14px;width:auto;opacity:.75}
+
+/* app view: the app edge to edge on the left, one hairline, the chat as a plain column on the right */
+#appMain{flex:1;min-height:0;display:flex}
+#appPane{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 10px 10px}
+#appBar{display:flex;align-items:center;gap:2px;padding:6px 0 6px 6px}
+#appBar .micro{margin-right:auto}
+#frameWrap{flex:1;min-height:0;position:relative;border:1px solid rgba(232,238,246,.08);border-radius:14px;overflow:hidden;background:var(--paper2)}
+#grip{width:1px;flex:none;background:var(--line)}
+#boardPane{width:420px;flex:none;display:flex;flex-direction:column;min-width:0}
+#boardHead{display:flex;align-items:center;padding:6px 8px 0 18px;height:36px}
+#boardHead .micro{flex:1}
+#msgsWin{flex:1;min-height:0;position:relative;overflow:hidden}
+#msgs{position:absolute;left:0;right:0;top:0;padding:10px 18px 18px;display:flex;flex-direction:column;gap:18px}
+.blk{opacity:0}
+.human{display:flex;justify-content:flex-end}
+.human div{background:rgba(255,255,255,.07);border-radius:16px;padding:8px 14px;max-width:85%;line-height:1.45;overflow-wrap:anywhere}
+.agent{line-height:1.5}
+.agent.dim{color:var(--inkDim)}
+.log{font-family:var(--mono);font-size:12.5px;line-height:1.5;color:var(--inkDim);overflow-wrap:anywhere}
+.log b{font-weight:400;color:var(--sky)}
+.log .note{font-family:var(--sans);font-size:13px;color:var(--inkFade);margin-left:8px;white-space:nowrap}
+.prog .lab{display:flex;justify-content:space-between;align-items:baseline}
+.prog .pct{font-family:var(--mono);font-size:12.5px;color:var(--inkDim)}
+.prog .bar{margin-top:7px;height:3px;border-radius:2px;background:rgba(232,238,246,.10);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--aqua);box-shadow:0 0 10px var(--aqua)}
+.status{display:flex;justify-content:center;align-items:center;gap:8px;font-size:13px;color:var(--inkDim)}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--sky);box-shadow:0 0 8px var(--sky);flex:none}
+/* the wiring table: one row per wire; the row being wired lights up, a tick once it is in */
+.tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tr{display:grid;grid-template-columns:1fr 1fr 22px;align-items:center;padding:5px 12px 5px 16px;border-top:1px solid var(--line);position:relative;opacity:0}
+.tr:first-child{border-top:none}
+.tr.th{color:var(--inkDim);font-size:13px;font-weight:500;padding-top:7px;padding-bottom:7px}
+.tr .p{font-family:var(--mono);font-size:14px;line-height:1.45}
+.tr .p.to{color:var(--ink)}
+.tr .p.to:before{content:"→";font-family:var(--sans);color:var(--inkFade);margin-right:10px}
+.tr .bar{position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sky);box-shadow:0 0 8px var(--sky);opacity:0}
+.tr .ok{opacity:0;justify-self:end;display:flex}
+#working{flex:none;height:26px;padding:4px 18px;font-family:var(--mono);font-size:12px;color:var(--sky);white-space:nowrap;overflow:hidden;opacity:0}
+#working i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sky);margin-right:8px;vertical-align:1px}
+#composer{flex:none;padding:4px 14px 14px}
+#compRow{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:6px}
+#compRow .attach{width:38px;height:38px;justify-content:center;padding:0;background:none;border-color:transparent;color:var(--inkDim)}
+#compRow .text{flex:1;padding:9px 6px;color:var(--inkFade);line-height:1.4}
+#compRow .send{height:38px;border-radius:12px;padding:6px 14px}
+
+/* inside the frame: EMWaver still building, then the RFID app it built (its own page, the same tokens, flat) */
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--inkFade);font-size:15px}
+#loading span.d{display:inline-block;width:.42em}
+#rfid{position:absolute;inset:0;opacity:0;display:flex;justify-content:center;background:var(--paper2)}
+#rfidIn{width:100%;max-width:700px;padding:0 24px 10px;display:flex;flex-direction:column;justify-content:center}
+#rfid h1{margin:0;font-size:32px;font-weight:500;letter-spacing:-.02em;line-height:1.15}
+#rfid .st{margin-top:6px;font-size:15px;color:var(--inkDim);display:flex;align-items:center;gap:8px}
+#rfid .st i{width:7px;height:7px;border-radius:50%;background:var(--sky);box-shadow:0 0 8px var(--sky)}
+#reader{margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 20px 20px}
+#readerRow{display:flex;gap:26px;margin-top:12px;align-items:stretch}
+#cardBox{width:320px;height:202px;flex:none;position:relative}
+.cw{position:absolute;inset:0;border-radius:16px;opacity:0}
+.wait{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;color:var(--inkDim);font-size:16px;line-height:1.35}
+.wait .ring{position:absolute;inset:0;border-radius:16px;border:2px dashed var(--sky)}
+.wait svg{opacity:.9}
+.cc{background:linear-gradient(135deg,#1c283c 0%,#141d2d 55%,#101826 100%);border:1px solid rgba(232,238,246,.18);
+  box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);padding:18px 22px;display:flex;flex-direction:column}
+.cc .top2{display:flex;align-items:center;justify-content:space-between;height:26px}
+.cc .uid{margin-top:auto;font-family:var(--mono);font-size:36px;letter-spacing:.02em;line-height:1.1;color:var(--ink);white-space:nowrap}
+.cc .kind{margin-top:8px;font-size:14px;color:var(--inkDim);white-space:nowrap}
+.cc.blank .uid{color:var(--inkDim)}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(46,230,240,.12);border:1px solid rgba(46,230,240,.45);color:var(--sky);border-radius:999px;padding:2px 11px 2px 10px;font-size:13.5px;font-weight:500}
+#side{flex:1;min-width:0;display:flex;flex-direction:column}
+#msgBox{position:relative;height:52px}
+#msgBox div{position:absolute;left:0;right:0;top:0;font-size:17px;line-height:1.4;color:var(--ink);opacity:0}
+#msgBox div.d{color:var(--inkDim)}
+#clone{margin-top:2px;opacity:0}
+#clone .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}
+#clone .pct{font-family:var(--mono);font-size:13px;color:var(--inkDim)}
+#clone .bar{margin-top:8px;height:5px;border-radius:3px;background:rgba(232,238,246,.10);overflow:hidden}
+#clone .bar i{display:block;height:100%;width:0;background:var(--aqua);box-shadow:0 0 10px var(--aqua)}
+#saved{margin-top:auto}
+#saved .micro{display:block;margin-bottom:4px}
+.sv{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);opacity:0}
+.sv .n{width:72px;color:var(--inkDim);font-size:14px}
+.sv .u{font-family:var(--mono);font-size:15px;flex:1}
+#serial{margin-top:20px}
+#serial .micro{display:block;margin-bottom:6px}
+#slog{background:var(--well);border-radius:10px;padding:8px 14px;height:150px;font-family:var(--mono);font-size:12.5px;line-height:1.55;color:var(--inkDim);overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-end}
+#slog div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#slog b{font-weight:400;color:var(--sky)}
+#slog .ts{color:var(--inkFade);margin-right:12px}
+#slog .tx{color:var(--inkFade)}
+#slog .nt{font-family:var(--sans);font-size:13px;color:var(--inkFade);margin-left:10px}
+
+/* a mouse pointer (drawn), tip at the element's origin */
+.cur{position:absolute;left:0;top:0;width:22px;height:30px;opacity:0;transform-origin:0 0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));z-index:20}
+</style>
+</head>
+<body>
+<!-- ======================= Home ======================= -->
+<div class="view" id="home">
+  <div id="glow"></div>
+  <header class="top">
+    <span class="brand"><img src="/lab/ui/logo.png" alt=""><span>EMWaver</span></span>
+    <div class="sp"></div>
+    <span class="btn sm quiet">Settings</span>
+  </header>
+  <main id="homeMain">
+    <div id="homeIn">
+      <div id="lead"><p class="sub">Plug in an Arduino, ESP32 or STM32. EMWaver writes it and flashes it.</p></div>
+      <div id="dock">
+        <div class="panel">
+          <div id="want"></div>
+          <div id="buildRow">
+            <span class="btn" id="connectBtn">Connect your board</span>
+            <span class="linkbtn" id="dfuBtn">In DFU mode?</span>
+            <span class="sp"></span>
+            <span class="btn primary" id="buildBtn">Build</span>
+          </div>
+        </div>
+        <footer id="foot"><div id="works"><span>Works with</span><img src="/lab/ui/logos/arduino.svg" alt="Arduino"><img src="/lab/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/lab/ui/logos/espressif.svg" alt="ESP32"></div></footer>
+      </div>
+    </div>
+  </main>
+  <svg class="cur" id="curH" viewBox="0 0 22 30"><path d="M1.5 1.5 L1.5 23.5 L7 18.3 L10.6 26.6 L14 25.1 L10.5 17 L18 16.6 Z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</div>
+
+<!-- ======================= App ======================= -->
+<div class="view" id="app">
+  <header class="top">
+    <span class="brand"><img src="/lab/ui/logo.png" alt=""><span>EMWaver</span></span>
+    <span class="btn sm quiet homeBtn">Home</span>
+    <span class="title" id="appTitle"></span>
+    <div class="sp"></div>
+    <span class="btn sm quiet">Settings</span>
+  </header>
+  <main id="appMain">
+    <section id="appPane">
+      <div id="appBar">
+        <span class="micro" id="appLabel"></span>
+        <span class="btn sm quiet">Reload app</span>
+        <span class="btn sm quiet">Open in new tab</span>
+      </div>
+      <div id="frameWrap">
+        <div id="loading"><span>EMWaver is building your app</span><span class="d">.</span><span class="d">.</span><span class="d">.</span></div>
+        <div id="rfid"><div id="rfidIn">
+          <h1 id="rTitle"></h1>
+          <div class="st"><i></i><span>Black Pill · RC522 v2 · connected over USB serial</span></div>
+          <div id="reader">
+            <span class="micro">Reader</span>
+            <div id="readerRow">
+              <div id="cardBox">
+                <div class="cw wait" id="cWait1"><div class="ring"></div><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2EE6F0" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7"/><path d="M12 6a8.5 8.5 0 0 1 0 12"/><path d="M15.5 3.5a12 12 0 0 1 0 17"/><circle cx="5" cy="12" r="1.2" fill="#2EE6F0" stroke="none"/></svg><span>Place a card on the reader</span></div>
+                <div class="cw wait" id="cWait2"><div class="ring"></div><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2EE6F0" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7"/><path d="M12 6a8.5 8.5 0 0 1 0 12"/><path d="M15.5 3.5a12 12 0 0 1 0 17"/><circle cx="5" cy="12" r="1.2" fill="#2EE6F0" stroke="none"/></svg><span>Place the blank card on the reader</span></div>
+                <div class="cw cc" id="cOrig"><div class="top2"><span class="micro">UID</span>CL</div><div class="uid"></div><div class="kind"></div></div>
+                <div class="cw cc blank" id="cBlank"><div class="top2"><span class="micro">UID</span>CL</div><div class="uid"></div><div class="kind">blank · writable block 0</div></div>
+                <div class="cw cc" id="cClone"><div class="top2"><span class="micro">UID</span><span class="badge">Cloned<svg class="tick" width="13" height="13" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#2EE6F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="uid"></div><div class="kind"></div></div>
+              </div>
+              <div id="side">
+                <div id="msgBox"></div>
+                <div id="clone"><div class="lab"><span>Cloning…</span><span class="pct">0%</span></div><div class="bar"><i></i></div></div>
+                <div id="saved"><span class="micro">Cards</span>
+                  <div class="sv" id="svOrig"><span class="n">Original</span><span class="u"></span></div>
+                  <div class="sv" id="svClone"><span class="n">Clone</span><span class="u"></span><svg class="tick" width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#2EE6F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="serial"><span class="micro">Serial</span><div id="slog"></div></div>
+        </div></div>
+      </div>
+    </section>
+    <div id="grip"></div>
+    <section id="boardPane">
+      <div id="boardHead"><span class="micro">Chat · EMWaver</span><span class="btn sm quiet">Hide</span></div>
+      <div id="msgsWin"><div id="msgs"></div></div>
+      <div id="working"><i></i><span></span></div>
+      <div id="composer"><div id="compRow">
+        <span class="btn attach"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></span>
+        <span class="text">Message EMWaver…</span>
+        <span class="btn primary send">Send</span>
+      </div></div>
+    </section>
+  </main>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const mix = (a, b, k) => a + (b - a) * k;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const logHtml = (s) => { const i = s.indexOf(": "); return i > 0 && i < 8 ? `<b>${esc(s.slice(0, i + 1))}</b>${esc(s.slice(i + 1))}` : esc(s); };
+const TICK = `<svg class="tick" width="15" height="15" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#2EE6F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const spaced = (uid) => uid.match(/../g).join(" ");
+// a faint contactless mark in the corner of a card
+const CL = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(232,238,246,.38)" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7"/><path d="M12 6a8.5 8.5 0 0 1 0 12"/><path d="M15.5 3.5a12 12 0 0 1 0 17"/></svg>`;
+for (const el of document.querySelectorAll(".cc .top2")) el.innerHTML = el.innerHTML.replace("CL", CL);
+
+(async function init() {
+  const cfgName = new URLSearchParams(location.search).get("config") || "rfid.json";
+  const cfg = await (await fetch(`/scripts/media/blender/${cfgName}`, { cache: "no-store" })).json();
+  const T = cfg.t, S = cfg.story, fps = cfg.fps, W = cfg.wires, C = cfg.cards;
+  const prompt = S.prompt;
+  const WIRE_DRAW = 0.45;                 // rfid.json wireRule: each wire takes 0.45 s to draw in
+
+  /* ---- the app's moments, read off the chat so the two sides stay in step ---- */
+  const logs = S.chat.filter((c) => c.kind === "log");
+  const scans = logs.filter((c) => /scan uid=/.test(c.text));
+  const after = (t0, f) => S.chat.find((c) => c.at > t0 && f(c));
+  const R = {};
+  R.app = (logs.find((c) => /ready/.test(c.text)) || logs[0]).at;                         // 19.9 rfid: ready
+  R.scan1 = scans[0].at;                                                                // 23.7 the original
+  R.saved = (after(R.scan1, (c) => c.kind === "agent") || { at: R.scan1 + 0.7 }).at;     // 24.4 "Read …"
+  R.lift = (T.card1Off[0] + T.card1Off[1]) / 2;                                         // 26.7 the original leaves the reader
+  R.scan2 = scans[1].at;                                                                // 28.3 the blank
+  R.cloneFrom = (after(R.scan2, (c) => c.kind === "agent") || { at: R.scan2 + 0.5 }).at; // 28.8 "Writing UID…"
+  R.cloneTo = (logs.find((c) => /write block/.test(c.text)) || { at: R.cloneFrom + 0.7 }).at; // 29.5 verified
+  R.scan3 = scans[2].at;                                                                // 30.1 the clone
+
+  /* ---- static text ---- */
+  $("#appTitle").textContent = S.appTitle;
+  $("#appLabel").textContent = S.appTitle;
+  $("#rTitle").textContent = S.appTitle;
+  const want = $("#want");
+  const uidO = spaced(C.original.uid);
+  $("#cOrig .uid").textContent = uidO;
+  $("#cClone .uid").textContent = uidO;
+  $("#cOrig .kind").textContent = $("#cClone .kind").textContent = `${C.original.kind} · SAK 08`;
+  $("#cBlank .uid").textContent = spaced(C.blank.uidBefore);
+  $("#svOrig .u").textContent = $("#svClone .u").textContent = C.original.uid;
+
+  // chat blocks (working goes to the #working line above the composer, like the Lab)
+  const msgs = $("#msgs");
+  const chat = S.chat.map((c, i) => ({ ...c, next: i + 1 < S.chat.length ? S.chat[i + 1].at : Infinity }));
+  const blocks = [];
+  for (const c of chat) {
+    if (c.kind === "working") continue;
+    const d = document.createElement("div");
+    d.className = "blk";
+    const text = c.text === "@prompt" ? prompt : c.text;
+    if (c.kind === "human") d.innerHTML = `<div class="human"><div>${esc(text)}</div></div>`;
+    else if (c.kind === "agent") d.innerHTML = `<div class="agent${c.dim ? " dim" : ""}">${esc(text).replace(/(\S+–\S+)/g, '<span style="white-space:nowrap">$1</span>')}</div>`;
+    else if (c.kind === "log") d.innerHTML = `<div class="log">${logHtml(text)}${c.note ? `<span class="note">${esc(c.note)}</span>` : ""}</div>`;
+    else if (c.kind === "progress") d.innerHTML = `<div class="prog"><div class="lab"><span>${esc(text)}</span><span class="pct">0%</span></div><div class="bar"><i></i></div></div>`;
+    else if (c.kind === "status") d.innerHTML = `<div class="status"><i></i><span>${esc(text)}</span></div>`;
+    else if (c.kind === "table") {
+      const rows = c.rows === "@wires" ? W.map((w) => [w.rc522, w.pill]) : c.rows;
+      d.innerHTML = `<div class="tbl"><div class="tr th"><span>${esc(c.head[0])}</span><span>${esc(c.head[1])}</span><span></span></div>` +
+        rows.map((r) => `<div class="tr"><i class="bar"></i><span class="p">${esc(r[0])}</span><span class="p to">${esc(r[1])}</span><span class="ok">${TICK}</span></div>`).join("") + `</div>`;
+    }
+    msgs.appendChild(d);
+    const trs = [...d.querySelectorAll(".tr")];
+    blocks.push({ c, el: d, pct: d.querySelector(".pct"), bar: d.querySelector(".bar i"),
+      trs, rows: trs.slice(1).map((r) => ({ el: r, bar: r.querySelector(".bar"), ok: r.querySelector(".ok") })) });
+  }
+  const workings = chat.filter((c) => c.kind === "working");
+  const workEl = $("#working"), workTxt = $("#working span"), workDot = $("#working i");
+
+  // the app's serial log: the chat's log lines from the moment the app runs, with their times
+  const ts = (t) => `00:${t.toFixed(1).padStart(4, "0")}`;
+  const slogLines = [{ at: R.app, html: `<span class="ts">${ts(R.app)}</span><span class="tx">port open · 115200 baud</span>` }]
+    .concat(logs.filter((c) => c.at >= R.app).map((c) => ({ at: c.at,
+      html: `<span class="ts">${ts(c.at)}</span>${logHtml(c.text)}${c.note ? `<span class="nt">${esc(c.note)}</span>` : ""}` })));
+  const slog = $("#slog");
+  for (const l of slogLines) { const d = document.createElement("div"); d.innerHTML = l.html; slog.appendChild(d); l.el = d; }
+
+  // the reader's states: a time window each, crossfaded
+  const layers = [
+    { el: $("#cWait1"), a: R.app, b: R.scan1, wait: true },
+    { el: $("#cOrig"), a: R.scan1, b: R.lift },
+    { el: $("#cWait2"), a: R.lift, b: R.scan2, wait: true },
+    { el: $("#cBlank"), a: R.scan2, b: R.scan3 },
+    { el: $("#cClone"), a: R.scan3, b: 1e9 },
+  ];
+  for (const L of layers) L.ring = L.el.querySelector(".ring");
+  const side = [
+    { a: R.app, b: R.scan1, dim: true, text: "Reader ready. Waiting for a card." },
+    { a: R.scan1, b: R.saved, text: `Card read: ${C.original.kind}.` },
+    { a: R.saved, b: R.scan2, text: "Original saved. Place the blank card to clone it." },
+    { a: R.scan2, b: R.cloneFrom, text: "Blank card found." },
+    { a: R.cloneFrom, b: R.scan3, text: "Writing the UID to block 0." },
+    { a: R.scan3, b: 1e9, text: `Clone verified: it reads ${C.original.uid}.` },
+  ];
+  const msgBox = $("#msgBox");
+  for (const s of side) { const d = document.createElement("div"); d.textContent = s.text; if (s.dim) d.className = "d"; msgBox.appendChild(d); s.el = d; }
+
+  await document.fonts.load('16px "Space Grotesk"');
+  await document.fonts.load('600 16px "Space Grotesk"');
+  await document.fonts.load('16px "IBM Plex Mono"');
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+
+  /* ---- measured once: chat scroll stops, pointer target ---- */
+  const appEl = $("#app"), homeEl = $("#home");
+  appEl.style.display = "flex"; homeEl.style.display = "flex";
+  const winH = $("#msgsWin").clientHeight;
+  let prev = 0;
+  for (const b of blocks) {
+    const bottom = b.el.offsetTop + b.el.offsetHeight + 18;
+    const stop = Math.max(prev, bottom - winH);
+    b.delta = stop - prev; prev = stop;
+  }
+  const centre = (el, dx = 0, dy = 0) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 + dx, r.top + r.height / 2 + dy]; };
+  const pBuild = centre($("#buildBtn"), 6, 4);
+  workEl.style.display = "block";
+
+  // a pointer path: list of [time, x, y]; eased between keys
+  function along(keys, t) {
+    if (t <= keys[0][0]) return [keys[0][1], keys[0][2]];
+    for (let i = 1; i < keys.length; i++) {
+      if (t <= keys[i][0]) {
+        const k = ease((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]));
+        return [mix(keys[i - 1][1], keys[i][1], k), mix(keys[i - 1][2], keys[i][2], k)];
+      }
+    }
+    const l = keys[keys.length - 1]; return [l[1], l[2]];
+  }
+  function placeCur(el, x, y, a, press) {
+    el.style.opacity = a.toFixed(4);
+    el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${press ? 0.86 : 1})`;
+  }
+
+  const homeMain = $("#homeMain"), appMain = $("#appMain"), msgsWin = $("#msgsWin");
+  const curH = $("#curH"), buildBtn = $("#buildBtn");
+  const loading = $("#loading"), dots = [...loading.querySelectorAll(".d")], rfidEl = $("#rfid");
+  const cloneEl = $("#clone"), cloneBar = $("#clone .bar i"), clonePct = $("#clone .pct");
+  const svOrig = $("#svOrig"), svClone = $("#svClone");
+
+  /* ---- seek ---- */
+  function seek(t) {
+    // the switch from Home to the app: a 0.3 s crossfade with a slight lift, done at t.appView
+    const x = ease(lin(t, T.appView - 0.3, T.appView));
+    const xo = ease(lin(t, T.appView - 0.3, T.appView - 0.08)), xi = ease(lin(t, T.appView - 0.2, T.appView));
+    homeEl.style.display = xo < 1 ? "flex" : "none";
+    appEl.style.display = xi > 0 ? "flex" : "none";
+    homeEl.style.opacity = (1 - xo).toFixed(4);
+    homeMain.style.transform = `translateY(${(-x * 10).toFixed(2)}px)`;
+    appEl.style.opacity = xi.toFixed(4);
+    appMain.style.transform = `translateY(${((1 - x) * 14).toFixed(2)}px)`;
+
+    if (xo < 1) {
+      // no board yet: Connect stays as it is. The prompt: placeholder with a blinking caret, then typed at t.cps
+      const nCh = clamp(Math.floor((t - T.typeFrom) * T.cps + 1e-6), 0, prompt.length);
+      const typing = t >= T.typeFrom && nCh < prompt.length;
+      const caretOn = typing || (t < T.typeFrom ? Math.floor(t / 0.53) % 2 === 0 : Math.floor((t - T.typeFrom) / 0.53) % 2 === 0);
+      const caret = caretOn && t < T.send ? '<span class="caret"></span>' : "";
+      want.innerHTML = nCh === 0 ? `${caret}<span class="ph">${esc(S.placeholder)}</span>` : esc(prompt.slice(0, nCh)) + caret;
+
+      // Build pressed at t.send
+      const pressB = t >= T.send && t < T.send + 0.18;
+      buildBtn.style.transform = pressB ? "scale(.95)" : "none";
+      buildBtn.style.background = buildBtn.style.borderColor = pressB ? "var(--aquaBright)" : "var(--aqua)";
+
+      // the pointer: in to Build as the typing ends, click
+      const [cx, cy] = along([[T.send - 0.7, pBuild[0] + 60, pBuild[1] + 130], [T.send - 0.08, ...pBuild], [T.appView, ...pBuild]], t);
+      placeCur(curH, cx, cy, ease(lin(t, T.send - 0.7, T.send - 0.45)), pressB);
+    }
+
+    if (xi > 0) {
+      // chat: messages fade and slide in at their times; the column scrolls so the newest stays fully in view
+      let scroll = 0;
+      for (const b of blocks) {
+        const a = easeOut(lin(t, b.c.at, b.c.at + 0.3));
+        b.el.style.opacity = a.toFixed(4);
+        b.el.style.transform = `translateY(${((1 - a) * 8).toFixed(2)}px)`;
+        scroll += b.delta * ease(lin(t, b.c.at - 0.05, b.c.at + 0.4));
+        if (b.bar) {
+          const p = lin(t, b.c.at, b.c.until);
+          b.bar.style.width = (p * 100).toFixed(2) + "%";
+          b.pct.textContent = Math.floor(p * 100 + 1e-6) + "%";
+        }
+        if (b.trs.length) {
+          b.trs.forEach((r, i) => { r.style.opacity = easeOut(lin(t, b.c.at + i * b.c.step, b.c.at + i * b.c.step + 0.3)).toFixed(4); });
+          // wireRule: row i is being wired from wiresFrom + i*wireStep; lit until the next wire starts, ticked once it is in
+          b.rows.forEach((r, i) => {
+            const w0 = T.wiresFrom + i * T.wireStep;
+            const w1 = i + 1 < b.rows.length ? w0 + T.wireStep : w0 + WIRE_DRAW + 0.5;
+            const h = easeOut(lin(t, w0, w0 + 0.12)) * (1 - ease(lin(t, w1, w1 + 0.3)));
+            r.bar.style.opacity = h.toFixed(4);
+            r.el.style.background = `rgba(46,230,240,${(0.11 * h).toFixed(4)})`;
+            const k = easeOut(lin(t, w0 + WIRE_DRAW, w0 + WIRE_DRAW + 0.2));
+            r.ok.style.opacity = k.toFixed(4);
+            r.ok.style.transform = `scale(${(0.6 + 0.4 * k).toFixed(4)})`;
+          });
+        }
+      }
+      msgs.style.transform = `translateY(${(-scroll).toFixed(2)}px)`;
+      // a soft top edge once the column has scrolled
+      const m = clamp(scroll / 24, 0, 1);
+      msgsWin.style.webkitMaskImage = msgsWin.style.maskImage = m > 0 ? `linear-gradient(to bottom,rgba(0,0,0,${(1 - m).toFixed(3)}) 0,#000 26px,#000 100%)` : "none";
+
+      // the #working line: from its time until the next message, a pulsing sky dot
+      const w = workings.find((c) => t >= c.at && t < c.next);
+      if (w) workTxt.textContent = w.text;
+      const wa = w ? easeOut(lin(t, w.at, w.at + 0.2)) * (1 - lin(t, w.next - 0.1, w.next)) : 0;
+      workEl.style.opacity = wa.toFixed(4);
+      workDot.style.opacity = (0.625 + 0.375 * Math.cos(2 * Math.PI * (t - (w ? w.at : 0)) / 1.2)).toFixed(4);
+
+      // inside the frame: building…, then the RFID app
+      const ap = easeOut(lin(t, R.app, R.app + 0.45));
+      loading.style.opacity = (1 - ap).toFixed(4);
+      const step = Math.floor((t - T.appView) / 0.4) % 4;
+      dots.forEach((d, i) => { d.style.opacity = i < step ? "1" : "0"; });
+      rfidEl.style.opacity = ap.toFixed(4);
+      rfidEl.style.display = ap > 0 ? "flex" : "none";
+      rfidEl.style.transform = `translateY(${((1 - ap) * 12).toFixed(2)}px)`;
+
+      if (ap > 0) {
+        for (const L of layers) {
+          const a = easeOut(lin(t, L.a, L.a + 0.3)) * (1 - easeOut(lin(t, L.b, L.b + 0.25)));
+          L.el.style.opacity = a.toFixed(4);
+          L.el.style.display = a > 0 ? "flex" : "none";
+          if (!L.wait) L.el.style.transform = `scale(${(0.97 + 0.03 * easeOut(lin(t, L.a, L.a + 0.35))).toFixed(4)})`;
+          else L.ring.style.opacity = (0.55 + 0.4 * Math.cos(2 * Math.PI * (t - L.a) / 1.6)).toFixed(4);
+        }
+        for (const s of side) {
+          const a = easeOut(lin(t, s.a, s.a + 0.3)) * (1 - easeOut(lin(t, s.b, s.b + 0.2)));
+          s.el.style.opacity = a.toFixed(4);
+          s.el.style.transform = `translateY(${((1 - easeOut(lin(t, s.a, s.a + 0.3))) * 6).toFixed(2)}px)`;
+        }
+        const p = lin(t, R.cloneFrom, R.cloneTo);
+        cloneEl.style.opacity = (easeOut(lin(t, R.cloneFrom - 0.05, R.cloneFrom + 0.2)) * (1 - easeOut(lin(t, R.scan3, R.scan3 + 0.3)))).toFixed(4);
+        cloneBar.style.width = (p * 100).toFixed(2) + "%";
+        clonePct.textContent = Math.floor(p * 100 + 1e-6) + "%";
+        svOrig.style.opacity = easeOut(lin(t, R.saved, R.saved + 0.3)).toFixed(4);
+        svClone.style.opacity = easeOut(lin(t, R.scan3, R.scan3 + 0.3)).toFixed(4);
+        for (const l of slogLines) {
+          l.el.style.display = t >= l.at ? "block" : "none";
+          l.el.style.opacity = easeOut(lin(t, l.at, l.at + 0.2)).toFixed(4);
+        }
+      }
+    }
+  }
+
+  window.screen_ = { seek, duration: cfg.duration, fps, R };
+  seek(0);
+  document.body.dataset.ready = "1";
+})().catch((e) => { console.error(e.stack || e); document.body.dataset.ready = "error"; });
+</script>
+</body>
+</html>

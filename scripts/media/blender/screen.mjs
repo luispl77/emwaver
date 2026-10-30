@@ -8,6 +8,10 @@
  * `frames` skips files that exist and stops itself after --budget s (default 100; a bash call here dies at 120 s),
  * printing how far it got: run it again until it says all frames are there. Files are written whole (temp + rename).
  *   node scripts/media/blender/screen.mjs leds                       # the app LED per frame vs config.blink.rule, and its toggles
+ *
+ * --config <file> --page <file> (both in this folder; default config.json + screen.html) pick another film, e.g. the RFID one:
+ *   node scripts/media/blender/screen.mjs frames --config rfid.json --page screen-rfid.html   # -> .vidwork/blender-rfid/screen/
+ * Frames and stills go to the config's `work` folder. `leds` is the Blink film's only.
  */
 import { createServer } from "node:http";
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
@@ -21,13 +25,14 @@ const ROOT = path.resolve(HERE, "../../..");
 const PLAYWRIGHT = "/home/dev/continualmi/web/school-video/node_modules/playwright/index.js";
 const CHROME = (process.env.HOME || "/home/dev") + "/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome";
 
-const cfg = JSON.parse(await readFile(path.join(HERE, "config.json"), "utf8"));
+const argv = process.argv.slice(2);
+const flag = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i === -1 ? fallback : argv[i + 1]; };
+const CONFIG = path.basename(flag("config", "config.json")), PAGE = path.basename(flag("page", "screen.html"));
+
+const cfg = JSON.parse(await readFile(path.join(HERE, CONFIG), "utf8"));
 const WORK = path.resolve(ROOT, cfg.work);
 const [CW, CH] = cfg.screen.css, SCALE = cfg.screen.scale;
 const TOTAL = Math.round(cfg.duration * cfg.fps);
-
-const argv = process.argv.slice(2);
-const flag = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i === -1 ? fallback : argv[i + 1]; };
 const pos = argv.filter((a, i) => !a.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--")));
 const cmd = pos[0];
 
@@ -67,9 +72,9 @@ async function openPage() {
   const page = await browser.newPage({ viewport: { width: CW, height: CH }, deviceScaleFactor: SCALE });
   page.on("console", (m) => m.type() === "error" && console.error("[screen]", m.text()));
   page.on("pageerror", (e) => console.error("[screen]", e.message));
-  await page.goto(`http://127.0.0.1:${port}/scripts/media/blender/screen.html`, { waitUntil: "networkidle" });
+  await page.goto(`http://127.0.0.1:${port}/scripts/media/blender/${PAGE}?config=${encodeURIComponent(CONFIG)}`, { waitUntil: "networkidle" });
   await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 60_000 });
-  if ((await page.evaluate(() => document.body.dataset.ready)) !== "1") throw new Error("screen.html failed to initialise");
+  if ((await page.evaluate(() => document.body.dataset.ready)) !== "1") throw new Error(`${PAGE} failed to initialise`);
   return { page, close: async () => { await browser.close(); server.close(); } };
 }
 
@@ -129,7 +134,7 @@ async function leds() {
 }
 
 if (cmd === "stills") await stills(pos.slice(1).map(Number));
-else if (cmd === "leds") await leds();
+else if (cmd === "leds") { if (!cfg.blink) { console.log(`leds: ${CONFIG} has no blink rule`); process.exit(1); } await leds(); }
 else if (cmd === "frames") await frames(Number(pos[1] || 1), Number(pos[2] || TOTAL), Number(flag("budget", 100)));
 else { console.log("usage: screen.mjs stills t… | frames [from] [to] [--budget s] | leds"); process.exit(1); }
 process.exit(0);
