@@ -93,6 +93,8 @@ body[data-auth="out"] #acct{display:none}
 #acctMenu .usage{margin-top:3px}
 #acctMenu .am-item{display:block;width:100%;text-align:left;background:none;border:0;border-radius:9px;padding:8px 12px;color:var(--ink);text-decoration:none;cursor:pointer;font-size:14px}
 #acctMenu .am-item:hover{background:rgba(255,255,255,.07)}
+#acctMenu .am-item.out{color:var(--danger)}
+#acctMenu .am-item.out:hover{background:rgba(255,92,110,.1)}
 
 /* main */
 #main{flex:1;min-height:0;display:flex}
@@ -216,6 +218,7 @@ body.planOn #bgv video,body.planOn #bgv img{opacity:.1}
 @media (max-width:640px){#plan{max-height:58vh;font-size:14.5px}}
 body.planOn #home .sub{display:none}
 #top,#banner,#tabs,#main{position:relative;z-index:1}
+#top{z-index:20}  /* above #main, or Home covers the account dropdown (Luís 29691) */
 #foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 22px;margin-top:2px;font-size:12.5px;color:var(--inkDim);text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #foot p,#foot nav{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px}
 #foot a{color:var(--inkDim);text-decoration:none}
@@ -1243,7 +1246,7 @@ function renderAcct(){
   if(!isAdmin())h+='<button type="button" class="am-item" data-a="sub">'+(live?'Your plan':'Subscribe')+'</button>';
   if(!isAdmin()&&p.manage)h+='<button type="button" class="am-item" data-a="man">Manage billing</button>';
   h+='<a class="am-item" href="/pricing">Pricing</a><a class="am-item" href="mailto:support@emwaver.ai">Support</a>'+
-    '<div class="am-sep"></div><a class="am-item" href="/logout">Sign out</a>';
+    '<div class="am-sep"></div><a class="am-item out" href="/logout">Sign out</a>';
   m.innerHTML=h;
   const bill=async(path,b)=>{b.disabled=true;try{const r=await jpost(path,{});location.href=r.url;}catch(err){b.disabled=false;b.textContent=err.message;}};
   m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a==='sub'?openPlan():bill('/api/billing/portal',b));
