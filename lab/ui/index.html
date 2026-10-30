@@ -514,7 +514,6 @@ body.entering #top{animation:homeRise .7s ease .5s both}
           <div id="tplSec" hidden><div id="tplList"></div></div>
           <footer id="foot">
             <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div>
-            <p id="footPlan">Early access, by invitation<span class="sep">·</span><a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Request access</a></p>
             <nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
           </footer>
         </div>
@@ -1327,9 +1326,6 @@ function renderSettings(){
   sync();
 })();
 
-// the subscription, once open, replaces "by invitation" in the footer
-fetch('/api/plans').then(r=>r.json()).then(p=>{if(p.open&&p.price){const f=document.getElementById('footPlan');
-  f.innerHTML='EMWaver Lab · '+p.price.replace(/[<>&]/g,'')+'<span class="sep">·</span><a href="/signin?next=%2F%23subscribe">Subscribe</a>';}}).catch(()=>{});
 
 // consent screen (Luís 27989): the diagram is drawn here, like Monte Lua's ConsentDiagram; I agree is remembered per browser
 (()=>{
