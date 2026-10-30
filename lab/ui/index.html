@@ -80,11 +80,22 @@ body[data-auth="out"] #acct{display:none}
 #acctMenu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:280px;background:rgba(14,20,34,.97);border:1px solid var(--line);border-radius:14px;
   padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:amIn .14s ease-out}
 @keyframes amIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-#acctMenu .am-id{padding:10px 12px 8px}
+#acctMenu{width:300px;border-radius:16px}
+#acctMenu .am-head{display:flex;align-items:center;gap:11px;padding:10px 10px 6px}
+#acctMenu .am-av{width:36px;height:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#1FA8FF,#2EE6F0);color:#04101c;font-weight:600;font-size:15px}
+#acctMenu .am-av img{width:100%;height:100%;object-fit:cover;display:block}
+#acctMenu .am-id{min-width:0;flex:1}
+#acctMenu .am-head .am-pill{align-self:flex-start;margin-top:2px;white-space:nowrap}
+#acctMenu .am-bar{height:6px;border-radius:3px;background:rgba(232,238,246,.10);overflow:hidden}
+#acctMenu .am-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--aqua),var(--sky));box-shadow:0 0 10px rgba(46,230,240,.5)}
+#acctMenu .am-bar.full i{background:var(--copper);box-shadow:none}
+#acctMenu .am-note{color:var(--inkFade);font-size:12.5px}
+#acctMenu .am-up{margin-top:6px;width:100%;border:0;border-radius:11px;padding:9px 12px;background:var(--aqua);color:#04101c;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+#acctMenu .am-up:hover{background:var(--aquaBright)}
 #acctMenu .am-name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #acctMenu .am-mail{color:var(--inkFade);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #acctMenu .am-sep{height:1px;background:var(--line);margin:4px 6px}
-#acctMenu .am-sec{padding:8px 12px 10px;display:flex;flex-direction:column;gap:5px}
+#acctMenu .am-sec{padding:8px 12px 12px;display:flex;flex-direction:column;gap:7px}
 #acctMenu .am-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #acctMenu .am-row b{font-weight:500}
 #acctMenu .am-pill{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--inkDim)}
@@ -1229,31 +1240,33 @@ $('#acctBtn').onclick=e=>{e.stopPropagation();acctOpen($('#acctMenu').hidden);};
 document.addEventListener('mousedown',e=>{if(!$('#acctMenu').hidden&&!$('#acct').contains(e.target))acctOpen(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#acctMenu').hidden)acctOpen(false);});
 function renderAcct(){
+  // variant A (Luís 29764/29777): avatar + name with the plan as a pill, one glowing meter, Upgrade the only bright button
   if(!me)return;
   const p=me.plan||{},live=['active','trialing','past_due'].includes(p.status),m=$('#acctMenu');
   const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'});
-  let h='<div class="am-id"><div class="am-name">'+esc(me.name||me.email)+'</div><div class="am-mail">'+esc(me.email||'')+'</div></div><div class="am-sep"></div>';
-  h+='<div class="am-sec"><div class="micro">Plan</div>';
-  // the usage meter (Luís 29754): Free has a one-time allowance, Plus a monthly one; admins are unmetered but see their use
-  const meter=(label,frac)=>{const pct=Math.round((frac||0)*100);return '<div class="am-row am-meta"><span>'+label+'</span><span>'+pct+'%</span></div>'+
-    '<div class="usage'+(pct>=100?' full':'')+'"><i style="width:'+Math.min(100,pct)+'%"></i></div>';};
-  if(isAdmin())h+='<div class="am-row"><b>Admin</b><span class="am-pill">unmetered</span></div>'+
-    meter('This month\'s usage',me.used)+'<div class="am-meta">$'+(me.spent_usd||0).toFixed(2)+' of model use, against a Plus month</div>';
-  else if(live){
-    h+='<div class="am-row"><b>Plus</b><span class="am-pill on">'+(p.status==='past_due'?'payment due':p.ending?'ending':'active')+'</span></div>'+
-      meter('This month\'s usage',p.used)+
-      '<div class="am-meta">'+(p.ending?'Ends '+day(p.renews):p.renews?'Resets '+day(p.renews):'')+'</div>';
-  }else{
-    h+='<div class="am-row"><b>Free</b>'+(p.open&&p.price?'<span class="am-pill">Plus '+esc(p.price)+'</span>':'')+'</div>'+
-      meter('Free usage',p.free_used)+
-      '<div class="am-meta">'+((p.free_used||0)>=1?'Used up. Upgrade to Plus to keep building.':'A one-time allowance to try '+esc(agentName())+'.')+'</div>';
+  const pill=isAdmin()?['Admin','']:live?[p.status==='past_due'?'Plus · payment due':p.ending?'Plus · ending':'Plus','on']:['Free',''];
+  let h='<div class="am-head"><span class="am-av" id="amAv"></span><div class="am-id"><div class="am-name">'+esc(me.name||me.email)+'</div>'+
+    '<div class="am-mail">'+esc(me.email||'')+'</div></div><span class="am-pill '+pill[1]+'">'+pill[0]+'</span></div>';
+  const meter=(label,frac,note)=>{const pct=Math.round((frac||0)*100);return '<div class="am-row am-meta"><span>'+label+'</span><span>'+pct+'% used</span></div>'+
+    '<div class="am-bar'+(pct>=100?' full':'')+'"><i style="width:'+Math.max(pct>0?2:0,Math.min(100,pct))+'%"></i></div>'+(note?'<div class="am-note">'+note+'</div>':'');};
+  h+='<div class="am-sec">';
+  if(isAdmin())h+=meter('This month',me.used,'$'+(me.spent_usd||0).toFixed(2)+' of model use · unmetered');
+  else if(live)h+=meter('This month',p.used,p.ending?'Ends '+day(p.renews):p.renews?'Resets '+day(p.renews):'');
+  else{
+    const out=(p.free_used||0)>=1;
+    h+=meter('Free usage',p.free_used,out?'Used up. Plus keeps you building.':'');
+    h+=p.open?'<button type="button" class="am-up" data-a="sub">Upgrade to Plus'+(p.price?' · '+esc(p.price.replace(/\s*\/\s*month/,'/mo')):'')+'</button>'
+      :'<div class="am-note">Plus opens soon.</div>';
   }
   h+='</div><div class="am-sep"></div>';
-  if(!isAdmin())h+='<button type="button" class="am-item" data-a="sub">'+(live?'Your plan':'Upgrade to Plus')+'</button>';
+  if(!isAdmin()&&live)h+='<button type="button" class="am-item" data-a="sub">Your plan</button>';
   if(!isAdmin()&&p.manage)h+='<button type="button" class="am-item" data-a="man">Manage billing</button>';
   h+='<a class="am-item" href="/pricing">Pricing</a><a class="am-item" href="mailto:support@emwaver.ai">Support</a>'+
     '<div class="am-sep"></div><a class="am-item out" href="/logout">Sign out</a>';
   m.innerHTML=h;
+  const av=$('#amAv');
+  if(me.picture){const i=new Image();i.referrerPolicy='no-referrer';i.alt='';i.onerror=()=>{i.remove();av.textContent=initial();};i.src=me.picture;av.appendChild(i);}
+  else av.textContent=initial();
   const bill=async(path,b)=>{b.disabled=true;try{const r=await jpost(path,{});location.href=r.url;}catch(err){b.disabled=false;b.textContent=err.message;}};
   m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a==='sub'?openPlan():bill('/api/billing/portal',b));
 }
