@@ -13,3 +13,9 @@ and no assets: everything is built in code.
 
 The run on 2026-10-29 used an RTX 4090 at $0.43/h. It takes about 1.5 s a frame at 96 samples, so both aspects take about 40 min. The cut is in `blender1/`.
 Remember: Blender can't see this box, so Blender work only happens on the rented machine. Never `pkill -f blender` over ssh, because it kills your own ssh command.
+
+## RFID film (Luís 29673, 2026-10-30)
+
+34 s: ask how to wire an RC522 → the wiring table → seven Dupont wires go in on the breadboard as their rows tick → plug in → firmware, flash, wiring check → read card 83173580 → clone it onto the blank → "Cloned ✓".
+`rfid.json` is the timeline and copy. The screen is made with `screen.mjs frames --config rfid.json --page screen-rfid.html`; the textures with `python3 tex_rfid.py`; the 3D with `scene_rfid.py --tex DIR` (it execs `rfid_bench.py`); the encode with `encode.sh <aspect> 33.4 emwaver-rfid 31`.
+The cut is on R2 at `lab/blender-rfid1/` (masters, web cuts and posters). Blink's masters are in `lab/blender1/` too.
