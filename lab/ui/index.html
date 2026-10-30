@@ -1238,7 +1238,7 @@ function renderAcct(){
   const meter=(label,frac)=>{const pct=Math.round((frac||0)*100);return '<div class="am-row am-meta"><span>'+label+'</span><span>'+pct+'%</span></div>'+
     '<div class="usage'+(pct>=100?' full':'')+'"><i style="width:'+Math.min(100,pct)+'%"></i></div>';};
   if(isAdmin())h+='<div class="am-row"><b>Admin</b><span class="am-pill">unmetered</span></div>'+
-    '<div class="am-meta">This month: $'+(me.spent_usd||0).toFixed(2)+' of model use</div>';
+    meter('This month\'s usage',me.used)+'<div class="am-meta">$'+(me.spent_usd||0).toFixed(2)+' of model use, against a Plus month</div>';
   else if(live){
     h+='<div class="am-row"><b>Plus</b><span class="am-pill on">'+(p.status==='past_due'?'payment due':p.ending?'ending':'active')+'</span></div>'+
       meter('This month\'s usage',p.used)+

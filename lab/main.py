@@ -848,6 +848,7 @@ class Handler(BaseHTTPRequestHandler):
                       "free_used": min(1.0, round(bill.lifetime(user["email"]) / bill.free_cap(), 3))}}
             if admin:  # unmetered, but the menu shows this month's use at API prices
                 me["spent_usd"] = round(bill.spent(user["email"]), 2)
+                me["used"] = round(bill.spent(user["email"]) / bill.cap(), 3)  # against a Plus month, for the bar
             if admin:  # the model setup is the console's (console.emwaver.ai); the page only warns when there is none
                 me.update({"model": lab.models.spec("admins"), "console": "https://console.emwaver.ai/"})
             return self.send(200, me)
