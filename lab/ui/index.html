@@ -88,7 +88,10 @@ body[data-auth="out"] #acct{display:none}
 #acctMenu .am-head .am-pill{align-self:flex-start;margin-top:2px;white-space:nowrap}
 #acctMenu .am-bar{height:6px;border-radius:3px;background:rgba(232,238,246,.10);overflow:hidden}
 #acctMenu .am-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--aqua),var(--sky));box-shadow:0 0 10px rgba(46,230,240,.5)}
-#acctMenu .am-bar.full i{background:var(--copper);box-shadow:none}
+#acctMenu .am-bar.mid i{background:linear-gradient(90deg,#FF9A1F,#FFC94A);box-shadow:0 0 10px rgba(255,176,32,.5)}
+#acctMenu .am-bar.low i{background:linear-gradient(90deg,#FF3D5A,#FF7A6E);box-shadow:0 0 10px rgba(255,92,110,.55)}
+#acctMenu .am-left.mid{color:#FFC94A}
+#acctMenu .am-left.low{color:var(--danger)}
 #acctMenu .am-note{color:var(--inkFade);font-size:12.5px}
 #acctMenu .am-up{margin-top:6px;width:100%;border:0;border-radius:11px;padding:9px 12px;background:var(--aqua);color:#04101c;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
 #acctMenu .am-up:hover{background:var(--aquaBright)}
@@ -1247,8 +1250,10 @@ function renderAcct(){
   const pill=isAdmin()?['Admin','']:live?[p.status==='past_due'?'Plus · payment due':p.ending?'Plus · ending':'Plus','on']:['Free',''];
   let h='<div class="am-head"><span class="am-av" id="amAv"></span><div class="am-id"><div class="am-name">'+esc(me.name||me.email)+'</div>'+
     '<div class="am-mail">'+esc(me.email||'')+'</div></div><span class="am-pill '+pill[1]+'">'+pill[0]+'</span></div>';
-  const meter=(label,frac,note)=>{const pct=Math.round((frac||0)*100);return '<div class="am-row am-meta"><span>'+label+'</span><span>'+pct+'% used</span></div>'+
-    '<div class="am-bar'+(pct>=100?' full':'')+'"><i style="width:'+Math.max(pct>0?2:0,Math.min(100,pct))+'%"></i></div>'+(note?'<div class="am-note">'+note+'</div>':'');};
+  // the bar shows what is LEFT (Luís 29789) and changes colour as it goes down (29790): aqua above half, amber to a fifth, red below
+  const meter=(label,frac,note)=>{const left=Math.max(0,100-Math.round((frac||0)*100)),lv=left>50?'':left>20?' mid':' low';
+    return '<div class="am-row am-meta"><span>'+label+'</span><span class="am-left'+lv+'">'+left+'% left</span></div>'+
+    '<div class="am-bar'+lv+'"><i style="width:'+(left>0?Math.max(2,left):0)+'%"></i></div>'+(note?'<div class="am-note">'+note+'</div>':'');};
   h+='<div class="am-sec">';
   if(isAdmin())h+=meter('This month',me.used,'$'+(me.spent_usd||0).toFixed(2)+' of model use · unmetered');
   else if(live)h+=meter('This month',p.used,p.ending?'Ends '+day(p.renews):p.renews?'Resets '+day(p.renews):'');
