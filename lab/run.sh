@@ -25,7 +25,7 @@ exec pasta --config-net --no-map-gw -T none -U none --dns-forward 169.254.0.53 -
     --setenv LAB_URL "${LAB_URL:-https://emwaver.ai}" --setenv LAB_ARM "$ARM/usr" --setenv LAB_ARDUINO "$ARDUINO" \
     --setenv ARDUINO_DIRECTORIES_DATA "$STATE/arduino/data" --setenv ARDUINO_DIRECTORIES_USER "$STATE/arduino/user" \
     --setenv ARDUINO_DIRECTORIES_DOWNLOADS "$STATE/arduino/downloads" \
-    --setenv ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS https://espressif.github.io/arduino-esp32/package_esp32_index.json \
+    --setenv ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS https://espressif.github.io/arduino-esp32/package_esp32_index.json,https://arduino.esp8266.com/stable/package_esp8266com_index.json \
     --setenv PATH "/src/emwaver/lab/bin:$ARM/usr/bin:$ARDUINO/bin:/usr/local/bin:/usr/bin:/bin" \
     --setenv PYTHONDONTWRITEBYTECODE 1 --setenv LAB_ACCESS_AUD "${LAB_ACCESS_AUD:-}" --setenv LAB_PEOPLE "${LAB_PEOPLE:-luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com}" \
     -- python3 /src/emwaver/lab/main.py

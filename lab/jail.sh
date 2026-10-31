@@ -34,6 +34,6 @@ exec bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --s
   --setenv LAB_ARM "$LAB_ARM" --setenv PYTHONDONTWRITEBYTECODE 1 \
   --setenv ARDUINO_DIRECTORIES_DATA "$STATE/arduino/data" --setenv ARDUINO_DIRECTORIES_USER "$AUSER" \
   --setenv ARDUINO_DIRECTORIES_DOWNLOADS "$ADL" \
-  --setenv ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS https://espressif.github.io/arduino-esp32/package_esp32_index.json \
+  --setenv ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS https://espressif.github.io/arduino-esp32/package_esp32_index.json,https://arduino.esp8266.com/stable/package_esp8266com_index.json \
   --setenv PATH "/src/emwaver/lab/bin:$ARM/usr/bin:$ARDUINO/bin:/usr/local/bin:/usr/bin:/bin" \
   -- bash -c "$CMD"

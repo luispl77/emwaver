@@ -1,0 +1,12 @@
+{
+  "chip": "ESP8266",
+  "fqbn": "esp8266:esp8266:nodemcuv2",
+  "core": "esp8266:esp8266 3.1.2",
+  "sketch": "blink",
+  "built": "2026-10-31T16:35:43Z",
+  "image": {"flashMode": "dio", "flashFreq": "40m", "flashSize": "4MB"},
+  "flashMode": "keep", "flashFreq": "keep", "flashSize": "keep",
+  "parts": [
+    {"file": "app.bin", "offset": "0x0", "size": 271072, "md5": "ea5f261b6cdc187512fc03dec91694a8"}
+  ]
+}

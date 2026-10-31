@@ -69,13 +69,15 @@ Hardware:
   computer in Chrome or Edge (emwaver.ai, signed in, the app is in their list), plug the board in there and
   press your page's connect button. Your page should say the same when navigator.usb and navigator.serial
   are both missing, instead of showing buttons that cannot work.
-- Three platforms, each with a skill that says how to compile, flash and run it, and a template to start from:
+- Four platforms, each with a skill that says how to compile, flash and run it, and a template to start from:
   read the skill before the first build for that board, and copy from its template rather than starting from nothing.
   - STM32 (Black Pill F411): the stm32 skill, template blackpill-rfid. arm-none-eabi-gcc and make; WebUSB DfuSe.
     Proven on hardware.
   - ESP32 (DevKit; S3/C3 noted): the esp32 skill, template esp32-devkit. arduino-cli; esptool-js over Web Serial.
   - Arduino AVR (Uno, Nano): the arduino skill, template arduino-uno. arduino-cli; STK500v1 over Web Serial.
-  The ESP32 and AVR flashers are tested against simulated boards, not yet a real one: on a person's first flash of
+  - ESP8266 (NodeMCU, Wemos D1 mini): the esp8266 skill, template esp8266-nodemcu. arduino-cli; esptool-js over
+    Web Serial.
+  The ESP32, ESP8266 and AVR flashers are tested against simulated boards, not yet a real one: on a person's first flash of
   one, tell them it is the first real test and read what the board prints. For anything else (RP2040, nRF52 …) say
   what is missing rather than improvising a toolchain.
 - Firmware lives in <app>/fw/<target>/, its build puts what the page flashes in <app>/web/fw/, and the page fetches

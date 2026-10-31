@@ -1,0 +1,5 @@
+{
+  "title": "ESP8266 NodeMCU",
+  "description": "ESP8266 NodeMCU v2/v3 or Wemos D1 mini: flash from the page over Web Serial with esptool-js (one image at 0x0, as the Arduino IDE writes it, MD5-verified), then a serial console at 115200. The sketch blinks the LED on GPIO 2, prints a line every second and echoes what you send.",
+  "board": "ESP8266 NodeMCU / Wemos D1 mini (ESP-12E/F, 4 MB)"
+}

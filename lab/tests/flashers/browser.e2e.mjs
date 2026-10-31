@@ -1,5 +1,5 @@
-// node lab/tests/flashers/browser.e2e.mjs   (from the repo root; ~40 s)
-// Serves both template pages the way the lab does (/app/<name>/), loads them in headless Chromium (Playwright),
+// node lab/tests/flashers/browser.e2e.mjs   (from the repo root; ~50 s)
+// Serves the template pages the way the lab does (/app/<name>/), loads them in headless Chromium (Playwright),
 // checks for console errors on load, takes screenshots, then drives each page end to end against a fake board
 // injected as navigator.serial: Connect → Flash → console shows the sketch's lines → send a line → echo,
 // and checks the /api/stream log received the board output.
@@ -16,8 +16,9 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const OUT = root + '.vidwork/tpltest/'; mkdirSync(OUT, { recursive: true });
 const MOUNTS = {
   '/app/esp32-devkit/': root + 'lab/templates/esp32-devkit/web/',
+  '/app/esp8266-nodemcu/': root + 'lab/templates/esp8266-nodemcu/web/',
   '/app/arduino-uno/': root + 'lab/templates/arduino-uno/web/',
-  '/__fake/': OUT,
+  '/__fake/': root + 'lab/tests/flashers/',   // the fakes themselves, not copies
 };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
 const streams = {};
@@ -53,6 +54,10 @@ const fakeSerial = (kind) => `
         const { FakeESP32 } = await import('/__fake/fake-esp32.mjs');
         const { md5hex } = await import('/app/esp32-devkit/md5.js');
         port = new FakeESP32({ md5: md5hex });
+      } else if ('${kind}' === 'esp8266') {
+        const { FakeESP8266 } = await import('/__fake/fake-esp8266.mjs');
+        const { md5hex } = await import('/app/esp8266-nodemcu/md5.js');
+        port = new FakeESP8266({ md5: md5hex });
       } else {
         const { FakeOptiboot } = await import('/__fake/fake-optiboot.mjs');
         port = new FakeOptiboot('${kind}' === 'avr57' ? { baudRate: 57600 } : {});
@@ -71,6 +76,7 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
 
 for (const t of [
   { name: 'esp32-devkit', kind: 'esp32', alive: /emwaver esp32 alive \d+/, flashed: /Flashed and verified/ },
+  { name: 'esp8266-nodemcu', kind: 'esp8266', alive: /emwaver esp8266 alive \d+/, flashed: /Flashed and verified \(MD5\) on ESP8266EX/ },
   { name: 'arduino-uno', kind: 'avr', alive: /emwaver avr alive \d+/, flashed: /Flashed and verified/ },
   { name: 'arduino-uno', kind: 'avr57', alive: /emwaver avr alive \d+/, flashed: /Flashed and verified/, label: 'arduino-uno (old-bootloader Nano, page left on 115200)' },
 ]) {
@@ -92,6 +98,10 @@ for (const t of [
     if (t.kind === 'esp32' && w === 1280) {
       const parts = await page.locator('#parts').textContent();
       check('esp32 page read manifest.json', /0x10000/.test(parts) && /3\.3\.12/.test(parts), parts.replace(/\n/g, ' / '));
+    }
+    if (t.kind === 'esp8266' && w === 1280) {
+      const parts = await page.locator('#parts').textContent();
+      check('esp8266 page read manifest.json', /fw\/app\.bin at 0x0,/.test(parts) && /esp8266:esp8266 3\.1\.2/.test(parts) && /dio, 40m, 4MB/.test(parts), parts.replace(/\n/g, ' / '));
     }
     await ctx.close();
   }
@@ -123,7 +133,7 @@ for (const t of [
     check(`${label} send box → echo`, true);
     const fakeOk = await page.evaluate(async (kind) => {
       const f = window.__fake;
-      if (kind === 'esp32') {
+      if (kind === 'esp32' || kind === 'esp8266') {
         const m = await (await fetch('fw/manifest.json')).json();
         for (const p of m.parts) { const b = new Uint8Array(await (await fetch('fw/' + p.file)).arrayBuffer()); const o = Number(p.offset); for (let i = 0; i < b.length; i++) if (f.flash[o + i] !== b[i]) return `mismatch at 0x${(o + i).toString(16)}`; }
         return 'all ' + m.parts.length + ' parts match';

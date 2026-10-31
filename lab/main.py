@@ -582,7 +582,7 @@ class Lab:
             "env": {"LANG": "C.UTF-8", "TERM": "dumb", "PYTHONDONTWRITEBYTECODE": "1", "LAB_URL": os.environ.get("LAB_URL", ""),
                     "LAB_ARM": os.environ.get("LAB_ARM", ""), "ARDUINO_DIRECTORIES_DATA": f"{state}/arduino/data",
                     "ARDUINO_DIRECTORIES_USER": auser, "ARDUINO_DIRECTORIES_DOWNLOADS": adl,
-                    "ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS": "https://espressif.github.io/arduino-esp32/package_esp32_index.json"}}
+                    "ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS": "https://espressif.github.io/arduino-esp32/package_esp32_index.json,https://arduino.esp8266.com/stable/package_esp8266com_index.json"}}
         try:
             box = Sandbox(policy, os.path.realpath(folder))
             box.check()
