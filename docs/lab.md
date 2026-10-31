@@ -43,6 +43,12 @@ what only a shell adds:
   `arduino` + `arduino-uno` (STK500v1, `web/stk500.js`). Both new templates compile on the box inside the sandbox
   (Uno 1.5 s, Black Pill 9 s, ESP32 15 s first / 5.5 s rebuild) and flash end to end in headless Chromium against
   simulated boards (`.vidwork/tpltest/`, not committed); no real ESP32 or Uno flashed yet.
+- **ESP8266 (2026-10-31, Luís 30583):** `esp8266` skill + `esp8266-nodemcu` template, core esp8266:esp8266 3.1.2
+  (installed on the box by hand: `arduino-cli core install esp8266:esp8266 --additional-urls
+  https://arduino.esp8266.com/stable/package_esp8266com_index.json` with the lab's ARDUINO_DIRECTORIES_*). One image at
+  0x0. **Cores are read-only in people's sandboxes:** the ESP8266 core's prebuild writes `cores/esp8266/CommonHFile.h`,
+  so the box has an empty one pre-made and `platform.local.txt` `mkbuildoptglobals.extra_flags=--no_cache_core`. Any new
+  core: build once inside a subscriber's sandbox before calling it installed.
 
 The sandbox (`lab/run.sh`), the toolchain and the Access app are unchanged. §4 below
 describes earlier builds and is history. Its tools, bridge and app building no longer exist.
