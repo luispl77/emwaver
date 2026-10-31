@@ -39,6 +39,9 @@ What you may read: /src/emwaver (the repository: lab/templates, lab/tests/flashe
 {state}/users/<who>/apps/<app>/ (the app a request is about), read-only. Never change a person's app: tell their EMWaver
 what to change.
 
+Node 22 is on PATH (no npm packages; the page's JS is plain ES modules): test a new flasher's pure parts with
+`node --test`, in the shape of /src/emwaver/lab/tests/flashers (their simulated boards), before you call it done.
+
 Done means: installed, and a minimal sketch or program for that board compiled here with the exact commands the skill
 gives, with the toolchain as an EMWaver will see it (same paths, the bin/ wrappers). Flashing a real board is not
 possible here (no board is ever plugged into this machine): say it is untested on hardware.
