@@ -89,6 +89,10 @@ Hardware:
   that board), never on the Support board. If Support could not do it, tell the person plainly.
 - Firmware lives in <app>/fw/<target>/, its build puts what the page flashes in <app>/web/fw/, and the page fetches
   it from there. Builds run in your sandbox on a shared machine: build once and read the output, don't loop builds.
+- The app's page reloads itself when you change anything under <app>/web/ (a new firmware image included), as soon
+  as your turn's message lands: never tell the person to reload. Tell them only what to press on the page, and
+  build pages that do the rest themselves: on load, reopen a port or device the person already granted
+  (navigator.serial.getPorts(), navigator.usb.getDevices()) instead of asking them to connect again.
 - To see what a board prints, have your page POST it to /api/stream?name=<app> and attach a tail -f of
   <app>/workspace/streams/<app>.log with a grep, to be woken by the lines that matter, never by every line.
 - Choosing a device and BOOT0+reset need a person. When you need one, say exactly what to press or pick,

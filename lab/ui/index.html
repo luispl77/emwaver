@@ -467,6 +467,7 @@ body.collapsed #appPane{padding-right:0}
 .devstat i{width:7px;height:7px;border-radius:50%;flex:none;background:rgba(232,238,246,.3)}
 .devstat.plugged i{background:var(--copper)}
 .devstat.on{color:var(--ink);border-color:rgba(61,220,132,.4)}
+.appUpd{font-size:12.5px;color:var(--aquaBright,#4cc2ff);align-self:center;margin-left:4px}
 .devstat.on i{background:#3DDC84;box-shadow:0 0 7px rgba(61,220,132,.7)}
 .devstat.none{color:var(--inkFade)}
 #msgWrap{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
@@ -631,6 +632,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
       <span class="micro" id="appLabel">Home</span>
       <button class="btn sm" id="reopen">Show chat</button>
       <button class="btn sm" id="reload">Reload app</button>
+      <span id="appUpdated" class="appUpd" hidden>Updated by EMWaver</span>
       <button class="btn sm" id="saveTpl" title="Keep a copy of this app as a starting point">Save as template</button>
       <a class="btn sm" id="newtab" href="#" target="_blank" rel="noopener">Open in new tab</a>
     </div>
@@ -923,7 +925,7 @@ async function loadApps(){
     const na=d.apps||[],nt=d.templates||[];
     const sig=JSON.stringify([na,nt]);
     appsFail=false;
-    if(sig!==appsSig||!appsLoaded){appsSig=sig;apps=na;templates=nt;appsLoaded=true;renderApps();}
+    if(sig!==appsSig||!appsLoaded){appsSig=sig;apps=na;templates=nt;appsLoaded=true;renderApps();frameFresh();}
     else if(document.body.dataset.view==='home')renderApps();
   }catch(e){appsFail=true;if(!appsLoaded)renderApps();}
   appsBusy=false;
@@ -1050,6 +1052,19 @@ function showFrame(name){
   fr.id='frame';fr.title='App';fr.setAttribute('allow','usb; serial; bluetooth; hid; clipboard-write');
   fr.src='/app/'+name+'/';
   $('#frameWrap').appendChild(fr);
+  const a=apps.find(x=>x.name===name);frameStamp={name,updated:a?a.updated:0};
+}
+/* The app reloads itself when its EMWaver changes its page or firmware (Luís 30719: "it's forcing me to reload the page"):
+   the app's `updated` (newest file under web/, /api/apps) is compared after every agent message; a newer one reloads
+   the frame and says so in the chat header for a moment. */
+let frameStamp={name:'',updated:0};
+function frameFresh(){
+  if(!curApp||frameStamp.name!==curApp)return;
+  const a=apps.find(x=>x.name===curApp),fr=$('#frame');
+  if(!a||!fr||!(a.updated>frameStamp.updated))return;
+  frameStamp.updated=a.updated;
+  try{fr.contentWindow.location.reload();}catch(e){fr.src=fr.src;}
+  const n=$('#appUpdated');if(n){n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>{n.hidden=true;},6000);}
 }
 function openApp(name,fromNew){
   if(!NAME_RE.test(name))return goHome(true);
@@ -1384,7 +1399,7 @@ function addMessages(list){
   }
   booted=true;
   if(added){renderTurns();updateMarks();grew();}
-  if(agentSaid)kickTurns();   // one read: the turn that ended with it gets its row
+  if(agentSaid){kickTurns();refreshApps();}   // one read: the turn that ended with it gets its row; the app reloads if it changed
 }
 // the board's own line while it works: shown only when the turns cannot be read (an older server, an error)
 function setWorking(w){

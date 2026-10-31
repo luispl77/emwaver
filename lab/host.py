@@ -204,9 +204,11 @@ class Host:
         r = self.api("GET", f"agents/{self.agent_name(self.lab.who(email))}/record", query={"board": bid, "thread": 0})
         items = []
         for i in r.get("items") or []:
-            if i.get("kind") not in ("user", "assistant", "thinking", "tool", "note", "error"):
+            if i.get("kind") not in ("user", "input", "assistant", "thinking", "tool", "note", "error"):
                 continue
             i = {k: i[k] for k in self.ITEM_KEYS if k in i}
+            if i["kind"] == "input":  # a board message the agent woke to (its "[board … · #N]" header): the page's "user"
+                i["kind"] = "user"
             if isinstance(i.get("resultText"), str) and len(i["resultText"]) > 4096:
                 i["resultText"] = "…" + i["resultText"][-4096:]
             items.append(i)
