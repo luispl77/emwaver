@@ -456,6 +456,104 @@ body.collapsed #appPane{padding-right:0}
   #composer{padding:4px 10px 10px}
 }
 
+/* the chat's conveniences (Luís 30647, Cbrettos's chat as the reference for behaviour): the agent's steps between the
+   messages, Thinking…, Stop, a failed turn as a card, copy, code blocks, jump to latest, the board's state in the head */
+#boardHead{gap:6px;min-height:36px}
+#boardHead .micro{flex:0 4 auto;min-width:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+#boardHead .btn.ico{padding:4px 7px;background:none;border-color:transparent;color:var(--inkDim)}
+#boardHead .btn.ico:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.devstat{display:inline-flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto;font-size:12px;color:var(--inkDim);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.devstat span{overflow:hidden;text-overflow:ellipsis}
+.devstat i{width:7px;height:7px;border-radius:50%;flex:none;background:rgba(232,238,246,.3)}
+.devstat.plugged i{background:var(--copper)}
+.devstat.on{color:var(--ink);border-color:rgba(61,220,132,.4)}
+.devstat.on i{background:#3DDC84;box-shadow:0 0 7px rgba(61,220,132,.7)}
+.devstat.none{color:var(--inkFade)}
+#msgWrap{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+#jump{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  border:1px solid rgba(232,238,246,.18);background:rgba(14,20,34,.96);color:var(--ink);border-radius:999px;padding:5px 13px 5px 10px;font-size:12.5px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+#jump:hover{border-color:rgba(232,238,246,.34)}
+#jump svg{width:14px;height:14px}
+/* a turn of the agent: one quiet row between the messages, its steps under it when opened */
+.turn{font-size:13px;color:var(--inkDim);margin:-8px 0;min-width:0}
+.turn .thead{display:flex;align-items:center;gap:6px;width:100%;min-width:0;background:none;border:0;padding:4px 0;cursor:pointer;color:var(--inkFade);text-align:left;font-size:12.5px;line-height:1.4}
+.turn .thead:hover{color:var(--inkDim)}
+.turn .tcar{flex:none;width:10px;height:10px;transition:transform .15s}
+.turn.open .tcar{transform:rotate(90deg)}
+.turn .tlab,.turn .tmeta{white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.turn .tdoing{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--inkDim)}
+.turn.live .tlab{color:var(--sky)}
+.turn.bad .tlab{color:var(--danger)}
+.turn .tdot{width:7px;height:7px;border-radius:50%;background:var(--sky);flex:none;animation:pulse 1.2s ease-in-out infinite}
+.turn .tbody{margin:2px 0 4px 4px;padding-left:12px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px;min-width:0}
+.st{min-width:0}
+.st .sh{display:flex;align-items:center;gap:7px;width:100%;min-width:0;background:none;border:0;padding:3px 0;cursor:pointer;color:var(--inkDim);font-size:12.5px;text-align:left;line-height:1.4}
+.st .sh:hover .sx{color:var(--ink)}
+.st .sic{flex:none;width:10px;color:var(--inkFade);font-size:12px;text-align:center;transition:transform .15s}
+.st.open:not(.err) .sic{transform:rotate(90deg)}
+.st .sv{flex:none;color:var(--inkFade)}
+.st .sx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(232,238,246,.86)}
+.st .sd{flex:none;font-family:var(--mono);font-size:11px;color:var(--inkFade)}
+.st.err .sx,.st.err .sic{color:var(--danger)}
+.st pre{margin:2px 0 6px 17px;font-family:var(--mono);font-size:11.5px;line-height:1.45;background:rgba(0,0,0,.3);border-radius:8px;padding:7px 9px;
+  overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--inkDim);max-height:320px}
+.st pre.si{color:var(--ink)}
+.st pre.err{color:#ffb3bb}
+.st pre.live{color:var(--sky);max-height:200px}
+.st .sall{margin:-2px 0 6px 17px;background:none;border:0;padding:0;cursor:pointer;color:var(--inkFade);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.st .sall:hover{color:var(--inkDim)}
+.st.think{font-style:italic;color:var(--inkFade);font-size:12.5px;line-height:1.45;padding:3px 0 3px 17px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.st.think.full{display:block}
+.st.say{color:var(--ink);font-size:13.5px;padding:3px 0 3px 17px}
+.st.note{font-size:12.5px;color:var(--inkFade);padding:3px 0 3px 17px}
+.st.note.err{color:var(--danger)}
+.spin{width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(46,230,240,.25);border-top-color:var(--sky);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.thinking{display:flex;align-items:center;gap:9px;color:var(--inkDim);font-size:13.5px;margin-top:-6px}
+.thinking i{width:7px;height:7px;border-radius:50%;background:var(--sky);animation:pulse 1.2s ease-in-out infinite}
+/* a failed turn: one calm line, the raw error behind Details, Try again */
+.row.fail .bubble{width:100%}
+.failc{border:1px solid rgba(255,92,110,.26);background:rgba(255,92,110,.06);border-radius:12px;padding:9px 12px}
+.failc .fhead{display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px}
+.failc .fhead svg{flex:none;margin-top:2px;color:var(--danger)}
+.failc .facts{display:flex;align-items:center;gap:10px;margin-top:8px}
+.failc .facts .linkbtn{font-size:12.5px}
+.failc pre{margin:8px 0 0;font-family:var(--mono);font-size:11.5px;color:var(--inkDim);background:rgba(0,0,0,.3);border-radius:8px;padding:7px 9px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+/* copy on the agent's messages: in the meta line, shown on hover (always on touch) */
+.meta{display:flex;align-items:center;gap:6px}
+.row.human .meta{justify-content:flex-end}
+.mcopy{background:none;border:0;padding:2px 4px;margin:-2px 0;border-radius:6px;cursor:pointer;color:var(--inkFade);display:inline-flex;align-items:center;gap:4px;font:inherit;opacity:0;transition:opacity .12s}
+.row:hover .mcopy,.mcopy:focus-visible,.mcopy.done{opacity:1}
+.mcopy:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.mcopy svg{width:12px;height:12px}
+@media (hover:none){.mcopy{opacity:.8}}
+/* fenced code: a thin head with its language and Copy */
+.md .codeb{margin:0 0 8px;background:rgba(0,0,0,.3);border-radius:10px;overflow:hidden}
+.md .codeb .codeh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 6px 0 10px;font-family:var(--mono);font-size:10.5px;color:var(--inkFade);min-height:22px}
+.md .codeb pre{margin:0;background:none;border-radius:0;padding:4px 10px 9px}
+.ccopy{background:none;border:0;cursor:pointer;color:var(--inkFade);font:inherit;font-family:var(--sans);font-size:11.5px;padding:2px 6px;border-radius:6px}
+.ccopy:hover{color:var(--ink);background:rgba(255,255,255,.07)}
+/* composer: Send and Stop as round-cornered icon buttons, the mic beside them */
+#compRow #send,#compRow #stopBtn,#compRow #mic{width:38px;padding:0;flex:none}
+#compRow #stopBtn{background:rgba(232,238,246,.9);border-color:transparent}
+#compRow #stopBtn:hover{background:#fff}
+#compRow #stopBtn i{width:11px;height:11px;border-radius:2px;background:#0A0E16;display:block}
+#mic{background:none;border-color:transparent;color:var(--inkDim)}
+#mic:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+#mic.rec{color:var(--danger);background:rgba(255,92,110,.1)}
+#mic.rec svg{animation:pulse 1.2s ease-in-out infinite}
+.chip{padding:1px 4px 1px 4px;gap:6px}
+.chip .cth{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none}
+.chip .cic{width:22px;height:22px;flex:none;display:grid;place-items:center;color:var(--inkFade)}
+.chip small{color:var(--inkFade);font-size:11px;flex:none}
+#drop{background:rgba(10,14,22,.82);border:0;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#drop .dropc{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:26px 28px;border:1.5px dashed rgba(127,202,255,.55);border-radius:18px;max-width:80%}
+#drop .dropi{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:24px;line-height:1;background:rgba(31,168,255,.16);color:var(--aquaBright)}
+#drop b{font-weight:500;color:var(--ink);font-size:15px}
+#drop span:last-child{font-size:12.5px;color:var(--inkDim)}
+
+
 /* consent screen (Luís 27989, Monte Lua's IntroScreen): what EMWaver is at a glance, educational use only, I agree.
    On every arrival (Luís 28320); the page under it is already loaded, so nothing waits on the click. */
 #consent{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:2rem;overflow-y:auto;background:#060809}
@@ -574,19 +672,25 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <div id="grip" title="Drag to resize"></div>
   <section id="boardPane">
     <div id="boardCard">
-      <div id="boardHead"><span class="micro">Chat · EMWaver</span><button class="btn sm" id="collapse" title="Hide the chat">Hide</button></div>
-      <div id="msgs"></div>
+      <div id="boardHead"><span class="micro" id="chatLabel">Chat · EMWaver</span>
+        <span id="devStat" class="devstat" role="status" hidden><i></i><span></span></span>
+        <button type="button" class="btn sm ico" id="dlChat" title="Download this conversation (Markdown)" aria-label="Download this conversation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>
+        <button class="btn sm" id="collapse" title="Hide the chat">Hide</button></div>
+      <div id="msgWrap"><div id="msgs"></div>
+        <button type="button" id="jump" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>Jump to latest</button></div>
       <div id="working"></div>
       <form id="composer">
         <div id="pending"></div>
         <div id="compRow">
           <button type="button" class="btn" id="attach" title="Attach files" aria-label="Attach files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
-          <textarea id="text" class="input" rows="1" placeholder="Message EMWaver…" autocomplete="off"></textarea>
-          <button type="submit" class="btn primary" id="send">Send</button>
+          <textarea id="text" class="input" rows="1" placeholder="Message EMWaver…" autocomplete="off" aria-label="Message"></textarea>
+          <button type="button" class="btn" id="mic" hidden title="Dictate: press, speak, press again" aria-label="Dictate" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <button type="button" class="btn" id="stopBtn" hidden title="Stop (Esc)" aria-label="Stop the agent"><i></i></button>
+          <button type="submit" class="btn primary" id="send" title="Send" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg></button>
         </div>
         <input type="file" id="fileIn" multiple hidden>
       </form>
-      <div id="drop">Drop files to attach</div>
+      <div id="drop" aria-hidden="true"><div class="dropc"><span class="dropi">+</span><b>Drop files to attach</b><span>They go with your next message. Remove one with its ×.</span></div></div>
     </div>
   </section>
 </main>
@@ -681,9 +785,10 @@ function md(src){
     const l=lines[i];
     let m;
     if((m=l.match(/^\s*```(.*)$/))){
-      const buf=[];i++;
+      const buf=[],lang=m[1].trim().split(/\s+/)[0]||'';i++;
       while(i<lines.length&&!/^\s*```\s*$/.test(lines[i])){buf.push(lines[i]);i++;}
-      i++;out.push('<pre><code>'+esc(buf.join('\n'))+'</code></pre>');continue;
+      // a code block carries its language and a Copy button (the click is handled once, on the document)
+      i++;out.push('<div class="codeb"><div class="codeh"><span>'+esc(lang)+'</span><button type="button" class="ccopy">Copy</button></div><pre><code>'+esc(buf.join('\n'))+'</code></pre></div>');continue;
     }
     if(!l.trim()){i++;continue;}
     if((m=l.match(/^(#{1,4})\s+(.*)$/))){out.push('<h3>'+inline(m[2])+'</h3>');i++;continue;}
@@ -1153,7 +1258,11 @@ try{if(localStorage.getItem('lab.collapsed'))document.body.classList.add('collap
 })();
 
 /* ---------- messages ---------- */
+/* The chat beside an app (Luís 30647: Cbrettos's conveniences, our look): the messages from /api/messages, the agent's
+   turns between them from /api/turns (a row each, its steps inside), Thinking… from a send until the turn shows,
+   Stop, a failed turn as a card with Try again, copy, the draft kept per app, files dropped/pasted, dictation. */
 const msgs=$('#msgs');const seen=new Set();let lastId=0;
+let chatList=[];   // the messages shown, oldest first (the download, Try again)
 // the status line shows what the step does, never where (Luís 28295): the first line of the command, a leading
 // `cd … &&` dropped, and every path cut to its last name (/home/dev/…/fw/blackpill/main.c -> main.c)
 function shortLine(line){
@@ -1166,56 +1275,139 @@ function shortLine(line){
 }
 function nearBottom(){return msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<120;}
 function scrollDown(force){if(force||stick)msgs.scrollTop=msgs.scrollHeight;}
-let stick=true;
-msgs.addEventListener('scroll',()=>{stick=nearBottom();});
+let stick=true,unseen=false;
+const jumpBtn=$('#jump');
+function showJump(){jumpBtn.hidden=!(unseen&&!stick);}
+msgs.addEventListener('scroll',()=>{stick=nearBottom();if(stick)unseen=false;showJump();});
+jumpBtn.onclick=()=>{unseen=false;stick=true;showJump();msgs.scrollTo({top:msgs.scrollHeight,behavior:'smooth'});};
+// something new is in the chat: follow it at the foot, else offer the way down
+function grew(){if(stick)requestAnimationFrame(()=>scrollDown(true));else{unseen=true;showJump();}}
+// every row has a key: a message its id, a turn its message's id + .5 (a live turn and Thinking… at the foot)
+function place(el,k){
+  el.dataset.k=k;let after=null;
+  for(let c=msgs.lastElementChild;c;c=c.previousElementSibling){if(c!==el&&+c.dataset.k<=k){after=c;break;}}
+  const before=after?after.nextElementSibling:msgs.firstElementChild;
+  if(before!==el)msgs.insertBefore(el,before);
+}
 function fmtTime(ts){const d=new Date(ts*1000);const t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString([],{month:'short',day:'numeric'})+' '+t;}
 function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';}
+function fmtDur(ms){const s=Math.max(0,Math.round(ms/1000));if(s<60)return s+'s';const m=Math.floor(s/60);return m<60?m+'m '+(s%60)+'s':Math.floor(m/60)+'h '+(m%60)+'m';}
+function fmtClock(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+const COPY_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
+const CHECK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const WARN_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>';
+const CAR_SVG='<svg class="tcar" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true;}
+  catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();
+    let ok=false;try{ok=document.execCommand('copy');}catch(x){}a.remove();return ok;}
+}
+// Copy on a code block, wherever md() drew it (the chat, the plan on Home)
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.ccopy');if(!b)return;
+  const pre=b.closest('.codeb')&&b.closest('.codeb').querySelector('pre');if(!pre)return;
+  if(await copyText(pre.textContent)){b.textContent='Copied';setTimeout(()=>{b.textContent='Copy';},1400);}
+});
+// A failed turn reaches the chat as "Something went wrong: <the provider's raw error>": shown as a card, never as JSON
+const ERR_POST=/^Something went wrong:\s*/;
+const isErrPost=m=>m.kind!=='human'&&ERR_POST.test(m.text||'');
+function plainError(t){
+  t=String(t||'');
+  if(/budget|allowance|cap_exceeded|spent|quota|insufficient/i.test(t))return 'The AI allowance for this is used up.';
+  if(/rate.?limit|\b429\b|too many requests/i.test(t))return 'The model is busy right now.';
+  if(/overloaded|unavailable|\b5\d\d\b|timed? ?out|timeout|connection|network|ECONN/i.test(t))return 'The model isn’t answering right now.';
+  if(/context|too long|max.?tokens/i.test(t))return 'The conversation got too long for the model.';
+  return 'The answer failed.';
+}
+function filesHTML(fs){
+  return '<div class="files">'+fs.map(f=>{
+    const u='/api/file/'+encodeURIComponent(f.id)+'?app='+encodeURIComponent(chatApp||'');
+    if(/^image\//.test(f.mime||''))return '<a class="thumb" href="'+u+'" target="_blank" rel="noopener"><img loading="lazy" src="'+u+'" alt="'+esc(f.name)+'" title="'+esc(f.name)+'"></a>';
+    return '<a class="file" href="'+u+'" target="_blank" rel="noopener" download="'+esc(f.name)+'"><span>'+esc(f.name)+'</span><small class="micro">'+fmtSize(f.size||0)+'</small></a>';
+  }).join('')+'</div>';
+}
 function renderMsg(m){
   const human=m.kind==='human';
   const row=document.createElement('div');row.className='row '+(human?'human':'agent');row.dataset.id=m.id;
   let h='';
   if(!human)h+='<img class="av" src="/ui/logo.png" alt="">';
   h+='<div class="bubble">';
-  if(m.text&&m.text.trim())h+='<div class="md">'+md(m.text)+'</div>';
+  if(isErrPost(m)){
+    row.classList.add('fail');
+    const raw=m.text.replace(ERR_POST,'').trim();
+    h+='<div class="failc" role="alert"><div class="fhead">'+WARN_SVG+'<span>'+esc(plainError(raw))+' Nothing was lost: try again, or send a new message.</span></div>'+
+      '<div class="facts"><button type="button" class="btn sm" data-retry hidden>Try again</button>'+
+      '<button type="button" class="linkbtn" data-details aria-expanded="false">Details</button></div><pre hidden>'+esc(raw||'(no detail)')+'</pre></div>';
+  }else if(m.text&&m.text.trim())h+='<div class="md">'+md(m.text)+'</div>';
   const fs=m.files||[];
-  if(fs.length){
-    h+='<div class="files">'+fs.map(f=>{
-      const u='/api/file/'+encodeURIComponent(f.id)+'?app='+encodeURIComponent(chatApp||'');
-      if(/^image\//.test(f.mime||''))return '<a class="thumb" href="'+u+'" target="_blank" rel="noopener"><img loading="lazy" src="'+u+'" alt="'+esc(f.name)+'" title="'+esc(f.name)+'"></a>';
-      return '<a class="file" href="'+u+'" target="_blank" rel="noopener" download="'+esc(f.name)+'"><span>'+esc(f.name)+'</span><small class="micro">'+fmtSize(f.size||0)+'</small></a>';
-    }).join('')+'</div>';
-  }
-  h+='<div class="meta">'+(human?(m.author?esc(m.author)+' · ':''):esc(agentName())+' · ')+fmtTime(m.ts)+'</div></div>';
+  if(fs.length)h+=filesHTML(fs);
+  h+='<div class="meta"><span>'+(human?(m.author?esc(m.author)+' · ':''):esc(agentName())+' · ')+fmtTime(m.ts)+'</span>'+
+    (!human&&m.text&&m.text.trim()&&!isErrPost(m)?'<button type="button" class="mcopy" title="Copy this message" aria-label="Copy this message">'+COPY_SVG+'</button>':'')+'</div></div>';
   row.innerHTML=h;
   return row;
 }
+const msgById=new Map();
+msgs.addEventListener('click',async e=>{
+  const t=e.target;
+  const cp=t.closest('.mcopy');
+  if(cp){const m=msgById.get(+cp.closest('.row').dataset.id);if(m&&await copyText(m.text||'')){cp.innerHTML=CHECK_SVG;cp.classList.add('done');
+    setTimeout(()=>{cp.innerHTML=COPY_SVG;cp.classList.remove('done');},1400);}return;}
+  const det=t.closest('[data-details]');
+  if(det){const pre=det.closest('.failc').querySelector('pre');pre.hidden=!pre.hidden;det.setAttribute('aria-expanded',String(!pre.hidden));det.textContent=pre.hidden?'Details':'Hide details';return;}
+  const rt=t.closest('[data-retry]');
+  if(rt){const h=lastHuman(+rt.closest('.row').dataset.id);if(!h)return;rt.disabled=true;
+    try{await postText(h.text,[]);}catch(err){rt.disabled=false;if(err instanceof PlanError)planWall(err);else if(!(err instanceof AuthError))alert('Could not send: '+err.message);}return;}
+  const th=t.closest('.thead');
+  if(th){const id=th.closest('.turn').dataset.tid,tu=turnsCache.find(x=>x.id===id);if(!tu)return;
+    const now=!isOpen(tu);tOpen.set(id,now);if(tu.live){try{localStorage.setItem('emw.steps.live',now?'on':'off');}catch(x){}}
+    uiV++;renderTurns();return;}
+  const sh=t.closest('.sh');
+  if(sh){const sid=sh.closest('.st').dataset.s;if(sOpen.has(sid))sOpen.delete(sid);else sOpen.add(sid);uiV++;renderTurns();return;}
+  const sa=t.closest('.sall');
+  if(sa){sAll.add(sa.closest('.st').dataset.s);uiV++;renderTurns();return;}
+  const tk=t.closest('.st.think');
+  if(tk&&!getSelection().toString()){const sid=tk.dataset.s;if(sOpen.has(sid))sOpen.delete(sid);else sOpen.add(sid);tk.classList.toggle('full');return;}
+});
+// the person's last message with words, before message `before` (Try again sends it again)
+function lastHuman(before){for(let i=chatList.length-1;i>=0;i--){const m=chatList[i];if(m.id<before&&m.kind==='human'&&(m.text||'').trim())return m;}return null;}
 let booted=false;
 function addMessages(list){
   if(!list||!list.length)return;
-  const was=stick;
+  let added=false,agentSaid=false;
   for(const m of list){
     if(m.id>lastId)lastId=m.id;
     if(seen.has(m.id))continue;seen.add(m.id);
-    msgs.appendChild(renderMsg(m));
+    chatList.push(m);msgById.set(m.id,m);
+    place(renderMsg(m),m.id);added=true;
+    if(m.kind!=='human')agentSaid=true;
   }
   booted=true;
-  if(was)requestAnimationFrame(()=>scrollDown(true));
+  if(added){renderTurns();updateMarks();grew();}
+  if(agentSaid)kickTurns();   // one read: the turn that ended with it gets its row
 }
+// the board's own line while it works: shown only when the turns cannot be read (an older server, an error)
 function setWorking(w){
   const el=$('#working');
-  if(!w){el.classList.remove('on');el.textContent='';return;}
+  if(!w||!tFail){el.classList.remove('on');el.textContent='';return;}
   const line=shortLine(w.line);
   el.innerHTML='<i></i>'+esc('working · '+(w.steps||0)+' step'+(w.steps===1?'':'s')+(line?' · '+line:''));
   el.title=line;el.classList.add('on');
   if(stick)requestAnimationFrame(()=>scrollDown(true));
 }
-let lastWorking=false;
+let lastWorking=false,lastW=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let chatApp=null,chatGen=0;
 let chatAbort=null;
-function resetChat(){chatGen++;chatApp=curApp;msgs.innerHTML='';seen.clear();lastId=0;stick=true;setWorking(null);
-  if(chatAbort){chatAbort.abort();chatAbort=null;}}
+function resetChat(){chatGen++;chatApp=curApp;msgs.innerHTML='';seen.clear();lastId=0;stick=true;unseen=false;showJump();
+  chatList=[];msgById.clear();lastWorking=false;lastW=null;
+  tItems=[];tFrom=0;tStatus='idle';tLive='';tFail=false;turnsCache=[];liveTurn=null;turnEls.clear();tOpen.clear();sOpen.clear();sAll.clear();liveIds.clear();
+  thinkEl.remove();setWorking(null);
+  if(chatAbort){chatAbort.abort();chatAbort=null;}
+  loadDraft();updateMarks();
+  if(chatApp&&signedIn)kickTurns();   // the turns already there, read once; then only while it works
+  devCheck();
+}
 async function poll(){
   while(signedIn){
     if(curApp!==chatApp)resetChat();
@@ -1226,24 +1418,256 @@ async function poll(){
       const d=await api('/api/messages?app='+encodeURIComponent(chatApp)+'&since='+lastId+'&wait=1',{signal:chatAbort.signal});
       if(gen!==chatGen)continue;
       addMessages(d.messages);
-      const was=!!lastWorking;lastWorking=!!d.working;
+      const was=!!lastWorking;lastWorking=!!d.working;lastW=d.working||null;
       if((d.messages&&d.messages.length)||(was&&!d.working))refreshApps();
-      setWorking(d.working);
+      if(d.working)kickTurns();
+      setWorking(d.working);updateMarks();
       if(!d.messages||!d.messages.length)await sleep(lastId===0?600:0);
     }catch(e){if(gen!==chatGen)continue;await sleep(e instanceof AuthError?10000:3000);}
   }
 }
 
+/* ---------- the agent's turns (GET /api/turns) ---------- */
+// items in order: {kind:user|thinking|tool|assistant|note|error, …}; a `user` item starts a turn, and its header's
+// `#26` is the chat message it answers, so the turn's row sits right after message 26.
+let tItems=[],tFrom=0,tStatus='idle',tLive='',tFail=false,turnsCache=[],liveTurn=null,uiV=0;
+let tRunGen=-1;   // the chat whose read loop is running (-1: none)
+const turnEls=new Map(),tOpen=new Map(),sOpen=new Set(),sAll=new Set(),liveIds=new Set();
+let sentAt=null;   // {app, id, at}: the person's last send here (Thinking…, and reading the turns for 2 min after it)
+const sameItem=(a,b)=>a.kind===b.kind&&a.at===b.at&&(a.id||'')===(b.id||'')&&(a.kind==='tool'||String(a.text||'').slice(0,80)===String(b.text||'').slice(0,80));
+function answered(){return !!sentAt&&chatList.some(m=>m.kind!=='human'&&m.id>sentAt.id);}
+function needTurns(){
+  if(lastWorking||tStatus==='running')return true;
+  return !!sentAt&&sentAt.app===chatApp&&Date.now()-sentAt.at<120000&&!answered();
+}
+// One read at a time, the next 1.5 s after the last answered; only while it works or within 2 min of a send.
+function kickTurns(){
+  if(!chatApp||!signedIn||tRunGen===chatGen)return;
+  const gen=chatGen;tRunGen=gen;
+  (async()=>{
+    try{
+      while(gen===chatGen&&signedIn){
+        if(!document.hidden)await readTurns(gen);
+        if(gen!==chatGen||!needTurns()||tFail)break;
+        await sleep(1500);
+      }
+    }finally{if(tRunGen===gen)tRunGen=-1;}
+  })();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&needTurns())kickTurns();});
+async function readTurns(gen){
+  const app=chatApp,from=tFrom;
+  let d;
+  try{d=await api('/api/turns?app='+encodeURIComponent(app)+'&since='+from);}
+  catch(e){if(gen===chatGen){tFail=true;setWorking(lastW);updateMarks();}return;}
+  if(gen!==chatGen)return;
+  tFail=false;
+  const R=d.items||[],total=d.total||0;
+  if(total<from){tFrom=0;tItems=[];return readTurns(gen);}   // the record was started over
+  if(!from)tItems=R;
+  else if(R.length){let p=-1;for(let i=tItems.length-1;i>=0;i--)if(sameItem(tItems[i],R[0])){p=i;break;}
+    tItems=(p>=0?tItems.slice(0,p):tItems).concat(R);}
+  tStatus=d.status||'idle';tLive=d.live||'';
+  // while it runs its last turn's steps change in place: read again from that turn's input (a lower bound of its
+  // index, since the host may drop kinds it does not draw); once it stopped, only what is new
+  if(tStatus==='running'){let j=-1;for(let i=R.length-1;i>=0;i--)if(R[i].kind==='user'){j=i;break;}tFrom=j>=0?from+j:from;}
+  else tFrom=total;
+  renderTurns();updateMarks();
+}
+function anchorOf(text){
+  let best=0;
+  for(const l of String(text||'').split('\n')){if(!/^\[/.test(l))continue;for(const m of l.matchAll(/#(\d+)\]/g))best=Math.max(best,+m[1]);}
+  return best;
+}
+const atMs=s=>{const t=Date.parse(s||'');return isNaN(t)?0:t;};
+function groupTurns(){
+  const out=[];let cur=null;
+  for(const it of tItems){
+    if(it.kind==='user'){cur={user:it,items:[]};out.push(cur);continue;}
+    if(cur)cur.items.push(it);
+  }
+  out.forEach((t,i)=>{
+    const lastOne=i===out.length-1;
+    t.id=t.user.at+'|'+i;
+    t.start=atMs(t.user.at);
+    const tail=t.items.length?t.items[t.items.length-1]:t.user;
+    t.end=atMs(tail.at)||t.start;
+    t.live=lastOne&&tStatus==='running';
+    t.state=t.live?'running':lastOne?tStatus:'done';
+    t.anchor=anchorOf(t.user.text);
+    t.tools=t.items.filter(x=>x.kind==='tool'&&!/^post$/i.test(x.name||''));
+    t.bad=t.tools.filter(x=>x.isError||x.status==='error').length;
+    t.failed=(lastOne&&tStatus==='failed')||t.items.some(x=>x.kind==='error'||(x.kind==='note'&&/failed|went wrong/i.test(x.text||'')));
+    t.shows=t.live||t.tools.length>0||t.items.some(x=>(x.kind==='thinking'&&(x.text||'').replace(/\[Reasoning redacted\]/g,'').trim())||(x.kind==='assistant'&&x.interim)||x.kind==='note'||x.kind==='error');
+  });
+  return out;
+}
+// a turn with no `#id` (a wake, a monitor's line) sits after the last message before it began
+function keyAfterTime(ms){let k=0;for(const m of chatList){if(m.ts*1000<=ms)k=m.id;else break;}return k;}
+function isOpen(t){if(tOpen.has(t.id))return tOpen.get(t.id);
+  if(t.live){try{return localStorage.getItem('emw.steps.live')==='on';}catch(e){}}return false;}
+const VERB={bash:['Ran','Running'],read:['Read','Reading'],write:['Wrote','Writing'],edit:['Edited','Editing'],grep:['Searched','Searching'],
+  find:['Found files','Finding files'],ls:['Listed','Listing'],web_search:['Searched the web','Searching the web'],web_fetch:['Fetched','Fetching'],
+  agent:['Started a worker','Starting a worker'],agents:['Checked workers','Checking workers'],attach_start:['Started a monitor','Starting a monitor'],
+  attach_stop:['Stopped a monitor','Stopping a monitor']};
+const verbOf=(n,run)=>{const v=VERB[String(n||'').toLowerCase()];return v?v[run?1:0]:(n||'Step');};
+function parseArgs(s){if(s&&typeof s==='object')return s;try{const o=JSON.parse(s);return o&&typeof o==='object'?o:null;}catch(e){return null;}}
+const baseName=p=>String(p||'').replace(/\/+$/,'').split('/').pop()||String(p||'');
+// a step's one line (its own plain words when it gave them) and what it was given, in full
+function stepWords(x){
+  const raw=typeof x.argsText==='string'?x.argsText:JSON.stringify(x.argsText||'');
+  const a=parseArgs(x.argsText)||{},n=String(x.name||'').toLowerCase();
+  const cmd=a.command||a.cmd||'';
+  let target=a.description||'',input=raw;
+  if(n==='bash'){input=cmd||raw;if(!target)target=shortLine(cmd||raw);}
+  else if(/^(read|write|edit)$/.test(n)){const p=a.path||a.file_path||a.file||'';if(!target)target=baseName(p);
+    input=p+(n==='write'&&a.content?'\n\n'+String(a.content).slice(0,3000):n==='edit'&&a.edits?'\n\n'+JSON.stringify(a.edits,null,1).slice(0,3000):'');}
+  else if(!target)target=a.query||a.url||a.prompt||a.name||a.text||shortLine(raw);
+  if(input.length>6000)input=input.slice(0,6000)+'\n…';
+  return {target:String(target).replace(/\s+/g,' ').trim().slice(0,160),input};
+}
+const tail=(s,n)=>{const l=String(s||'').replace(/\s+$/,'').split('\n');return {text:l.slice(-n).join('\n'),lines:l.length};};
+function stepHTML(t,x,k){
+  const sid=t.id+'/'+(x.id||k);
+  if(x.kind==='thinking'){const s=(x.text||'').replace(/\[Reasoning redacted\]/g,'').trim();if(!s)return '';
+    return '<div class="st think'+(sOpen.has(sid)?' full':'')+'" data-s="'+esc(sid)+'" title="Reasoning">'+esc(s)+'</div>';}
+  if(x.kind==='assistant')return x.interim&&(x.text||'').trim()?'<div class="st say md">'+md(x.text)+'</div>':'';
+  if(x.kind==='note'||x.kind==='error')return '<div class="st note'+(x.kind==='error'||/failed|went wrong/i.test(x.text||'')?' err':'')+'">'+esc(x.text||'')+'</div>';
+  if(x.kind!=='tool'||/^post$/i.test(x.name||''))return '';
+  const run=t.live&&x.status==='running',bad=x.isError||x.status==='error',open=sOpen.has(sid),w=stepWords(x);
+  const nx=t.items.slice(k+1).find(y=>y.at),dt=(nx?atMs(nx.at):t.live?Date.now():t.end)-atMs(x.at);
+  let h='<div class="st tool'+(run?' run':'')+(bad?' err':'')+(open?' open':'')+'" data-s="'+esc(sid)+'">'+
+    '<button type="button" class="sh" aria-expanded="'+open+'" title="'+esc(w.input.slice(0,500))+'">'+
+    (run?'<i class="spin"></i>':'<span class="sic">'+(bad?'!':'›')+'</span>')+
+    '<span class="sv">'+esc(verbOf(x.name,run))+'</span><span class="sx">'+esc(w.target)+'</span>'+
+    (!run&&dt>=1000?'<span class="sd">'+fmtDur(dt)+'</span>':'')+'</button>';
+  if(open&&w.input)h+='<pre class="si">'+esc(w.input)+'</pre>';
+  if(run){const lv=tail(tLive,20).text;if(lv)h+='<pre class="live">'+esc(lv)+'</pre>';}
+  else if(open){
+    const r=String(x.resultText||'');
+    if(!r.trim())h+='<pre>'+(x.status==='running'?'No result: the turn ended before this step reported back.':'(no output)')+'</pre>';
+    else if(sAll.has(sid))h+='<pre'+(bad?' class="err"':'')+'>'+esc(r)+'</pre>';
+    else{const tl=tail(r,20);h+='<pre'+(bad?' class="err"':'')+'>'+esc(tl.text)+'</pre>'+(tl.lines>20?'<button type="button" class="sall">Show all '+tl.lines+' lines</button>':'');}
+  }
+  return h+'</div>';
+}
+function turnHead(t){
+  const n=t.tools.length,steps=n?n+' step'+(n===1?'':'s'):'',bad=t.bad?t.bad+' failed':'';
+  if(t.live){
+    const last=t.items.slice().reverse().find(x=>x.kind==='tool'&&!/^post$/i.test(x.name||''));
+    const doing=last&&last.status==='running'?stepWords(last).target:'Thinking';
+    return '<span class="tdot"></span><span class="tlab">Working…</span><span class="tmeta">· '+[steps,bad].filter(Boolean).map(s=>s+' · ').join('')+
+      '<span class="ttime">'+fmtClock(Date.now()-t.start)+'</span></span><span class="tdoing">· '+esc(doing)+'</span>'+CAR_SVG;
+  }
+  const dur=fmtDur(t.end-t.start);
+  const lab=t.state==='stopped'?'Stopped after '+dur:t.state==='interrupted'?'Interrupted after '+dur:t.failed?'Failed after '+dur:n?'Worked for '+dur:'Thought for '+dur;
+  const meta=[steps,bad].filter(Boolean).join(' · ');
+  return CAR_SVG+'<span class="tlab">'+lab+'</span>'+(meta?'<span class="tmeta">· '+meta+'</span>':'');
+}
+function renderTurns(){
+  const T=groupTurns(),keep=new Set();let changed=false;
+  T.forEach((t,i)=>{
+    if(!t.shows)return;
+    keep.add(t.id);
+    if(liveIds.has(t.id)&&!t.live){tOpen.delete(t.id);liveIds.delete(t.id);}   // done: collapsed again
+    if(t.live)liveIds.add(t.id);
+    let el=turnEls.get(t.id);
+    if(!el){el=document.createElement('div');el.dataset.tid=t.id;turnEls.set(t.id,el);changed=true;}
+    const open=isOpen(t);
+    const sig=JSON.stringify([t.items.length,t.items.map(x=>(x.status||'')+(x.resultText||'').length).join(','),t.state,open,uiV,t.live?tLive.length+tLive.slice(-60):'']);
+    if(el.dataset.sig!==sig){
+      el.className='turn'+(t.live?' live':'')+(open?' open':'')+(t.failed&&!t.live?' bad':'');
+      el.innerHTML='<button type="button" class="thead" aria-expanded="'+open+'" title="'+(open?'Hide':'Show')+' the steps">'+turnHead(t)+'</button>'+
+        (open?'<div class="tbody">'+(t.items.map((x,k)=>stepHTML(t,x,k)).join('')||'<div class="st note">No steps yet.</div>')+'</div>':'');
+      el.dataset.sig=sig;changed=true;
+    }
+    place(el,t.live?1e14+i:(t.anchor||keyAfterTime(t.start))+0.5+i*1e-6);
+  });
+  for(const [id,el] of turnEls)if(!keep.has(id)){el.remove();turnEls.delete(id);}
+  turnsCache=T;liveTurn=T.find(t=>t.live)||null;
+  if(changed)grew();
+}
+// the live row's clock, and Thinking… running out after 2 min
+setInterval(()=>{
+  if(liveTurn){const el=turnEls.get(liveTurn.id),c=el&&el.querySelector('.ttime');if(c)c.textContent=fmtClock(Date.now()-liveTurn.start);}
+  if(sentAt)updateMarks();
+},1000);
+// Thinking… from the press until the turn shows or the answer lands (2 min at most), in the chat it was sent in
+const thinkEl=document.createElement('div');thinkEl.className='thinking';thinkEl.setAttribute('role','status');thinkEl.innerHTML='<i></i>Thinking…';
+function waitingNow(){
+  if(!sentAt||sentAt.app!==chatApp||Date.now()-sentAt.at>120000||answered()||liveTurn)return false;
+  return !turnsCache.some(t=>!t.live&&t.anchor&&t.anchor>=sentAt.id);   // its turn came and went (failed, stopped, said nothing)
+}
+let stopShownAt=0;
+function updateMarks(){
+  const wait=waitingNow();
+  if(wait){if(!thinkEl.isConnected){place(thinkEl,1e15);grew();}}else if(thinkEl.isConnected)thinkEl.remove();
+  if(thinkEl.isConnected)place(thinkEl,1e15);
+  const busy=!!chatApp&&(!!liveTurn||lastWorking||wait);
+  const sb=$('#stopBtn');
+  if(busy&&sb.hidden)stopShownAt=Date.now();
+  sb.hidden=!busy;
+  // Stop takes Send's place; typing while it works brings Send back beside it
+  $('#send').hidden=busy&&!ta.value.trim()&&!pending.length;
+  // Try again: only on the newest message, when it is the failure
+  const lastM=chatList[chatList.length-1];
+  msgs.querySelectorAll('.row.fail [data-retry]').forEach(b=>{const id=+b.closest('.row').dataset.id;b.hidden=!(lastM&&lastM.id===id&&!busy&&lastHuman(id));});
+}
+async function stopTurn(){
+  if(Date.now()-stopShownAt<1200)return;   // the second tap of a send, not a stop
+  const app=chatApp;if(!app)return;
+  sentAt=null;lastWorking=false;updateMarks();
+  try{await jpost('/api/stop?app='+encodeURIComponent(app),{});}catch(e){if(e instanceof AuthError)return;}
+  kickTurns();
+}
+
+/* ---------- the board in the chat's head (Luís 30647 item 12) ---------- */
+// The app runs in a same-origin frame, so its own navigator.serial/usb say which granted board is here and whether its
+// page has it open: a SerialPort with `readable` open, a USBDevice `opened`. Read on load, on connect/disconnect, every 2 s.
+const devHooked=new WeakSet();
+function devHook(target){try{if(target&&!devHooked.has(target)){devHooked.add(target);
+  ['connect','disconnect'].forEach(ev=>target.addEventListener(ev,()=>setTimeout(devCheck,60)));}}catch(e){}}
+let devBusy=false;
+async function devCheck(){
+  const el=$('#devStat');
+  if(!curApp||document.body.dataset.view!=='app'){el.hidden=true;$('#chatLabel').textContent='Chat · '+agentName();return;}
+  if(devBusy)return;devBusy=true;
+  try{
+    const fr=$('#frame');let w=null;
+    try{w=fr&&fr.contentWindow;void(w&&w.navigator&&w.navigator.serial);}catch(e){w=null;}   // cross-origin: read nothing from it
+    if(fr&&!devHooked.has(fr)){devHooked.add(fr);fr.addEventListener('load',()=>setTimeout(devCheck,300));}
+    const nav=(w&&w.navigator)||navigator;
+    if(!nav.serial&&!nav.usb){devShow('none','Use Chrome on a computer','Connecting a board needs Web Serial or WebUSB: Chrome or Edge on a computer.');return;}
+    devHook(navigator.serial);devHook(navigator.usb);devHook(nav.serial);devHook(nav.usb);
+    const found=[];
+    try{if(nav.serial)for(const p of await nav.serial.getPorts()){const i=(p.getInfo&&p.getInfo())||{};
+      found.push({open:p.readable!=null,b:describe(i.usbVendorId,i.usbProductId,'Web Serial')});}}catch(e){}
+    try{if(nav.usb)for(const d of await nav.usb.getDevices())found.push({open:!!d.opened,b:describe(d.vendorId,d.productId,'WebUSB',d.productName)});}catch(e){}
+    const name=x=>x.b.name.replace(/\s*\([^)]*\)/g,'').replace(/^Unknown serial port$/,'Serial device').replace(/^Unknown USB device /,'USB ');
+    const on=found.find(x=>x.open),there=found[0];
+    if(on)devShow('on',name(on)+' · connected','Connected: the app has it open.\n'+on.b.chip);
+    else if(there)devShow('plugged',name(there)+' · plugged in','Plugged in, not opened by the app yet.\n'+there.b.chip);
+    else devShow('','No board','No board this site may use is plugged in.');
+  }finally{devBusy=false;}
+}
+new MutationObserver(()=>setTimeout(devCheck,50)).observe($('#frameWrap'),{childList:true});   // a new app frame
+function devShow(cls,text,title){const el=$('#devStat');el.className='devstat'+(cls?' '+cls:'');el.querySelector('span').textContent=text;el.title=title||text;el.hidden=false;
+  $('#chatLabel').textContent='Chat';}   // the board's name gets the room
+setInterval(()=>{if(curApp&&!document.hidden&&document.body.dataset.view==='app')devCheck();},2000);
+
 /* ---------- composer ---------- */
 let pending=[];
 function renderPending(){
   const p=$('#pending');p.innerHTML='';
-  pending.forEach((f,i)=>{const c=document.createElement('span');c.className='chip';
-    c.innerHTML='<span>'+esc(f.name)+'</span><button type="button" aria-label="Remove">×</button>';
+  pending.forEach((f,i)=>{const c=document.createElement('span');c.className='chip';c.title=f.name+' · '+fmtSize(f.size||0);
+    c.innerHTML=(f.thumb?'<img class="cth" alt="" src="'+esc(f.thumb)+'">':'<span class="cic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></span>')+
+      '<span>'+esc(f.name)+'</span><small>'+fmtSize(f.size||0)+'</small><button type="button" aria-label="Remove '+esc(f.name)+'">×</button>';
     c.querySelector('button').onclick=()=>{pending.splice(i,1);renderPending();};p.appendChild(c);});
+  updateMarks();
 }
 function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();
-  r.onload=()=>{const s=String(r.result);res({name:f.name||'file',b64:s.slice(s.indexOf(',')+1)});};r.onerror=()=>rej(r.error);r.readAsDataURL(f);});}
+  r.onload=()=>{const s=String(r.result);res({name:f.name||'file',b64:s.slice(s.indexOf(',')+1),size:f.size,
+    thumb:/^image\//.test(f.type||'')&&f.size<8*1048576?s:null});};r.onerror=()=>rej(r.error);r.readAsDataURL(f);});}
 async function addFiles(fl){
   for(const f of Array.from(fl)){
     if(f.size>25*1048576){alert(f.name+' is larger than 25 MB.');continue;}
@@ -1251,18 +1675,53 @@ async function addFiles(fl){
   }
   renderPending();
 }
+// a pasted screenshot comes as "image.png": named for when it was pasted
+function pastedName(f){
+  if(f.name&&!/^image\.(png|jpe?g|gif|webp)$/i.test(f.name))return f;
+  const ext=((f.type||'').split('/')[1]||'png').replace('jpeg','jpg'),d=new Date(),p=n=>String(n).padStart(2,'0');
+  try{return new File([f],'pasted-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.'+ext,{type:f.type});}catch(e){return f;}
+}
 $('#attach').onclick=()=>$('#fileIn').click();
 $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value='';};
+// drops land anywhere on the chat; a depth counter, so passing over the rows inside does not flicker the overlay
 const card=$('#boardCard');let dragN=0;
-card.addEventListener('dragenter',e=>{if(e.dataTransfer&&Array.from(e.dataTransfer.types).includes('Files')){dragN++;card.classList.add('dragging');e.preventDefault();}});
-card.addEventListener('dragover',e=>{if(e.dataTransfer&&Array.from(e.dataTransfer.types).includes('Files'))e.preventDefault();});
-card.addEventListener('dragleave',()=>{dragN=Math.max(0,dragN-1);if(!dragN)card.classList.remove('dragging');});
-card.addEventListener('drop',e=>{e.preventDefault();dragN=0;card.classList.remove('dragging');if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
+const hasFiles=e=>!!(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'));
+card.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragN++;card.classList.add('dragging');});
+card.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';});
+card.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(0,dragN-1);if(!dragN)card.classList.remove('dragging');});
+card.addEventListener('drop',e=>{dragN=0;card.classList.remove('dragging');if(!hasFiles(e))return;e.preventDefault();if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
+window.addEventListener('dragend',()=>{dragN=0;card.classList.remove('dragging');});
 const ta=$('#text');
 function grow(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,180)+'px';}
-ta.addEventListener('input',grow);
-ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#composer').requestSubmit();}});
-ta.addEventListener('paste',e=>{const fl=e.clipboardData&&e.clipboardData.files;if(fl&&fl.length){e.preventDefault();addFiles(fl);}});
+// the draft stays per app (closed, reloaded, another app opened in between) until it is sent
+const draftKey=a=>'emw.draft.'+a;
+function saveDraft(){if(!chatApp)return;try{const v=ta.value;if(v.trim())localStorage.setItem(draftKey(chatApp),v);else localStorage.removeItem(draftKey(chatApp));}catch(e){}}
+function loadDraft(){let v='';try{v=(chatApp&&localStorage.getItem(draftKey(chatApp)))||'';}catch(e){}ta.value=v;grow();}
+ta.addEventListener('input',()=>{grow();saveDraft();updateMarks();});
+// a draft restored while the chat was out of sight (the phone's App tab) is sized when the box shows
+if(window.ResizeObserver){let w0=0;new ResizeObserver(()=>{const w=ta.clientWidth;if(w&&w!==w0){w0=w;grow();}}).observe(ta);}
+// Enter sends with a keyboard and a mouse; on a phone Return is a new line and the button sends (Cbrettos's TOUCH_KEYS)
+const fineKeys=()=>matchMedia('(pointer: fine)').matches;
+ta.enterKeyHint=fineKeys()?'send':'enter';
+ta.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('#stopBtn').hidden){e.preventDefault();stopTurn();return;}
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&fineKeys()){e.preventDefault();$('#composer').requestSubmit();}
+});
+// a file on the clipboard (a screenshot, a copied file) is attached; text pastes as text
+ta.addEventListener('paste',e=>{
+  const cd=e.clipboardData;if(!cd)return;
+  let fl=Array.from(cd.files||[]);
+  if(!fl.length&&cd.items)fl=Array.from(cd.items).filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);
+  if(!fl.length||(cd.getData('text/plain')||'').trim())return;
+  e.preventDefault();addFiles(fl.map(pastedName));
+});
+$('#stopBtn').onclick=stopTurn;
+async function postText(text,files){
+  const app=curApp;if(!app)return;
+  const r=await jpost('/api/post?app='+encodeURIComponent(app),{text,files:(files||[]).map(f=>({name:f.name,b64:f.b64}))});
+  sentAt={app,id:(r&&r.id)||lastId,at:Date.now()};
+  stick=true;updateMarks();grew();kickTurns();
+}
 let sending=false;
 $('#composer').addEventListener('submit',async e=>{
   e.preventDefault();if(sending)return;
@@ -1270,11 +1729,49 @@ $('#composer').addEventListener('submit',async e=>{
   sending=true;$('#send').disabled=true;
   try{
     if(!curApp)return;
-    await jpost('/api/post?app='+encodeURIComponent(curApp),{text,files:pending});
-    ta.value='';pending=[];renderPending();grow();stick=true;
+    await postText(text,pending);
+    ta.value='';pending=[];renderPending();grow();saveDraft();
   }catch(err){if(err instanceof PlanError)planWall(err);else if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
-  finally{sending=false;$('#send').disabled=false;ta.focus();}
+  finally{sending=false;$('#send').disabled=false;updateMarks();if(fineKeys())ta.focus();}
 });
+// dictation (Web Speech, where the browser has it): press, speak, press again; the words go at the end
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#mic');
+  if(!SR)return;
+  b.hidden=false;let rec=null;
+  const ui=on=>{b.classList.toggle('rec',on);b.setAttribute('aria-pressed',String(on));b.title=on?'Listening… press to stop':'Dictate: press, speak, press again';};
+  b.onclick=()=>{
+    if(rec){rec.stop();return;}
+    try{rec=new SR();}catch(e){return;}
+    rec.lang=navigator.language||'en-US';rec.continuous=true;rec.interimResults=false;
+    rec.onresult=ev=>{let w='';for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)w+=ev.results[i][0].transcript;
+      w=w.trim();if(!w)return;ta.value=ta.value&&!/\s$/.test(ta.value)?ta.value+' '+w:ta.value+w;
+      grow();saveDraft();updateMarks();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);};
+    rec.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')b.title='The microphone is blocked for this site.';};
+    rec.onend=()=>{rec=null;ui(false);};
+    try{rec.start();ui(true);}catch(e){rec=null;ui(false);}
+  };
+})();
+// the conversation as Markdown: every message, and a line for each turn of work between them
+$('#dlChat').onclick=()=>{
+  if(!chatApp)return;
+  const title=appTitle(chatApp),d=new Date(),day=d.toISOString().slice(0,10);
+  const turnsAfter=new Map();
+  for(const t of turnsCache){if(!t.shows||t.live)continue;const k=t.anchor||keyAfterTime(t.start);
+    const n=t.tools.length,line=(t.failed?'Failed after ':n?'Worked for ':'Thought for ')+fmtDur(t.end-t.start)+(n?' · '+n+' step'+(n===1?'':'s'):'');
+    if(!turnsAfter.has(k))turnsAfter.set(k,[]);turnsAfter.get(k).push(line);}
+  let out='# '+title+'\n\nA conversation with '+agentName()+' about the app '+chatApp+', downloaded '+d.toLocaleString()+'.\n';
+  for(const m of chatList){
+    const who=m.kind==='human'?(m.author||'You'):agentName();
+    out+='\n---\n\n**'+who+'** · '+new Date(m.ts*1000).toLocaleString()+'\n\n'+(m.text||'').trim()+'\n';
+    if((m.files||[]).length)out+='\nFiles: '+m.files.map(f=>f.name).join(', ')+'\n';
+    for(const l of turnsAfter.get(m.id)||[])out+='\n_'+l+'_\n';
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([out],{type:'text/markdown'}));
+  a.download=chatApp+'-chat-'+day+'.md';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+};
 
 /* ---------- settings ---------- */
 let modalOpen=false,pollTimer=null,uiState={claudeStep:null,gpt:null,err:{}};

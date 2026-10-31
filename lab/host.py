@@ -201,7 +201,7 @@ class Host:
     def record(self, email, bid, since=0):
         """What the person's EMWaver did in that app's chat (its turns there, the host's record of board `bid`, thread 0):
         each item cut to what the page draws; a tool's output to its last 4 KB."""
-        r = self.api("GET", f"agents/{self.agent_name(self.lab.who(email))}/record", query={"board": bid, "thread": 0, "since": since})
+        r = self.api("GET", f"agents/{self.agent_name(self.lab.who(email))}/record", query={"board": bid, "thread": 0})
         items = []
         for i in r.get("items") or []:
             if i.get("kind") not in ("user", "assistant", "thinking", "tool", "note", "error"):
@@ -211,7 +211,8 @@ class Host:
                 i["resultText"] = "…" + i["resultText"][-4096:]
             items.append(i)
         live = r.get("live") or ""
-        return {"status": r.get("status"), "busy": bool(r.get("busy")), "total": r.get("total") or 0, "items": items,
+        # `since` and `total` count the items the page gets (the kinds above), so the page's next `since` lines up
+        return {"status": r.get("status"), "busy": bool(r.get("busy")), "total": len(items), "items": items[max(0, int(since)):],
                 "live": live[-4096:] if isinstance(live, str) else "", "error": r.get("error") or ""}
 
     def stop(self, email, bid):
