@@ -450,9 +450,11 @@ class Route:
 
 
 class Card(Knowledge):
-    """The kernel's prompt has one region a shell fills, <agents_md>: here the lab's card (knowledge/prompt.md), then
-    the person's own AGENTS.md (in /me, which the agent keeps true) and the list of their apps, each a folder and a
-    board, read again each time the prompt is built."""
+    """The kernel's prompt has one region a shell fills, <agents_md>: here the lab's card (knowledge/prompt.md), the
+    same for the whole conversation. What changes (the person's AGENTS.md in /me, the list of their apps) goes in the
+    kernel's [home] message, which it adds again at a turn's start when it changed: a system prompt that changes
+    between two calls of a turn invalidates the model's signed thinking (Anthropic 400 "bound to a different
+    conversation", 2026-10-31, when an app.json title changed mid-turn)."""
 
     def __init__(self, folder, name, pack, lab, email, home):
         self.card = pack["prompt.md"].replace("{name}", name)
@@ -461,6 +463,13 @@ class Card(Knowledge):
 
     @property
     def agents_md(self):
+        return self.card.strip()
+
+    @agents_md.setter
+    def agents_md(self, value):
+        pass  # Knowledge.__init__ sets it empty; the card above is what this region holds
+
+    def home_body(self):
         try:
             with open(os.path.join(self.home_dir, "AGENTS.md"), encoding="utf-8") as f:
                 own = f.read().strip()
@@ -469,12 +478,8 @@ class Card(Knowledge):
         apps = self.lab.listed(self.folder)
         listing = "\n".join(f"- {a['name']}/ — {a['title']}" + (f": {a['description']}" if a.get("description") else "")
                              + (f" (runs on {a['board']})" if a.get("board") else "") for a in apps) or "(none yet)"
-        return (self.card.strip() + (f"\n\nYour AGENTS.md (in /me; keep it true):\n\n{own}" if own else "")
-                + f"\n\nTheir apps (each a folder here and a board titled with its name):\n{listing}")
-
-    @agents_md.setter
-    def agents_md(self, value):
-        pass  # Knowledge.__init__ sets it empty; the card above is what this region holds
+        return (super().home_body() + (f"\n\nYour AGENTS.md (in /me; keep it true):\n\n{own}" if own else "")
+                + f"\n\nTheir apps (each a folder here and a board titled with its name), as of this turn's start:\n{listing}")
 
 
 class Lab:
