@@ -37,12 +37,12 @@ LAB = os.path.dirname(os.path.abspath(__file__))
 # lab/kernel is the private-kernel repository at a release tag; the kernel itself is its kernel/ directory.
 sys.path.insert(0, os.path.join(LAB, "kernel", "kernel"))
 
-from kernel.boards.session import Session  # noqa: E402
 from kernel.harness.knowledge import Knowledge, load  # noqa: E402
 from kernel.harness.login import Logins  # noqa: E402
 from kernel.harness.models import Chat, Claude, ModelError  # noqa: E402
 
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
+from host import Host, HostError  # noqa: E402  (lab/host.py: the Lab as the kernel host's OS, Luís 30613)
 from preview import Preview  # noqa: E402  (lab/preview.py: the plan a visitor sees before signing in)
 from visits import Visits  # noqa: E402  (lab/visits.py: the visit funnel the console's Ads page reads)
 from library import Library  # noqa: E402  (lab/library.py: the public app library, Luís 29798)
@@ -449,39 +449,6 @@ class Route:
         return None  # OpenRouter: a subagent runs on the agent's own model
 
 
-class Card(Knowledge):
-    """The kernel's prompt has one region a shell fills, <agents_md>: here the lab's card (knowledge/prompt.md), the
-    same for the whole conversation. What changes (the person's AGENTS.md in /me, the list of their apps) goes in the
-    kernel's [home] message, which it adds again at a turn's start when it changed: a system prompt that changes
-    between two calls of a turn invalidates the model's signed thinking (Anthropic 400 "bound to a different
-    conversation", 2026-10-31, when an app.json title changed mid-turn)."""
-
-    def __init__(self, folder, name, pack, lab, email, home):
-        self.card = pack["prompt.md"].replace("{name}", name)
-        self.lab, self.email = lab, email
-        super().__init__(folder, name, pack, home=home)
-
-    @property
-    def agents_md(self):
-        return self.card.strip()
-
-    @agents_md.setter
-    def agents_md(self, value):
-        pass  # Knowledge.__init__ sets it empty; the card above is what this region holds
-
-    def home_body(self):
-        try:
-            with open(os.path.join(self.home_dir, "AGENTS.md"), encoding="utf-8") as f:
-                own = f.read().strip()
-        except OSError:
-            own = ""
-        apps = self.lab.listed(self.folder)
-        listing = "\n".join(f"- {a['name']}/ — {a['title']}" + (f": {a['description']}" if a.get("description") else "")
-                             + (f" (runs on {a['board']})" if a.get("board") else "") for a in apps) or "(none yet)"
-        return (super().home_body() + (f"\n\nYour AGENTS.md (in /me; keep it true):\n\n{own}" if own else "")
-                + f"\n\nTheir apps (each a folder here and a board titled with its name), as of this turn's start:\n{listing}")
-
-
 class Lab:
     """One kernel entity per app, per person (Luis 20215, 20218): users/<who>/apps/<name>/ is that entity's folder
     (AGENTS.md, memory/, web/, fw/, workspace/) and users/<who>/entities/<name>/ its kernel state (kernel.db,
@@ -495,6 +462,7 @@ class Lab:
         self.billing = Billing(state, self.users)
         self.models, self.admins, self.options = ModelsConfig(state, self.logins), ADMINS, OPTIONS
         self.pack = load(os.path.join(LAB, "knowledge"))
+        self.host = Host(self, LAB)
         self.preview = Preview(state, self.models, NAME)
         self.visits = Visits(state)
         self.library = Library(state, self.models)
@@ -518,126 +486,60 @@ class Lab:
         os.makedirs(path, exist_ok=True)
         return path
 
-    def agent(self, email):
-        """The person's EMWaver: one kernel entity per person (Luis 29697/29699), started on first use. Its working folder
-        is users/<who>/apps/ (every app a folder in it), its home (/me: memory/, AGENTS.md about the person) is
-        users/<who>/agent/, its state users/<who>/entity/. Each app is a board of its own in it (app_board)."""
-        with self.lock:
-            who = self.who(email)
-            if who in self.sessions:
-                return self.sessions[who]
-            folder = self.apps(email)
-            home = os.path.join(self.users, who, "agent")
-            os.makedirs(os.path.join(home, "memory"), exist_ok=True)
-            if not os.path.isfile(os.path.join(home, "AGENTS.md")):
-                shutil.copy2(os.path.join(LAB, "seed", "PERSON.md"), os.path.join(home, "AGENTS.md"))
-            state = os.path.join(self.users, who, "entity")
-            os.makedirs(state, exist_ok=True)
-            admin = email in ADMINS
-            box, jail = self.box(who, folder, home, admin), {}
-            if box is None:  # the kernel's sandbox could not be built here: jail.sh, the lab's own bwrap, is the fallback
-                jail = {"EMW_APP": os.path.realpath(folder), "EMW_ME": os.path.realpath(home),
-                        "EMW_HOME": os.path.join(self.users, who, "home"), "EMW_ROLE": "admin" if admin else "subscriber",
-                        **{k: os.environ[k] for k in ("LAB_STATE", "LAB_ARM", "LAB_ARDUINO", "LAB_URL") if k in os.environ}}
-            s = Session(folder, ENTITY, Card(folder, NAME, self.pack, lab=self, email=email, home=home), None, state,
-                        env=jail or None, launcher=[] if box else [JAIL, "-c"], box=box,
-                        logins=Route(self.models, self.billing, email, admin),
-                        readable=["/src/emwaver"] if admin else [TEMPLATES])
-            s.kernel.tools.home = home  # the prompt's /me (memory/, AGENTS.md) for read/edit/write
-            s.final_post = True  # a turn that posted nothing answers on its app's board with its last words
-            s.boards.person(email, role="operator")
-            self.migrate(s, email)
-            s.start()
-            self.sessions[who] = s
-            return s
-
-    def box(self, who, folder, home, admin):
+    def policy(self, who, folder, home, admin, support=False):
         """The person's firmware box (Luís 29712: the kernel's sandbox isolates each person's builds): every bash,
         attach and subagent command of their EMWaver runs in a bwrap the kernel builds from this policy, and the file
         tools see exactly its mounts. Inside: the lab's / read-only with /home, /tmp, /run (and /src for subscribers)
         empty; their apps folder and homes writable, /me their agent home; the ARM toolchain and arduino-cli read-only;
         admins also the repository and the shared arduino-cli folder. Not another person's apps, not $LAB_STATE's
         logins, keys or billing. The network is the lab's (run.sh's pasta: the internet, not this machine).
-        None when the kernel refuses the box here (no bwrap): the caller falls back to jail.sh."""
-        from kernel.harness.sandbox import Sandbox, SandboxUnavailable
+        The kernel host builds the box from it (the agent's spec `sandbox.policy`) and refuses to run without one.
+        `support`: Support's box (it installs cores and toolchains, writes skills and templates, reads people's apps)."""
         state = os.environ.get("LAB_STATE") or self.state
         arm = (os.environ.get("LAB_ARM") or "").removesuffix("/usr")
         arduino = os.environ.get("LAB_ARDUINO") or ""
-        homedir = os.path.join(self.users, who, "home")
+        homedir = os.path.join(state, "support", "home") if support else os.path.join(self.users, who, "home")
         os.makedirs(homedir, exist_ok=True)
+        toolchains, skills = os.path.join(state, "toolchains"), os.path.join(state, "skills")
+        for d in (toolchains, os.path.join(toolchains, "bin"), skills):
+            os.makedirs(d, exist_ok=True)
         auser, adl = ((f"{state}/arduino/user", f"{state}/arduino/downloads") if admin
                       else (f"{homedir}/Arduino", f"{homedir}/.arduino-downloads"))
         mounts = [{"source": p, "ro": True} for p in (arm, arduino) if p]
-        if admin:  # the repository is named too, so the file tools (which see only mounts) read it as bash does
-            mounts += [{"source": "/src/emwaver", "ro": True}, {"source": f"{state}/arduino"}]
+        if support:
+            mounts += [{"source": "/src/emwaver", "ro": True}, {"source": f"{state}/arduino"}, {"source": toolchains},
+                       {"source": skills}, {"source": os.path.join(LAB, "templates"), "target": "/src/emwaver/lab/templates"},
+                       {"source": self.users, "ro": True}]
+        elif admin:  # the repository is named too, so the file tools (which see only mounts) read it as bash does
+            mounts += [{"source": "/src/emwaver", "ro": True}, {"source": f"{state}/arduino"}, {"source": toolchains, "ro": True},
+                       {"source": skills, "target": "/lab-skills", "ro": True}]
         else:
             mounts += [{"source": f"{state}/arduino/data", "ro": True},
                        {"source": os.path.join(LAB, "templates"), "target": "/src/emwaver/lab/templates", "ro": True},
-                       {"source": os.path.join(LAB, "bin"), "target": "/src/emwaver/lab/bin", "ro": True}]
-        mounts += [{"source": homedir}, {"source": os.path.realpath(folder)}, {"source": os.path.realpath(home), "target": "/me"}]
+                       {"source": os.path.join(LAB, "bin"), "target": "/src/emwaver/lab/bin", "ro": True},
+                       {"source": toolchains, "ro": True}, {"source": skills, "target": "/lab-skills", "ro": True}]
+        mounts += [{"source": homedir}, {"source": os.path.realpath(folder)}]  # /me is the entity's home, bound by the kernel
         policy = {
-            "root": "/", "net": "on", "cgroup": False, "hostname": "app", "home": homedir, "mounts": mounts,
-            "tmpfs": ["/tmp", "/run", "/home", "/srv", "/mnt", "/data", "/app"] + ([] if admin else ["/src"]),
-            "path": f"/src/emwaver/lab/bin:{arm}/usr/bin:{arduino}/bin:/usr/local/bin:/usr/bin:/bin",
+            "root": "/", "net": "on", "cgroup": False, "hostname": "support" if support else "app", "home": homedir, "mounts": mounts,
+            "tmpfs": ["/tmp", "/run", "/home", "/srv", "/mnt", "/data", "/app"] + ([] if admin or support else ["/src"]),
+            "path": f"{toolchains}/bin:/src/emwaver/lab/bin:{arm}/usr/bin:{arduino}/bin:/usr/local/bin:/usr/bin:/bin",
             "env": {"LANG": "C.UTF-8", "TERM": "dumb", "PYTHONDONTWRITEBYTECODE": "1", "LAB_URL": os.environ.get("LAB_URL", ""),
-                    "LAB_ARM": os.environ.get("LAB_ARM", ""), "ARDUINO_DIRECTORIES_DATA": f"{state}/arduino/data",
+                    "LAB_ARM": os.environ.get("LAB_ARM", ""), "LAB_TOOLCHAINS": toolchains, "ARDUINO_DIRECTORIES_DATA": f"{state}/arduino/data",
                     "ARDUINO_DIRECTORIES_USER": auser, "ARDUINO_DIRECTORIES_DOWNLOADS": adl,
                     "ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS": "https://espressif.github.io/arduino-esp32/package_esp32_index.json,https://arduino.esp8266.com/stable/package_esp8266com_index.json"}}
-        try:
-            box = Sandbox(policy, os.path.realpath(folder))
-            box.check()
-            return box
-        except SandboxUnavailable as err:
-            print(f"{who}: kernel sandbox unavailable, using jail.sh: {err}", flush=True)
-            return None
+        return policy
 
     def session(self, email, name):
-        """The entity that runs the person's app `name` (their one EMWaver), or None when they have no such app."""
+        """The host board of the person's app `name` (their one EMWaver runs it), or None when they have no such app."""
         if not self.describe(self.apps(email), name):
             return None
         folder = os.path.join(self.apps(email), name)
         if not os.path.isfile(os.path.join(folder, "AGENTS.md")):
             shutil.copy2(os.path.join(LAB, "seed", "AGENTS.md"), os.path.join(folder, "AGENTS.md"))
-        return self.agent(email)
+        return self.host.board(email, name)
 
-    def app_board(self, sess, email, name):
-        """The app's board in the person's entity (channel app-<name>, titled with the app's name, so the agent's envelope
-        says which app a message is about), made on first use."""
-        b = sess.boards
-        with b.lock:
-            rows = b.q("SELECT id FROM channels WHERE name = ?", "app-" + name)
-            if rows:
-                return rows[0]["id"]
-            bid = b.save({"title": name, "people": [email], "agents": [ENTITY]})["id"]
-            b.ex("UPDATE channels SET name = ? WHERE id = ?", "app-" + name, bid)
-        b.changed()
-        return bid
-
-    def migrate(self, sess, email):
-        """From one entity per app (until 2026-10-30) to one per person: each app's old chat (users/<who>/entities/<app>/
-        kernel.db, the person's own board there) is imported onto the app's board here, once; the old state is left in
-        place with a MIGRATED mark. Messages with no text (an attachment alone) are not carried."""
-        import sqlite3
-        old = os.path.join(self.users, self.who(email), "entities")
-        if not os.path.isdir(old):
-            return
-        for name in sorted(os.listdir(old)):
-            db_path, mark = os.path.join(old, name, "kernel.db"), os.path.join(old, name, "MIGRATED")
-            if not os.path.isfile(db_path) or os.path.exists(mark) or not self.describe(self.apps(email), name):
-                continue
-            db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
-            try:
-                rows = db.execute("SELECT kind, text, ts FROM messages WHERE kind IN ('human', 'agent') ORDER BY id").fetchall()
-            finally:
-                db.close()
-            msgs = [{"kind": k, "text": t, "ts": ts, **({"email": email} if k == "human" else {"author": ENTITY})}
-                    for k, t, ts in rows if (t or "").strip() and ts]
-            bid = self.app_board(sess, email, name)
-            for i in range(0, len(msgs), 1000):
-                sess.boards.import_messages(bid, msgs[i:i + 1000])  # imported rows never wake anyone (waiting() skips import_key)
-            with open(mark, "w", encoding="utf-8") as f:
-                f.write(f"imported {len(msgs)} messages onto board {bid} of {self.who(email)}/entity at {int(time.time())}\n")
-            print(f"migrated {self.who(email)}/{name}: {len(msgs)} messages", flush=True)
+    def support_payer(self):
+        return "luis@continualmi.com" if "luis@continualmi.com" in ADMINS else sorted(ADMINS)[0]
 
     def create(self, email, name, title, description, template=None):
         """A new app folder: a template's copy, or a placeholder page its entity replaces. Then its entity."""
@@ -723,14 +625,33 @@ class Lab:
         return {"email": email, "name": name or email.split("@")[0], "picture": picture, "role": self.role(email)}
 
     def serve(self):
-        for who in sorted(os.listdir(self.users)):  # every person's entity runs, so its attaches and pending turns resume
-            if self.listed(os.path.join(self.users, who, "apps")):
-                try:
-                    self.agent(self.email_of(who))
-                except Exception as err:  # noqa: BLE001 - one person's broken state never keeps the lab down
-                    print(f"{who}: could not start: {err}", flush=True)
+        """As the kernel host's OS (os.boot): on the host's Unix socket (KERNEL_SOCKET / --socket); else on the port."""
+        def boot():
+            try:
+                self.host.refresh()  # every person's EMWaver and Support registered on the host, specs up to date
+                self.host.migrate()
+            except Exception as err:  # noqa: BLE001
+                print(f"host: {err}", flush=True)
+        threading.Thread(target=boot, daemon=True, name="host-boot").start()
+        threading.Thread(target=self.host.meter_loop, daemon=True, name="host-meter").start()
+        threading.Thread(target=self.host.skills_loop, daemon=True, name="host-skills").start()
         lab = self
-        ThreadingHTTPServer(("0.0.0.0", self.port), type("H", (Handler,), {"lab": lab})).serve_forever()
+        H = type("H", (Handler,), {"lab": lab})
+        sock = next((sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a == "--socket"), None) or os.environ.get("KERNEL_SOCKET")
+        if sock:
+            import socket as so
+            if os.path.exists(sock):
+                os.unlink(sock)
+
+            class Unix(ThreadingHTTPServer):
+                address_family = so.AF_UNIX
+
+                def server_bind(self):
+                    self.socket.bind(self.server_address)
+                    self.server_name, self.server_port = "lab", 0
+            print(f"EMWaver Lab: the OS on {sock}", flush=True)
+            Unix(sock, H).serve_forever()
+        ThreadingHTTPServer(("0.0.0.0", self.port), H).serve_forever()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -895,10 +816,8 @@ class Handler(BaseHTTPRequestHandler):
             ask = re.sub(r"^(?:Board connected:|Sent from )[^\n]*\n?", "", re.sub(r"^Board connected:[^\n]*\n?", "", text)).strip() or text
             first = ask.split("\n")[0]
             name = lab.free_name(user["email"], first)
-            sess = lab.create(user["email"], name, first[:60].rstrip("."), first[:200])
-            bid = lab.app_board(sess, user["email"], name)
-            sess.boards.post(bid, user["name"], "human", text)
-            sess.wake(bid)
+            bid = lab.create(user["email"], name, first[:60].rstrip("."), first[:200])
+            lab.host.post(bid, user, text)
             lab.visits.record("built", email=user["email"])
             return self.send(200, {"name": name})
         if path == "/api/library/use" and method == "POST":  # a library app copied into this person's apps
@@ -908,12 +827,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(404, {"error": "no such library app"})
             name = lab.free_name(user["email"], slug)
             shutil.copytree(lab.library.app_dir(slug), os.path.join(lab.apps(user["email"]), name), ignore=SKIP)
-            sess = lab.create_from(user["email"], name)
+            bid = lab.create_from(user["email"], name)
             lab.library.used(slug)
-            bid = lab.app_board(sess, user["email"], name)
-            sess.boards.post(bid, user["name"], "human", f"I added {entry['title']} from the library. Build its firmware (from "
+            lab.host.post(bid, user, f"I added {entry['title']} from the library. Build its firmware (from "
                              f"{name}/fw/ and its README) so its page can flash it, then tell me what to wire and how to use it.")
-            sess.wake(bid)
             return self.send(200, {"name": name})
         if path == "/api/apps/new" and method == "POST":
             body = self.body(4096) or {}
@@ -925,37 +842,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {"error": "a name is lowercase letters, digits and dashes, up to 40 (not workspace or memory)"})
             if os.path.exists(os.path.join(lab.apps(user["email"]), name)):
                 return self.send(400, {"error": f"there is already an app called {name}"})
-            sess = lab.create(user["email"], name, None, None, template)
-            bid = lab.app_board(sess, user["email"], name)
-            sess.boards.post(bid, user["name"], "human", f"I started this app from the {source['title']} template. Build what "
+            bid = lab.create(user["email"], name, None, None, template)
+            lab.host.post(bid, user, f"I started this app from the {source['title']} template. Build what "
                              f"it needs (its firmware, from {name}/fw/ and its README) so its page can flash it.")
-            sess.wake(bid)
             return self.send(200, {"name": name})
         app = str(args.get("app") or "")
-        sess = lab.session(user["email"], app) if APP_NAME.fullmatch(app) else None
         if path in ("/api/messages", "/api/post") or path.startswith("/api/file/"):
-            if not sess:
+            bid = lab.session(user["email"], app) if APP_NAME.fullmatch(app) else None
+            if not bid:
                 return self.send(404, {"error": "no such app"})
-            boards = sess.boards
-            person = boards.person(user["email"], role="operator")
-            bid = lab.app_board(sess, user["email"], app)
         if path == "/api/messages":
-            since, seen = int(args.get("since", 0) or 0), boards.version
-            rows = boards.messages(bid, since)
-            if not rows and since and args.get("wait"):
-                boards.wait(seen)
-                rows = boards.messages(bid, since)
-            return self.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "files")} for m in rows],
-                                   "working": boards.working.get(bid)})
+            since = int(args.get("since", 0) or 0)
+            got = lab.host.messages(bid, since, 25 if since and args.get("wait") else 0)
+            return self.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "files")} for m in got.get("messages") or []],
+                                   "working": got.get("working")})
         if path == "/api/post" and method == "POST":
             body = self.body() or {}
             text = str(body.get("text", "")).strip()
             uploads = [(f.get("name"), base64.b64decode(f.get("b64", ""))) for f in (body.get("files") or [])[:20]]
             if not text and not uploads:
                 return self.send(400, {"error": "empty message"})
-            mid = boards.post(bid, person["name"], "human", text, uploads)
-            sess.wake(bid)
-            return self.send(200, {"id": mid})
+            return self.send(200, {"id": lab.host.post(bid, user, text, uploads)})
         if path == "/api/templates/save" and method == "POST":
             name = str((self.body(4096) or {}).get("app", ""))
             if not lab.describe(lab.apps(user["email"]), name):
@@ -966,12 +873,11 @@ class Handler(BaseHTTPRequestHandler):
             shutil.copytree(os.path.join(lab.apps(user["email"]), name), target, ignore=SKIP)
             return self.send(200, {"ok": True})
         if path.startswith("/api/file/"):
-            row = boards.file(int(path[10:] or 0), person)
-            full = row and boards.inside(row["path"])
-            if not full or not os.path.isfile(full):
+            try:
+                data, ctype = lab.host.file(int(path[10:] or 0), user["email"])
+            except (HostError, ValueError):
                 return self.send(404, "not found")
-            with open(full, "rb") as f:
-                return self.send(200, f.read(), mimetypes.guess_type(row["name"])[0] or "application/octet-stream")
+            return self.send(200, data, ctype or "application/octet-stream")
         if path == "/api/stream" and method == "POST":  # a page's device output, appended to a file the agent can tail
             name = re.sub(r"[^\w.-]", "_", args.get("name", "device"))[:60]
             if not lab.describe(lab.apps(user["email"]), name):

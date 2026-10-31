@@ -292,6 +292,7 @@ td.pub{white-space:nowrap;text-align:right;width:1%}
     <a href="#/signups" data-r="/signups">Sign-ups</a>
     <div class="micro grp">Agent</div>
     <a href="#/agents" data-r="/agents">Agents</a>
+    <a href="#/support" data-r="/support">Support</a>
     <a href="#/conversations" data-r="/conversations">Conversations</a>
     <a href="#/apps" data-r="/apps">Apps</a>
     <a href="#/library" data-r="/library">Library</a>
@@ -383,7 +384,7 @@ const errLine=e=>'<div class="err">Could not load: '+esc(e.message||e)+'</div>';
 /* ---------- router ---------- */
 const VIEWS={
   '/':['Overview',vOverview],'/users':['Users',vUsers],'/signups':['Sign-ups',vSignups],
-  '/agents':['Agents',vAgents],'/conversations':['Conversations',vConvs],'/apps':['Apps',vApps],'/library':['Library',vLibrary],'/models':['Models',vModels],'/usage':['Usage',vUsage],
+  '/agents':['Agents',vAgents],'/support':['Support',vSupport],'/conversations':['Conversations',vConvs],'/apps':['Apps',vApps],'/library':['Library',vLibrary],'/models':['Models',vModels],'/usage':['Usage',vUsage],
   '/subscriptions':['Subscriptions',vSubs],'/ads':['Ads',vAds],'/settings':['Settings',vSettings],'/storage':['Storage',vStorage]};
 let seq=0,route={path:'/',q:new URLSearchParams()};
 function parseHash(){const h=location.hash.replace(/^#/,'')||'/';const i=h.indexOf('?');
@@ -519,6 +520,46 @@ async function vConvs(vb,my){
   $('#cs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cf.state=b.dataset.s;$('#cs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw();};
   $('#cw').onchange=e=>{cf.who=e.target.value;draw();};
   draw();
+}
+
+/* ---------- Support: the admins' board with the Support agent on the kernel host (it installs toolchains,
+   writes skills; people's EMWavers ask it on their own boards, which show under Conversations) ---------- */
+async function vSupport(vb,my){
+  vb.innerHTML='<div class="fade" style="font-size:13px;margin:-6px 0 12px">Support installs toolchains and writes skills for every EMWaver. '+
+    'What it does for a person shows on that person\'s app under Conversations; this is your own line to it.</div>'+
+    '<div id="sMsgs" style="border:1px solid var(--line);border-radius:12px;padding:4px 16px;max-height:62vh;overflow-y:auto"><div class="loading" style="padding:12px 0">Loading…</div></div>'+
+    '<div id="sWork" class="fade" style="font-size:13px;min-height:20px;margin:8px 2px"></div>'+
+    '<div class="hrow" style="align-items:flex-end;max-width:none"><textarea id="sText" class="input" rows="2" style="flex:1;resize:vertical" placeholder="Ask Support… e.g. install the RP2040 core"></textarea>'+
+    '<button class="btn primary" id="sSend">Send</button></div>';
+  const box=$('#sMsgs');let last=0,first=true;
+  const add=ms=>{
+    if(first||ms.some(m=>m.id>last)&&box.querySelector('.empty')){box.innerHTML='';first=false;}
+    for(const m of ms){
+      if(m.id<=last)continue;last=m.id;
+      const el=document.createElement('div');el.className='msg '+(m.kind==='human'||m.kind==='agent'?m.kind:'other');
+      const mh=document.createElement('div');mh.className='mh';
+      const au=document.createElement('span');au.className='au';au.textContent=m.author||m.kind||'—';
+      const tm=document.createElement('span');tm.className='tm';if(m.ts){tm.textContent=relText(m.ts);tm.title=absDate(m.ts,true);}
+      mh.append(au,tm);
+      const tx=document.createElement('div');tx.className='tx';tx.textContent=m.text==null?'':String(m.text);
+      el.append(mh,tx);box.appendChild(el);
+    }
+    if(!box.children.length)box.innerHTML='<div class="empty">Nothing yet. Ask Support for a toolchain, a skill or a check of the box.</div>';
+    box.scrollTop=box.scrollHeight;
+  };
+  const work=w=>{$('#sWork').textContent=w?'Support is working'+(w.line?': '+String(w.line).replace(/\s+/g,' ').slice(0,140):'…'):'';};
+  try{const d=await api('/api/console/support');if(!live(my))return;add(d.messages||[]);work(d.working);}
+  catch(e){if(e instanceof Gate||!live(my))return;box.innerHTML=errLine(e);return;}
+  $('#sSend').onclick=async()=>{
+    const t=$('#sText'),text=t.value.trim();if(!text)return;$('#sSend').disabled=true;
+    try{await jpost('/api/console/support',{text});t.value='';}catch(e){if(!(e instanceof Gate))toast('Could not send: '+(e.message||e),true);}
+    $('#sSend').disabled=false;
+  };
+  $('#sText').onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('#sSend').click();}};
+  while(live(my)){
+    try{const d=await api('/api/console/support?since='+last+'&wait=20');if(!live(my))return;add(d.messages||[]);work(d.working);}
+    catch(e){if(e instanceof Gate||!live(my))return;await new Promise(r=>setTimeout(r,5000));}
+  }
 }
 
 /* ---------- apps + chat ---------- */

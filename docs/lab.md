@@ -49,6 +49,22 @@ what only a shell adds:
   0x0. **Cores are read-only in people's sandboxes:** the ESP8266 core's prebuild writes `cores/esp8266/CommonHFile.h`,
   so the box has an empty one pre-made and `platform.local.txt` `mkbuildoptglobals.extra_flags=--no_cache_core`. Any new
   core: build once inside a subscriber's sandbox before calling it installed.
+- **The Lab is the kernel host's OS (Luís 30592/30602/30613, 2026-10-31; replaces the per-person `Session`s above):**
+  the same shape as Cbrettos. systemd runs `lab/run.sh` → `lab/hostrun.py`, which starts `python -m kernel
+  $LAB_STATE/kernel --host $LAB_PORT` with `KERNEL_OS_BOOT=1`; the host boots the Lab (`lab/main.py --socket`) as its OS
+  on `kernel/os.sock` and proxies every non-`/v1` request to it. Every person's EMWaver (`emwaver-<who>`) and **Support**
+  are agents on that one host, and each app is a host board with the person and their EMWaver on it
+  (`users/<who>/boards.json`). `lab/host.py` is the OS's side: it PUTs each agent's spec (model `claude/<id>` or
+  `openrouter/<id>` from `models.json`, the person's sandbox policy, the lab skills plus `$LAB_STATE/skills`, home
+  `users/<who>/agent`), posts and reads board messages, imports the old per-person chats once (`entity/HOSTED`) and
+  prices the agents' usage into `usage.json` (Support's into the admin who pays, `host-meter.json` its cursor). The
+  key to the host API (`$LAB_STATE/host.key`) stays in the OS; Caddy 404s `/v1` and `/boot` from outside. The OS
+  never decides who may do what on the host.
+  **Support** (`lab/knowledge/support.md`) is the one agent that writes shared things: toolchains
+  (`$LAB_STATE/toolchains`, the shared arduino folder) and skills (`$LAB_STATE/skills`, picked up by every EMWaver within
+  30 s). An EMWaver missing a toolchain posts to Support on the app's board, tells the person, and ends its turn;
+  Support installs, builds once in a subscriber's sandbox, writes the skill and answers on that board, which wakes the
+  EMWaver to carry on. Admins talk to Support on the "Support · admins" board: console → Support.
 
 The sandbox (`lab/run.sh`), the toolchain and the Access app are unchanged. §4 below
 describes earlier builds and is history. Its tools, bridge and app building no longer exist.

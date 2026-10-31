@@ -44,8 +44,17 @@ def last_active(lab, who):
 
 
 def db_messages(lab, who, name):
-    """An app's chat, read straight from the person's entity (users/<who>/entity/kernel.db, the app's board app-<name>)
-    read-only, so listing never starts an agent; an app not yet moved over is read from its old entity."""
+    """An app's chat: its board on the kernel host (lab/host.py); before the move, the person's own store read-only."""
+    bid = lab.host.board_of(lab.email_of(who), name)
+    if bid:
+        try:
+            rows = [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "model")} for m in lab.host.messages(bid).get("messages") or []]
+        except Exception:  # noqa: BLE001 - the host down: nothing to show rather than an error page
+            rows = []
+        for r in rows:
+            if r["kind"] == "agent":
+                r["author"] = "EMWaver"
+        return rows
     for path, where in ((os.path.join(lab.users, who, "entity", "kernel.db"), "app-" + name),
                         (os.path.join(lab.users, who, "entities", name, "kernel.db"), None)):
         if not os.path.isfile(path):
@@ -75,7 +84,8 @@ def turns(lab, who, name=None):
     if name:
         return sum(1 for m in db_messages(lab, who, name) if m["kind"] == "agent")
     n = 0
-    for path in [os.path.join(lab.users, who, "entity", "events.jsonl")] + [
+    for path in [os.path.join(lab.host.state, "agents", lab.host.agent_name(who), "events.jsonl"),
+                 os.path.join(lab.users, who, "entity", "events.jsonl")] + [
             os.path.join(lab.users, who, "entities", e, "events.jsonl") for e in
             (os.listdir(os.path.join(lab.users, who, "entities")) if os.path.isdir(os.path.join(lab.users, who, "entities")) else [])]:
         try:
@@ -88,14 +98,13 @@ def turns(lab, who, name=None):
 
 def app_state(lab, who, email, name):
     """working (a turn on this app's board), idle (the person's EMWaver is up) or asleep."""
-    sess = lab.sessions.get(who)
-    if not sess:
+    bid = lab.host.board_of(email, name)
+    if not bid:
         return "asleep"
     try:
-        rows = sess.boards.q("SELECT id FROM channels WHERE name = ?", "app-" + name)
-        return "working" if rows and sess.boards.working.get(rows[0]["id"]) else "idle"
-    except Exception:  # noqa: BLE001 - a session mid-start
-        return "idle"
+        return "working" if lab.host.messages(bid, 10 ** 12).get("working") else "idle"
+    except Exception:  # noqa: BLE001 - the host down
+        return "asleep"
 
 
 def conversations(lab):
@@ -166,12 +175,12 @@ def agents(lab):
             ents.append({"name": a["name"], "title": a["title"], "icon": a.get("icon", ""), "color": a.get("color", ""),
                          "state": state, "turns": turns(lab, who, a["name"]), "updated": a["updated"],
                          "memory": len(memory_files(lab, email, a["name"]))})
-        sess = lab.sessions.get(who)
         try:
-            busy = bool(sess and sess.busy())
-        except Exception:  # noqa: BLE001
-            busy = False
-        status = "working" if busy or "working" in states else "idle" if sess else "asleep"
+            view = lab.host.api("GET", "agents/" + lab.host.agent_name(who), timeout=10)
+        except Exception:  # noqa: BLE001 - not on the host (yet), or the host down
+            view = None
+        busy = bool(view and (view.get("busy") or view.get("board")))
+        status = "working" if busy or "working" in states else "idle" if view else "asleep"
         out.append({"who": who, "email": email, "name": (lab.billing.read(email, "person.json").get("name") or ""),
                     "picture": lab.billing.read(email, "person.json").get("picture") or "", "role": role, "status": status,
                     "apps": sorted(ents, key=lambda e: -e["updated"]), "turns": turns(lab, who),
@@ -330,6 +339,17 @@ def route(h, path, args, method, user):
         if act == "remove":
             return h.send(200, {"ok": True}) if lib.remove(slug) else h.send(404, {"error": "no such entry"})
         return h.send(404, {"error": "not found"})
+    if what == "support":  # the admins' board with the Support agent, on the kernel host
+        bid = lab.host.admin_board()
+        if method == "POST":
+            text = str((h.body(65536) or {}).get("text") or "").strip()
+            if not text:
+                return h.send(400, {"error": "write something first"})
+            return h.send(200, {"id": lab.host.post(bid, user, text)})
+        since = int(args.get("since") or 0) if str(args.get("since") or "0").isdigit() else 0
+        r = lab.host.messages(bid, since=since, wait=min(int(args.get("wait") or 0), 25) if str(args.get("wait") or "0").isdigit() else 0)
+        return h.send(200, {"board": bid, "working": r.get("working"),
+                            "messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts")} for m in r.get("messages", [])]})
     if what == "agents":
         return h.send(200, {"agents": agents(lab)})
     if what == "agent-memory":
@@ -353,7 +373,14 @@ def route(h, path, args, method, user):
                         return h.send(400, {"error": f"that does not look like an {kind.title()} key ({prefix}…)"})
                     cfg[kind + "_key"] = key
             cfg.pop("subscribers_on", None)
+            keys_before = {k: lab.models.read().get(k) for k in ("anthropic_key", "openrouter_key")}
             models.write(cfg)
+            import threading
+            if any(cfg.get(k) != v for k, v in keys_before.items()):  # the host's provider keys: it restarts with them
+                import signal
+                threading.Timer(1.0, lambda: os.kill(os.getppid(), signal.SIGTERM)).start()
+            else:
+                threading.Thread(target=lab.host.refresh, daemon=True).start()
             return h.send(200, {"ok": True})
         keys = {k: {"set": bool(cfg.get(k + "_key")), "last4": (cfg.get(k + "_key") or "")[-4:] or None} for k in ("anthropic", "openrouter")}
         return h.send(200, {"claude": lg.who("claude"), "chatgpt": lg.who("chatgpt"),

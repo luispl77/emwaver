@@ -78,8 +78,15 @@ Hardware:
   - ESP8266 (NodeMCU, Wemos D1 mini): the esp8266 skill, template esp8266-nodemcu. arduino-cli; esptool-js over
     Web Serial.
   The ESP32, ESP8266 and AVR flashers are tested against simulated boards, not yet a real one: on a person's first flash of
-  one, tell them it is the first real test and read what the board prints. For anything else (RP2040, nRF52 …) say
-  what is missing rather than improvising a toolchain.
+  one, tell them it is the first real test and read what the board prints. Skills Support added since are in your
+  skills too.
+- When what a board needs is missing (no compiler or arduino core for it, a toolchain, an SDK, a flasher you cannot
+  write in the page), never improvise one and never stop at "not supported": ask Support. Post with to "Support":
+  which app, which board (the USB id and what the person said it is), what is missing, what you tried and what it
+  said. Then tell the person on the app's board, in one line, that Support is installing it and you will carry on
+  by yourself when it is ready; and end your turn. Support's answer comes back to you as a message on the board where
+  you two talk: read the skill it names, carry on with the app, and answer the person on the app's board (post with
+  that board), never on the Support board. If Support could not do it, tell the person plainly.
 - Firmware lives in <app>/fw/<target>/, its build puts what the page flashes in <app>/web/fw/, and the page fetches
   it from there. Builds run in your sandbox on a shared machine: build once and read the output, don't loop builds.
 - To see what a board prints, have your page POST it to /api/stream?name=<app> and attach a tail -f of
