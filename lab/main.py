@@ -71,7 +71,8 @@ OPTIONS = [("openrouter:deepseek/deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash
            ("login:claude-sonnet-5-5", "Claude Sonnet 5.5", "our Claude login"),
            ("login:claude-opus-5-5", "Claude Opus 5.5", "our Claude login"),
            ("login:gpt-5.5", "GPT-5.5", "our ChatGPT login"),
-           ("anthropic:claude-sonnet-5-5", "Claude Sonnet 5.5", "Anthropic API key")]
+           ("anthropic:claude-sonnet-5-5", "Claude Sonnet 5.5", "Anthropic API key"),
+           ("anthropic:claude-opus-5-5", "Claude Opus 5.5", "Anthropic API key")]
 OPENROUTER = "https://openrouter.ai/api/v1"
 LIVE = ("active", "trialing", "past_due")  # past_due: Stripe is still retrying the card
 UI = os.path.join(LAB, "ui")
