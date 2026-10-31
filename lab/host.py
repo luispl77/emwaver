@@ -196,6 +196,33 @@ class Host:
     def messages(self, bid, since=0, wait=0):
         return self.api("GET", f"boards/{bid}/messages", query={"since": since, **({"wait": wait} if wait else {})}, timeout=wait + 30)
 
+    ITEM_KEYS = ("kind", "text", "at", "name", "argsText", "resultText", "status", "isError", "interim", "id")
+
+    def record(self, email, bid, since=0):
+        """What the person's EMWaver did in that app's chat (its turns there, the host's record of board `bid`, thread 0):
+        each item cut to what the page draws; a tool's output to its last 4 KB."""
+        r = self.api("GET", f"agents/{self.agent_name(self.lab.who(email))}/record", query={"board": bid, "thread": 0, "since": since})
+        items = []
+        for i in r.get("items") or []:
+            if i.get("kind") not in ("user", "assistant", "thinking", "tool", "note", "error"):
+                continue
+            i = {k: i[k] for k in self.ITEM_KEYS if k in i}
+            if isinstance(i.get("resultText"), str) and len(i["resultText"]) > 4096:
+                i["resultText"] = "…" + i["resultText"][-4096:]
+            items.append(i)
+        live = r.get("live") or ""
+        return {"status": r.get("status"), "busy": bool(r.get("busy")), "total": r.get("total") or 0, "items": items,
+                "live": live[-4096:] if isinstance(live, str) else "", "error": r.get("error") or ""}
+
+    def stop(self, email, bid):
+        """Stop the person's EMWaver when its turn runs on board `bid`; False when it is not working there."""
+        name = self.agent_name(self.lab.who(email))
+        working = (self.messages(bid) or {}).get("working")
+        if not working:
+            return False
+        self.api("POST", f"agents/{name}/stop", {})
+        return True
+
     def file(self, fid, email):
         return self.api("GET", f"files/{fid}", query={"email": email})
 

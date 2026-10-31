@@ -852,7 +852,7 @@ class Handler(BaseHTTPRequestHandler):
                              f"it needs (its firmware, from {name}/fw/ and its README) so its page can flash it.")
             return self.send(200, {"name": name})
         app = str(args.get("app") or "")
-        if path in ("/api/messages", "/api/post") or path.startswith("/api/file/"):
+        if path in ("/api/messages", "/api/post", "/api/turns", "/api/stop") or path.startswith("/api/file/"):
             bid = lab.session(user["email"], app) if APP_NAME.fullmatch(app) else None
             if not bid:
                 return self.send(404, {"error": "no such app"})
@@ -868,6 +868,14 @@ class Handler(BaseHTTPRequestHandler):
             if not text and not uploads:
                 return self.send(400, {"error": "empty message"})
             return self.send(200, {"id": lab.host.post(bid, user, text, uploads)})
+        if path == "/api/turns":  # the agent's work in this app's chat (Luís 30647, as Cbrettos): steps, thinking, live output
+            try:
+                r = lab.host.record(user["email"], bid, int(args.get("since", 0) or 0))
+            except HostError as e:
+                return self.send(502, {"error": e.text[:300]})
+            return self.send(200, r)
+        if path == "/api/stop" and method == "POST":  # Stop: the turn running in this app's chat, not one elsewhere
+            return self.send(200, {"stopped": lab.host.stop(user["email"], bid)})
         if path == "/api/templates/save" and method == "POST":
             name = str((self.body(4096) or {}).get("app", ""))
             if not lab.describe(lab.apps(user["email"]), name):
