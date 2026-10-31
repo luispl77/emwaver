@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMWaver Lab · Raspberry Pi Pico</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>EMWaver Lab <span>Raspberry Pi Pico (RP2040)</span></h1>
+  <p id="support" class="warn"></p>
+</header>
+
+<main>
+  <section id="flash-sec">
+    <h2><b>1</b> Put the board in BOOTSEL</h2>
+    <p class="note">First time, or a board that is not running this firmware: unplug it, hold <kbd>BOOTSEL</kbd>, plug it in, release. A drive called <code>RPI-RP2</code> appears. After the first flash, <em>Connect</em> + <em>Reboot to BOOTSEL</em> does it with no buttons.</p>
+    <div class="row">
+      <button id="btn-connect">Connect running board</button>
+      <button id="btn-bootsel" disabled>Reboot to BOOTSEL</button>
+    </div>
+    <div class="status" id="conn-status">No port selected.</div>
+
+    <h2 style="margin-top:22px"><b>2</b> Flash</h2>
+    <p class="note">Press <em>Flash firmware</em>, then choose the <code>RPI-RP2</code> drive in the folder picker and allow writing to it. The board reboots by itself when the file is in.</p>
+    <div class="row">
+      <button id="btn-flash" class="primary">Flash firmware</button>
+      <a class="note" href="fw/blink.uf2" download>Download blink.uf2</a>
+    </div>
+    <div class="status" id="flash-status">Ready.</div>
+    <progress id="bar" max="100" value="0" hidden></progress>
+    <pre class="log" id="flash-log" aria-live="polite" hidden></pre>
+    <details>
+      <summary>Firmware &amp; flashing details</summary>
+      <ul class="note">
+        <li><code>fw/blink.uf2</code> is copied onto the <code>RPI-RP2</code> drive; the boot ROM writes the flash and restarts into it. It is checked first (UF2 blocks, chip family RP2040).</li>
+        <li>Chrome may say it cannot open that folder or ask to confirm: pick the drive itself and press <em>Edit files</em>. An error right after the last block is normal, the drive vanishes when the board reboots.</li>
+        <li>Doesn't work in your browser? Download the file and drag it onto the <code>RPI-RP2</code> drive.</li>
+        <li>BOOTSEL never touches the on-board bootloader: it is in ROM, so this cannot brick the board.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="serial-sec">
+    <h2><b>3</b> Serial console</h2>
+    <p class="note">The sketch blinks the on-board LED (GP25), prints <code>emwaver rp2040 alive N</code> every second over USB serial, and answers each line you send with <code>echo: …</code>.</p>
+    <div class="row">
+      <button id="btn-open" disabled>Open console</button>
+      <button id="btn-close" disabled>Close</button>
+    </div>
+    <div class="status" id="serial-status">Console closed.</div>
+    <pre class="term" id="term" aria-live="polite"></pre>
+    <form id="send-form" class="row">
+      <input id="send-input" placeholder="a line to send" autocomplete="off" disabled>
+      <button id="btn-send" disabled>Send</button>
+      <button type="button" id="btn-clear">Clear</button>
+    </form>
+  </section>
+</main>
+<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial and the drive picker only after you click.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
