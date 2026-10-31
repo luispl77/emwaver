@@ -430,6 +430,11 @@ async function vOverview(vb,my){
     '</div><div class="lines">';
   if(!d.model)h+='<div class="warn">No model can run — set one up in <a href="#/models">Models</a></div>';
   if(disk.free_gb!=null&&disk.free_gb<20)h+='<div class="warn">Disk is low: '+esc(gb(disk.free_gb))+' free — see <a href="#/storage">Storage</a></div>';
+  const bd=d.builds;
+  if(bd&&bd.count){
+    h+='<div class="fade">Builds, last '+bd.days+' days: '+num(bd.count)+(bd.failed?' ('+num(bd.failed)+' failed)':'')+', median '+bd.median_s.toFixed(1)+' s, p90 '+bd.p90_s.toFixed(1)+' s · '+bd.slots+' at once</div>';
+    if(bd.waited)h+='<div class="'+(bd.max_wait_s>=60?'warn':'fade')+'">'+num(bd.waited)+' build'+(bd.waited===1?'':'s')+' waited for a slot, longest '+Math.round(bd.max_wait_s)+' s'+(bd.max_wait_s>=60?': time for a second box':'')+'</div>';
+  }
   if(st.mode==='test')h+='<div class="fade">Stripe is in test mode</div>';
   else if(st.mode==='off')h+='<div class="fade">Stripe is off</div>';
   if(d.model)h+='<div class="fade">Model <span class="mono dim">'+esc(d.model)+'</span></div>';

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Every firmware build in the Lab goes through here (Luís 29719, build capacity): `lab-build <tool> <args…>` waits for
+# one of $LAB_BUILD_SLOTS build slots shared by every person on the machine, runs the real tool at low priority, and
+# appends one line to the shared build log: when, which tool and target, how long it waited and ran, its exit status.
+# No person or app is named in the log (every sandbox can read it). The wrappers beside it (arduino-cli, make) call it.
+# Without $LAB_BUILDS (outside the Lab) the tool just runs.
+tool=$1; shift
+here=$(cd "$(dirname "$0")" && pwd)
+real=$(PATH=$(printf %s "$PATH" | tr : '\n' | grep -vx "$here" | paste -sd: -) command -v "$tool") || { echo "lab-build: no $tool on PATH" >&2; exit 127; }
+dir=${LAB_BUILDS:-}
+if [ -z "$dir" ] || [ ! -w "$dir" ]; then exec "$real" "$@"; fi
+slots=${LAB_BUILD_SLOTS:-2}
+target=$(basename "$PWD")
+prev=""
+for a in "$@"; do  # the FQBN of an arduino-cli compile names the target better than the folder
+  case "$prev" in -b|--fqbn) target=$a ;; esac
+  case "$a" in --fqbn=*) target=${a#--fqbn=} ;; esac
+  prev=$a
+done
+t0=$(date +%s.%N)
+said=""
+while :; do
+  i=0
+  while [ "$i" -lt "$slots" ]; do
+    exec 9>"$dir/slot$i"
+    if flock -n 9; then break 2; fi
+    exec 9>&-
+    i=$((i + 1))
+  done
+  if [ -z "$said" ]; then echo "lab-build: all $slots build slots on this machine are busy; waiting for one" >&2; said=1; fi
+  sleep 1
+done
+t1=$(date +%s.%N)
+nice -n 10 ionice -c2 -n7 "$real" "$@"
+rc=$?
+exec 9>&-
+t2=$(date +%s.%N)
+printf '{"ts":%d,"tool":"%s","target":"%s","waited":%.1f,"secs":%.1f,"exit":%d,"slots":%d}\n' \
+  "${t2%.*}" "$tool" "$(printf %s "$target" | tr -d '"\\')" "$(awk "BEGIN{print $t1-$t0}")" "$(awk "BEGIN{print $t2-$t1}")" "$rc" "$slots" >> "$dir/log.jsonl" 2>/dev/null
+exit "$rc"

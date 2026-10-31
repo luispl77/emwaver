@@ -240,6 +240,29 @@ def usage(lab):
             "rows": sorted(rows, key=lambda r: -r["usd"])}
 
 
+def builds(lab, days=7):
+    """The firmware builds of the last `days` (lab/bin/lab-build's log): how many, how long, how long they waited for a
+    slot (Luís 29719: the number that says when one box is no longer enough)."""
+    path, since, rows = os.path.join(lab.state, "builds", "log.jsonl"), time.time() - days * 86400, []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(r, dict) and (r.get("ts") or 0) >= since:
+                    rows.append(r)
+    except OSError:
+        pass
+    q = lambda xs, p: sorted(xs)[min(len(xs) - 1, int(p * len(xs)))] if xs else None  # noqa: E731
+    secs, waited = [float(r.get("secs") or 0) for r in rows], [float(r.get("waited") or 0) for r in rows]
+    slots = int(os.environ.get("LAB_BUILD_SLOTS") or max(1, (os.cpu_count() or 2) - 1))  # as main.BUILD_SLOTS
+    return {"days": days, "count": len(rows), "failed": sum(1 for r in rows if r.get("exit")), "slots": slots,
+            "median_s": q(secs, 0.5), "p90_s": q(secs, 0.9), "waited": sum(1 for w in waited if w >= 1),
+            "max_wait_s": max(waited) if waited else None}
+
+
 def stripe_mode(lab):
     c = lab.billing.config()
     return "off" if not lab.billing.configured() else "live" if c.get("live") or str(c.get("stripe_key", "")).startswith("sk_live_") else "test"
@@ -297,7 +320,7 @@ def route(h, path, args, method, user):
                             "spend_usd": round(sum((bill.read(e, "usage.json").get(month) or {}).get("usd", 0) for _, e in people(lab)), 4),
                             "mrr_eur": len(subs) * price_eur(bill.config().get("price_label")),
                             "stripe": {"mode": stripe_mode(lab), "price_label": bill.config().get("price_label")},
-                            "disk": disk(lab.state), "model": lab.models.spec("admins")})
+                            "disk": disk(lab.state), "model": lab.models.spec("admins"), "builds": builds(lab)})
     if what == "users":
         return h.send(200, {"users": users(lab)})
     if what == "apps":

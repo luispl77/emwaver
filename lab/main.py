@@ -77,6 +77,9 @@ OPENROUTER = "https://openrouter.ai/api/v1"
 LIVE = ("active", "trialing", "past_due")  # past_due: Stripe is still retrying the card
 UI = os.path.join(LAB, "ui")
 TEMPLATES = os.path.join(LAB, "templates")
+# Firmware builds at once on this machine, everyone together (Luís 29719; lab/bin/lab-build): a core left for the Lab
+# and the agents. LAB_BUILD_SLOTS overrides.
+BUILD_SLOTS = int(os.environ.get("LAB_BUILD_SLOTS") or max(1, (os.cpu_count() or 2) - 1))
 APP_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 # What a template never carries: build output, fetched vendor code, images built from source.
 SKIP = shutil.ignore_patterns("memory", "workspace", "build", "vendor", "node_modules", ".git", "*.bin", "*.elf", "*.map", "*.hex", "*.o", "*.d", "__pycache__")
@@ -500,8 +503,8 @@ class Lab:
         arduino = os.environ.get("LAB_ARDUINO") or ""
         homedir = os.path.join(state, "support", "home") if support else os.path.join(self.users, who, "home")
         os.makedirs(homedir, exist_ok=True)
-        toolchains, skills = os.path.join(state, "toolchains"), os.path.join(state, "skills")
-        for d in (toolchains, os.path.join(toolchains, "bin"), skills):
+        toolchains, skills, builds = os.path.join(state, "toolchains"), os.path.join(state, "skills"), os.path.join(state, "builds")
+        for d in (toolchains, os.path.join(toolchains, "bin"), skills, builds):
             os.makedirs(d, exist_ok=True)
         auser, adl = ((f"{state}/arduino/user", f"{state}/arduino/downloads") if admin
                       else (f"{homedir}/Arduino", f"{homedir}/.arduino-downloads"))
@@ -518,13 +521,15 @@ class Lab:
                        {"source": os.path.join(LAB, "templates"), "target": "/src/emwaver/lab/templates", "ro": True},
                        {"source": os.path.join(LAB, "bin"), "target": "/src/emwaver/lab/bin", "ro": True},
                        {"source": toolchains, "ro": True}, {"source": skills, "target": "/lab-skills", "ro": True}]
-        mounts += [{"source": homedir}, {"source": os.path.realpath(folder)}]  # /me is the entity's home, bound by the kernel
+        mounts += [{"source": homedir}, {"source": os.path.realpath(folder)},  # /me is the entity's home, bound by the kernel
+                   {"source": builds, "target": "/lab-builds"}]  # build slots + build log, shared (lab/bin/lab-build)
         policy = {
             "root": "/", "net": "on", "cgroup": False, "hostname": "support" if support else "app", "home": homedir, "mounts": mounts,
             "tmpfs": ["/tmp", "/run", "/home", "/srv", "/mnt", "/data", "/app"] + ([] if admin or support else ["/src"]),
             "path": f"{toolchains}/bin:/src/emwaver/lab/bin:{arm}/usr/bin:{arduino}/bin:/usr/local/bin:/usr/bin:/bin",
             "env": {"LANG": "C.UTF-8", "TERM": "dumb", "PYTHONDONTWRITEBYTECODE": "1", "LAB_URL": os.environ.get("LAB_URL", ""),
-                    "LAB_ARM": os.environ.get("LAB_ARM", ""), "LAB_TOOLCHAINS": toolchains, "ARDUINO_DIRECTORIES_DATA": f"{state}/arduino/data",
+                    "LAB_ARM": os.environ.get("LAB_ARM", ""), "LAB_TOOLCHAINS": toolchains,
+                    "LAB_BUILDS": "/lab-builds", "LAB_BUILD_SLOTS": str(BUILD_SLOTS), "ARDUINO_DIRECTORIES_DATA": f"{state}/arduino/data",
                     "ARDUINO_DIRECTORIES_USER": auser, "ARDUINO_DIRECTORIES_DOWNLOADS": adl,
                     "ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS": "https://espressif.github.io/arduino-esp32/package_esp32_index.json,https://arduino.esp8266.com/stable/package_esp8266com_index.json"}}
         return policy

@@ -1,0 +1,7 @@
+#!/bin/sh
+# arduino-cli for the Lab: a compile takes a build slot and is logged (lab-build); everything else runs as is.
+case " $* " in
+  *" compile "*) exec "$(dirname "$0")/lab-build" arduino-cli "$@" ;;
+esac
+here=$(cd "$(dirname "$0")" && pwd)
+exec env PATH="$(printf %s "$PATH" | tr : '\n' | grep -vx "$here" | paste -sd: -)" arduino-cli "$@"

@@ -1,0 +1,8 @@
+#!/bin/sh
+# make for the Lab: the top-level make of a build takes a build slot and is logged (lab-build); the makes it runs
+# (MAKELEVEL set) and `make clean` run as they are.
+if [ -n "${MAKELEVEL:-}" ] || [ "${1:-}" = clean ]; then
+  here=$(cd "$(dirname "$0")" && pwd)
+  exec env PATH="$(printf %s "$PATH" | tr : '\n' | grep -vx "$here" | paste -sd: -)" make "$@"
+fi
+exec "$(dirname "$0")/lab-build" make "$@"
