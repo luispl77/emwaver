@@ -183,7 +183,7 @@ body[data-auth="in"] #home .sub{display:none}
 .aic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .aic.new{background:rgba(255,255,255,.07);border:1.5px dashed rgba(232,238,246,.4);box-shadow:none}
 #shelfSec{width:100%}
-#libSec{width:100%;margin-top:18px}
+#homeLib{width:100%;margin-top:18px}
 #libShelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px;margin:-2px}
 #libShelf::-webkit-scrollbar{display:none}
 .lcard{flex:none;width:250px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;
@@ -759,7 +759,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
             </div>
             <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
           </form>
-          <div id="libSec" hidden><div id="shelfHead"><span>From the library</span><span class="shr"><button type="button" id="libAll" aria-haspopup="dialog">See all ›</button></span></div><div id="libShelf"></div></div>
+          <div id="homeLib" hidden><div id="shelfHead"><span>From the library</span><span class="shr"><button type="button" id="libAll" aria-haspopup="dialog">See all ›</button></span></div><div id="libShelf"></div></div>
           <div id="tplSec" hidden><div id="tplList"></div></div>
           <footer id="foot">
             <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div>
@@ -1114,7 +1114,7 @@ async function copyLib(slug){
   libBusy[slug]=false;renderLib();renderLibShelf();
 }
 function renderLibShelf(){
-  const sec=$('#libSec'),list=((lib&&lib.apps)||[]).slice().sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
+  const sec=$('#homeLib'),list=((lib&&lib.apps)||[]).slice().sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
   sec.hidden=!list.length;if(!list.length)return;
   const label={};((lib&&lib.categories)||[]).forEach(c=>label[c.id]=c.label);
   $('#libShelf').innerHTML=list.slice(0,10).map(a=>{const busy=libBusy[a.slug];
