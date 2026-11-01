@@ -89,6 +89,29 @@ def b64url(s):
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
+# A chat file opened in the page (its viewers, Luís 2026-11-01: datasheets, pinouts, photos): these types show inline,
+# every other one is a download. Markup never runs from here: html, xml and scripts go out as plain text, an svg only
+# as an image (sandboxed if opened directly), and nothing is sniffed into something else.
+INLINE = re.compile(r"image/(png|jpeg|gif|webp|avif|bmp|svg\+xml)|application/pdf|text/plain|audio/[\w.+-]+|video/[\w.+-]+")
+AS_TEXT = re.compile(r"text/[\w.+-]+|application/(json|xml|javascript|ecmascript|x-javascript|xhtml\+xml|x-sh|x-python|toml|yaml|x-yaml)|[\w.-]+/[\w.-]+\+(xml|json)")
+
+
+def file_headers(mime, name, download=False):
+    """The Content-Type and headers a chat file is served with: its stored mime (else the name's), inline for what the
+    viewers show, `download` (?dl=1) as an attachment."""
+    mime = (mime or "").split(";")[0].strip().lower() or mimetypes.guess_type(name or "")[0] or "application/octet-stream"
+    if mime != "image/svg+xml" and AS_TEXT.fullmatch(mime):
+        mime = "text/plain"
+    kind = mime + ("; charset=utf-8" if mime == "text/plain" else "")
+    plain = re.sub(r'[^\x20-\x7e]|["\\]', "_", name or "file")
+    how = "attachment" if download or not INLINE.fullmatch(mime) else "inline"
+    headers = [("Content-Disposition", f"{how}; filename=\"{plain}\"; filename*=UTF-8''{quote(name or 'file', safe='')}"),
+               ("X-Content-Type-Options", "nosniff")]
+    if mime != "application/pdf":  # Chrome's PDF viewer refuses a sandboxed document; nothing else needs scripts
+        headers.append(("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox"))
+    return kind, headers
+
+
 def device_filters(d):
     """app.json "device": the picker filters the Lab's Connect board uses (Luís 31031: connecting moves out of the app):
     {"serial": [{usbVendorId, usbProductId?}], "usb": [{vendorId, productId?}]}, numbers only, at most 8 each."""
@@ -611,6 +634,19 @@ class Lab:
                 "board": str(meta.get("board") or ""), "icon": str(meta.get("icon") or "")[:24],
                 "color": str(meta.get("color") or "")[:16], "updated": int(newest), "device": device_filters(meta.get("device"))}
 
+    def file(self, fid, email):
+        """A message's file from the host (GET /v1/files/<id>): its bytes, mime and name. Host.api keeps only the body (and
+        would parse a .json file's), so this reads the response itself, for the type and name the page's viewers need."""
+        h = self.host
+        req = urllib.request.Request(f"{h.url}/v1/files/{int(fid)}?" + urllib.parse.urlencode({"email": email}),
+                                     headers={"Authorization": "Bearer " + h.key} if h.key else {})
+        try:
+            with urllib.request.urlopen(req, timeout=90) as r:
+                named = re.search(r"filename\*=UTF-8''([^;\s]+)", r.headers.get("Content-Disposition") or "")
+                return r.read(), r.headers.get("Content-Type") or "", unquote(named[1]) if named else ""
+        except urllib.error.HTTPError as err:
+            raise HostError(err.code, err.read().decode(errors="replace")[:300]) from None
+
     def listed(self, root):
         found = [self.describe(root, n) for n in sorted(os.listdir(root))] if os.path.isdir(root) else []
         return [a for a in found if a]
@@ -905,10 +941,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"ok": True})
         if path.startswith("/api/file/"):
             try:
-                data, ctype = lab.host.file(int(path[10:] or 0), user["email"])
-            except (HostError, ValueError):
+                data, ctype, name = lab.file(int(path[10:] or 0), user["email"])
+            except (HostError, ValueError, OSError):
                 return self.send(404, "not found")
-            return self.send(200, data, ctype or "application/octet-stream")
+            kind, headers = file_headers(ctype, name, args.get("dl") == "1")
+            return self.send(200, data, kind, headers)
+        if path == "/api/stream" and method == "GET":  # its last lines, so a reloaded page restores its console (Luís 31054)
+            name = re.sub(r"[^\w.-]", "_", args.get("name", "device"))[:60]
+            if not lab.describe(lab.apps(user["email"]), name):
+                return self.send(404, {"error": "no such app"})
+            path_ = os.path.join(lab.apps(user["email"]), name, "workspace", "streams", name + ".log")
+            n = max(1, min(int(args.get("tail") or 300) if str(args.get("tail") or "300").isdigit() else 300, 2000))
+            try:
+                with open(path_, "rb") as f:
+                    f.seek(max(0, os.path.getsize(path_) - 256 * 1024))
+                    lines = f.read().decode("utf-8", "replace").splitlines(True)[-n:]
+            except OSError:
+                lines = []
+            return self.send(200, {"text": "".join(lines)})
         if path == "/api/stream" and method == "POST":  # a page's device output, appended to a file the agent can tail
             name = re.sub(r"[^\w.-]", "_", args.get("name", "device"))[:60]
             if not lab.describe(lab.apps(user["email"]), name):
