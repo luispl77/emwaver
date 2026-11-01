@@ -1,6 +1,6 @@
 import { parseIntelHex, flash } from './stk500.js';
 import { SerialConsole } from './serial.js';
-import { stream, logLine } from './log.js';
+import { stream, logLine, restore } from './log.js';
 import { imageHash, markFlashed, autoEnabled, autoFlash, bindToggle, onGrant } from './auto.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,6 +19,7 @@ if (!hasSerial) { $('support').textContent = 'This browser has no Web Serial. Us
 
 let port = null, busy = false;
 const term = $('term');
+restore(term);   // a reload (the Lab reloads the app when EMWaver changes it) keeps the console
 const con = new SerialConsole({
   onText: (t) => { termAdd(t); stream(t); },
   onClose: (e) => { setSerial(e ? 'Port lost: ' + e.message : 'Board unplugged or port closed.', e ? 'bad' : ''); ui(); logLine('serial: closed'); },

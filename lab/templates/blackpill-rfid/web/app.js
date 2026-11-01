@@ -1,5 +1,5 @@
 import * as dfu from './dfu.js';
-import { stream, ts } from './log.js';
+import { stream, ts, restore } from './log.js';
 import { Demux, link } from './link.js';
 import { imageHash, markFlashed, autoEnabled, autoFlash, bindToggle, onGrant, banner } from './auto.js';
 
@@ -83,6 +83,7 @@ if (hasUsb) {
 // ---------- Serial ----------
 let port = null, reader = null, writer = null, closing = false, opening = false;
 const term = $('term');
+restore(term);   // a reload (the Lab reloads the app when EMWaver changes it) keeps the console
 function setSerialStatus(msg, cls = '') { const e = $('serial-status'); e.textContent = msg; e.className = 'status ' + cls; }
 function setSerialUi(open) {
   $('btn-serial-open').disabled = open || !hasSerial; $('btn-serial-close').disabled = !open;

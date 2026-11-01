@@ -1,7 +1,7 @@
 import { flashUf2, rebootToBootsel, findRunningPort, storeDrive, storedDrive, driveReady, PICO_VID, PID_BOOTSEL } from './pico.js';
 import { imageHash, markFlashed, autoEnabled, autoFlash, bindToggle, onGrant, banner } from './auto.js';
 import { SerialConsole } from './serial.js';
-import { stream, logLine } from './log.js';
+import { stream, logLine, restore } from './log.js';
 
 const $ = (id) => document.getElementById(id);
 const FW_URL = 'fw/blink.uf2';
@@ -15,6 +15,7 @@ if (!hasFs) $('btn-flash').disabled = true;
 
 let port = null, busy = false;
 const term = $('term');
+restore(term);   // a reload (the Lab reloads the app when EMWaver changes it) keeps the console
 const con = new SerialConsole({
   onText: (t) => { termAdd(t); stream(t); },
   onClose: (e) => { setSerial(e ? 'Port lost: ' + e.message : 'Board rebooted, unplugged or port closed.', e ? 'bad' : ''); ui(); logLine('serial: closed'); },

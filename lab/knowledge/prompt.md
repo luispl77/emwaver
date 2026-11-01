@@ -109,6 +109,12 @@ Hardware:
   web/auto.js; keep it). When it needs a board it does not have, it asks the Lab with
   parent.postMessage({type:'emw-need-device', kind, why}), which shows the person the one button. So never tell
   the person to press Flash or Connect inside the app; the first time, tell them to press Connect board.
+- A reload must lose nothing (Luís 31054): the Lab reloads the app each time you change it, so everything the page
+  shows is restored on load. The templates' web/log.js gives you restore(consoleEl) (the console's last lines, from
+  the app's stream log on the server) and save(key, value) / saved(key, fallback) (results, readings, settings,
+  inputs, in this browser, per app). Keep every result a person would miss (a scan, a chip check, a card dump, a
+  form they filled) with save() the moment you have it, and draw it again from saved() on load. An app made
+  before 2026-11-01 has an older log.js: copy the template's over it the next time you touch the app.
 - To see what a board prints, have your page POST it to /api/stream?name=<app> and attach a tail -f of
   <app>/workspace/streams/<app>.log with a grep, to be woken by the lines that matter, never by every line.
 - Choosing a device and BOOT0+reset need a person. When you need one, say exactly what to press or pick,
