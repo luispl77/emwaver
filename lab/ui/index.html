@@ -179,11 +179,13 @@ body[data-auth="in"] #home .sub{display:none}
 .nameForm .hrow{justify-content:flex-end}
 /* apps, variant C (Luis 27795): recent apps on a shelf above the prompt, every app in a sheet of icons */
 .aic{--c1:#3b7bff;--c2:#0c2a80;width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
-  background:linear-gradient(145deg,var(--c1),var(--c2));box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2)}
-.aic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  background:color-mix(in srgb,var(--c1) 9%,#0d121b);border:1px solid color-mix(in srgb,var(--c1) 28%,transparent)}
+.aic svg{width:21px;height:21px;fill:none;stroke:color-mix(in srgb,var(--c1) 80%,#fff);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .aic.new{background:rgba(255,255,255,.07);border:1.5px dashed rgba(232,238,246,.4);box-shadow:none}
 #shelfSec{width:100%}
-#homeLib{width:100%;margin-top:18px}
+#homeLib{width:100%;margin-top:14px}
+#libShelf .acard{font:inherit;color:inherit;text-align:left;cursor:pointer}
+.lrow.focus{outline:1px solid var(--aqua);border-radius:12px}
 #libShelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px;margin:-2px}
 #libShelf::-webkit-scrollbar{display:none}
 .lcard{flex:none;width:262px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;
@@ -964,14 +966,15 @@ function freeName(base){
 }
 let naming=null; // {tpl, value, err, busy}
 // an app's icon: app.json "icon"/"color" (EMWaver sets them), else a guess from its words and a colour from its name
-const GUESS=[[/rfid|nfc|mifare|card|uid|badge/,'card'],[/\bir\b|infra|remote/,'wave'],[/433|\brf\b|radio|sniff|lora|cc1101/,'radio'],
+const GUESS=[[/rfid|nfc|mifare|card|uid|badge/,'nfc'],[/\bir\b|infra|remote/,'wave'],[/433|\brf\b|radio|sniff|lora|cc1101/,'radio'],
   [/temp|thermo|ds18|dht|bme|weather/,'temperature'],[/humid|soil|plant|garden|water/,'plant'],[/led|blink|neopixel|ws2812|light/,'led'],
   [/motor|servo|stepper/,'motor'],[/buzz|tone|music|sound|audio/,'music'],[/oled|lcd|display|screen|tft/,'display'],
   [/lock|door|key/,'lock'],[/wifi|esp|web/,'wifi'],[/bluetooth|ble\b/,'bluetooth'],[/timer|clock|rtc/,'clock'],
   [/robot|car|rover/,'robot'],[/game|joystick/,'game'],[/serial|console|uart|terminal/,'terminal']];
 function iconHTML(a,cls){
   const I=window.APP_ICONS||{},C=window.APP_COLORS||{},words=((a.title||'')+' '+(a.description||'')+' '+(a.board||'')+' '+a.name).toLowerCase();
-  const icon=I[a.icon]?a.icon:((GUESS.find(g=>g[0].test(words))||[0,'chip'])[1]);
+  const guess=(GUESS.find(g=>g[0].test(words))||[0,'chip'])[1];
+  const icon=I[a.icon]&&!(['chip','board'].includes(a.icon)&&guess!=='chip')?a.icon:guess;   // a specific guess beats a generic chip
   const keys=Object.keys(C);let h=0;for(const ch of a.name)h=(h*31+ch.charCodeAt(0))>>>0;
   const col=C[a.color]||C[keys[h%keys.length]]||['#3b7bff','#0c2a80'];
   return '<span class="aic'+(cls?' '+cls:'')+'" style="--c1:'+col[0]+';--c2:'+col[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(I[icon]||'')+'</svg></span>';
@@ -1045,7 +1048,7 @@ $('#appsDlg').addEventListener('click',e=>{
 
 /* the public app library (Luís 29798): GET /api/library is public; "Use this app" copies an entry into the person's apps
    (POST /api/library/use) and their agent builds the firmware. Opened from the top bar, the shelf head and #library. */
-let lib=null,libCat='all',libFail=false;
+let lib=null,libCat='all',libFail=false,libFocus='';
 const libBusy={},libErr={};
 function renderLib(){
   const C=$('#libCats'),L=$('#libList');
@@ -1059,13 +1062,14 @@ function renderLib(){
     esc(c.label)+'<i>'+(c.id==='all'?list.length:n[c.id])+'</i></button>').join('');
   const shown=list.filter(a=>libCat==='all'||a.category===libCat).sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
   L.innerHTML=shown.length?shown.map(a=>{const busy=libBusy[a.slug];
-    return '<div class="lrow">'+iconHTML(Object.assign({},a,{name:a.slug}))+
+    return '<div class="lrow'+(a.slug===libFocus?' focus':'')+'" data-slug="'+esc(a.slug)+'">'+iconHTML(Object.assign({},a,{name:a.slug}))+
       '<div class="ltx"><b>'+esc(a.title||a.slug)+'</b>'+(a.description?'<p title="'+esc(a.description)+'">'+esc(a.description)+'</p>':'')+
       '<div class="lmeta">'+[label[a.category]?'<span class="lcat">'+esc(label[a.category])+'</span>':'',a.board?esc(a.board):''].filter(Boolean).join(' · ')+'</div></div>'+
       '<div class="lact"><button type="button" class="btn primary sm" data-use-lib="'+esc(a.slug)+'"'+(busy?' disabled':'')+'>'+(busy?'Copying…':'Make my copy')+'</button>'+
       '<a class="lopen" href="/lib/'+encodeURIComponent(a.slug)+'/" target="_blank" rel="noopener" title="The original, as published: look before you copy">Try it ↗</a></div>'+
       (libErr[a.slug]?'<div class="lerr">'+esc(libErr[a.slug])+'</div>':'')+'</div>';}).join('')
     :'<div class="empty-row">No apps in the library yet.</div>';
+  if(libFocus){const r=L.querySelector('.lrow.focus');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'center'}));}
 }
 async function loadLib(){
   try{lib=await api('/api/library');libFail=false;}catch(e){libFail=true;}
@@ -1089,8 +1093,10 @@ $('#libDlg').addEventListener('click',async e=>{
   const b=e.target.closest('[data-use-lib]');if(!b)return;
   copyLib(b.dataset.useLib);
 });
-$('#libShelf').addEventListener('click',e=>{const b=e.target.closest('[data-use-lib]');if(b)copyLib(b.dataset.useLib);});
-$('#libAll').onclick=openLibrary;
+$('#libShelf').addEventListener('click',e=>{const b=e.target.closest('[data-lib-open]');if(!b)return;
+  libFocus=b.dataset.libOpen;libCat='all';openLibrary();});
+$('#libAll').onclick=()=>{libFocus='';openLibrary();};
+$('#libDlg').addEventListener('close',()=>{libFocus='';});
 /* Library apps are copied, never opened in place (Luís 31058): "Make my copy" clones the published app into the
    person's own apps, where they and their EMWaver change it freely; "Try it" opens the original read-only page. */
 let copied=null;
@@ -1116,14 +1122,8 @@ async function copyLib(slug){
 function renderLibShelf(){
   const sec=$('#homeLib'),list=((lib&&lib.apps)||[]).slice().sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
   sec.hidden=!list.length;if(!list.length)return;
-  const label={};((lib&&lib.categories)||[]).forEach(c=>label[c.id]=c.label);
-  $('#libShelf').innerHTML=list.slice(0,10).map(a=>{const busy=libBusy[a.slug];
-    return '<div class="lcard"><div class="lt">'+iconHTML(Object.assign({},a,{name:a.slug}))+'<span style="min-width:0"><b>'+esc(a.title||a.slug)+'</b>'+
-      '<span class="sub">'+esc([label[a.category],a.board].filter(Boolean).join(' · '))+'</span></span></div>'+
-      '<p title="'+esc(a.description||'')+'">'+esc(a.description||'')+'</p>'+
-      '<div class="la"><a class="btn sm" href="/lib/'+encodeURIComponent(a.slug)+'/" target="_blank" rel="noopener" title="The original, as published">Try it</a>'+
-      '<button type="button" class="btn primary sm" data-use-lib="'+esc(a.slug)+'"'+(busy?' disabled':'')+' title="Copy it into your apps, to change as you like">'+(busy?'Copying…':'Make my copy')+'</button></div>'+
-      (libErr[a.slug]?'<div class="lerr">'+esc(libErr[a.slug])+'</div>':'')+'</div>';}).join('');
+  $('#libShelf').innerHTML=list.slice(0,10).map(a=>'<button type="button" class="acard" data-lib-open="'+esc(a.slug)+'" title="'+esc(a.description||'')+'">'+
+    iconHTML(Object.assign({},a,{name:a.slug}))+'<span class="txt"><b>'+esc(a.title||a.slug)+'</b><span>'+esc(a.board||'Library')+'</span></span></button>').join('');
 }
 // #library opens it from anywhere (a link, the way back from sign-in)
 function libHash(){if(location.hash!=='#library')return false;history.replaceState(null,'',location.pathname+location.search);openLibrary();return true;}
