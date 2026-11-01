@@ -275,6 +275,10 @@ td.pub{white-space:nowrap;text-align:right;width:1%}
 .pick{display:grid;grid-template-columns:220px 1fr;gap:12px 24px;padding:14px 0;border-top:1px solid var(--line)}
 .pick:first-of-type{border-top:0}
 @media (max-width:899px){.pick{grid-template-columns:1fr}}
+#side a{display:flex;align-items:center;gap:10px}
+#side a .ni{width:17px;height:17px;flex:none;opacity:.7}
+#side a.on .ni,#side a:hover .ni{opacity:1}
+.plusBtn{margin-left:8px}
 </style>
 </head>
 <body>
@@ -286,24 +290,24 @@ td.pub{white-space:nowrap;text-align:right;width:1%}
 </header>
 <div id="wrap">
   <nav id="side">
-    <a href="#/" data-r="/">Overview</a>
+    <a href="#/" data-r="/"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Overview</a>
     <div class="micro grp">People</div>
-    <a href="#/users" data-r="/users">Users</a>
-    <a href="#/signups" data-r="/signups">Sign-ups</a>
+    <a href="#/users" data-r="/users"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>Users</a>
+    <a href="#/signups" data-r="/signups"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 11-5.7"/><path d="M19 14v6M16 17h6"/></svg>Sign-ups</a>
     <div class="micro grp">Agent</div>
-    <a href="#/agents" data-r="/agents">Agents</a>
-    <a href="#/support" data-r="/support">Support</a>
-    <a href="#/conversations" data-r="/conversations">Conversations</a>
-    <a href="#/apps" data-r="/apps">Apps</a>
-    <a href="#/library" data-r="/library">Library</a>
-    <a href="#/models" data-r="/models">Models</a>
+    <a href="#/agents" data-r="/agents"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/></svg>Agents</a>
+    <a href="#/support" data-r="/support"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Support</a>
+    <a href="#/conversations" data-r="/conversations"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Conversations</a>
+    <a href="#/apps" data-r="/apps"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Apps</a>
+    <a href="#/library" data-r="/library"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h4v15H4zM10 4.5h4v15h-4z"/><path d="M15.5 5.6l3.9-1 3.6 14.3-3.9 1z"/></svg>Library</a>
+    <a href="#/models" data-r="/models"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Models</a>
     <div class="micro grp">Money</div>
-    <a href="#/usage" data-r="/usage">Usage</a>
-    <a href="#/subscriptions" data-r="/subscriptions">Subscriptions</a>
-    <a href="#/ads" data-r="/ads">Ads</a>
+    <a href="#/usage" data-r="/usage"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Usage</a>
+    <a href="#/subscriptions" data-r="/subscriptions"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Subscriptions</a>
+    <a href="#/ads" data-r="/ads"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Ads</a>
     <div class="micro grp">Operations</div>
-    <a href="#/settings" data-r="/settings">Settings</a>
-    <a href="#/storage" data-r="/storage">Storage</a>
+    <a href="#/settings" data-r="/settings"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
+    <a href="#/storage" data-r="/storage"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></svg>Storage</a>
   </nav>
   <main id="view"><div id="viewIn"></div></main>
 </div>
@@ -449,14 +453,23 @@ async function vUsers(vb,my){
   let h='<div class="tw"><table class="stack"><thead><tr><th>Email</th><th>Role</th><th class="hn">Plan</th><th>Used this month</th><th class="n hn">Apps</th><th class="hn">Last active</th><th class="hn">Since</th></tr></thead><tbody>';
   for(const u of us){
     const p=u.plan;
-    const plan=p?status(p.status)+(p.ending?' <span class="fade">· ending</span>':''):'<span class="fade">—</span>';
+    const live=p&&['active','trialing','past_due'].includes(p.status);
+    const plan=(p?status(p.status)+(p.comp&&live?' <span class="tag" title="Given by an admin, no Stripe">free</span>':'')+(p.ending?' <span class="fade">· ending</span>':''):'<span class="fade">—</span>');
+    const plusB=(u.role==='admin'||(live&&!p.comp)?'':'<button class="btn sm plusBtn" data-plus="'+(live?'0':'1')+'" data-who="'+esc(u.who)+'" data-em="'+esc(u.email)+'">'+(live?'Remove Plus':'Give Plus')+'</button>');
     const used=u.role==='admin'?'<span class="fade" title="Admins are unmetered">—</span>'
       :'<span class="used">'+bar(u.used_usd,u.cap_usd)+'<span class="mono">'+esc(usd(u.used_usd))+' <span class="fade">of '+esc(usd(u.cap_usd))+'</span></span></span>';
-    h+='<tr class="click" data-who="'+esc(u.who)+'"><td class="em">'+esc(u.email||u.who)+'</td><td>'+pill(u.role)+'</td><td class="hn">'+plan+'</td><td>'+used+
+    h+='<tr class="click" data-who="'+esc(u.who)+'"><td class="em">'+esc(u.email||u.who)+'</td><td style="white-space:nowrap">'+pill(u.role)+plusB+'</td><td class="hn">'+plan+'</td><td>'+used+
       '</td><td class="n hn">'+num(u.apps)+'</td><td class="t hn">'+rel(u.last_active)+'</td><td class="t hn">'+rel(u.since)+'</td></tr>';
   }
   vb.innerHTML=h+'</tbody></table></div>';
   vb.querySelectorAll('tr[data-who]').forEach(tr=>tr.onclick=()=>{location.hash='#/apps?who='+encodeURIComponent(tr.dataset.who);});
+  vb.querySelectorAll('.plusBtn').forEach(bt=>bt.onclick=async e=>{
+    e.stopPropagation();const give=bt.dataset.plus==='1';
+    if(!give&&!confirm('Remove the free Plus from '+bt.dataset.em+'?'))return;
+    bt.disabled=true;
+    try{await jpost('/api/console/users/plan',{who:bt.dataset.who,plus:give});toast((give?'Plus given to ':'Plus removed from ')+bt.dataset.em);render();}
+    catch(err){bt.disabled=false;if(!(err instanceof Gate))toast('Could not change the plan: '+(err.message||err),true);}
+  });
 }
 
 /* ---------- sign-ups ---------- */

@@ -142,7 +142,7 @@ def users(lab):
         out.append({"who": who, "email": email, "role": lab.role(email),
                     "since": person.get("since") or int(os.path.getctime(os.path.join(lab.users, who))),
                     "last_active": last_active(lab, who), "apps": len(lab.listed(lab.apps(email))),
-                    "plan": {k: plan.get(k) for k in ("status", "customer")} | {"renews": plan.get("period_end"),
+                    "plan": {k: plan.get(k) for k in ("status", "customer", "comp")} | {"renews": plan.get("period_end"),
                                                                                   "ending": bool(plan.get("cancel_at_period_end"))}
                     if plan else None,
                     "used_usd": round(bill.spent(email), 4), "cap_usd": bill.cap()})
@@ -323,6 +323,26 @@ def route(h, path, args, method, user):
                             "disk": disk(lab.state), "model": lab.models.spec("admins"), "builds": builds(lab)})
     if what == "users":
         return h.send(200, {"users": users(lab)})
+    if what == "users/plan" and method == "POST":  # Plus given by an admin, no Stripe (Luís 31037): plan.json comp
+        body = h.body(4096) or {}
+        who = str(body.get("who", ""))
+        email = lab.email_of(who) if who in os.listdir(lab.users) else None
+        if not email:
+            return h.send(404, {"error": "no such person"})
+        if email in lab.admins:
+            return h.send(400, {"error": "admins are unmetered already"})
+        with bill.lock:
+            plan = bill.plan(email)
+            if body.get("plus"):
+                if plan.get("status") in ("active", "trialing", "past_due") and not plan.get("comp"):
+                    return h.send(400, {"error": "they already pay for Plus"})
+                plan.update(email=email, status="active", comp=True, granted_by=user["email"], granted_at=int(time.time()))
+            else:
+                if not plan.get("comp"):
+                    return h.send(400, {"error": "their Plus is a Stripe subscription: cancel it in Stripe"})
+                plan.update(status="canceled", comp=False, removed_by=user["email"], removed_at=int(time.time()))
+            bill.write(email, "plan.json", plan)
+        return h.send(200, {"ok": True, "role": lab.role(email)})
     if what == "apps":
         return h.send(200, {"apps": apps(lab)})
     if what == "chat":
