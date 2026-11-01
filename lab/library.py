@@ -94,7 +94,9 @@ class Library:
             return None
         app = os.path.join(self.root, slug, "app")
         readme = ""
-        for name in ("fw/README.md", "README.md"):
+        fw = os.path.join(app, "fw")
+        subs = sorted(f"fw/{d}/README.md" for d in os.listdir(fw) if os.path.isdir(os.path.join(fw, d))) if os.path.isdir(fw) else []
+        for name in ["fw/README.md", "README.md"] + subs:  # the sketch's own README (fw/<sketch>/README.md) too
             try:
                 with open(os.path.join(app, name), encoding="utf-8") as f:
                     readme = f.read()[:6000]
@@ -105,7 +107,7 @@ class Library:
         for d, _, fs in os.walk(app):
             for f in sorted(fs):
                 rel = os.path.relpath(os.path.join(d, f), app)
-                if not rel.startswith(("web/vendor", "fw/vendor")) and len(files) < 60:
+                if rel not in ("AGENTS.md", "app.json") and not rel.startswith(("web/vendor", "fw/vendor", ".")) and len(files) < 60:
                     files.append(rel)
         return {**self.view(e), "readme": readme, "files": sorted(files), "has_page": os.path.isfile(os.path.join(app, "web", "index.html"))}
 
