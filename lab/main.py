@@ -510,6 +510,7 @@ class Lab:
         self.preview = Preview(state, self.models, NAME)
         self.visits = Visits(state)
         self.library = Library(state, self.models)
+        self.library.author_of = self.author_of
         self.sessions_auth = auth.Sessions(state)
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
@@ -617,6 +618,23 @@ class Lab:
         while os.path.exists(os.path.join(self.apps(email), name)):
             name, n = f"{base}-{n}", n + 1
         return name
+
+    def author_of(self, entry):
+        """Who made a library app, as the store shows it: their sign-in name (no handle in brackets), else their email's
+        name; their picture when they signed in with one."""
+        who = ((entry or {}).get("from") or {}).get("who") or ""
+        if not who or not os.path.isdir(os.path.join(self.users, who)):
+            return None
+        try:
+            with open(os.path.join(self.users, who, "person.json"), encoding="utf-8") as f:
+                p = json.load(f)
+        except (OSError, ValueError):
+            p = {}
+        name = re.sub(r"\s*\[[^\]]*\]", "", str(p.get("name") or "")).strip()
+        if not name:
+            email = self.email_of(who) or ""
+            name = email.split("@")[0].replace(".", " ").title() if email else ""
+        return {"name": name[:60], "picture": str(p.get("picture") or "")[:400]} if name else None
 
     @staticmethod
     def describe(root, name):
@@ -771,6 +789,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"apps": [], "templates": lab.listed(TEMPLATES)})
         if path == "/api/library":  # public: the app library (Luís 29798)
             return self.send(200, lab.library.public())
+        libd = re.fullmatch(r"/api/library/app/([a-z0-9][a-z0-9-]{0,39})", path)
+        if libd:  # public: one library app's store page (Luís 31082)
+            d = lab.library.detail(libd[1])
+            return self.send(200, d) if d else self.send(404, {"error": "no such app in the library"})
         lib = re.fullmatch(r"/lib/([a-z0-9][a-z0-9-]{0,39})(/.*)?", path)
         if lib:  # public: a library app's own page, a live preview
             if not lib[2]:
@@ -868,6 +890,37 @@ class Handler(BaseHTTPRequestHandler):
             why = bill.refusal(user["email"])
             if why:
                 return self.send(402, {"error": why, "subscribe": user["role"] == "none", "open": bill.open(user["email"])})
+        if path in ("/api/apps/rename", "/api/apps/delete", "/api/apps/share") and method == "POST":  # people manage their apps (31082)
+            body = self.body(8192) or {}
+            name = str(body.get("app", ""))
+            folder = os.path.join(lab.apps(user["email"]), name)
+            if not APP_NAME.fullmatch(name) or not lab.describe(lab.apps(user["email"]), name):
+                return self.send(404, {"error": "no such app"})
+            if path.endswith("rename"):
+                title = re.sub(r"\s+", " ", str(body.get("title") or "")).strip()[:60]
+                if not title:
+                    return self.send(400, {"error": "a name, please"})
+                try:
+                    with open(os.path.join(folder, "app.json"), encoding="utf-8") as f:
+                        meta = json.load(f)
+                except (OSError, ValueError):
+                    meta = {}
+                meta["title"] = title
+                with open(os.path.join(folder, "app.json"), "w", encoding="utf-8") as f:
+                    json.dump(meta, f, indent=2)
+                return self.send(200, {"ok": True})
+            if path.endswith("delete"):  # kept a while in users/<who>/trash, out of the list and the agent's folder
+                trash = os.path.join(lab.users, lab.who(user["email"]), "trash")
+                os.makedirs(trash, exist_ok=True)
+                shutil.move(folder, os.path.join(trash, f"{name}-{int(time.time())}"))
+                return self.send(200, {"ok": True})
+            e = lab.library.publish(folder, user["email"], {"who": lab.who(user["email"]), "app": name}, public=False)
+            e = lab.library.entry(e["slug"]) or e  # an approved app stays public: its author's refresh goes live, flagged for a look
+            e["submitted"] = True
+            e["submitted_note"] = str(body.get("note") or "")[:400]
+            e["submitted_at"] = int(time.time())
+            lab.library.save(e)
+            return self.send(200, {"ok": True, "slug": e["slug"], "public": bool(e.get("public"))})
         if path == "/api/apps/create" and method == "POST":  # Build on home: a new app, its entity, the request in its chat
             text = str((self.body() or {}).get("text", "")).strip()
             if not text:

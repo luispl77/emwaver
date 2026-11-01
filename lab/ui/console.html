@@ -668,7 +668,7 @@ async function vLibrary(vb,my){
     api('/api/console/apps').catch(e=>{if(e instanceof Gate)throw e;return {apps:[]};})]);
   if(!live(my))return;
   lb.cats=d.categories||[];
-  const ents=(d.entries||[]).slice().sort((a,b)=>(b.published||0)-(a.published||0));
+  const ents=(d.entries||[]).slice().sort((a,b)=>(b.submitted?1:0)-(a.submitted?1:0)||(b.submitted_at||b.published||0)-(a.submitted_at||a.published||0));  // people's submissions first (31082)
   const apps=(ad.apps||[]).slice().sort((a,b)=>(a.email||a.who).localeCompare(b.email||b.who)||(a.title||a.name).localeCompare(b.title||b.name));
   const emailOf=w=>{const a=apps.find(x=>x.who===w);return a&&a.email||w;};
   const fromOf=a=>ents.find(e=>e.from&&e.from.who===a.who&&e.from.app===a.name);
@@ -697,14 +697,15 @@ async function vLibrary(vb,my){
           lb.cats.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===e.category?' selected':'')+'>'+esc(c.label)+'</option>').join('');
         const tip=(e.description||'')+'\nPublished '+(e.published?absDate(e.published,true):'?')+(e.published_by?' by '+e.published_by:'')+(e.updated?'\nUpdated '+absDate(e.updated,true):'');
         h+='<tr data-s="'+esc(e.slug)+'" class="'+(e.public?'':'off')+(e.slug===hl?' sel':'')+'"><td class="title"><div class="lt">'+aicon({name:e.slug,icon:e.icon,color:e.color})+
-          '<div><b title="'+esc(tip.trim())+'">'+esc(e.title||e.slug)+'</b><div class="d"><span class="mono">'+esc(e.slug)+'</span> · from '+esc(emailOf(f.who))+' / <span class="mono">'+esc(f.app||'?')+'</span></div></div></div></td>'+
+          '<div><b title="'+esc(tip.trim())+'">'+esc(e.title||e.slug)+'</b>'+(e.submitted?' <span class="tag" style="background:color-mix(in srgb,var(--warn,#e0a030) 22%,transparent)" title="'+esc('Sent by its author '+(e.submitted_at?absDate(e.submitted_at,true):'')+(e.submitted_note?'\n“'+e.submitted_note+'”':''))+'">'+(e.public?'Updated by author':'Submitted · review')+'</span>':'')+
+          (e.submitted&&e.submitted_note?'<div class="d">“'+esc(e.submitted_note)+'”</div>':'')+'<div class="d"><span class="mono">'+esc(e.slug)+'</span> · from '+esc(emailOf(f.who))+' / <span class="mono">'+esc(f.app||'?')+'</span></div></div></div></td>'+
           '<td><div class="cat"><select class="input csel" data-cat aria-label="Category">'+opts+'</select><span class="by '+esc(by[0])+'" title="'+esc(by[1])+'">'+esc(by[0])+'</span></div>'+
           ((e.tags||[]).length?'<div class="tg">'+e.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+'</td>'+
           '<td class="brd mono fade hn" title="'+esc(e.board)+'">'+esc(e.board||'—')+'</td><td class="n" data-l="uses">'+num(e.uses)+'</td>'+
           '<td class="sw0" data-l="public"><label class="sw" title="'+(e.public?'Public: listed on emwaver.ai':'Hidden: not listed')+'"><input type="checkbox" data-f="public"'+(e.public?' checked':'')+' aria-label="Public"><i></i></label></td>'+
           '<td class="sw0" data-l="featured"><label class="sw" title="'+(e.featured?'Featured':'Not featured')+'"><input type="checkbox" data-f="featured"'+(e.featured?' checked':'')+' aria-label="Featured"><i></i></label></td>'+
           '<td><div class="acts"><a class="linkbtn" href="'+esc(LIB+encodeURIComponent(e.slug)+'/')+'" target="_blank" rel="noopener">Open page ↗</a>'+
-          '<button class="linkbtn" data-a="edit">Edit</button><button class="linkbtn" data-a="reclassify" title="Ask the model for the category and tags again">Re-sort</button>'+
+          ''+(e.submitted&&e.public?'<button class="linkbtn" data-a="reviewed" title="Clear the flag: the refresh is fine">Looks fine</button>':'')+'<button class="linkbtn" data-a="edit">Edit</button><button class="linkbtn" data-a="reclassify" title="Ask the model for the category and tags again">Re-sort</button>'+
           '<button class="linkbtn" data-a="refresh" title="Copy the app again from '+esc(emailOf(f.who)+' / '+(f.app||''))+'">Refresh from app</button><button class="linkbtn danger" data-a="remove">Remove</button></div></td></tr>';
         if(lb.edit===e.slug)h+='<tr class="edit" data-s="'+esc(e.slug)+'"><td colspan="7"><div class="ef">'+
           '<label>Title<input class="input" data-e="title" maxlength="80" value="'+esc(e.title)+'"></label>'+
@@ -749,6 +750,7 @@ async function vLibrary(vb,my){
     const a=b.dataset.a;
     if(a==='edit'){lb.edit=lb.edit===slug?null:slug;draw();const i=vb.querySelector('tr.edit input');if(i)i.focus();}
     else if(a==='cancel'){lb.edit=null;draw();}
+    else if(a==='reviewed')post(slug,'update',{reviewed:true},()=>'Reviewed');
     else if(a==='save'){
       const v=k=>tr.querySelector('[data-e="'+k+'"]').value.trim();
       const body={title:v('title'),description:v('description'),board:v('board'),tags:v('tags').split(',').map(s=>s.trim()).filter(Boolean)};

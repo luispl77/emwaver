@@ -218,14 +218,43 @@ body[data-auth="in"] #home .sub{display:none}
 #appsSec .shead form{margin:0}
 #appsSec .shead button{background:none;border:0;color:var(--inkDim);font-size:22px;line-height:1;cursor:pointer;padding:2px 8px;border-radius:8px}
 #appsSec .shead button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
-#appsList{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 8px;justify-items:center}
-.atile{width:96px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:6px 2px;border-radius:14px;color:var(--ink);text-decoration:none;background:none;border:0;cursor:pointer;font:inherit}
-.atile:hover{background:rgba(255,255,255,.05)}
-.atile .aic{width:56px;height:56px;border-radius:15px}
-.atile .aic svg{width:28px;height:28px}
-.atile b{font-weight:400;font-size:13px;line-height:1.25;text-align:center;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* My apps (Luís 31082): one row per app, opened by a click; its ⋯ menu renames, shares to the Library or deletes it */
+#appsSec .shead span i{font-style:normal;color:var(--inkFade);font-size:13px;margin-left:7px}
+#appsList{display:flex;flex-direction:column}
+.arow{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;border-top:1px solid var(--line);padding:4px 0}
+.arow:first-child{border-top:0}
+.arow .amain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;color:var(--ink);text-decoration:none;background:none;border:0;cursor:pointer;font:inherit;text-align:left;margin:0}
+a.amain:hover,button.amain:hover{background:rgba(255,255,255,.05)}
+.arow .aic{width:44px;height:44px;border-radius:12px}
+.arow .aic svg{width:23px;height:23px}
+.arow .txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.arow .txt b{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow .txt>span{font-size:12.5px;color:var(--inkFade);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow .txt .err{font-style:normal}
+.arow .aren{cursor:default}
+.arow .aren .input{padding:5px 9px;font-size:14.5px;border-radius:9px}
+.amore{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:0;background:none;color:var(--inkDim);cursor:pointer;margin-right:4px}
+.amore:hover,.amore[aria-expanded="true"]{background:rgba(255,255,255,.08);color:var(--ink)}
+.amenu{position:absolute;right:4px;top:calc(100% - 4px);z-index:5;min-width:200px;padding:5px;border-radius:12px;background:#131b28;border:1px solid rgba(232,238,246,.16);box-shadow:0 16px 40px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.amenu.up{top:auto;bottom:calc(100% - 4px)}
+.amenu button{background:none;border:0;text-align:left;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--ink);display:flex;gap:10px;align-items:center}
+.amenu button svg{width:16px;height:16px;flex:none;color:var(--inkDim)}
+.amenu button:hover,.amenu button:focus-visible{background:rgba(255,255,255,.07);outline:none}
+.amenu button.del,.amenu button.del svg{color:var(--danger)}
+.amenu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.apanel{flex-basis:100%;margin:2px 8px 10px 64px;padding:12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid var(--line);font-size:13.5px;color:var(--inkDim)}
+.apanel p{margin:0 0 10px}.apanel p b{color:var(--ink);font-weight:500}
+.apanel textarea{resize:vertical;min-height:58px;font-size:13.5px;margin-bottom:10px;display:block}
+.apanel .abtns{display:flex;gap:8px;align-items:center}
+.apanel .err{margin-top:8px}
+.apanel.del{border-color:rgba(255,92,110,.35);background:rgba(255,92,110,.06)}
+.apanel.ok{color:var(--sky);border-color:rgba(46,230,240,.35);background:rgba(46,230,240,.07);padding:9px 12px}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#1c0307;font-weight:600}
+.btn.danger:hover{background:#ff7d8b}
 .empty-row{grid-column:1/-1;padding:14px;color:var(--inkFade);font-size:14px}
-@media (max-width:899px){.acard{width:176px}#appsDlg{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:78vh}}
+@media (max-width:899px){.acard{width:176px}#appsDlg{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:78vh}
+  #appsSec{padding-bottom:max(18px,env(safe-area-inset-bottom))}.apanel{margin-left:8px}
+  .amenu,.amenu.up{position:static;flex-basis:100%;margin:2px 8px 10px;box-shadow:none;background:rgba(255,255,255,.035)}.amenu button{padding:11px 10px}}
 /* the public app library (Luís 29798): the same sheet as All apps, entries as rows divided by hairlines, no cards */
 #myAppsBtn{color:var(--inkDim);border-color:transparent;background:none;gap:6px}
 #myAppsBtn:hover{color:var(--ink);background:var(--card)}
@@ -248,7 +277,19 @@ body[data-auth="in"] #home .sub{display:none}
 #libCats .pill{font-size:13px;padding:4px 12px}
 #libCats .pill i{font-style:normal;color:var(--inkFade);margin-left:5px;font-size:12px}
 #libCats .pill.on{color:var(--ink);border-color:rgba(46,230,240,.45);background:rgba(46,230,240,.07)}
-.lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 2px;border-top:1px solid var(--line)}
+.lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 8px;margin:0 -6px;border-top:1px solid var(--line);cursor:pointer;border-radius:12px}
+.lrow:hover{background:rgba(255,255,255,.035)}
+.lrow:hover+.lrow,.lrow.focus+.lrow{border-top-color:transparent}
+.lrow .lhd{display:flex;align-items:center;gap:8px;min-width:0}
+.lrow .lname{font-weight:500;font-size:15px;line-height:1.3;color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .lname:hover{text-decoration:underline;text-decoration-color:var(--inkFade)}
+.ltag{flex:none;font-size:10.5px;font-weight:500;letter-spacing:.02em;line-height:1;padding:3px 7px;border-radius:999px;color:var(--copper);border:1px solid rgba(255,176,32,.38);background:rgba(255,176,32,.07)}
+.lby{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--inkDim);margin-top:3px;min-width:0;white-space:nowrap}
+.lby>span{overflow:hidden;text-overflow:ellipsis}
+.lby .dot{color:var(--inkFade)}
+.lav{--avc:#2a4a6a;width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;flex:none;overflow:hidden;font-size:10px;font-weight:600;line-height:1;color:#fff;background:var(--avc)}
+.lav img{width:100%;height:100%;object-fit:cover;display:block}
+.lby.big{font-size:13.5px;gap:8px;margin-top:6px}.lby.big .lav{width:22px;height:22px;font-size:11.5px}
 .lrow .aic{width:48px;height:48px;border-radius:13px}
 .lrow .aic svg{width:25px;height:25px}
 .lrow .ltx{min-width:0}
@@ -261,8 +302,48 @@ body[data-auth="in"] #home .sub{display:none}
 .lrow .lopen:hover{color:var(--ink)}
 .lrow .lerr{grid-column:2/-1;font-size:12.5px;color:var(--danger)}
 #libList .empty-row{padding:22px 2px;border-top:1px solid var(--line)}
+/* a Library app's own page (Luís 31082, "app store like"): a view inside the same dialog, ‹ Back to the list */
+#libSec .shead .lback{font-size:14px;color:var(--inkDim);padding:5px 12px 5px 6px;display:flex;align-items:center;gap:4px}
+#libSec .shead .lback svg{width:16px;height:16px}
+#libDlg.page{height:min(720px,86vh)}
+#libDlg.page .shead{position:sticky;top:0;z-index:3;background:#0e131c;margin:0 -18px;padding:10px 18px 8px 12px}
+#libPage{display:flex;flex-direction:column;gap:18px;padding:10px 2px 6px}
+.lphero{display:flex;gap:18px;align-items:center;min-width:0}
+.lphero .aic{width:92px;height:92px;border-radius:24px}
+.lphero .aic svg{width:46px;height:46px;stroke-width:1.4}
+.lphtx{min-width:0}
+.lphero h2{margin:0;font-size:23px;font-weight:500;line-height:1.2;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lpchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.lchip{font-size:12px;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--inkDim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lchip.cat{color:var(--sky);border-color:rgba(46,230,240,.32)}
+.lpstat{font-size:12.5px;color:var(--inkFade);margin-top:7px}
+.lpact{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-left:110px}
+.lpact .btn{padding:8px 20px;font-size:14px;border-radius:11px;justify-content:center}
+.lpact .lerr{flex-basis:100%;font-size:12.5px;color:var(--danger)}
+.lpprev iframe{display:block;width:100%;height:360px;border:1px solid var(--line);border-radius:14px;background:var(--paper2)}
+.lpnote{font-size:12.5px;color:var(--inkFade);margin:7px 2px 0}
+.lpsec{border-top:1px solid var(--line);padding-top:14px}
+.lpsec>h3{margin:0 0 10px;font:500 10.5px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--inkFade)}
+.lpsec>h3 i{font-style:normal;letter-spacing:.04em;text-transform:none;margin-left:6px}
+.lpdesc{margin:0 0 12px;font-size:14.5px;line-height:1.5;color:var(--ink)}
+.lpread{font-size:14px;line-height:1.55;color:var(--inkDim)}
+.lpread h3{color:var(--ink);margin-top:14px}
+.lpwait{margin:0;font-size:13px;color:var(--inkFade)}
+.lpfiles{font-family:var(--mono);font-size:12.5px}
+.lpfiles .fg{font-size:11px;color:var(--inkFade);margin:10px 0 4px}.lpfiles .fg:first-child{margin-top:0}
+.lpfiles ul{list-style:none;margin:0;padding:0 0 0 12px;border-left:1px solid var(--line)}
+.lpfiles li{padding:2px 0;color:var(--inkDim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lpfiles:not(.all) .more{display:none}
+.lpmore{background:none;border:0;padding:8px 0 0;color:var(--aquaBright);cursor:pointer;font-size:13px}
+.lpmore:hover{text-decoration:underline}
+.lpgone{padding:30px 2px;color:var(--inkDim);font-size:14px}
 @media (max-width:899px){#libDlg{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:86vh}#libSec{padding:4px 16px max(16px,env(safe-area-inset-bottom))}
-  #libCats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 10px}#libCats::-webkit-scrollbar{display:none}#libCats .pill{flex:none}}
+  #libCats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 10px}#libCats::-webkit-scrollbar{display:none}#libCats .pill{flex:none}
+  #libDlg.page{height:86vh}#libDlg.page #libSec{padding-bottom:0}#libDlg.page .shead{margin:0 -16px;padding:8px 16px 8px 10px}#libPage{padding:10px 0 0}
+  .lphero{gap:14px}.lphero .aic{width:68px;height:68px;border-radius:18px}.lphero .aic svg{width:34px;height:34px}.lphero h2{font-size:19px}
+  .lpact{order:99;position:sticky;bottom:0;z-index:3;margin:0 -16px;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:#0e131c;border-top:1px solid var(--line)}
+  .lpact .btn{flex:1}
+  .lpprev iframe{height:260px}}
 @media (max-width:560px){.lrow{grid-template-columns:auto minmax(0,1fr);align-items:start}.lrow .lact{grid-column:2;flex-direction:row;align-items:center;gap:14px;margin-top:6px}.lrow .lerr{grid-column:2}}
 /* the film behind Home: the real footage, muted and looping; shaded only at the top bar and under the dock */
 #bgv{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--paper)}
@@ -713,8 +794,8 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   </div>
 </section>
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
-<dialog id="appsDlg" aria-label="All apps"><div id="appsSec"><div class="shead"><span>All apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
-<dialog id="libDlg" aria-label="Library"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span>Library</span><form method="dialog"><button aria-label="Close">×</button></form></div><p class="lsub">Ready-made apps. Try one as it is, or make your own copy to change (the original stays as published); <span class="agentName">EMWaver</span> builds its firmware.</p><div id="libCats" role="tablist" aria-label="Categories"></div><div id="libList"></div></div></dialog>
+<dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
+<dialog id="libDlg" aria-label="Library"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Library</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><p class="lsub">Ready-made apps. Try one as it is, or make your own copy to change (the original stays as published); <span class="agentName">EMWaver</span> builds its firmware.</p><div id="libCats" role="tablist" aria-label="Categories"></div><div id="libList"></div></div><div id="libPage" hidden></div></div></dialog>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
@@ -994,8 +1075,79 @@ function cardHTML(a){
   return '<a class="acard" href="#app='+esc(a.name)+'" title="'+esc(a.description||'')+'">'+iconHTML(a)+
     '<span class="txt"><b>'+esc(a.title||a.name)+'</b><span>'+esc(sub)+'</span></span></a>';
 }
+/* My apps management (Luís 31082): a row per app, its ⋯ menu renames it in place (Enter saves, Esc cancels), shares it to
+   the Library (an admin reviews and publishes it) or deletes it (the server keeps it in a trash). The state outlives a re-render. */
+let amenu='',amenuKb=false,aedit=null,apanel=null;const aShared={};
+const SVG=(p,w)=>'<svg viewBox="0 0 24 24" width="'+(w||16)+'" height="'+(w||16)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 function tileHTML(a){
-  return '<a class="atile" href="#app='+esc(a.name)+'" title="'+esc(a.description||'')+'">'+iconHTML(a)+'<b>'+esc(a.title||a.name)+'</b></a>';
+  const n=a.name,t=a.title||n,dis=s=>s&&s.busy?' disabled':'';
+  const sub=[a.board,a.updated?'updated '+relTime(a.updated):''].filter(Boolean).join(' · ');
+  let h='<div class="arow" data-app="'+esc(n)+'">';
+  if(aedit&&aedit.app===n)
+    h+='<form class="amain aren">'+iconHTML(a)+'<span class="txt"><input class="input" value="'+esc(aedit.value)+'" maxlength="80" autocomplete="off" aria-label="New name for '+esc(t)+'"'+dis(aedit)+'>'+
+      '<span>'+(aedit.err?'<em class="err">'+esc(aedit.err)+'</em>':aedit.busy?'Saving…':'Enter to save · Esc to cancel')+'</span></span></form>';
+  else h+='<a class="amain" href="#app='+esc(n)+'" title="'+esc(a.description||'')+'">'+iconHTML(a)+'<span class="txt"><b>'+esc(t)+'</b><span>'+esc(sub)+'</span></span></a>';
+  h+='<button type="button" class="amore" data-amore aria-haspopup="menu" aria-expanded="'+(amenu===n)+'" aria-label="More for '+esc(t)+'" title="Rename, share or delete">'+
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>';
+  if(amenu===n)h+='<div class="amenu" role="menu" aria-label="'+esc(t)+'">'+
+    '<button type="button" role="menuitem" data-act="rename">'+SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>')+'Rename</button>'+
+    '<button type="button" role="menuitem" data-act="share">'+SVG('<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>')+'Share to Library</button><hr>'+
+    '<button type="button" role="menuitem" data-act="del" class="del">'+SVG('<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/>')+'Delete</button></div>';
+  const p=apanel&&apanel.app===n?apanel:null;
+  if(p&&p.kind==='share')
+    h+='<form class="apanel" data-panel="share"><p>Share <b>'+esc(t)+'</b> to the Library? An admin reviews it first, then publishes it for everyone to try and copy.</p>'+
+      '<textarea class="input" rows="2" maxlength="500" placeholder="A note for the reviewer (optional)"'+dis(p)+'>'+esc(p.note)+'</textarea>'+
+      '<div class="abtns"><button type="submit" class="btn primary sm"'+dis(p)+'>'+(p.busy?'Sending…':'Send for review')+'</button><button type="button" class="btn sm" data-pcancel'+dis(p)+'>Cancel</button></div>'+
+      (p.err?'<div class="err">'+esc(p.err)+'</div>':'')+'</form>';
+  else if(p&&p.kind==='del')
+    h+='<form class="apanel del" data-panel="del"><p>Delete <b>'+esc(t)+'</b>? Its chat and files go too.</p>'+
+      '<div class="abtns"><button type="submit" class="btn danger sm"'+dis(p)+'>'+(p.busy?'Deleting…':'Delete')+'</button><button type="button" class="btn sm" data-pcancel'+dis(p)+'>Cancel</button></div>'+
+      (p.err?'<div class="err">'+esc(p.err)+'</div>':'')+'</form>';
+  else if(aShared[n])h+='<div class="apanel ok" role="status">Sent for review: an admin publishes it to the Library.</div>';
+  return h+'</div>';
+}
+function renderAppsList(){
+  const L=$('#appsList'),recent=byRecent();L.style.paddingBottom='';
+  L.innerHTML='<div class="arow"><button type="button" class="amain" id="newTile"><span class="aic new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="txt"><b>New app</b><span>Describe it on Home</span></span></button></div>'+
+    (recent.length?recent.map(tileHTML).join(''):'<div class="empty-row">'+(appsFail&&!appsLoaded?'Could not load your apps.':'No apps yet.')+'</div>');
+  $('#appsHead').innerHTML='My apps'+(recent.length?'<i>'+recent.length+'</i>':'');
+  const m=L.querySelector('.amenu');
+  if(m){const d=$('#appsDlg').getBoundingClientRect();if(m.getBoundingClientRect().bottom>d.bottom-8&&m.closest('.arow').getBoundingClientRect().top-d.top>m.offsetHeight+60)m.classList.add('up');
+    // a short sheet grows to hold the whole menu, else it scrolls (never the page behind it)
+    const D=$('#appsDlg'),over=()=>m.getBoundingClientRect().bottom-(D.getBoundingClientRect().bottom-10);
+    if(over()>0){L.style.paddingBottom=over()+'px';if(over()>0)D.scrollTop+=over();}
+    if(amenuKb){amenuKb=false;m.querySelector('button').focus();}}
+  const fi=aedit&&aedit.focus&&!aedit.busy?L.querySelector('.aren input'):apanel&&apanel.focus&&!apanel.busy?L.querySelector('.apanel textarea,.apanel [type=submit]'):null;
+  if(fi){if(aedit)aedit.focus=false;if(apanel)apanel.focus=false;fi.focus();if(fi.select&&fi.tagName==='INPUT')fi.select();}
+}
+function rowOf(n){return [...document.querySelectorAll('#appsList .arow[data-app]')].find(r=>r.dataset.app===n);}
+async function renameApp(){
+  const s=aedit;if(!s||s.busy)return;
+  const a=appBy(s.app),title=s.value.trim().replace(/\s+/g,' ');
+  if(!title){s.err='Give it a name.';s.focus=true;renderAppsList();return;}
+  if(a&&title===(a.title||a.name)){aedit=null;renderAppsList();return;}
+  s.busy=true;s.err='';renderAppsList();
+  try{
+    await jpost('/api/apps/rename',{app:s.app,title});
+    if(a)a.title=title;aedit=null;renderApps();loadApps();
+    const r=rowOf(s.app);if(r)r.querySelector('.amain').focus();
+  }catch(err){s.busy=false;s.focus=true;s.err=err instanceof AuthError?'Not signed in.':'Could not rename it: '+err.message;renderAppsList();}
+}
+async function shareApp(){
+  const s=apanel;if(!s||s.busy)return;
+  s.busy=true;s.err='';renderAppsList();
+  try{await jpost('/api/apps/share',{app:s.app,note:s.note.trim()});apanel=null;aShared[s.app]=true;renderAppsList();}
+  catch(err){s.busy=false;s.err=err instanceof AuthError?'Not signed in.':'Could not send it: '+err.message;renderAppsList();}
+}
+async function deleteApp(){
+  const s=apanel;if(!s||s.busy)return;
+  s.busy=true;s.err='';renderAppsList();
+  try{
+    await jpost('/api/apps/delete',{app:s.app});
+    apanel=null;apps=apps.filter(x=>x.name!==s.app);
+    if(curApp===s.app)goHome(true);   // it was open in the frame: Home, and the frame lets go of it
+    renderApps();loadApps();
+  }catch(err){s.busy=false;s.err=err instanceof AuthError?'Not signed in.':'Could not delete it: '+err.message;renderAppsList();}
 }
 function tplHTML(){
   if(!templates.length)return '';
@@ -1016,10 +1168,9 @@ function renderApps(){
   const ae=document.activeElement;
   if(naming&&!naming.force&&ae&&ae.closest&&ae.closest('.nameForm'))return;
   if(naming)naming.force=false;
-  const L=$('#appsList');
   const recent=byRecent();
-  L.innerHTML='<button type="button" class="atile" id="newTile">'+'<span class="aic new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>New app</b></button>'+
-    (recent.length?recent.map(tileHTML).join(''):'<div class="empty-row">'+(appsFail&&!appsLoaded?'Could not load your apps.':'No apps yet.')+'</div>');
+  // a rename or share form is in use: don't rebuild the rows under the person's fingers
+  if(!(ae&&ae.closest&&ae.closest('#appsList form')))renderAppsList();
   $('#shelfSec').hidden=true;   // Luís 31076: your apps and the library open from the top bar, Home is the composer
   $('#myAppsBtn').hidden=!(signedIn&&recent.length);$('#myAppsBtn').innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>My apps<i>'+recent.length+'</i>';
   $('#shelf').innerHTML=recent.slice(0,8).map(cardHTML).join('');
@@ -1053,15 +1204,61 @@ setInterval(()=>{if(document.body.dataset.view==='home'&&!document.hidden)loadAp
 // Your apps opens over the film, like Monte Lua's Collection; picking one closes it
 $('#allBtn').onclick=()=>{loadApps();$('#appsDlg').showModal();};
 $('#appsDlg').addEventListener('click',e=>{
-  if(e.target.closest('#newTile')){$('#appsDlg').close();$('#want').focus();return;}
-  if(e.target.id==='appsDlg'||e.target.closest('.atile'))$('#appsDlg').close();});
+  const t=e.target;
+  if(t.closest('#newTile')){$('#appsDlg').close();$('#want').focus();return;}
+  if(t.id==='appsDlg'){$('#appsDlg').close();return;}
+  const row=t.closest('.arow[data-app]'),n=row&&row.dataset.app;
+  if(t.closest('[data-amore]')){amenu=amenu===n?'':n;amenuKb=!!amenu&&e.detail===0;renderAppsList();return;}
+  const act=t.closest('[data-act]');
+  if(act&&n){amenu='';const a=appBy(n),k=act.dataset.act;
+    if(k==='rename'){aedit={app:n,value:(a&&a.title)||n,busy:false,err:'',focus:true};if(apanel&&apanel.app===n)apanel=null;}
+    else{apanel={app:n,kind:k,note:'',busy:false,err:'',focus:true};delete aShared[n];if(aedit&&aedit.app===n)aedit=null;}
+    renderAppsList();return;}
+  if(t.closest('[data-pcancel]')){apanel=null;renderAppsList();return;}
+  if(amenu&&!t.closest('.amenu')){amenu='';renderAppsList();e.preventDefault();return;}   // a click off the menu only closes it
+  if(t.closest('a.amain'))$('#appsDlg').close();});
+$('#appsDlg').addEventListener('submit',e=>{
+  if(!e.target.closest('#appsList'))return;
+  e.preventDefault();
+  if(e.target.classList.contains('aren'))renameApp();
+  else if(e.target.dataset.panel==='share')shareApp();
+  else if(e.target.dataset.panel==='del')deleteApp();});
+$('#appsDlg').addEventListener('input',e=>{
+  if(aedit&&e.target.matches('.aren input')){aedit.value=e.target.value;aedit.err='';}
+  if(apanel&&e.target.matches('.apanel textarea'))apanel.note=e.target.value;});
+// Esc steps back out of a menu, a rename or a confirm before it closes the sheet
+function appsEsc(){
+  const n=aedit?aedit.app:apanel?apanel.app:amenu;
+  if(!n||(aedit&&aedit.busy)||(apanel&&apanel.busy))return !!n;
+  amenu='';aedit=null;apanel=null;renderAppsList();
+  const r=rowOf(n);if(r)r.querySelector('.amore').focus();return true;
+}
+$('#appsDlg').addEventListener('keydown',e=>{if(e.key==='Escape'&&appsEsc()){e.preventDefault();e.stopPropagation();}});
+$('#appsDlg').addEventListener('cancel',e=>{if(appsEsc())e.preventDefault();});
+$('#appsDlg').addEventListener('close',()=>{amenu='';aedit=null;apanel=null;for(const k in aShared)delete aShared[k];renderAppsList();});
 
 /* the public app library (Luís 29798): GET /api/library is public; "Use this app" copies an entry into the person's apps
    (POST /api/library/use) and their agent builds the firmware. Opened from the top bar, the shelf head and #library. */
-let lib=null,libCat='all',libFail=false,libFocus='';
-const libBusy={},libErr={};
+let lib=null,libCat='all',libFail=false,libFocus='',libPage='',libListTop=0;
+const libBusy={},libErr={},libDetail={};
+const LIB_SLUG=/^[a-z0-9][a-z0-9-]{0,39}$/;
+const copiesTxt=n=>n+(n===1?' copy':' copies');
+const libLabel=id=>{const c=((lib&&lib.categories)||[]).find(x=>x.id===id);return c?c.label:'';};
+// who published it: their picture, else their initial on a circle tinted from their name
+function avHTML(au){
+  const n=String(au.name||'').trim(),i=(n[0]||'?').toUpperCase();let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;
+  return '<span class="lav" data-i="'+esc(i)+'" style="--avc:hsl('+(h%360)+' 42% 36%)">'+
+    (au.picture?'<img src="'+esc(au.picture)+'" alt="" referrerpolicy="no-referrer" loading="lazy">':esc(i))+'</span>';
+}
+function byHTML(a,big){
+  const bits=[];
+  if(a.author&&a.author.name)bits.push(avHTML(a.author)+'<span>by '+esc(a.author.name)+'</span>');
+  if(!big&&a.uses>0)bits.push((bits.length?'<span class="dot">·</span>':'')+'<span>'+copiesTxt(a.uses)+'</span>');
+  return bits.length?'<div class="lby'+(big?' big':'')+'">'+bits.join('')+'</div>':'';
+}
 function renderLib(){
   const C=$('#libCats'),L=$('#libList');
+  if(libPage)renderLibActs();
   if(!lib){C.innerHTML='';L.innerHTML='<div class="empty-row">'+(libFail?'Could not load the library.':'Loading…')+'</div>';return;}
   const cats=lib.categories||[],list=lib.apps||[],label={};cats.forEach(c=>label[c.id]=c.label);
   const n={};list.forEach(a=>n[a.category]=(n[a.category]||0)+1);
@@ -1071,49 +1268,128 @@ function renderLib(){
   C.innerHTML=[{id:'all',label:'All'}].concat(used).map(c=>'<button type="button" class="pill'+(c.id===libCat?' on':'')+'" role="tab" aria-selected="'+(c.id===libCat)+'" data-cat="'+esc(c.id)+'">'+
     esc(c.label)+'<i>'+(c.id==='all'?list.length:n[c.id])+'</i></button>').join('');
   const shown=list.filter(a=>libCat==='all'||a.category===libCat).sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
-  L.innerHTML=shown.length?shown.map(a=>{const busy=libBusy[a.slug];
-    return '<div class="lrow'+(a.slug===libFocus?' focus':'')+'" data-slug="'+esc(a.slug)+'">'+iconHTML(Object.assign({},a,{name:a.slug}))+
-      '<div class="ltx"><b>'+esc(a.title||a.slug)+'</b>'+(a.description?'<p title="'+esc(a.description)+'">'+esc(a.description)+'</p>':'')+
+  // a row is a store card: click it (or its title) for the app's page; its buttons copy or try it as they did
+  L.innerHTML=shown.length?shown.map(a=>{const busy=libBusy[a.slug],s=esc(a.slug);
+    return '<div class="lrow'+(a.slug===libFocus?' focus':'')+'" data-slug="'+s+'">'+iconHTML(Object.assign({},a,{name:a.slug}))+
+      '<div class="ltx"><div class="lhd"><a class="lname" href="#library/'+s+'" data-lib-page="'+s+'">'+esc(a.title||a.slug)+'</a>'+(a.featured?'<span class="ltag">Featured</span>':'')+'</div>'+
+      byHTML(a)+(a.description?'<p title="'+esc(a.description)+'">'+esc(a.description)+'</p>':'')+
       '<div class="lmeta">'+[label[a.category]?'<span class="lcat">'+esc(label[a.category])+'</span>':'',a.board?esc(a.board):''].filter(Boolean).join(' · ')+'</div></div>'+
-      '<div class="lact"><button type="button" class="btn primary sm" data-use-lib="'+esc(a.slug)+'"'+(busy?' disabled':'')+'>'+(busy?'Copying…':'Make my copy')+'</button>'+
+      '<div class="lact"><button type="button" class="btn primary sm" data-use-lib="'+s+'"'+(busy?' disabled':'')+'>'+(busy?'Copying…':'Make my copy')+'</button>'+
       '<a class="lopen" href="/lib/'+encodeURIComponent(a.slug)+'/" target="_blank" rel="noopener" title="The original, as published: look before you copy">Try it ↗</a></div>'+
-      (libErr[a.slug]?'<div class="lerr">'+esc(libErr[a.slug])+'</div>':'')+'</div>';}).join('')
+      (libErr[a.slug]&&!libPage?'<div class="lerr">'+esc(libErr[a.slug])+'</div>':'')+'</div>';}).join('')
     :'<div class="empty-row">No apps in the library yet.</div>';
-  if(libFocus){const r=L.querySelector('.lrow.focus');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'center'}));}
+  if(libFocus&&!libPage){const r=L.querySelector('.lrow.focus');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'nearest'}));}
+}
+/* an app's page (Luís 31082): the list's entry at once, then GET /api/library/app/<slug> for the readme, the files and has_page */
+function libFilesHTML(files){
+  const g={fw:[],web:[],'':[]};
+  files.forEach(f=>{const m=/^(fw|web)\/(.+)$/.exec(f);if(m)g[m[1]].push(m[2]);else g[''].push(f);});
+  const head={fw:'fw/ · firmware',web:'web/ · the app’s page','':'other'};let k=0,h='';
+  for(const key of ['fw','web','']){const fs=g[key];if(!fs.length)continue;
+    h+='<div class="fg'+(k>=8?' more':'')+'">'+head[key]+'</div><ul'+(k>=8?' class="more"':'')+'>'+
+      fs.map(f=>'<li'+(k++>=8?' class="more"':'')+' title="'+esc(f)+'">'+esc(f)+'</li>').join('')+'</ul>';}
+  return '<div class="lpfiles">'+h+'</div>'+(files.length>8?'<button type="button" class="lpmore" data-lib-more aria-expanded="false">Show all '+files.length+' files</button>':'');
+}
+function renderLibActs(){
+  const box=document.querySelector('#libPage .lpact');if(!box)return;
+  const s=libPage,d=libDetail[s]||{},busy=libBusy[s],gone=d.err==='gone',u=encodeURIComponent(s);
+  box.innerHTML='<button type="button" class="btn primary" data-use-lib="'+esc(s)+'"'+(busy||gone?' disabled':'')+'>'+(busy?'Copying…':'Make my copy')+'</button>'+
+    (d.has_page?'<a class="btn" href="/lib/'+u+'/" target="_blank" rel="noopener" title="The original, as published, in a new tab">Try it ↗</a>':'')+
+    (libErr[s]?'<div class="lerr">'+esc(libErr[s])+'</div>':'');
+}
+function renderLibPage(){
+  const P=$('#libPage'),s=libPage,d=libDetail[s],row=((lib&&lib.apps)||[]).find(x=>x.slug===s);
+  if(d&&d.err==='gone'||(!row&&d&&d.err)){P.innerHTML='<div class="lpgone">'+(d.err==='gone'?'This app is not in the Library any more.':'Could not load this app. Try again in a moment.')+'</div>';return;}
+  if(!row&&!d){P.innerHTML='<div class="lpgone">Loading…</div>';return;}
+  const a=Object.assign({},row||{},d&&!d.err?d:{}),u=encodeURIComponent(s),t=a.title||s,cat=libLabel(a.category);
+  const files=a.files||[],ready=d&&!d.err;
+  const stat=[a.uses>0?copiesTxt(a.uses):'',a.updated?'updated '+relTime(a.updated):''].filter(Boolean).join(' · ');
+  P.innerHTML='<div class="lphero">'+iconHTML(Object.assign({},a,{name:s}))+'<div class="lphtx"><h2>'+esc(t)+(a.featured?'<span class="ltag">Featured</span>':'')+'</h2>'+byHTML(a,true)+
+      '<div class="lpchips">'+(cat?'<span class="lchip cat">'+esc(cat)+'</span>':'')+(a.board?'<span class="lchip" title="'+esc(a.board)+'">'+esc(a.board)+'</span>':'')+'</div>'+
+      (stat?'<div class="lpstat">'+esc(stat)+'</div>':'')+'</div></div>'+
+    '<div class="lpact"></div>'+
+    (a.has_page?'<div class="lpprev"><iframe src="/lib/'+u+'/" title="'+esc(t)+', as published" loading="lazy" sandbox="allow-scripts allow-same-origin"></iframe>'+
+      '<p class="lpnote">The original, as published. Plugging a board in needs your own copy.</p></div>':'')+
+    '<section class="lpsec"><h3>About</h3>'+(a.description?'<p class="lpdesc">'+esc(a.description)+'</p>':'')+
+      (a.readme?'<div class="md lpread">'+md(a.readme)+'</div>':'')+
+      (!ready?'<p class="lpwait">'+(d&&d.err?'Could not load the rest of its page.':'Loading…')+'</p>':!a.description&&!a.readme?'<p class="lpwait">No description yet.</p>':'')+'</section>'+
+    (files.length?'<section class="lpsec"><h3>What’s inside<i>'+files.length+(files.length===1?' file':' files')+'</i></h3>'+libFilesHTML(files)+'</section>':'');
+  renderLibActs();
+}
+async function loadLibApp(slug){
+  try{libDetail[slug]=await api('/api/library/app/'+encodeURIComponent(slug));}
+  catch(e){libDetail[slug]={err:/^404$|no such/i.test(e.message)?'gone':'fail'};}
+  if(libPage===slug)renderLibPage();
+}
+function showLibPage(slug){
+  const d=$('#libDlg');
+  if(!libPage)libListTop=d.scrollTop;
+  libPage=slug;libFocus=slug;delete libErr[slug];
+  d.classList.add('page');$('#libHome').hidden=true;$('#libPage').hidden=false;
+  $('#libHead').innerHTML='<button type="button" class="lback" data-lib-back aria-label="Back to the Library">'+SVG('<path d="M15 5l-7 7 7 7"/>')+'Library</button>';
+  renderLibPage();d.scrollTop=0;
+  if(!libDetail[slug]||libDetail[slug].err)loadLibApp(slug);
+}
+function libBack(){
+  if(!libPage)return;
+  const d=$('#libDlg'),s=libPage;
+  libPage='';d.classList.remove('page');$('#libPage').hidden=true;$('#libPage').innerHTML='';   // the preview stops with it
+  $('#libHome').hidden=false;$('#libHead').textContent='Library';
+  libFocus=s;renderLib();d.scrollTop=libListTop;
+  const r=document.querySelector('#libList .lrow.focus .lname');if(r)r.focus({preventScroll:true});
 }
 async function loadLib(){
+  const first=!lib;
   try{lib=await api('/api/library');libFail=false;}catch(e){libFail=true;}
   renderLib();renderLibShelf();
+  if(first&&lib&&libPage)renderLibPage();   // a link straight to a page, opened before the list came
 }
 loadLib();   // Home's "From the library" row, signed in or not
-function openLibrary(){
+function openLibrary(page){
   const d=$('#libDlg');
   // a first visit still sees the consent screen first; the library opens when it is agreed
   const c=$('#consent');
-  if(c&&!c.hidden){const o=new MutationObserver(()=>{if(c.hidden){o.disconnect();openLibrary();}});o.observe(c,{attributes:true,attributeFilter:['hidden']});return;}
+  if(c&&!c.hidden){const o=new MutationObserver(()=>{if(c.hidden){o.disconnect();openLibrary(page);}});o.observe(c,{attributes:true,attributeFilter:['hidden']});return;}
   if($('#appsDlg').open)$('#appsDlg').close();
-  renderLib();if(!d.open)d.showModal();loadLib();
+  if(!page&&libPage)libBack();
+  renderLib();if(!d.open)d.showModal();
+  if(page&&LIB_SLUG.test(page))showLibPage(page);
+  loadLib();
 }
 $('#libBtn').onclick=()=>{libFocus='';openLibrary();};
 $('#libLink').onclick=()=>{libFocus='';openLibrary();};
 $('#myAppsBtn').onclick=()=>{loadApps();$('#appsDlg').showModal();};
-$('#shelfLib').onclick=openLibrary;
+$('#shelfLib').onclick=()=>openLibrary();
 $('#libDlg').addEventListener('click',async e=>{
-  if(e.target.id==='libDlg'){$('#libDlg').close();return;}
-  const chip=e.target.closest('[data-cat]');
+  const t=e.target;
+  if(t.id==='libDlg'){$('#libDlg').close();return;}
+  if(t.closest('[data-lib-back]')){libBack();return;}
+  const chip=t.closest('[data-cat]');
   if(chip){libCat=chip.dataset.cat;renderLib();return;}
-  const b=e.target.closest('[data-use-lib]');if(!b)return;
-  copyLib(b.dataset.useLib);
+  const b=t.closest('[data-use-lib]');if(b){copyLib(b.dataset.useLib);return;}
+  const more=t.closest('[data-lib-more]');
+  if(more){const f=more.previousElementSibling,all=f.classList.toggle('all');more.setAttribute('aria-expanded',all);
+    more.textContent=all?'Show fewer':'Show all '+f.querySelectorAll('li').length+' files';return;}
+  const pg=t.closest('[data-lib-page]');
+  if(pg){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();showLibPage(pg.dataset.libPage);return;}
+  if(t.closest('a,button,input,textarea,iframe'))return;
+  const row=t.closest('#libList .lrow[data-slug]');
+  if(row&&!String(getSelection()||''))showLibPage(row.dataset.slug);
 });
+// a broken avatar picture falls back to the initial
+$('#libDlg').addEventListener('error',e=>{const i=e.target;if(i.tagName==='IMG'&&i.parentNode&&i.parentNode.classList.contains('lav')){const s=i.parentNode;i.remove();s.textContent=s.dataset.i;}},true);
+// Esc on a page goes back to the list first
+$('#libDlg').addEventListener('cancel',e=>{if(libPage){e.preventDefault();libBack();}});
 $('#libShelf').addEventListener('click',e=>{const b=e.target.closest('[data-lib-open]');if(!b)return;
-  libFocus=b.dataset.libOpen;libCat='all';openLibrary();});
+  libCat='all';openLibrary(b.dataset.libOpen);});
 $('#libAll').onclick=()=>{libFocus='';openLibrary();};
-$('#libDlg').addEventListener('close',()=>{libFocus='';});
+$('#libDlg').addEventListener('close',()=>{libFocus='';if(libPage)libBack();libFocus='';});
 /* Library apps are copied, never opened in place (Luís 31058): "Make my copy" clones the published app into the
    person's own apps, where they and their EMWaver change it freely; "Try it" opens the original read-only page. */
 let copied=null;
 async function copyLib(slug){
-  if(signedIn!==true){signIn('/#library');return;}
+  const back='/#library'+(libPage===slug?'/'+slug:'');
+  if(signedIn!==true){signIn(back);return;}
   if(libBusy[slug])return;
   libBusy[slug]=true;delete libErr[slug];renderLib();
   try{
@@ -1126,7 +1402,7 @@ async function copyLib(slug){
     loadApps();
   }catch(err){
     if(err instanceof PlanError){if($('#libDlg').open)$('#libDlg').close();planWall(err);}
-    else if(err instanceof AuthError){signIn('/#library');}
+    else if(err instanceof AuthError){signIn(back);}
     else libErr[slug]='Could not copy it: '+err.message;
   }
   libBusy[slug]=false;renderLib();renderLibShelf();
@@ -1138,8 +1414,9 @@ function renderLibShelf(){
   $('#libShelf').innerHTML=list.slice(0,10).map(a=>'<button type="button" class="acard" data-lib-open="'+esc(a.slug)+'" title="'+esc(a.description||'')+'">'+
     iconHTML(Object.assign({},a,{name:a.slug}))+'<span class="txt"><b>'+esc(a.title||a.slug)+'</b><span>'+esc(a.board||'Library')+'</span></span></button>').join('');
 }
-// #library opens it from anywhere (a link, the way back from sign-in)
-function libHash(){if(location.hash!=='#library')return false;history.replaceState(null,'',location.pathname+location.search);openLibrary();return true;}
+// #library opens it from anywhere (a link, the way back from sign-in); #library/<slug> opens that app's page
+function libHash(){const m=/^#library(?:\/([a-z0-9][a-z0-9-]{0,39}))?$/.exec(location.hash);if(!m)return false;
+  history.replaceState(null,'',location.pathname+location.search);openLibrary(m[1]||'');return true;}
 window.addEventListener('hashchange',libHash);
 $('#tplList').addEventListener('click',e=>{
   if(e.target.closest('[data-cancel]')){naming=null;renderApps();return;}
@@ -2411,7 +2688,7 @@ function renderSettings(){
   if(q.has('replayintro')){q.delete('replayintro');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}
   // a link straight into an app is not an arrival, for someone who agreed before; a first visit still sees this first (29179)
   let agreed=false;try{agreed=!!localStorage.getItem('emw-consent');}catch(e){}
-  if(/^#(app=|library$)/.test(location.hash)&&agreed)return;
+  if(/^#(app=|library(\/[a-z0-9-]+)?$)/.test(location.hash)&&agreed)return;
   const INK='#d6ecf8',L=[3,4,4,3],X0=150,X1=246;
   const cols=L.map((n,l)=>Array.from({length:n},(_,i)=>({x:X0+(X1-X0)*l/(L.length-1),y:28+(126-28)*(i+.5)/n})));
   let g='';

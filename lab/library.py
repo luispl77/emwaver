@@ -38,7 +38,7 @@ SKIP = shutil.ignore_patterns("memory", "workspace", "build", "vendor", "node_mo
                               "*.hex", "*.o", "*.d", "__pycache__")
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 PUBLIC_FIELDS = ("slug", "title", "description", "board", "icon", "color", "category", "tags", "featured", "published",
-                 "updated", "uses")
+                 "updated", "uses", "author")
 PROMPT = """You sort microcontroller apps into a library. Each app is firmware for a board plus a web page that drives it.
 Pick the ONE category that fits best, and up to 4 short lowercase tags (parts, protocols, boards).
 Categories (id: label):
@@ -76,9 +76,38 @@ class Library:
         out = [e for s in sorted(os.listdir(self.root)) for e in [self.entry(s)] if e and (e.get("public") or not public_only)]
         return sorted(out, key=lambda e: (not e.get("featured"), -(e.get("uses") or 0), e.get("title", "").lower()))
 
+    author_of = staticmethod(lambda e: None)  # set by the Lab: an entry's maker as {name, picture} (Luís 31082)
+
+    def view(self, e):
+        out = {k: e.get(k) for k in PUBLIC_FIELDS}
+        out["author"] = e.get("author") or self.author_of(e)
+        return out
+
     def public(self):
         return {"categories": [{"id": i, "label": l} for i, l, _ in CATEGORIES],
-                "apps": [{k: e.get(k) for k in PUBLIC_FIELDS} for e in self.entries(True)]}
+                "apps": [self.view(e) for e in self.entries(True)]}
+
+    def detail(self, slug):
+        """One public entry as its store page shows it: the entry, its README (fw/README.md, else README.md) and its files."""
+        e = self.entry(slug)
+        if not e or not e.get("public"):
+            return None
+        app = os.path.join(self.root, slug, "app")
+        readme = ""
+        for name in ("fw/README.md", "README.md"):
+            try:
+                with open(os.path.join(app, name), encoding="utf-8") as f:
+                    readme = f.read()[:6000]
+                break
+            except OSError:
+                pass
+        files = []
+        for d, _, fs in os.walk(app):
+            for f in sorted(fs):
+                rel = os.path.relpath(os.path.join(d, f), app)
+                if not rel.startswith(("web/vendor", "fw/vendor")) and len(files) < 60:
+                    files.append(rel)
+        return {**self.view(e), "readme": readme, "files": sorted(files), "has_page": os.path.isfile(os.path.join(app, "web", "index.html"))}
 
     def web(self, slug):
         """The folder /lib/<slug>/ serves; None unless the entry is public."""
@@ -167,9 +196,14 @@ class Library:
         for k in ("public", "featured"):
             if k in fields:
                 e[k] = bool(fields[k])
+        if "public" in fields or fields.get("reviewed"):  # an admin's call on it ends a person's submission
+            e.pop("submitted", None)
         for k, n in (("title", 80), ("description", 400), ("board", 120)):
             if k in fields and str(fields[k]).strip():
                 e[k] = str(fields[k]).strip()[:n]
+        if "author" in fields:
+            a = fields["author"]
+            e["author"] = {"name": str(a.get("name") or "")[:60], "picture": ""} if isinstance(a, dict) and a.get("name") else None
         if fields.get("category") in IDS:
             e["category"], e["category_by"] = fields["category"], "admin"
         if isinstance(fields.get("tags"), list):
