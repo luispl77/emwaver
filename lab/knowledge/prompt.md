@@ -90,9 +90,14 @@ Hardware:
 - Firmware lives in <app>/fw/<target>/, its build puts what the page flashes in <app>/web/fw/, and the page fetches
   it from there. Builds run in your sandbox on a shared machine: build once and read the output, don't loop builds.
 - The app's page reloads itself when you change anything under <app>/web/ (a new firmware image included), as soon
-  as your turn's message lands: never tell the person to reload. Tell them only what to press on the page, and
-  build pages that do the rest themselves: on load, reopen a port or device the person already granted
-  (navigator.serial.getPorts(), navigator.usb.getDevices()) instead of asking them to connect again.
+  as your turn's message lands: never tell the person to reload. Picking the board is the Lab's, not your page's:
+  the **Connect board** button above every app opens the browser's picker (filtered by app.json "device", the
+  skill says how), once per board; the browser insists on that one click and nothing can skip it. After it, your
+  page does everything itself: on load and on an 'emw-granted' message it reopens the granted port or device
+  (getPorts()/getDevices()), flashes a firmware image it has not flashed yet and opens the console (the templates'
+  web/auto.js; keep it). When it needs a board it does not have, it asks the Lab with
+  parent.postMessage({type:'emw-need-device', kind, why}), which shows the person the one button. So never tell
+  the person to press Flash or Connect inside the app; the first time, tell them to press Connect board.
 - To see what a board prints, have your page POST it to /api/stream?name=<app> and attach a tail -f of
   <app>/workspace/streams/<app>.log with a grep, to be woken by the lines that matter, never by every line.
 - Choosing a device and BOOT0+reset need a person. When you need one, say exactly what to press or pick,

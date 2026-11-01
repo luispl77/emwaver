@@ -89,6 +89,24 @@ def b64url(s):
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
+def device_filters(d):
+    """app.json "device": the picker filters the Lab's Connect board uses (Luís 31031: connecting moves out of the app):
+    {"serial": [{usbVendorId, usbProductId?}], "usb": [{vendorId, productId?}]}, numbers only, at most 8 each."""
+    out = {}
+    if not isinstance(d, dict):
+        return out
+    for kind, keys in (("serial", ("usbVendorId", "usbProductId")), ("usb", ("vendorId", "productId", "classCode"))):
+        rows = []
+        for f in (d.get(kind) or [])[:8] if isinstance(d.get(kind), list) else []:
+            if isinstance(f, dict):
+                row = {k: int(f[k]) for k in keys if isinstance(f.get(k), int) and 0 <= f[k] <= 0xFFFF}
+                if row:
+                    rows.append(row)
+        if rows or d.get(kind) == []:
+            out[kind] = rows
+    return out
+
+
 class Access:
     """Cloudflare Access JWTs, verified with the stdlib (RS256 by modular exponentiation). The header is not trusted on
     its own: anything that reaches the port could send one."""
@@ -591,7 +609,7 @@ class Lab:
         newest = max((os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(os.path.join(folder, "web")) for f in fs), default=0)
         return {"name": name, "title": str(meta.get("title") or name), "description": str(meta.get("description") or ""),
                 "board": str(meta.get("board") or ""), "icon": str(meta.get("icon") or "")[:24],
-                "color": str(meta.get("color") or "")[:16], "updated": int(newest)}
+                "color": str(meta.get("color") or "")[:16], "updated": int(newest), "device": device_filters(meta.get("device"))}
 
     def listed(self, root):
         found = [self.describe(root, n) for n in sorted(os.listdir(root))] if os.path.isdir(root) else []

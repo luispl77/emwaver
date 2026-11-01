@@ -467,6 +467,10 @@ body.collapsed #appPane{padding-right:0}
 .devstat i{width:7px;height:7px;border-radius:50%;flex:none;background:rgba(232,238,246,.3)}
 .devstat.plugged i{background:var(--copper)}
 .devstat.on{color:var(--ink);border-color:rgba(61,220,132,.4)}
+.devstat.ask{cursor:pointer}
+.devstat.ask:hover{border-color:var(--aqua);color:var(--ink)}
+.needDev{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);background:rgba(31,168,255,.12);border:1px solid rgba(31,168,255,.45);border-radius:10px;padding:3px 4px 3px 12px;animation:needPulse 1.6s ease-in-out 3}
+@keyframes needPulse{50%{border-color:var(--aquaBright)}}
 .appUpd{font-size:12.5px;color:var(--aquaBright,#4cc2ff);align-self:center;margin-left:4px}
 .devstat.on i{background:#3DDC84;box-shadow:0 0 7px rgba(61,220,132,.7)}
 .devstat.none{color:var(--inkFade)}
@@ -631,8 +635,10 @@ body.entering #top{animation:homeRise .7s ease .5s both}
     <div id="appBar">
       <span class="micro" id="appLabel">Home</span>
       <button class="btn sm" id="reopen">Show chat</button>
+      <button class="btn sm primary" id="connectBoard" title="Let this app use your board (the browser asks once)">Connect board</button>
       <button class="btn sm" id="reload">Reload app</button>
       <span id="appUpdated" class="appUpd" hidden>Updated by EMWaver</span>
+      <span id="needDev" class="needDev" hidden><span></span><button class="btn sm primary" id="needDevGo">Connect board</button><button class="btn sm" id="needDevX" aria-label="Dismiss">×</button></span>
       <button class="btn sm" id="saveTpl" title="Keep a copy of this app as a starting point">Save as template</button>
       <a class="btn sm" id="newtab" href="#" target="_blank" rel="noopener">Open in new tab</a>
     </div>
@@ -1053,6 +1059,7 @@ function showFrame(name){
   fr.src='/app/'+name+'/';
   $('#frameWrap').appendChild(fr);
   const a=apps.find(x=>x.name===name);frameStamp={name,updated:a?a.updated:0};
+  const nd=$('#needDev');if(nd)nd.hidden=true;
 }
 /* The app reloads itself when its EMWaver changes its page or firmware (Luís 30719: "it's forcing me to reload the page"):
    the app's `updated` (newest file under web/, /api/apps) is compared after every agent message; a newer one reloads
@@ -1662,13 +1669,45 @@ async function devCheck(){
     const on=found.find(x=>x.open),there=found[0];
     if(on)devShow('on',name(on)+' · connected','Connected: the app has it open.\n'+on.b.chip);
     else if(there)devShow('plugged',name(there)+' · plugged in','Plugged in, not opened by the app yet.\n'+there.b.chip);
-    else devShow('','No board','No board this site may use is plugged in.');
+    else{devShow('ask','No board · Connect','Connect your board: the browser asks once, then the app flashes and opens it by itself.');}
   }finally{devBusy=false;}
 }
 new MutationObserver(()=>setTimeout(devCheck,50)).observe($('#frameWrap'),{childList:true});   // a new app frame
 function devShow(cls,text,title){const el=$('#devStat');el.className='devstat'+(cls?' '+cls:'');el.querySelector('span').textContent=text;el.title=title||text;el.hidden=false;
   $('#chatLabel').textContent='Chat';}   // the board's name gets the room
 setInterval(()=>{if(curApp&&!document.hidden&&document.body.dataset.view==='app')devCheck();},2000);
+
+/* Connect board lives in the Lab, not in each app (Luís 31031): the browser's device picker opens from here, filtered by
+   the app's app.json "device"; the app's frame is the same origin, so what is granted here its getPorts()/getDevices()
+   see. The app then flashes and opens it by itself (templates' web/auto.js, told by an 'emw-granted' message). An app
+   that needs a device it does not have says so ('emw-need-device'): the Lab shows the one click the browser insists on. */
+function appDevice(){const a=apps.find(x=>x.name===curApp);return (a&&a.device)||{};}
+async function connectBoard(kind){
+  const dev=appDevice(),nav=navigator;
+  if(!kind)kind=dev.serial?'serial':dev.usb?'usb':(nav.serial?'serial':'usb');
+  if(kind==='serial'&&!nav.serial&&nav.usb)kind='usb';
+  if(kind==='usb'&&!nav.usb&&nav.serial)kind='serial';
+  if(!nav.serial&&!nav.usb){alert('Connecting a board needs Chrome or Edge on a computer.');return;}
+  try{
+    if(kind==='usb')await nav.usb.requestDevice({filters:dev.usb||[]});
+    else await nav.serial.requestPort(dev.serial&&dev.serial.length?{filters:dev.serial}:{});
+  }catch(e){if(e&&e.name==='NotFoundError')return;alert('Could not connect: '+(e.message||e));return;}
+  $('#needDev').hidden=true;
+  const fr=$('#frame');try{fr&&fr.contentWindow.postMessage({type:'emw-granted',kind},location.origin);}catch(e){}
+  setTimeout(devCheck,100);
+}
+$('#connectBoard').onclick=()=>connectBoard();
+$('#devStat').addEventListener('click',()=>{if($('#devStat').classList.contains('ask'))connectBoard();});
+let needKind='';
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data||e.data.type!=='emw-need-device')return;
+  const fr=$('#frame');if(!fr||e.source!==fr.contentWindow)return;
+  needKind=e.data.kind==='usb'?'usb':'serial';
+  const n=$('#needDev');n.querySelector('span').textContent=String(e.data.why||'This app needs your board').slice(0,120);n.hidden=false;
+  if(window.matchMedia('(max-width: 860px)').matches&&typeof setTab==='function')setTab('app');
+});
+$('#needDevGo').onclick=()=>connectBoard(needKind);
+$('#needDevX').onclick=()=>{$('#needDev').hidden=true;};
 
 /* ---------- composer ---------- */
 let pending=[];
