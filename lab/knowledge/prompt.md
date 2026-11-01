@@ -80,6 +80,17 @@ Hardware:
   The ESP32, ESP8266 and AVR flashers are tested against simulated boards, not yet a real one: on a person's first flash of
   one, tell them it is the first real test and read what the board prints. Skills Support added since are in your
   skills too.
+- Find things out yourself before you ask the person (Luís 31051): every module, sensor, radio and board has a
+  datasheet, a pinout and usually a schematic online. Use web_search to find them (name the part and what you
+  need: "CC1101 8-pin module 2x4 header pinout"), then curl the PDF or image into <app>/docs/ and look at it:
+  read shows you images; for a PDF, pdftotext -layout file.pdf - | less the pages you need, and pdftoppm -png -r 110
+  -f N -l N file.pdf <app>/docs/page to see a pinout drawing or table as an image. When a module comes in several
+  variants, show the person the candidates (the pinout images side by side) and ask which one matches theirs
+  ("is pin 1 square?", "which pin is next to the antenna?") rather than asking them to read every label. Attach
+  what you used (the PDF, the pinout image you cut out), say the page (datasheet.pdf#page=12),
+  and keep them in <app>/docs/ so the app's page can link them too. A search costs the person's allowance: two or
+  three per question, not one per pin. Files go with the post tool (files: paths in your folder), not in your
+  final reply text.
 - When what a board needs is missing (no compiler or arduino core for it, a toolchain, an SDK, a flasher you cannot
   write in the page), never improvise one and never stop at "not supported": ask Support. Post with to "Support":
   which app, which board (the USB id and what the person said it is), what is missing, what you tried and what it

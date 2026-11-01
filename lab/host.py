@@ -93,11 +93,16 @@ class Host:
             import shutil
             shutil.copy2(os.path.join(self.lab_dir, "seed", "PERSON.md"), os.path.join(home, "AGENTS.md"))
         return {"folder": folder, "prompt": lab.pack["prompt.md"].replace("{name}", "EMWaver"),
-                "model": self.model_spec("admins" if admin else "subscribers"), "final_post": True, "display": "EMWaver",
+                "model": self.model_spec("admins" if admin else "subscribers"), "final_post": True, "display": "EMWaver", **self.web(),
                 "talks_to": [SUPPORT], "kernel_skills": [],
                 "entity": {"name": "EMWaver", "home": home, "memory": True, "skills": self.skills()},
                 "sandbox": {"policy": lab.policy(who, folder, home, admin)},
                 "tags": {"who": who}}
+
+    def web(self):
+        """web_search for the agent (Luís 31051: datasheets, pinouts, schematics from everywhere), through OpenRouter's
+        Responses API (hostrun.py sets RESPONSES_URL/KEY): ~$0.05-0.10 a search, billed as the agent's usage."""
+        return {"web": {"models": ["responses/openai/gpt-5-mini"]}} if self.lab.models.read().get("openrouter_key") else {}
 
     def support_spec(self):
         lab = self.lab
@@ -106,7 +111,7 @@ class Host:
         for d in (folder, os.path.join(home, "memory")):
             os.makedirs(d, exist_ok=True)
         return {"folder": folder, "prompt": lab.pack["support.md"].replace("{state}", lab.state),
-                "model": self.model_spec("admins"), "display": "Support", "kernel_skills": [],
+                "model": self.model_spec("admins"), "display": "Support", "kernel_skills": [], **self.web(),
                 "entity": {"name": "EMWaver Support", "home": home, "memory": True, "skills": self.skills()},
                 "sandbox": {"policy": lab.policy("support", folder, home, True, support=True)}}
 
