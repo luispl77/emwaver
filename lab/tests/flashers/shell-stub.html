@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Stand-in for the Lab shell in browser.e2e.mjs: the app in a same-origin iframe, the shell's side of the
+     auto-flash protocol. It records what the app posts (emw-need-device) and grant() plays "Connect board":
+     the fake port becomes granted, then {type:'emw-granted'} goes to the frame. -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>shell stub</title>
+<iframe id="app" style="width:1200px;height:760px;border:0"></iframe>
+<script>
+  window.__msgs = [];
+  window.addEventListener('message', (e) => { if (e.origin === location.origin) window.__msgs.push(e.data); });
+  window.grant = (kind = 'serial') => {
+    localStorage.setItem('__granted', '1');   // read by the fake navigator.serial.getPorts()
+    document.getElementById('app').contentWindow.postMessage({ type: 'emw-granted', kind }, location.origin);
+  };
+  document.getElementById('app').src = new URLSearchParams(location.search).get('app');
+</script>

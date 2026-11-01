@@ -13,6 +13,7 @@ button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var
 button:hover:not(:disabled) { border-color: var(--acc); }
 button:disabled { opacity:.45; cursor:default; }
 button.primary { background:var(--acc); color:#001; border-color:var(--acc); font-weight:600; }
+label.inline { display:flex; gap:6px; align-items:center; color:var(--mut); font-size:13px; }
 input { flex:1; min-width:140px; font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:#10141a; color:var(--fg); }
 .status { font-size:14px; padding:6px 0; } .status.ok { color:var(--ok); } .status.bad { color:var(--bad); }
 progress { width:100%; height:10px; accent-color: var(--acc); }
@@ -33,3 +34,4 @@ select { width:auto; }
 .grid .blk span { color:var(--mut); width:22px; text-align:right; } .grid .blk.trl code { color:#ffd479; } .grid .blk.miss code { color:var(--mut); }
 dialog { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:10px; max-width:460px; } dialog::backdrop { background:#000a; }
 dialog li { margin:4px 0; font-size:14px; }
+input[type=checkbox] { flex:none; min-width:0; width:16px; height:16px; padding:0; margin:0; accent-color:var(--acc); }   /* auto-flash toggle */

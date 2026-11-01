@@ -38,6 +38,17 @@ test: say so to the person. Copy it into `<app>/` (every path below is inside `<
   hold **FLASH** (GPIO 0), tap **RST**, release FLASH, press Flash again.
 - **Which port:** `1a86:7523` is a CH340 (most NodeMCU v3 and D1 mini clones; Nanos use it too), `10c4:ea60` a
   CP2102 (NodeMCU v2). Ask what the board says on it rather than guessing.
+- **It flashes by itself.** The template flashes on load when the image changed and a device is granted: the Lab
+  reloads the page whenever anything under `web/` changes (a new `fw/app.bin` included); `web/auto.js` hashes the
+  image (SHA-256), compares it with `localStorage['emw.flashed.<path>']`, and if a granted port
+  (`navigator.serial.getPorts()` filtered by `FILTERS`) is plugged in it flashes, once per image, then reopens the
+  console. Keep `web/auto.js` (the same file in every template), the "Flash automatically" checkbox (`#auto-flash`),
+  the `#auto-status` banner, and `markFlashed(hash)` after a successful flash. Never tell the person to press Flash
+  after the first time: say the board flashes by itself when plugged in.
+- **Granting the board:** `app.json` `"device"` holds the picker filters the Lab shell uses for its Connect board
+  (decimal numbers, the same as `FILTERS` in `web/app.js`: change both together). With no granted board the page
+  posts `{type:'emw-need-device', kind:'serial', why}` to the shell once per image; after a grant the shell posts
+  `{type:'emw-granted'}` and the page flashes. The page's own Connect stays as the fallback in its own tab.
 
 ## 3. Run: the serial console and the way back to you
 

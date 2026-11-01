@@ -1,4 +1,5 @@
-import { flashUf2, rebootToBootsel, findRunningPort, PICO_VID, PID_BOOTSEL } from './pico.js';
+import { flashUf2, rebootToBootsel, findRunningPort, storeDrive, storedDrive, driveReady, PICO_VID, PID_BOOTSEL } from './pico.js';
+import { imageHash, markFlashed, autoEnabled, autoFlash, bindToggle, onGrant, banner } from './auto.js';
 import { SerialConsole } from './serial.js';
 import { stream, logLine } from './log.js';
 
@@ -61,33 +62,85 @@ $('btn-bootsel').onclick = async () => {
   finally { busy = false; ui(); }
 };
 
-$('btn-flash').onclick = async () => {
-  if (busy) return;
+async function fetchUf2() {
+  const r = await fetch(FW_URL, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`could not fetch ${FW_URL} (HTTP ${r.status})`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+// the button (picks the drive), "Flash now" and auto.js (the drive handle kept from the last flash)
+$('btn-flash').onclick = () => doFlash();
+async function doFlash({ dir = null } = {}) {
+  if (busy) return { ok: false, error: 'busy' };
   busy = true; ui();
   const bar = $('bar'); bar.hidden = false; bar.value = 0; $('flash-log').textContent = '';
   try {
-    const r = await fetch(FW_URL, { cache: 'no-store' });
-    if (!r.ok) throw new Error(`could not fetch ${FW_URL} (HTTP ${r.status})`);
-    const bytes = new Uint8Array(await r.arrayBuffer());
+    const bytes = await fetchUf2(), hash = await imageHash(bytes);
     flog(`${FW_URL}: ${bytes.length} bytes`);
     await con.close(); setSerial('Console closed while flashing.');
-    setFlash('Choose the RPI-RP2 drive…');
+    setFlash(dir ? 'Writing to the RPI-RP2 drive…' : 'Choose the RPI-RP2 drive…');
     const out = await flashUf2(bytes, {
-      log: flog,
+      dir, log: flog,
       onProgress: ({ done, total }) => { bar.value = 100 * done / total; setFlash('Writing…'); },
     });
     bar.value = 100;
     setFlash(out.rebooted ? 'Written. The board rebooted into the new firmware.' : 'Written. If the drive is still there, unplug and replug the board.', 'ok');
     logLine('flash done');
+    markFlashed(hash); await storeDrive(out.dir); $('btn-flash-now').hidden = true;
     busy = false;
     port = null; setConn('Looking for the running board…');
     const p = await findRunningPort();
     if (p) { port = p; setConn(`Board is running (${idOf(p)}).`, 'ok'); await openConsole(); }
     else setConn('The board has not shown up as a serial port. Press Connect running board.', 'bad');
+    return { ok: true };
   } catch (e) {
     setFlash('Flash failed: ' + e.message, 'bad'); flog('ERROR ' + e.message);
+    return { ok: false, error: e.message };
   } finally { busy = false; ui(); }
+}
+
+// ---------- auto-flash: 1200-baud reboot of the granted running board, then the kept drive handle ----------
+// Writing to the drive needs its readwrite permission, which the browser often keeps only for the session: when it
+// is not granted the page shows a one-tap "Flash now" (requestPermission needs a tap).
+const runningPort = async () => (hasSerial ? (await navigator.serial.getPorts()).find((p) => { const i = p.getInfo(); return i.usbVendorId === PICO_VID && i.usbProductId !== PID_BOOTSEL; }) : null);
+const writable = async (dir) => { try { return (await dir.queryPermission({ mode: 'readwrite' })) === 'granted'; } catch { return false; } };
+$('btn-flash-now').onclick = async () => {
+  const dir = await storedDrive();
+  let ok = false;
+  if (dir) { try { ok = (await dir.requestPermission({ mode: 'readwrite' })) === 'granted'; } catch {} }
+  const r = await doFlash({ dir: ok ? dir : null });   // no kept drive or permission refused: pick the drive
+  banner(r.ok ? 'Flashed ✓ New firmware from EMWaver is running.' : `Flash failed: ${r.error}.`, r.ok ? 'ok' : 'bad');
 };
+async function tryAuto() {   // on load, on the shell's 'emw-granted', on a granted board plugged in
+  if (busy) return;
+  if (!port) { const p = await runningPort(); if (p) { port = p; setConn(`Board is running (${idOf(p)}).`, 'ok'); ui(); } }
+  let result = null;
+  if (autoEnabled()) {
+    let hash = null; try { hash = await imageHash(await fetchUf2()); } catch {}
+    if (hash) result = await autoFlash({
+      hash, kind: 'serial',
+      device: async () => { if (port) return true; const d = await storedDrive(); return !!d && await writable(d) && await driveReady(d); },
+      run: async () => {
+        if (port) {
+          busy = true; ui();
+          try { await con.close(); await rebootToBootsel(port); logLine('auto-flash: 1200-baud touch sent'); setConn('Rebooted into BOOTSEL for the new firmware.', 'ok'); port = null; }
+          catch (e) { return { ok: false, error: 'reboot into BOOTSEL failed: ' + e.message }; }
+          finally { busy = false; ui(); }
+        }
+        const dir = await storedDrive();
+        if (dir && await writable(dir)) {
+          if (!(await driveReady(dir, 8000))) return { ok: false, error: 'the RPI-RP2 drive did not appear' };
+          return doFlash({ dir });
+        }
+        $('btn-flash-now').hidden = false;
+        return { pending: 'New firmware from EMWaver: the Pico is in BOOTSEL. Tap Flash now to write it (the browser asks for the drive once per session).' };
+      },
+    });
+  }
+  if (result !== 'flashed' && result !== 'pending' && port && !busy && !con.isOpen) await openConsole();
+}
+bindToggle($('auto-flash'));
+onGrant(tryAuto);
 
 async function openConsole() {
   if (!port || con.isOpen) return;
@@ -113,3 +166,4 @@ if (hasSerial) navigator.serial.addEventListener('disconnect', (ev) => {
   if (ev.target === port && !busy) { port = null; setConn('Board unplugged or rebooted. Connect again.'); ui(); }
 });
 ui();
+tryAuto();

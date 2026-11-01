@@ -16,11 +16,14 @@
   <section class="card" id="flash-card">
     <h2><b>1</b> Flash over DFU</h2>
     <p class="note">Put the board in the ROM bootloader: hold <kbd>BOOT0</kbd>, tap <kbd>NRST</kbd>, release <kbd>BOOT0</kbd>
-      — or, if this firmware is already running, use <em>Reboot into DFU</em> in step 2. It appears as <code>0483:df11</code>.</p>
+      — or, if this firmware is already running, use <em>Reboot into DFU</em> in step 2. It appears as <code>0483:df11</code>.
+      Once this browser has been allowed the DFU device and the board's serial port, the page flashes by itself whenever EMWaver builds new firmware (it reboots the running board into DFU first).</p>
     <div class="row">
       <button id="btn-dfu-select">Select DFU device</button>
       <button id="btn-flash" class="primary" disabled>Flash firmware</button>
+      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label>
     </div>
+    <div class="status auto" id="auto-status" hidden></div>
     <div class="status" id="dfu-status">No DFU device selected.</div>
     <progress id="bar" max="100" value="0" hidden></progress>
     <pre class="log" id="flash-log" aria-live="polite"></pre>

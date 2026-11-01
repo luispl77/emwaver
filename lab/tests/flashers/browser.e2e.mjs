@@ -2,10 +2,15 @@
 // Serves the template pages the way the lab does (/app/<name>/), loads them in headless Chromium (Playwright),
 // checks for console errors on load, takes screenshots, then drives each page end to end against a fake board
 // injected as navigator.serial: Connect → Flash → console shows the sketch's lines → send a line → echo,
-// and checks the /api/stream log received the board output.
+// and checks the /api/stream log received the board output. Then auto-flash (web/auto.js), with no click:
+// a reload with a new image flashes the granted fake by itself, a reload with the same image does not, the
+// checkbox off stops it; and in a stand-in for the Lab shell (shell-stub.html) the page asks for a device
+// (emw-need-device) and flashes as soon as the shell grants one (emw-granted).
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -64,11 +69,38 @@ const fakeSerial = (kind) => `
       }
       window.__fake = port; return port;
     };
+    // a grant outlives a reload (as in Chrome): requestPort or the shell stub's grant() mark it in localStorage
+    const granted = () => { try { return localStorage.getItem('__granted') === '1'; } catch { return false; } };
     Object.defineProperty(navigator, 'serial', { configurable: true, value: {
-      requestPort: () => make(), getPorts: async () => (port ? [port] : []),
+      requestPort: () => { try { localStorage.setItem('__granted', '1'); } catch {} return make(); },
+      getPorts: async () => (port ? [port] : granted() ? [await make()] : []),
       addEventListener() {}, removeEventListener() {},
     } });
   })();`;
+
+// the image's identity as web/auto.js computes it: SHA-256 over the length-prefixed parts the page fetches
+const WEB = (n) => root + 'lab/templates/' + n + '/web/';
+function imageHashOf(name) {
+  const parts = name === 'arduino-uno' ? [readFileSync(WEB(name) + 'fw/blink.ino.hex')]
+    : JSON.parse(readFileSync(WEB(name) + 'fw/manifest.json', 'utf8')).parts.map((p) => readFileSync(WEB(name) + 'fw/' + p.file));
+  const h = createHash('sha256');
+  for (const p of parts) { const n = Buffer.alloc(4); n.writeUInt32BE(p.length); h.update(n); h.update(p); }
+  return h.digest('hex');
+}
+// in the page: does the fake board's flash hold the firmware files?
+const fakeMatches = async (target, kind) => target.evaluate(async (kind) => {
+  const f = window.__fake; if (!f) return 'no fake board';
+  if (kind === 'esp32' || kind === 'esp8266') {
+    const m = await (await fetch('fw/manifest.json')).json();
+    for (const p of m.parts) { const b = new Uint8Array(await (await fetch('fw/' + p.file)).arrayBuffer()); const o = Number(p.offset); for (let i = 0; i < b.length; i++) if (f.flash[o + i] !== b[i]) return `mismatch at 0x${(o + i).toString(16)}`; }
+    return 'all ' + m.parts.length + ' parts match';
+  }
+  const { parseIntelHex } = await import('/app/arduino-uno/stk500.js');
+  const { data } = parseIntelHex(await (await fetch('fw/blink.ino.hex')).text());
+  for (let i = 0; i < data.length; i++) if (f.flash[i] !== data[i]) return `mismatch at 0x${i.toString(16)}`;
+  return data.length + ' bytes match';
+}, kind);
+const text = (target, id) => target.evaluate((id) => document.getElementById(id)?.textContent || '', id);
 
 const browser = await chromium.launch({ executablePath: chromium.executablePath() });
 const results = []; let failed = 0;
@@ -147,11 +179,73 @@ for (const t of [
     await page.waitForTimeout(1500);   // log.js posts once a second
     const s = streams[t.name] || '';
     check(`${label} /api/stream?name=${t.name} got the board output`, t.alive.test(s) && /echo: hello lab/.test(s) && /flash ok/.test(s), `${s.length} bytes`);
+
+    // 3. auto-flash: no clicks from here on
+    if (t.kind !== 'avr57') {
+      const key = `emw.flashed./app/${t.name}/`, H = imageHashOf(t.name);
+      const stored = () => page.evaluate((k) => localStorage.getItem(k), key);
+      check(`${label} the manual flash stored the image hash in ${key}`, (await stored()) === H, String(await stored()).slice(0, 16));
+      // EMWaver built a new image: what this page last flashed is no longer what it serves; the Lab reloads the page
+      await page.evaluate((k) => localStorage.setItem(k, 'hash-of-the-previous-build'), key);
+      const t1 = Date.now();
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForFunction(() => /Flashed ✓|failed/.test(document.getElementById('auto-status').textContent), null, { timeout: 60000 });
+      const ban = await text(page, 'auto-status');
+      check(`${label} reload with a new image flashes by itself, no click`, /Flashed ✓/.test(ban) && (await stored()) === H, `${ban} | ${await text(page, 'flash-status')} (${((Date.now() - t1) / 1000).toFixed(1)} s)`);
+      const m2 = await fakeMatches(page, t.kind);
+      check(`${label} auto-flash: fake board flash == firmware files`, /match$/.test(m2) && !/mismatch/.test(m2), m2);
+      await page.waitForFunction((re) => new RegExp(re).test(document.getElementById('term').textContent), t.alive.source, { timeout: 8000 });
+      check(`${label} auto-flash: console reopened, shows the sketch`, true, (await page.locator('#term').innerText()).split('\n').filter(Boolean).slice(-1)[0]);
+      // the same image again (any other change under web/ reloads the page too): no flash
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForTimeout(2500);
+      let fl = await text(page, 'flash-status'), ab = await text(page, 'auto-status');
+      check(`${label} reload with the same image does not flash`, !/Flashed|Connecting|Writing|Resetting/.test(fl) && !/flashing/.test(ab), `${fl} | ${ab || '(no banner)'}`);
+      if (t.kind === 'esp8266') {   // the checkbox off: a new image is left alone
+        await page.uncheck('#auto-flash');
+        await page.evaluate((k) => localStorage.setItem(k, 'hash-of-the-previous-build'), key);
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.waitForTimeout(2500);
+        fl = await text(page, 'flash-status'); ab = await text(page, 'auto-status');
+        const off = !(await page.isChecked('#auto-flash'));
+        check(`${label} checkbox off (kept across reloads): a new image is not flashed`, off && !/Flashed|Connecting|Writing/.test(fl) && !/flashing|Flashed/.test(ab) && (await stored()) === 'hash-of-the-previous-build', `checkbox ${off ? 'off' : 'on'} | ${fl}`);
+        await page.check('#auto-flash');
+      }
+    }
   } catch (e) {
     check(`${label} end to end`, false, e.message.split('\n')[0] + ' | status: ' + await page.locator('#flash-status').innerText() + ' | log: ' + (await page.locator('#flash-log').innerText()).slice(-400));
   }
   await page.screenshot({ path: `${OUT}${t.name}${t.kind === 'avr57' ? '-57600' : ''}-flashed-1280x800.png`, fullPage: true });
   check(`${label} no console errors during the flow`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+// 4. in the Lab shell (stand-in): first visit, nothing granted -> the page asks the shell; the shell grants -> flash
+for (const t of [
+  { name: 'esp8266-nodemcu', kind: 'esp8266' }, { name: 'esp32-devkit', kind: 'esp32' }, { name: 'arduino-uno', kind: 'avr' },
+]) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(fakeSerial(t.kind));
+  const page = await ctx.newPage(); const errs = [];
+  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  page.on('pageerror', (e) => errs.push(String(e)));
+  try {
+    await page.goto(`${base}/__fake/shell-stub.html?app=/app/${t.name}/`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.__msgs.some((m) => m.type === 'emw-need-device'), null, { timeout: 8000 });
+    const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().includes('/app/' + t.name));
+    const msgs = await page.evaluate(() => window.__msgs);
+    check(`${t.name} in the shell: no granted board -> asks the shell (emw-need-device)`, msgs.length === 1 && msgs[0].kind === 'serial', JSON.stringify(msgs) + ' | ' + await text(frame, 'auto-status'));
+    const t1 = Date.now();
+    await page.evaluate(() => window.grant('serial'));
+    await frame.waitForFunction(() => /Flashed ✓|failed/.test(document.getElementById('auto-status').textContent), null, { timeout: 60000 });
+    const ban = await text(frame, 'auto-status'), m = await fakeMatches(frame, t.kind);
+    check(`${t.name} in the shell: the grant (emw-granted) flashes on a first visit, no click`, /Flashed ✓/.test(ban) && /match$/.test(m) && !/mismatch/.test(m), `${ban} | ${m} (${((Date.now() - t1) / 1000).toFixed(1)} s)`);
+    await page.waitForTimeout(1000);
+    check(`${t.name} in the shell: asked once only`, (await page.evaluate(() => window.__msgs.length)) === 1);
+  } catch (e) {
+    check(`${t.name} in the shell`, false, e.message.split('\n')[0]);
+  }
+  check(`${t.name} in the shell: no console errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 

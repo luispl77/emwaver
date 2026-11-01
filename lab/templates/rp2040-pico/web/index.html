@@ -24,11 +24,15 @@
     <div class="status" id="conn-status">No port selected.</div>
 
     <h2 style="margin-top:22px"><b>2</b> Flash</h2>
-    <p class="note">Press <em>Flash firmware</em>, then choose the <code>RPI-RP2</code> drive in the folder picker and allow writing to it. The board reboots by itself when the file is in.</p>
+    <p class="note">Press <em>Flash firmware</em>, then choose the <code>RPI-RP2</code> drive in the folder picker and allow writing to it. The board reboots by itself when the file is in.
+      After that, when EMWaver builds new firmware the page reboots the running board into BOOTSEL and writes the file itself; if the browser no longer allows writing to the drive (usually once per browser session) it shows a one-tap <em>Flash now</em>.</p>
     <div class="row">
       <button id="btn-flash" class="primary">Flash firmware</button>
+      <button id="btn-flash-now" class="primary" hidden>Flash now</button>
       <a class="note" href="fw/blink.uf2" download>Download blink.uf2</a>
+      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label>
     </div>
+    <div class="status auto" id="auto-status" hidden></div>
     <div class="status" id="flash-status">Ready.</div>
     <progress id="bar" max="100" value="0" hidden></progress>
     <pre class="log" id="flash-log" aria-live="polite" hidden></pre>

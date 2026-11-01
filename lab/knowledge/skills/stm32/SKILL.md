@@ -45,6 +45,20 @@ path below is inside `<app>/`.
   - After that, from firmware with no buttons (the template's `dfu` command): a magic word in `.noinit` RAM,
     reset, and first thing in `main` (before clocks) set MSP from `*(uint32_t*)0x1FFF0000` and jump to
     `*(uint32_t*)0x1FFF0004`.
+- **It flashes by itself.** The template flashes on load when the image changed and a device is granted: the Lab
+  reloads the page whenever anything under `web/` changes (a new `fw/blackpill.bin` included); `web/auto.js` hashes
+  the image (SHA-256) and compares it with `localStorage['emw.flashed.<path>']`. If a granted `0483:df11` is in
+  `navigator.usb.getDevices()` it flashes; else, if the running firmware's granted `0483:5740` port is there, it
+  sends `dfu` (the Reboot into DFU path), waits up to 8 s for `df11`, and flashes; once per image, then the serial
+  port reopens. Keep `web/auto.js` (the same file in every template), the "Flash automatically" checkbox
+  (`#auto-flash`), the `#auto-status` banner, the `dfu` command in the firmware, and `markFlashed(hash)` after a
+  successful flash. Never tell the person to press Flash after the first time; the one exception is a DFU device
+  this browser has never been allowed (the page says "Press Flash once to allow the DFU device").
+- **Granting the board:** `app.json` `"device"` holds the picker filters the Lab shell uses for its Connect board:
+  `usb` `[{vendorId:1155, productId:57105}]` (0483:df11) and `serial` `[{usbVendorId:1155, usbProductId:22336}]`
+  (0483:5740), decimal. With nothing granted the page posts `{type:'emw-need-device', kind:'serial', why}` to the
+  shell once per image; when it rebooted the board into DFU but `df11` was never granted it posts `kind:'usb'`.
+  After a grant the shell posts `{type:'emw-granted'}` and the page tries again.
 
 ## 3. Run: the serial console and the way back to you
 

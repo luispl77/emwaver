@@ -1,6 +1,7 @@
 import * as dfu from './dfu.js';
 import { stream, ts } from './log.js';
 import { Demux, link } from './link.js';
+import { imageHash, markFlashed, autoEnabled, autoFlash, bindToggle, onGrant, banner } from './auto.js';
 
 const $ = (id) => document.getElementById(id);
 const FW_URL = 'fw/blackpill.bin';
@@ -36,15 +37,21 @@ $('btn-dfu-select').onclick = async () => {
   catch (e) { if (e.name !== 'NotFoundError') setDfuStatus('Select failed: ' + e.message, 'bad'); }
 };
 
-$('btn-flash').onclick = async () => {
-  if (!dfuDev || flashing) return;
+async function fetchFw() {
+  const res = await fetch(FW_URL, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`could not fetch ${FW_URL} (${res.status})`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+// the button, and auto.js when EMWaver rebuilt the firmware
+$('btn-flash').onclick = () => doFlash();
+async function doFlash() {
+  if (!dfuDev || flashing) return { ok: false, error: 'no DFU device or busy' };
   flashing = true; $('btn-flash').disabled = true; $('btn-dfu-select').disabled = true;
   const bar = $('bar'); bar.hidden = false; bar.value = 0; $('flash-log').textContent = '';
   try {
     setDfuStatus('Downloading firmware…');
-    const res = await fetch(FW_URL, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`could not fetch ${FW_URL} (${res.status})`);
-    const fw = new Uint8Array(await res.arrayBuffer());
+    const fw = await fetchFw(), hash = await imageHash(fw);
     flog(`firmware ${fw.length} bytes`);
     const weights = { erase: [0, 20], write: [20, 80], verify: [80, 100] };
     const out = await dfu.flash(dfuDev, fw, (p) => {
@@ -54,15 +61,18 @@ $('btn-flash').onclick = async () => {
     bar.value = 100;
     setDfuStatus(`Flashed${out.verified ? ' and verified' : ' (not verified)'}. The board is restarting — open the serial port.`, 'ok');
     flog('done; board resets into the new firmware');
+    markFlashed(hash);
     dfuDev = null;
     autoOpenSerial(8000);
+    return { ok: true };
   } catch (e) {
     setDfuStatus('Flash failed: ' + e.message, 'bad'); flog('ERROR ' + e.message);
+    return { ok: false, error: e.message };
   } finally {
     flashing = false; $('btn-dfu-select').disabled = !hasUsb; $('btn-flash').disabled = !dfuDev;
     setTimeout(refreshDfu, 1500);
   }
-};
+}
 
 if (hasUsb) {
   navigator.usb.addEventListener('connect', (ev) => { if (ev.device.vendorId === dfu.DFU_VID && ev.device.productId === dfu.DFU_PID && !flashing) pickDfu(ev.device); });
@@ -148,14 +158,16 @@ $('send-form').onsubmit = async (ev) => {
   try { await sendLine(v); } catch (e) { setSerialStatus('Send failed: ' + e.message, 'bad'); }
 };
 $('btn-clear').onclick = () => { term.textContent = ''; };
-$('btn-reboot-dfu').onclick = async () => {
+async function rebootIntoDfu() {
   try {
     await sendLine('dfu');
     setSerialStatus('Board is rebooting into the DFU bootloader…');
     setTimeout(async () => { await closePort(); setSerialStatus('Board should now be in DFU: it will appear in step 1.'); refreshDfu(); }, 700);
     setTimeout(refreshDfu, 2500);
-  } catch (e) { setSerialStatus('Failed: ' + e.message, 'bad'); }
-};
+    return true;
+  } catch (e) { setSerialStatus('Failed: ' + e.message, 'bad'); return false; }
+}
+$('btn-reboot-dfu').onclick = rebootIntoDfu;
 
 // Reuse a port the browser already granted (no click needed); retry while the board re-enumerates.
 async function autoOpenSerial(ms = 0) {
@@ -173,3 +185,42 @@ if (hasSerial) {
   navigator.serial.addEventListener('disconnect', (ev) => { if (ev.target === port) { setSerialStatus('Board unplugged or reset.'); closePort(); } });
   autoOpenSerial();
 }
+
+// ---------- auto-flash: new image + a granted DFU device, or the granted running board rebooted into DFU ----------
+const isRunning = (p) => { const i = p.getInfo(); return i.usbVendorId === SERIAL_FILTER.usbVendorId && i.usbProductId === SERIAL_FILTER.usbProductId; };
+const grantedRunning = async () => (hasSerial ? (await navigator.serial.getPorts()).find(isRunning) : null);
+function waitDfu(ms) {   // the granted 0483:df11 after the reboot: navigator.usb 'connect', or found by polling
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (d) => { if (done) return; done = true; clearInterval(poll); clearTimeout(timer); navigator.usb.removeEventListener('connect', onConnect); resolve(d); };
+    const onConnect = (ev) => { if (ev.device.vendorId === dfu.DFU_VID && ev.device.productId === dfu.DFU_PID) finish(ev.device); };
+    navigator.usb.addEventListener('connect', onConnect);
+    const poll = setInterval(async () => { const l = await dfu.grantedDfuDevices(); if (l.length) finish(l[0]); }, 500);
+    const timer = setTimeout(() => finish(null), ms);
+  });
+}
+async function tryAuto() {   // on load, on the shell's 'emw-granted', on a granted device plugged in
+  if (!hasUsb || flashing || !autoEnabled()) return;
+  let hash; try { hash = await imageHash(await fetchFw()); } catch { return; }
+  await autoFlash({
+    hash,
+    kind: 'serial',   // nothing granted: the shell is asked for the running board's port (0483:5740)
+    device: async () => (await dfu.grantedDfuDevices())[0] || await grantedRunning(),
+    run: async () => {
+      let d = (await dfu.grantedDfuDevices())[0];
+      if (!d) {
+        if (!port) await autoOpenSerial(3000);
+        if (!port) return { ok: false, error: 'the board\'s serial port (0483:5740) did not open, so it could not be rebooted into DFU' };
+        banner('New firmware from EMWaver: rebooting the board into DFU…');
+        if (!(await rebootIntoDfu())) return { ok: false, error: 'could not send the reboot-into-DFU command' };
+        d = await waitDfu(8000);
+        if (!d) return { need: 'usb', message: 'The board is in DFU, but this browser has not allowed the DFU device yet. Press Flash once to allow the DFU device (Connect board in the Lab, or Select DFU device then Flash firmware here); after that it flashes by itself.' };
+      }
+      pickDfu(d);
+      return doFlash();
+    },
+  });
+}
+bindToggle($('auto-flash'));
+onGrant(tryAuto);
+tryAuto();

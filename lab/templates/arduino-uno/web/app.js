@@ -1,6 +1,7 @@
 import { parseIntelHex, flash } from './stk500.js';
 import { SerialConsole } from './serial.js';
 import { stream, logLine } from './log.js';
+import { imageHash, markFlashed, autoEnabled, autoFlash, bindToggle, onGrant } from './auto.js';
 
 const $ = (id) => document.getElementById(id);
 const FW_URL = 'fw/blink.ino.hex';
@@ -54,15 +55,21 @@ $('btn-connect').onclick = async () => {
   await openConsole();
 };
 
-$('btn-flash').onclick = async () => {
-  if (!port || busy) return;
+// the button, and auto.js when EMWaver rebuilt the firmware
+async function fetchHex() {
+  const r = await fetch(FW_URL, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`could not fetch ${FW_URL} (HTTP ${r.status})`);
+  return r.text();
+}
+$('btn-flash').onclick = () => doFlash();
+async function doFlash() {
+  if (!port || busy) return { ok: false, error: 'no port or busy' };
   busy = true; ui();
   const bar = $('bar'); bar.hidden = false; bar.value = 0; $('flash-log').textContent = '';
   const picked = $('boot').value, other = picked === 'uno' ? 'nano-old' : 'uno';
   try {
-    const r = await fetch(FW_URL, { cache: 'no-store' });
-    if (!r.ok) throw new Error(`could not fetch ${FW_URL} (HTTP ${r.status})`);
-    const { data } = parseIntelHex(await r.text(), BOOT[picked].maxSize);
+    const hex = await fetchHex(), hash = await imageHash(new TextEncoder().encode(hex));
+    const { data } = parseIntelHex(hex, BOOT[picked].maxSize);
     flog(`${FW_URL}: ${data.length} bytes`);
     await con.close(); setSerial('Console closed while flashing.');
     const run = (key) => {
@@ -83,12 +90,31 @@ $('btn-flash').onclick = async () => {
     bar.value = 100;
     setFlash(`Flashed and verified: ${out.bytes} bytes on the ${out.part}. The sketch is running.`, 'ok');
     logLine('flash ok');
+    markFlashed(hash);
     busy = false;
     await openConsole();
+    return { ok: true };
   } catch (e) {
     setFlash('Flash failed: ' + e.message, 'bad'); flog('ERROR ' + e.message);
+    return { ok: false, error: e.message };
   } finally { busy = false; ui(); }
-};
+}
+
+// auto-flash: new image + a port this browser already granted (getPorts, no click)
+const grantedPort = async () => (await navigator.serial.getPorts()).find((p) => FILTERS.some((f) => p.getInfo().usbVendorId === f.usbVendorId));
+async function tryAuto() {   // on load, on the shell's 'emw-granted', on a granted board plugged in
+  if (!hasSerial || busy) return;
+  if (!port) {   // granted by the Lab shell's Connect board, or by Connect here on an earlier visit
+    const p = await grantedPort();
+    if (p) { port = p; setFlash('Board connected. Press Flash firmware, or watch the console.', 'ok'); logLine('granted port found'); ui(); }
+  }
+  if (autoEnabled()) {
+    let hash = null; try { hash = await imageHash(new TextEncoder().encode(await fetchHex())); } catch {}
+    if (hash) await autoFlash({ hash, kind: 'serial', device: async () => port, run: () => doFlash() });
+  }
+  if (port && !busy && !con.isOpen) await openConsole();
+}
+bindToggle($('auto-flash'));
 
 async function openConsole() {
   if (!port || con.isOpen) return;
@@ -112,4 +138,6 @@ $('btn-clear').onclick = () => { term.textContent = ''; };
 if (hasSerial) navigator.serial.addEventListener('disconnect', (ev) => {
   if (ev.target === port && !busy) { port = null; setFlash('Board unplugged. Connect again.'); ui(); }
 });
+onGrant(tryAuto);
 ui();
+tryAuto();

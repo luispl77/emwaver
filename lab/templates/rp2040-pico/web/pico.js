@@ -21,13 +21,16 @@ async function driveGone(dir) {
   try { for await (const _ of dir.values()) break; return false; } catch { return true; }
 }
 
-export async function flashUf2(bytes, { log = () => {}, onProgress = () => {} } = {}) {
-  if (!('showDirectoryPicker' in window)) throw new Error('this browser cannot write to a drive (File System Access API): use Chrome or Edge on a desktop, or drag the .uf2 file onto the RPI-RP2 drive');
+// dir: a drive handle kept from an earlier flash (storedDrive) whose readwrite permission is granted; without it the
+// person picks the drive. Resolves { rebooted, dir } (keep dir with storeDrive for the next, automatic, flash).
+export async function flashUf2(bytes, { dir = null, log = () => {}, onProgress = () => {} } = {}) {
+  if (!dir && !('showDirectoryPicker' in window)) throw new Error('this browser cannot write to a drive (File System Access API): use Chrome or Edge on a desktop, or drag the .uf2 file onto the RPI-RP2 drive');
   const info = check(bytes);
   log(`uf2: ${info.blocks} blocks, 0x${info.lo.toString(16)}..0x${info.hi.toString(16)}, ${info.familyNames.join(', ') || 'no family id'}`);
-  let dir;
-  try { dir = await showDirectoryPicker({ id: 'rpi-rp2', mode: 'readwrite', startIn: 'desktop' }); }
-  catch (e) { if (e.name === 'AbortError') throw new Error('no drive selected'); throw e; }
+  if (!dir) {
+    try { dir = await showDirectoryPicker({ id: 'rpi-rp2', mode: 'readwrite', startIn: 'desktop' }); }
+    catch (e) { if (e.name === 'AbortError') throw new Error('no drive selected'); throw e; }
+  }
   let boardId = { id: '', chip: null };
   try {
     const f = await (await dir.getFileHandle('INFO_UF2.TXT')).getFile();
@@ -50,11 +53,37 @@ export async function flashUf2(bytes, { log = () => {}, onProgress = () => {} } 
     log('file closed; waiting for the board to reboot');
   } catch (e) {
     await sleep(1500);
-    if (await driveGone(dir)) { log(`drive went away (${e.name}): the board rebooted`); return { rebooted: true }; }
+    if (await driveGone(dir)) { log(`drive went away (${e.name}): the board rebooted`); return { rebooted: true, dir }; }
     throw new Error('write failed: ' + e.message);
   }
   await sleep(1500);
-  return { rebooted: await driveGone(dir) };
+  return { rebooted: await driveGone(dir), dir };
+}
+
+// The RPI-RP2 drive handle, kept in IndexedDB so a later page load can write to it again. Writing needs the
+// readwrite permission: queryPermission() says whether it is still granted (often only within one browser session);
+// requestPermission() needs a tap.
+function idb() {
+  return new Promise((ok, bad) => {
+    const r = indexedDB.open('emw-pico', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('h');
+    r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error);
+  });
+}
+export async function storeDrive(dir) {
+  try { const db = await idb(); await new Promise((ok, bad) => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(dir, location.pathname); t.oncomplete = ok; t.onerror = () => bad(t.error); }); } catch {}
+}
+export async function storedDrive() {
+  try { const db = await idb(); return await new Promise((ok) => { const q = db.transaction('h').objectStore('h').get(location.pathname); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch { return null; }
+}
+// Is the board's drive mounted (INFO_UF2.TXT readable through dir)? Polls for up to ms after a reboot into BOOTSEL.
+export async function driveReady(dir, ms = 0) {
+  const end = Date.now() + ms;
+  for (;;) {
+    try { await dir.getFileHandle('INFO_UF2.TXT'); return true; } catch {}
+    if (Date.now() >= end) return false;
+    await sleep(500);
+  }
 }
 
 // after a reboot the sketch's serial port comes back as 2e8a:000a (permission is kept per board)

@@ -16,7 +16,7 @@
 <main>
   <section id="flash-sec">
     <h2><b>1</b> Connect and flash</h2>
-    <p class="note">Plug the board in over USB and press <em>Connect</em>; pick its port. Flashing resets the board into its bootloader by itself (DTR).</p>
+    <p class="note">Plug the board in over USB and press <em>Connect</em>; pick its port. Flashing resets the board into its bootloader by itself (DTR). After your first flash, the page flashes by itself whenever EMWaver builds new firmware and the board is plugged in.</p>
     <div class="row">
       <button id="btn-connect">Connect</button>
       <button id="btn-flash" class="primary" disabled>Flash firmware</button>
@@ -24,7 +24,9 @@
         <option value="uno">Uno / Nano (Optiboot, 115200)</option>
         <option value="nano-old">Nano, old bootloader (57600)</option>
       </select></label>
+      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label>
     </div>
+    <div class="status auto" id="auto-status" hidden></div>
     <div class="status" id="flash-status">No port selected.</div>
     <progress id="bar" max="100" value="0" hidden></progress>
     <pre class="log" id="flash-log" aria-live="polite" hidden></pre>

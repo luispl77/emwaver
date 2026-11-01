@@ -24,3 +24,4 @@ pre.log { max-height:150px; color:var(--mut); } pre.term { height:260px; }
 kbd, code { background:#10141a; border:1px solid var(--line); border-radius:4px; padding:0 4px; font-size:12.5px; }
 footer.note { margin: 0 auto; }
 details { margin-top:8px; } summary { cursor:pointer; color:var(--mut); font-size:13px; }
+input[type=checkbox] { flex:none; min-width:0; width:16px; height:16px; padding:0; margin:0; accent-color:var(--acc); }   /* auto-flash toggle */
