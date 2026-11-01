@@ -227,8 +227,14 @@ body[data-auth="in"] #home .sub{display:none}
 .empty-row{grid-column:1/-1;padding:14px;color:var(--inkFade);font-size:14px}
 @media (max-width:899px){.acard{width:176px}#appsDlg{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:78vh}}
 /* the public app library (Luís 29798): the same sheet as All apps, entries as rows divided by hairlines, no cards */
-#libBtn,#myAppsBtn{color:var(--inkDim);border-color:transparent;background:none}
-#libBtn:hover,#myAppsBtn:hover{color:var(--ink);background:var(--card)}
+#myAppsBtn{color:var(--inkDim);border-color:transparent;background:none;gap:6px}
+#myAppsBtn:hover{color:var(--ink);background:var(--card)}
+#libBtn{color:var(--ink);background:rgba(31,168,255,.14);border:1px solid rgba(31,168,255,.5);border-radius:999px;padding:4px 12px 4px 10px;gap:6px}
+#libBtn:hover{background:rgba(31,168,255,.24);border-color:var(--aquaBright)}
+#libBtn svg{color:var(--aquaBright)}
+#libBtn i{font-style:normal;font-size:11px;font-weight:600;color:#04101c;background:var(--aquaBright);border-radius:999px;padding:0 6px;line-height:16px}
+#libLink{color:var(--aquaBright);text-decoration:none}
+#libLink:hover{text-decoration:underline}
 #myAppsBtn i{font-style:normal;color:var(--inkFade);margin-left:5px;font-size:11.5px}
 #libDlg{padding:0;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.95);color:var(--ink);border-radius:20px;width:min(720px,94vw);max-height:min(720px,86vh);box-shadow:0 30px 80px rgba(0,0,0,.55)}
 #libDlg::backdrop{background:rgba(4,6,10,.6);backdrop-filter:blur(3px)}
@@ -713,7 +719,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
   <button type="button" class="btn sm" id="myAppsBtn" aria-haspopup="dialog" title="Your apps" hidden>My apps</button>
-  <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Ready-made apps anyone can use">Library</button>
+  <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Ready-made apps: try one, or make your own copy"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h4v15H4zM10 4.5h4v15h-4z"/><path d="M15.5 5.6l3.9-1 3.6 14.3-3.9 1z"/></svg>Library<i id="libCount" hidden></i></button>
   <span id="appTitle"></span>
   <div class="sp"></div>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
@@ -755,6 +761,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
               <div id="buildRow">
                 <button type="button" class="btn" id="connectBtn">Connect your board</button>
                 <button type="button" class="linkbtn" id="dfuBtn">In DFU mode?</button>
+                <button type="button" class="linkbtn" id="libLink" hidden>or start from the Library</button>
                 <span id="boardChip"></span>
                 <span id="boardMsg" role="status"></span>
                 <span class="sp"></span>
@@ -1014,7 +1021,7 @@ function renderApps(){
   L.innerHTML='<button type="button" class="atile" id="newTile">'+'<span class="aic new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>New app</b></button>'+
     (recent.length?recent.map(tileHTML).join(''):'<div class="empty-row">'+(appsFail&&!appsLoaded?'Could not load your apps.':'No apps yet.')+'</div>');
   $('#shelfSec').hidden=true;   // Luís 31076: your apps and the library open from the top bar, Home is the composer
-  $('#myAppsBtn').hidden=!(signedIn&&recent.length);$('#myAppsBtn').innerHTML='My apps<i>'+recent.length+'</i>';
+  $('#myAppsBtn').hidden=!(signedIn&&recent.length);$('#myAppsBtn').innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>My apps<i>'+recent.length+'</i>';
   $('#shelf').innerHTML=recent.slice(0,8).map(cardHTML).join('');
   $('#allBtn').textContent='All apps ('+recent.length+') ›';
   $('#want').placeholder=recent.length?'Describe a new app…':'e.g. Blink the LED on my board and show a button in the app to change the speed.';
@@ -1088,6 +1095,7 @@ function openLibrary(){
   renderLib();if(!d.open)d.showModal();loadLib();
 }
 $('#libBtn').onclick=()=>{libFocus='';openLibrary();};
+$('#libLink').onclick=()=>{libFocus='';openLibrary();};
 $('#myAppsBtn').onclick=()=>{loadApps();$('#appsDlg').showModal();};
 $('#shelfLib').onclick=openLibrary;
 $('#libDlg').addEventListener('click',async e=>{
@@ -1125,7 +1133,8 @@ async function copyLib(slug){
 }
 function renderLibShelf(){
   const sec=$('#homeLib'),list=((lib&&lib.apps)||[]).slice().sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
-  sec.hidden=true;return;   // the library opens from the top bar (Luís 31076)
+  sec.hidden=true;   // the library opens from the top bar (Luís 31076), made to stand out (31079)
+  const n=list.length,c=$('#libCount');c.hidden=!n;c.textContent=n;$('#libLink').hidden=!n;return;
   $('#libShelf').innerHTML=list.slice(0,10).map(a=>'<button type="button" class="acard" data-lib-open="'+esc(a.slug)+'" title="'+esc(a.description||'')+'">'+
     iconHTML(Object.assign({},a,{name:a.slug}))+'<span class="txt"><b>'+esc(a.title||a.slug)+'</b><span>'+esc(a.board||'Library')+'</span></span></button>').join('');
 }
