@@ -128,6 +128,10 @@ def device_filters(d):
                     rows.append(row)
         if rows or d.get(kind) == []:
             out[kind] = rows
+    midi = [str(f.get("name"))[:40] for f in (d.get("midi") or [])[:4] if isinstance(f, dict) and f.get("name")] \
+        if isinstance(d.get("midi"), list) else []
+    if midi:  # a USB-MIDI board (the EMWaver device), found by its port name: {"midi": [{"name": "EMWaver"}]}
+        out["midi"] = [{"name": n} for n in midi]
     return out
 
 
@@ -785,7 +789,7 @@ class Handler(BaseHTTPRequestHandler):
         # Public: the page itself (it asks what to build before anyone signs in) and the templates.
         if path == "/" or path.startswith("/ui/"):
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
-        if path.rstrip("/") in ("/pricing", "/terms", "/privacy"):  # the Lab's own text pages (the old static site's are retired)
+        if path.rstrip("/") in ("/pricing", "/terms", "/privacy", "/device"):  # the Lab's own text pages (the old static site's are retired)
             return self.static(os.path.join(UI, "pages"), path.strip("/") + ".html")
         if path == "/api/apps" and not user:
             return self.send(200, {"apps": [], "templates": lab.listed(TEMPLATES)})

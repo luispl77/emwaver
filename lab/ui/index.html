@@ -258,6 +258,13 @@ a.amain:hover,button.amain:hover{background:rgba(255,255,255,.05)}
   .amenu,.amenu.up{position:static;flex-basis:100%;margin:2px 8px 10px;box-shadow:none;background:rgba(255,255,255,.035)}.amenu button{padding:11px 10px}}
 /* the public app library (Luís 29798): the same sheet as All apps, entries as rows divided by hairlines, no cards */
 #myAppsBtn{color:var(--inkDim);border-color:transparent;background:none;gap:6px}
+body:not([data-view="home"]) #devBtn{display:none}
+#boardOffer{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);
+  font-size:13.5px;color:var(--ink);background:#0f1826;border:1px solid rgba(31,168,255,.5);border-radius:12px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#boardOffer[hidden]{display:none}
+#boardOffer .btn.primary{background:var(--aqua);color:#04101c;border-color:transparent}
+#boardOffer #boardOfferX{background:none;border-color:transparent;color:var(--inkDim)}
+#devBtn{color:var(--inkDim);border-color:transparent;background:none;text-decoration:none}#devBtn:hover{color:var(--ink)}
 #myAppsBtn:hover{color:var(--ink);background:var(--card)}
 #libBtn{color:var(--ink);background:rgba(31,168,255,.14);border:1px solid rgba(31,168,255,.5);border-radius:999px;padding:4px 12px 4px 10px;gap:6px}
 #libBtn:hover{background:rgba(31,168,255,.24);border-color:var(--aquaBright)}
@@ -797,11 +804,13 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <dialog id="libDlg" aria-label="Library"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Library</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><p class="lsub">Ready-made apps. Try one as it is, or make your own copy to change (the original stays as published); <span class="agentName">EMWaver</span> builds its firmware.</p><div id="libCats" role="tablist" aria-label="Categories"></div><div id="libList"></div></div><div id="libPage" hidden></div></div></dialog>
+<div id="boardOffer" role="status" hidden><span></span><button class="btn sm primary" id="boardOfferGo">Open the EMWaver app</button><button class="btn sm" id="boardOfferX" aria-label="Dismiss">×</button></div>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
   <button type="button" class="btn sm" id="myAppsBtn" aria-haspopup="dialog" title="Your apps" hidden>My apps</button>
   <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Ready-made apps: try one, or make your own copy"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h4v15H4zM10 4.5h4v15h-4z"/><path d="M15.5 5.6l3.9-1 3.6 14.3-3.9 1z"/></svg>Library<i id="libCount" hidden></i></button>
+  <a class="btn sm" id="devBtn" href="/device" title="The EMWaver device: a 433 MHz radio and infrared for your phone">Device</a>
   <span id="appTitle"></span>
   <div class="sp"></div>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
@@ -1463,7 +1472,7 @@ function dropFrame(){const f=$('#frame');if(f)f.remove();}
 function showFrame(name){
   dropFrame();
   const fr=document.createElement('iframe');
-  fr.id='frame';fr.title='App';fr.setAttribute('allow','usb; serial; bluetooth; hid; clipboard-write');
+  fr.id='frame';fr.title='App';fr.setAttribute('allow','usb; serial; bluetooth; hid; midi; clipboard-write');
   fr.src='/app/'+name+'/';
   $('#frameWrap').appendChild(fr);
   const a=apps.find(x=>x.name===name);frameStamp={name,updated:a?a.updated:0};
@@ -2068,6 +2077,12 @@ async function devCheck(){
     try{w=fr&&fr.contentWindow;void(w&&w.navigator&&w.navigator.serial);}catch(e){w=null;}   // cross-origin: read nothing from it
     if(fr&&!devHooked.has(fr)){devHooked.add(fr);fr.addEventListener('load',()=>setTimeout(devCheck,300));}
     const nav=(w&&w.navigator)||navigator;
+    if(appDevice().midi){   // a USB-MIDI board: found by its port name once MIDI access is granted (never asked from here)
+      const acc=await midiAccess(false),b=acc?midiBoards():[];
+      if(b.length)devShow('on',boardName(b[0])+' · plugged in','Plugged in: the app talks to it over USB-MIDI.');
+      else if(!navigator.requestMIDIAccess)devShow('none','Use Chrome or the iPhone app','This board needs Web MIDI: Chrome on Android or a computer, or the EMWaver iPhone app.');
+      else devShow('ask',acc?'No board · plug it in':'No board · Connect',acc?'Plug the board into this phone or computer.':'Allow MIDI access once, then plug the board in.');
+      return;}
     if(!nav.serial&&!nav.usb){devShow('none','Use Chrome on a computer','Connecting a board needs Web Serial or WebUSB: Chrome or Edge on a computer.');return;}
     devHook(navigator.serial);devHook(navigator.usb);devHook(nav.serial);devHook(nav.usb);
     const found=[];
@@ -2093,6 +2108,11 @@ setInterval(()=>{if(curApp&&!document.hidden&&document.body.dataset.view==='app'
 function appDevice(){const a=apps.find(x=>x.name===curApp);return (a&&a.device)||{};}
 async function connectBoard(kind){
   const dev=appDevice(),nav=navigator;
+  if(dev.midi){   // USB-MIDI: no device picker, one MIDI permission (none in the iPhone app)
+    if(!(await midiAccess(true))){alert('This board needs Web MIDI: Chrome on Android or a computer, or the EMWaver iPhone app. If Chrome asked, allow MIDI access.');return;}
+    $('#needDev').hidden=true;
+    const fr=$('#frame');try{fr&&fr.contentWindow.postMessage({type:'emw-granted',kind:'midi'},location.origin);}catch(e){}
+    setTimeout(devCheck,100);return;}
   if(!kind)kind=dev.serial?'serial':dev.usb?'usb':(nav.serial?'serial':'usb');
   if(kind==='serial'&&!nav.serial&&nav.usb)kind='usb';
   if(kind==='usb'&&!nav.usb&&nav.serial)kind='serial';
@@ -2106,6 +2126,33 @@ async function connectBoard(kind){
   setTimeout(devCheck,100);
 }
 $('#connectBoard').onclick=()=>connectBoard();
+/* USB-MIDI boards (the EMWaver device, Luís 34878): Chrome's Web MIDI, or the iPhone app's bridge (window.emwNative, no prompt).
+   Chrome asks once for MIDI access; until it is granted nothing here asks: only Connect, or the app itself, does. */
+let midiAcc=null,midiSeenName='';
+async function midiAccess(ask){
+  if(midiAcc)return midiAcc;
+  if(!navigator.requestMIDIAccess)return null;
+  if(!ask&&!window.emwNative){try{const q=await navigator.permissions.query({name:'midi',sysex:true});if(q.state!=='granted')return null;}catch(e){return null;}}
+  try{midiAcc=await navigator.requestMIDIAccess({sysex:true});}catch(e){return null;}
+  const on=()=>{setTimeout(devCheck,60);midiOffer();};
+  if(midiAcc.addEventListener)midiAcc.addEventListener('statechange',on);else midiAcc.onstatechange=on;
+  return midiAcc;
+}
+function midiBoards(){return midiAcc?[...midiAcc.inputs.values()].filter(p=>p.state!=='disconnected'&&/emwaver/i.test(p.name||'')):[];}
+function boardName(p){return String(p.name||'EMWaver').replace(/\b(MIDI|Port)\b\s*\d*/gi,'').replace(/\s+/g,' ').trim()||'EMWaver';}
+// Plugged in on Home (or anywhere outside its app): offer the EMWaver app, once per plug
+function midiOffer(){
+  const b=midiBoards()[0];
+  if(!b){midiSeenName='';$('#boardOffer').hidden=true;return;}
+  if(midiSeenName===b.id)return;midiSeenName=b.id;
+  const mine=apps.find(a=>a.device&&a.device.midi);
+  if(curApp&&mine&&curApp===mine.name)return;
+  const o=$('#boardOffer');o.querySelector('span').textContent=boardName(b)+' plugged in';
+  o.dataset.app=mine?mine.name:'';o.hidden=false;
+}
+$('#boardOfferGo').onclick=()=>{const o=$('#boardOffer'),a=o.dataset.app;o.hidden=true;if(a)openApp(a);else{location.hash='#library/emwaver';openLibrary('emwaver');}};
+$('#boardOfferX').onclick=()=>{$('#boardOffer').hidden=true;};
+midiAccess(false).then(a=>{if(a)midiOffer();});
 $('#devStat').addEventListener('click',()=>{if($('#devStat').classList.contains('ask'))connectBoard();});
 let needKind='';
 window.addEventListener('message',e=>{
