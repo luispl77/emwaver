@@ -500,7 +500,8 @@ body.collapsed #reopen{display:inline-flex}
   #appBar>*{flex:none}
   #newtab,#saveTpl{display:none}
   #appBar:has(#needDev:not([hidden])) #connectBoard{display:none}
-  #needDev{padding:2px 3px 2px 10px}
+  #needDev{padding:2px 3px 2px 10px;order:-1}
+  #needDev>span{max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   body[data-view="app"] #homeBtn{font-size:0;padding:4px 8px;gap:0}
   body[data-view="app"] #myAppsBtn i{display:none}
   #home{padding:0 16px max(10px,env(safe-area-inset-bottom))}
