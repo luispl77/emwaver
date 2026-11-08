@@ -194,7 +194,8 @@ final class WebShellCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, W
         guard authSession == nil else { return }
         var components = URLComponents(url: ShellConfig.signInURL, resolvingAgainstBaseURL: false)
         if let next, !next.isEmpty {
-            components?.queryItems = (components?.queryItems ?? []) + [URLQueryItem(name: "next", value: next)]
+            let items = components?.queryItems ?? []
+            components?.queryItems = items + [URLQueryItem(name: "next", value: next)]
         }
         guard let url = components?.url else { return }
 
