@@ -2092,7 +2092,8 @@ async function devCheck(){
     try{w=fr&&fr.contentWindow;void(w&&w.navigator&&w.navigator.serial);}catch(e){w=null;}   // cross-origin: read nothing from it
     if(fr&&!devHooked.has(fr)){devHooked.add(fr);fr.addEventListener('load',()=>setTimeout(devCheck,300));}
     const nav=(w&&w.navigator)||navigator;
-    if(appDevice().midi){   // a USB-MIDI board: found by its port name once MIDI access is granted (never asked from here)
+    const dv=appDevice();
+    if(dv.midi&&(!(dv.serial||dv.usb)||!(nav.serial||nav.usb)||(midiAcc&&midiBoards().length))){   // a USB-MIDI board: found by its port name once MIDI access is granted (never asked from here)
       const acc=await midiAccess(false),b=acc?midiBoards():[];
       if(b.length)devShow('on',boardName(b[0])+' · plugged in','Plugged in: the app talks to it over USB-MIDI.');
       else if(!navigator.requestMIDIAccess)devShow('none','Use Chrome or the iPhone app','This board needs Web MIDI: Chrome on Android or a computer, or the EMWaver iPhone app.');
@@ -2123,7 +2124,9 @@ setInterval(()=>{if(curApp&&!document.hidden&&document.body.dataset.view==='app'
 function appDevice(){const a=apps.find(x=>x.name===curApp);return (a&&a.device)||{};}
 async function connectBoard(kind){
   const dev=appDevice(),nav=navigator;
-  if(dev.midi){   // USB-MIDI: no device picker, one MIDI permission (none in the iPhone app)
+  // an app for a MIDI board and a serial/USB one (the Sub-GHz scanner): the kind asked for, else MIDI when that board is there or nothing else works
+  const useMidi=dev.midi&&(kind==='midi'||(!kind&&(!(dev.serial||dev.usb)||!(nav.serial||nav.usb)||(midiAcc&&midiBoards().length))));
+  if(useMidi){   // USB-MIDI: no device picker, one MIDI permission (none in the iPhone app)
     if(!(await midiAccess(true))){alert('This board needs Web MIDI: Chrome on Android or a computer, or the EMWaver iPhone app. If Chrome asked, allow MIDI access.');return;}
     $('#needDev').hidden=true;
     const fr=$('#frame');try{fr&&fr.contentWindow.postMessage({type:'emw-granted',kind:'midi'},location.origin);}catch(e){}
@@ -2173,7 +2176,7 @@ let needKind='';
 window.addEventListener('message',e=>{
   if(e.origin!==location.origin||!e.data||e.data.type!=='emw-need-device')return;
   const fr=$('#frame');if(!fr||e.source!==fr.contentWindow)return;
-  needKind=e.data.kind==='usb'?'usb':'serial';
+  needKind=e.data.kind==='usb'?'usb':e.data.kind==='midi'?'midi':'serial';
   const n=$('#needDev');n.querySelector('span').textContent=String(e.data.why||'This app needs your board').slice(0,120);n.hidden=false;
   if(window.matchMedia('(max-width: 860px)').matches&&typeof setTab==='function')setTab('app');
 });
