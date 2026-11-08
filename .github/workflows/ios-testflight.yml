@@ -1,0 +1,232 @@
+name: iOS TestFlight
+
+# Builds the EMWaver iOS shell (ios/) and uploads it to TestFlight.
+# Manual signing, same pattern as the Monte Lua workflow: the Apple Distribution
+# .p12 and the "EMWaver App Store" profile come from secrets, the App Store
+# Connect API key (App Manager) is used only for the upload.
+#
+# Secrets: IOS_DIST_P12_BASE64, IOS_DIST_P12_PASSWORD, IOS_PROVISION_PROFILE_BASE64,
+#          ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64
+# Build number: github.run_number + 10 (always above the live 1.0.2 build 4).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-testflight.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+env:
+  TEAM_ID: 9VA9KTUXXN
+  BUNDLE_ID: com.emwaver.EMWaver
+  EXPECTED_PROFILE: EMWaver App Store
+
+jobs:
+  testflight:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+        shell: bash
+    steps:
+      - name: Temp paths and build number
+        working-directory: .
+        run: |
+          echo "KEYCHAIN=$RUNNER_TEMP/signing.keychain-db" >> "$GITHUB_ENV"
+          echo "ARCHIVE=$RUNNER_TEMP/EMWaver.xcarchive" >> "$GITHUB_ENV"
+          echo "EXPORT_DIR=$RUNNER_TEMP/export" >> "$GITHUB_ENV"
+          echo "LOG_DIR=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$(( ${{ github.run_number }} + 10 ))" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/logs"
+
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun swift --version
+          echo "Build number: $BUILD_NUMBER"
+
+      - name: Check the JS half of the MIDI bridge
+        run: node scripts/test-midi-polyfill.cjs
+
+      - name: Check the secrets are set
+        env:
+          P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          missing=0
+          for v in P12_BASE64 P12_PASSWORD PROFILE_BASE64 ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+            if [ -z "${!v}" ]; then echo "::error::secret for $v is empty or not set"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Install the certificate and the profile
+        env:
+          P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          echo "Signing identities:"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
+          echo "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$RUNNER_TEMP/profile.plist")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print Name" "$RUNNER_TEMP/profile.plist")
+          PROFILE_APPID=$(/usr/libexec/PlistBuddy -c "Print Entitlements:application-identifier" "$RUNNER_TEMP/profile.plist")
+          PROFILE_EXPIRES=$(/usr/libexec/PlistBuddy -c "Print ExpirationDate" "$RUNNER_TEMP/profile.plist")
+          echo "Profile: $PROFILE_NAME ($PROFILE_UUID), app id $PROFILE_APPID, expires $PROFILE_EXPIRES"
+          if [ "$PROFILE_APPID" != "$TEAM_ID.$BUNDLE_ID" ]; then
+            echo "::error::the provisioning profile is for $PROFILE_APPID, expected $TEAM_ID.$BUNDLE_ID"
+            exit 1
+          fi
+          if [ "$PROFILE_NAME" != "$EXPECTED_PROFILE" ]; then
+            echo "::warning::profile is named '$PROFILE_NAME', expected '$EXPECTED_PROFILE'; signing with '$PROFILE_NAME'"
+          fi
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+
+      - name: Archive (manual signing)
+        run: |
+          set +e
+          xcodebuild \
+            -project EMWaver.xcodeproj \
+            -scheme EMWaver \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" \
+            archive 2>&1 | tee "$LOG_DIR/archive.log"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::group::Errors from the archive log"
+            grep -E "error:|Error:|\*\* ARCHIVE FAILED" "$LOG_DIR/archive.log" | head -100 || true
+            echo "::endgroup::"
+            exit "$status"
+          fi
+          grep -q "ARCHIVE SUCCEEDED" "$LOG_DIR/archive.log" || { echo "::error::no ARCHIVE SUCCEEDED in the log"; exit 1; }
+
+      - name: Check the WebKit delegates are really wired
+        # A delegate method whose signature only "nearly matches" WebKit's is
+        # silently never called (navigation policy, downloads, sign-in). Fail on it.
+        run: |
+          if grep -n "nearly matches" "$LOG_DIR/archive.log"; then
+            echo "::error::a delegate method only nearly matches its protocol requirement and will never be called"
+            exit 1
+          fi
+          echo "Warnings in the archive log: $(grep -c 'warning:' "$LOG_DIR/archive.log" || true)"
+          grep "warning:" "$LOG_DIR/archive.log" | grep -v "deprecated" | sort -u | head -40 || true
+
+      - name: Check the archived Info.plist
+        run: |
+          PLIST="$ARCHIVE/Products/Applications/EMWaver.app/Info.plist"
+          for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion CFBundleDisplayName ITSAppUsesNonExemptEncryption; do
+            echo "$k = $(/usr/libexec/PlistBuddy -c "Print $k" "$PLIST")"
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST")" = "$BUILD_NUMBER"
+
+      - name: Export the .ipa
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict><key>$BUNDLE_ID</key><string>$PROFILE_NAME</string></dict>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          set +e
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE" \
+            -exportPath "$EXPORT_DIR" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" 2>&1 | tee "$LOG_DIR/export.log"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # keep Xcode's distribution logs (signing/profile problems are explained there)
+            for d in $(grep -oE '/[^ "]+\.xcdistributionlogs' "$LOG_DIR/export.log" | sort -u); do
+              cp -R "$d" "$LOG_DIR/" || true
+            done
+            exit "$status"
+          fi
+          ls -la "$EXPORT_DIR"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emwaver-ios-ipa-${{ env.BUILD_NUMBER }}
+          path: ${{ runner.temp }}/export/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          set -o pipefail
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          xcrun altool --upload-app --type ios --file "$(ls "$EXPORT_DIR"/*.ipa | head -1)" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$LOG_DIR/upload.log"
+          if ! grep -qiE "UPLOAD SUCCEEDED|No errors uploading" "$LOG_DIR/upload.log"; then
+            echo "::warning::altool exited 0 but did not print UPLOAD SUCCEEDED; check App Store Connect"
+          fi
+          echo "Uploaded EMWaver 1.1 ($BUILD_NUMBER). TestFlight shows it after Apple's processing (usually 5-30 min)."
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emwaver-ios-logs-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/logs/
+            ${{ runner.temp }}/export/*.log
+            ${{ runner.temp }}/export/DistributionSummary.plist
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remove the keychain and the key
+        if: always()
+        run: |
+          security delete-keychain "$KEYCHAIN" || true
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP/dist.p12" || true
