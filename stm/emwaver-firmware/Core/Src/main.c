@@ -205,6 +205,7 @@ typedef enum {
 static volatile ism_mode_t ism_mode = ISM_MODE_IDLE;
 volatile uint8_t pending_cmd_lane[EMW_LANE_SIZE];
 volatile uint8_t pending_cmd_ready = 0;
+#define HL_RING_BYTES 512u  // usbd_midi_if.c HL_RX_BUFFER_SIZE
 
 
 static void midi_packet_consume(void)
@@ -1600,6 +1601,16 @@ int main(void)
 
               EMW_USB_InitRxBuffer_FS();
               EMW_USB_SetBufferType_FS(EMW_BUFFER_CIRCULAR);
+              {
+                  // Answer now, with the ring size, so the host starts streaming (it waits for this OK);
+                  // sent directly: in circular mode command_send_ok would wait for a "BS" frame that never comes.
+                  // The plain OK after the replay (below) says it ended.
+                  uint8_t frame[EMW_SUPERFRAME_SIZE] = {0};
+                  frame[0] = EMW_RESP_STATUS_OK;
+                  frame[1] = (uint8_t)(HL_RING_BYTES & 0xFFu);
+                  frame[2] = (uint8_t)(HL_RING_BYTES >> 8);
+                  (void)EMW_USB_SendResponsePkt_FS(frame, (uint16_t)sizeof(frame), USB_TIMEOUT);
+              }
 
                uint32_t start = HAL_GetTick();
                while (EMW_USB_GetRxBufferBytesAvailable_FS() < 250) {

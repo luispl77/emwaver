@@ -23,6 +23,7 @@ import json
 import mimetypes
 import os
 import re
+import secrets
 import shutil
 import sys
 import threading
@@ -512,6 +513,7 @@ class Lab:
         self.library = Library(state, self.models)
         self.library.author_of = self.author_of
         self.sessions_auth = auth.Sessions(state)
+        self.handoffs = {}  # one-time codes: the iOS app's sign-in in Safari (ASWebAuthenticationSession) handed to its web view
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
     @staticmethod
@@ -838,6 +840,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(401, {"error": "Google did not confirm that sign-in. Try again."})
             token = lab.sessions_auth.mint(who["email"], who["name"], who["picture"])
             return self.send(200, {"ok": True, "email": who["email"]}, headers=[("Set-Cookie", lab.sessions_auth.cookie(token))])
+        if path == "/api/auth/handoff" and method == "POST":  # signed in inside the iOS app's sign-in sheet: a code for its web view (34878)
+            if not user:
+                return self.send(401, {"error": "sign in first"})
+            now = time.time()
+            for k in [k for k, (_, x) in lab.handoffs.items() if x < now]:
+                lab.handoffs.pop(k, None)
+            code = secrets.token_urlsafe(24)
+            lab.handoffs[code] = (lab.sessions_auth.mint(user["email"], user.get("name") or "", user.get("picture") or ""), now + 120)
+            return self.send(200, {"url": "emwaver://signed-in?code=" + code})
+        if path == "/api/auth/redeem":  # the iOS web view trades the code for its own session cookie, once
+            token, exp = lab.handoffs.pop(str(args.get("code") or ""), (None, 0))
+            if not token or exp < time.time():
+                return self.send(302, "", headers=[("Location", "/signin")])
+            return self.send(302, "", headers=[("Location", "/"), ("Set-Cookie", lab.sessions_auth.cookie(token))])
         if path == "/logout":  # both doors: the Firebase session, and Access's (its own logout only when it was the door)
             via_access = not lab.sessions_auth.from_headers(self.headers) and lab.token(self.headers)
             return self.send(302, "", headers=[("Location", "/cdn-cgi/access/logout" if via_access else "/"),

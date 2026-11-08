@@ -1,0 +1,14 @@
+{
+  "name": "EMWaver",
+  "short_name": "EMWaver",
+  "description": "Describe a device, EMWaver builds its firmware and app. Plug in a board and it runs.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0A0E16",
+  "theme_color": "#0A0E16",
+  "icons": [
+    {"src": "/ui/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/ui/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

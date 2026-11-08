@@ -62,8 +62,17 @@ let next = q.get('next') || '/';
 if (!next.startsWith('/') || next.startsWith('//')) next = '/';
 document.getElementById('email').href = '/login?next=' + encodeURIComponent(next);
 const btn = document.getElementById('google'), label = document.getElementById('gLabel'), err = document.getElementById('err');
+// opened by the iPhone app's sign-in sheet (?native=ios): once signed in, hand the session to the app's web view by a one-time code
+const native = q.get('native') === 'ios';
+async function done() {
+  if (native) {
+    const r = await fetch('/api/auth/handoff', {method: 'POST', credentials: 'same-origin'});
+    if (r.ok) { location.replace((await r.json()).url); return; }
+  }
+  location.replace(next);
+}
 // already signed in: straight back
-fetch('/api/me', {credentials: 'same-origin'}).then(r => { if (r.ok) location.replace(next); }).catch(() => {});
+fetch('/api/me', {credentials: 'same-origin'}).then(r => { if (r.ok) done(); }).catch(() => {});
 let auth = null, provider = null, mods = null;
 async function ready() {
   if (auth) return;
@@ -87,7 +96,7 @@ btn.onclick = async () => {
       body: JSON.stringify({idToken: await cred.user.getIdToken()})});
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Sign-in failed. Try again.');
     mods.signOut(auth).catch(() => {});  // the lab keeps its own session; Firebase's is not needed after this
-    location.replace(next);
+    await done();
   } catch (e) {
     const c = e && e.code || '';
     err.textContent = c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? ''
