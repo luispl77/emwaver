@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EMWaver IR film · phone screen</title>
+<!--
+  The phone screen for the IR film (ir.json). The app area is the REAL Infrared remote app (.vidwork/irapp/app/web),
+  captured state by state against its fake board by .vidwork/blender-ir/capture.mjs (390x776 CSS @2.5, fw 1.0.3,
+  remote "Living room TV"). This page only adds the iPhone status bar and home indicator and shows, for each t, the
+  state ir.json's "states" list names (the app switches views instantly; so does this). Everything is a pure function
+  of t: window.screen_.seek(t). Driven by .vidwork/blender-ir/screen_frames.mjs (390x830 CSS @2.5 -> 975x2075 JPEG).
+-->
+<style>
+html,body{margin:0;width:390px;height:830px;overflow:hidden;background:#0a0e16;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#bar{position:absolute;left:0;top:0;width:390px;height:54px;background:#0a0e16;color:#fff}
+#clock{position:absolute;left:34px;top:17px;font-weight:600;font-size:16.5px;letter-spacing:.2px}
+#island{position:absolute;left:136px;top:11px;width:118px;height:34px;border-radius:20px;background:#000}
+#sig{position:absolute;right:68px;top:20px;display:flex;gap:2px;align-items:flex-end}
+#sig i{display:block;width:3px;background:#fff;border-radius:1px}
+#bat{position:absolute;right:28px;top:19px;width:24px;height:12px;border:1.5px solid #ffffffaa;border-radius:4px;box-sizing:border-box}
+#bat:before{content:"";position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:15px;border-radius:2px;background:#fff}
+#bat:after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:#ffffffaa}
+#app{position:absolute;left:0;top:54px;width:390px;height:776px}
+#app img{position:absolute;left:0;top:0;width:390px;height:776px;display:none}
+#home{position:absolute;left:131px;bottom:8px;width:128px;height:5px;border-radius:3px;background:#ffffffd0}
+</style>
+</head>
+<body>
+<div id="bar"><span id="clock">20:47</span><div id="island"></div>
+  <div id="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></div>
+  <div id="bat"></div></div>
+<div id="app"></div>
+<div id="home"></div>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const cfg = await (await fetch(q.get('config') || 'ir.json', { cache: 'no-store' })).json();
+  const dir = q.get('states') || '/.vidwork/blender-ir/states/';
+  document.getElementById('clock').textContent = cfg.screen.clock || '20:47';
+  const app = document.getElementById('app');
+  const names = [...new Set(cfg.states.map((s) => s[1]))];
+  const img = {};
+  await Promise.all(names.map((n) => new Promise((ok, bad) => {
+    const i = new Image(); i.onload = ok; i.onerror = () => bad(new Error('no state ' + n)); i.src = dir + n + '.png';
+    img[n] = i; app.appendChild(i);
+  })));
+  let shown = null;
+  function seek(t) {
+    let name = cfg.states[0][1];
+    for (const [at, n] of cfg.states) if (t >= at) name = n;
+    if (name !== shown) {
+      if (shown) img[shown].style.display = 'none';
+      img[name].style.display = 'block';
+      shown = name;
+    }
+    return name;
+  }
+  window.screen_ = { seek };
+  seek(0);
+  document.body.dataset.ready = '1';
+})().catch((e) => { console.error(e.message); document.body.dataset.ready = '0'; });
+</script>
+</body>
+</html>

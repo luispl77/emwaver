@@ -1,0 +1,173 @@
+{
+  "note": "The IR film (Luís, 2026-11-08): an evening living room; the EMWaver board is plugged into the phone, the real Infrared remote app learns the TV remote's Power key through the board's IR receiver, saves it, and the app's own remote pad turns the TV on, steps the volume up twice and changes the channel through the board's IR LED. One timeline: screen-ir.html shows the app states captured from the real app (.vidwork/blender-ir/capture.mjs), scene_ir.py animates hands, remote, LEDs, TV and camera from it. Seconds.",
+  "fps": 30,
+  "duration": 28.0,
+  "work": ".vidwork/blender-ir",
+  "screen": {
+    "css": [
+      390,
+      830
+    ],
+    "scale": 2.5,
+    "statusbar": 54,
+    "frames": "screen/%05d.jpg",
+    "clock": "20:47"
+  },
+  "t": {
+    "fadeIn": 0.4,
+    "shot2": 3.0,
+    "shot3": 5.0,
+    "remoteIn": [
+      5.0,
+      5.9
+    ],
+    "remotePress": 6.35,
+    "remoteOut": [
+      7.0,
+      7.8
+    ],
+    "shot4": 7.8,
+    "shot4b": 10.3,
+    "shot4r": 11.35,
+    "shot5": 12.1,
+    "tvOn": [
+      12.45,
+      13.1
+    ],
+    "shot6": 14.4,
+    "shot7": 15.6,
+    "shot8": 18.6,
+    "chSwitch": 19.38,
+    "shot9": 19.6,
+    "fadeOut": 27.4
+  },
+  "taps": [
+    {
+      "t": 4.2,
+      "at": "startListening",
+      "state": "listening-0"
+    },
+    {
+      "t": 8.6,
+      "at": "chipPower",
+      "state": "result-named"
+    },
+    {
+      "t": 9.6,
+      "at": "saveKey",
+      "state": "saved",
+      "fx": 0.72
+    },
+    {
+      "t": 10.7,
+      "at": "tabRemote",
+      "state": "remote"
+    },
+    {
+      "t": 11.7,
+      "at": "power",
+      "send": "power"
+    },
+    {
+      "t": 15.0,
+      "at": "volUp",
+      "send": "volUp"
+    },
+    {
+      "t": 16.6,
+      "at": "volUp",
+      "send": "volUp"
+    },
+    {
+      "t": 19.2,
+      "at": "chUp",
+      "send": "chUp"
+    }
+  ],
+  "states": [
+    [
+      0.0,
+      "learn-ask"
+    ],
+    [
+      4.25,
+      "listening-0"
+    ],
+    [
+      5.25,
+      "listening-1"
+    ],
+    [
+      6.25,
+      "listening-2"
+    ],
+    [
+      6.5,
+      "hit"
+    ],
+    [
+      6.85,
+      "result"
+    ],
+    [
+      8.65,
+      "result-named"
+    ],
+    [
+      9.65,
+      "saved"
+    ],
+    [
+      10.75,
+      "remote"
+    ],
+    [
+      11.72,
+      "remote-power-firing"
+    ],
+    [
+      12.02,
+      "remote"
+    ],
+    [
+      15.02,
+      "remote-volUp-firing"
+    ],
+    [
+      15.3,
+      "remote"
+    ],
+    [
+      16.62,
+      "remote-volUp-firing"
+    ],
+    [
+      16.9,
+      "remote"
+    ],
+    [
+      19.22,
+      "remote-chUp-firing"
+    ],
+    [
+      19.5,
+      "remote"
+    ]
+  ],
+  "send": {
+    "lead": 0.03,
+    "length": 0.27
+  },
+  "tv": {
+    "volume": [
+      12,
+      13,
+      14
+    ],
+    "volumeHold": 2.6,
+    "channel": [
+      1,
+      2
+    ]
+  }
+}
