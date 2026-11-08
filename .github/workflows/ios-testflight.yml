@@ -208,6 +208,9 @@ jobs:
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           xcrun altool --upload-app --type ios --file "$(ls "$EXPORT_DIR"/*.ipa | head -1)" \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$LOG_DIR/upload.log"
+          if grep -qiE "UPLOAD FAILED|Failed to upload" "$LOG_DIR/upload.log"; then
+            echo "::error::App Store Connect refused the upload (see the log above)"; exit 1
+          fi
           if ! grep -qiE "UPLOAD SUCCEEDED|No errors uploading" "$LOG_DIR/upload.log"; then
             echo "::warning::altool exited 0 but did not print UPLOAD SUCCEEDED; check App Store Connect"
           fi
