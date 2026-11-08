@@ -9,7 +9,9 @@
 <link rel="icon" href="/ui/logo.png">
 <link rel="stylesheet" href="/ui/pages/page.css">
 <style>
-.hero{margin:26px -22px 0;display:block;width:calc(100% + 44px);height:auto;border-radius:0}
+.hero{margin:26px -22px 0;display:block;width:calc(100% + 44px);height:auto;border-radius:0;background:#05080d;aspect-ratio:16/9}
+.hero.board{aspect-ratio:auto;background:none;margin-top:14px}
+.cap{font-size:12.5px;color:var(--inkFade,#8a94a6);margin:8px 0 0}
 @media(min-width:760px){.hero{margin:30px 0 0;width:100%;border-radius:14px}}
 .soon{display:inline-block;margin-top:18px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--aquaBright);border:1px solid rgba(127,202,255,.35);border-radius:999px;padding:3px 12px}
 .grid{display:grid;grid-template-columns:1fr;gap:0;margin-top:8px}
@@ -28,7 +30,8 @@
 <span class="soon">Coming soon</span>
 <h1 style="margin-top:14px">A radio and an infrared remote that plug into your phone</h1>
 <p class="lead">The EMWaver device is a small board on a USB-C plug. It gives your phone a 433 MHz radio and infrared, so you can listen to, record and replay the signals around you: remotes, sensors, doorbells, TVs and air conditioners.</p>
-<img class="hero" src="/ui/device-board.jpg" alt="The EMWaver board: the USB-C plug on the right, the radio and its antenna on the left" width="1400" height="760">
+<video class="hero" src="https://media.emwaver.ai/lab/blender-tesla1/emwaver-tesla-16x9-web.mp4" poster="https://media.emwaver.ai/lab/blender-tesla1/emwaver-tesla-16x9-poster.jpg" muted loop playsinline autoplay preload="metadata" width="1280" height="720" aria-label="Film: the EMWaver plugs into a phone, a tap on Open charge port sends at 433.92 MHz, and the car's charge port opens"></video>
+<p class="cap">A rendered film, not footage of the finished device.</p>
 
 <h2>What it does</h2>
 <div class="grid">
@@ -37,6 +40,9 @@
 <div><b>Infrared</b><p>Receive and send IR, so your phone becomes the remote for the TV or the air conditioner.</p></div>
 <div><b>No pairing, no batteries</b><p>Plug it in and it is there. It takes its power from the phone.</p></div>
 </div>
+
+<h2>The board</h2>
+<img class="hero board" src="/ui/device-board.jpg" alt="The EMWaver board: the USB-C plug on the right, the radio and its antenna on the left" width="1400" height="760">
 
 <h2>Works with</h2>
 <ul>
