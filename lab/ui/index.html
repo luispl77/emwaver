@@ -904,7 +904,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
           </form>
           <div id="homeLib" hidden><div id="shelfHead"><span>From the library</span><span class="shr"><button type="button" id="libAll" aria-haspopup="dialog">See all ›</button></span></div><div id="libShelf"></div></div>
           <div id="tplSec" hidden><div id="tplList"></div></div>
-          <a id="devCard" href="/device" aria-label="The EMWaver device: a 433 MHz radio and infrared that plug into your phone"><video muted loop playsinline preload="none" poster="https://media.emwaver.ai/lab/blender-tesla2/emwaver-tesla-card-poster.jpg"></video><span class="dt"><b>The EMWaver device <i>Coming soon</i></b><span>433 MHz radio and infrared that plug into your phone</span><em>See the device ›</em></span><span class="dgo" aria-hidden="true">›</span></a>
+          <a id="devCard" href="/device" aria-label="The EMWaver device: a 433 MHz radio and infrared that plug into your phone"><video muted loop playsinline preload="none" poster="https://media.emwaver.ai/lab/blender-tesla3/emwaver-tesla-card-poster.jpg"></video><span class="dt"><b>The EMWaver device <i>Coming soon</i></b><span>433 MHz radio and infrared that plug into your phone</span><em>See the device ›</em></span><span class="dgo" aria-hidden="true">›</span></a>
           <footer id="foot">
             <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div>
             <nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
@@ -2779,7 +2779,7 @@ function renderSettings(){
 // looped, only while Home shows; the poster (the waves) otherwise
 (()=>{
   const v=document.querySelector('#devCard video');if(!v)return;
-  const SRC='https://media.emwaver.ai/lab/blender-tesla2/emwaver-tesla-card.mp4';
+  const SRC='https://media.emwaver.ai/lab/blender-tesla3/emwaver-tesla-card.mp4';
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
     const on=!still&&document.body.dataset.view==='home'&&!document.hidden&&!document.body.classList.contains('planOn');
