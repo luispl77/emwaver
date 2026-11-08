@@ -1,9 +1,0 @@
-{
-  "file": "emwaver.bin",
-  "address": "0x08000000",
-  "size": 28828,
-  "sha256": "136c57c6ce94c9f47c54f86cded459b905d50912bf423fff37db86eb6dc445cd",
-  "version": "1.0.3",
-  "versionFrom": "stm/emwaver-firmware/Core/Src/main.c:47-49 (EMWAVER_FIRMWARE_VERSION_*)",
-  "note": "Built 2026-11-08 with TRANSMIT_START answering OK + u16 ring size first (1.0.3). Bump the version in main.c with every build that changes behaviour."
-}

@@ -31,7 +31,8 @@ board that plugs into a phone, plus the two native apps that drive it.
   prototypes (Infrared Waver, dual-band ISM Waver) into one design: 433 MHz only,
   IR in the freed space, no GPIO headers.
 - **Clients (Luís 2026-11-08, #hertz 34878: "wrap the web app for mobile"):** the device is driven by
-  the EMWaver web app in the Lab (`lab/apps/emwaver/`, Library slug `emwaver`) over **Web MIDI**: Chrome
+  existing Lab apps (Library: the Sub-GHz scanner, which also drives an ESP8266+CC1101, and the Infrared
+  remote; no dedicated "EMWaver" app, Luís 34920) over **Web MIDI**: Chrome
   on desktop and Android (Add to Home screen), and the iOS app, which since 1.1 is a web shell of
   emwaver.ai with a Core MIDI bridge (a Web MIDI polyfill, `ios/README.md`). Firmware updates: Chrome on
   desktop/Android (the app's Board tab, WebUSB DFU). The native Android app and the old native iOS screens
@@ -90,7 +91,6 @@ peripheral server.
 - `ios/` — iOS app 1.1: a WKWebView shell of emwaver.ai plus the Core MIDI bridge and native sign-in;
   CI `.github/workflows/ios-testflight.yml` uploads to TestFlight. Xcode project uses filesystem-synchronised
   groups, so adding a file needs no `project.pbxproj` edit.
-- `lab/apps/emwaver/` — the device's web app (Sub-GHz, Sampler, IR, Board) and its bundled firmware image.
 - `android/` — Android app. Java, the platform `android.media.midi` APIs.
 - `stm/emwaver-firmware/` — the STM32F042 firmware, shared by every board
   (ISM, infrared, and the RFID Waver add-on on a GPIO Waver).

@@ -804,7 +804,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <dialog id="libDlg" aria-label="Library"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Library</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><p class="lsub">Ready-made apps. Try one as it is, or make your own copy to change (the original stays as published); <span class="agentName">EMWaver</span> builds its firmware.</p><div id="libCats" role="tablist" aria-label="Categories"></div><div id="libList"></div></div><div id="libPage" hidden></div></div></dialog>
-<div id="boardOffer" role="status" hidden><span></span><button class="btn sm primary" id="boardOfferGo">Open the EMWaver app</button><button class="btn sm" id="boardOfferX" aria-label="Dismiss">×</button></div>
+<div id="boardOffer" role="status" hidden><span></span><button class="btn sm primary" id="boardOfferGo">Open</button><button class="btn sm" id="boardOfferX" aria-label="Dismiss">×</button></div>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
@@ -2148,9 +2148,9 @@ function midiOffer(){
   const mine=apps.find(a=>a.device&&a.device.midi);
   if(curApp&&mine&&curApp===mine.name)return;
   const o=$('#boardOffer');o.querySelector('span').textContent=boardName(b)+' plugged in';
-  o.dataset.app=mine?mine.name:'';o.hidden=false;
+  o.dataset.app=mine?mine.name:'';$('#boardOfferGo').textContent=mine?'Open '+(mine.title||mine.name):'Its apps in the Library';o.hidden=false;
 }
-$('#boardOfferGo').onclick=()=>{const o=$('#boardOffer'),a=o.dataset.app;o.hidden=true;if(a)openApp(a);else{location.hash='#library/emwaver';openLibrary('emwaver');}};
+$('#boardOfferGo').onclick=()=>{const o=$('#boardOffer'),a=o.dataset.app;o.hidden=true;if(a)openApp(a);else openLibrary();};
 $('#boardOfferX').onclick=()=>{$('#boardOffer').hidden=true;};
 midiAccess(false).then(a=>{if(a)midiOffer();});
 $('#devStat').addEventListener('click',()=>{if($('#devStat').classList.contains('ask'))connectBoard();});
