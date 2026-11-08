@@ -47,6 +47,13 @@ h1{margin-top:14px}
 .plat li{margin:0;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .plat li:first-child{border-top:0;padding-top:0}
 .plat strong{display:block}
+.films{display:grid;grid-template-columns:1fr;gap:18px;margin-top:10px}
+@media(min-width:760px){.films{grid-template-columns:1fr 1fr}}
+.films figure{margin:0}
+.films video{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#05080d;object-fit:cover}
+.films figcaption{margin-top:8px;font-size:14px;color:var(--inkDim,#a9b3c2)}
+.films figcaption b{color:var(--ink);font-weight:500;display:block}
+@media(orientation:portrait) and (max-width:700px){.films video{aspect-ratio:9/16;max-height:78vh}}
 .grid{display:grid;grid-template-columns:1fr;gap:0;margin-top:8px}
 @media(min-width:620px){.grid{grid-template-columns:1fr 1fr;column-gap:28px}}
 .grid div{padding:16px 0;border-top:1px solid var(--line)}
@@ -104,6 +111,11 @@ h1{margin-top:14px}
 <div><b>No pairing, no batteries</b><p>Plug it in and it is there. It takes its power from the phone.</p></div>
 </div>
 
+<h2>See it work</h2>
+<div class="films">
+<figure><video class="clip" data-film="blender-ir1/emwaver-ir" muted loop playsinline preload="none" poster="https://media.emwaver.ai/lab/blender-ir1/emwaver-ir-16x9-poster.jpg" aria-label="Film: the EMWaver learns a TV remote's Power key, then the phone turns the TV on, turns the volume up and changes the channel"></video><figcaption><b>Infrared remote</b> Learn a key from the TV's own remote, then use the phone as the remote.</figcaption></figure>
+</div>
+
 <h2>The board</h2>
 <img class="board" src="/ui/device-board.jpg" alt="The EMWaver board: the USB-C plug on the right, the radio and its antenna on the left" width="1400" height="760">
 
@@ -131,6 +143,12 @@ const STORE={checkout:null,price:null};   // e.g. {checkout:'https://buy.stripe.
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   v.src=portrait?R+'blender-tesla3/emwaver-tesla-9x16-web.mp4':big?R+'blender-tesla3/emwaver-tesla-16x9-hd.mp4':R+'blender-tesla3/emwaver-tesla-16x9-web.mp4';
   if(still){v.removeAttribute('autoplay');v.controls=true;}else v.play().catch(()=>{v.controls=true;});
+  // the other films (Luís 35042): load when scrolled near, play while on screen, 9:16 on a portrait phone
+  const clips=[...document.querySelectorAll('video.clip')];
+  const io=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target;
+    if(e.isIntersecting){if(!c.src){const n=R+c.dataset.film+'-'+(portrait?'9x16':'16x9');c.poster=n+'-poster.jpg';c.src=n+'-web.mp4';}if(!still)c.play().catch(()=>{c.controls=true;});else c.controls=true;}
+    else if(c.src)c.pause();}),{rootMargin:'200px 0px'});
+  clips.forEach(c=>io.observe(c));
   // the app: inside the iPhone app say so; Android Chrome's own install prompt when it offers one
   const ua=navigator.userAgent;
   if(/EMWaverApp\//.test(ua)){document.getElementById('iosIn').hidden=false;document.getElementById('iosBtn').hidden=true;}
