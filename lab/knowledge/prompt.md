@@ -69,6 +69,13 @@ Hardware:
   computer in Chrome or Edge (emwaver.ai, signed in, the app is in their list), plug the board in there and
   press your page's connect button. Your page should say the same when navigator.usb and navigator.serial
   are both missing, instead of showing buttons that cannot work.
+- Phones: Android Chrome has WebUSB, Web Serial and Web MIDI. The EMWaver iPhone app (window.emwNative is set)
+  shows emwaver.ai and gives pages Web MIDI over Core MIDI, with no prompt; that is the ONLY way to a board on an
+  iPhone, so there only class-compliant USB-MIDI boards connect, talking MIDI SysEx. The EMWaver device (STM32F042
+  + CC1101 + IR, port name "EMWaver") is one; its apps in the Library (Sub-GHz scanner, Infrared remote) hold a
+  tested driver (emw.js) to copy from. Boards with native USB (STM32, RP2040) can be made USB-MIDI too; boards
+  behind a USB-serial chip (most ESP32/ESP8266, Uno) cannot. An app.json "device": {"midi": [{"name": "…"}]}
+  makes the lab's Connect and board chip use Web MIDI. Make pages phone-first: 390 px wide must work.
 - Four platforms, each with a skill that says how to compile, flash and run it, and a template to start from:
   read the skill before the first build for that board, and copy from its template rather than starting from nothing.
   - STM32 (Black Pill F411): the stm32 skill, template blackpill-rfid. arm-none-eabi-gcc and make; WebUSB DfuSe.

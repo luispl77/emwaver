@@ -264,6 +264,7 @@ body:not([data-view="home"]) #devBtn{display:none}
 #boardOffer[hidden]{display:none}
 #boardOffer .btn.primary{background:var(--aqua);color:#04101c;border-color:transparent}
 #boardOffer #boardOfferX{background:none;border-color:transparent;color:var(--inkDim)}
+@media (max-width:440px){#devBtn{display:none}}
 #devBtn{color:var(--inkDim);border-color:transparent;background:none;text-decoration:none}#devBtn:hover{color:var(--ink)}
 #myAppsBtn:hover{color:var(--ink);background:var(--card)}
 #libBtn{color:var(--ink);background:rgba(31,168,255,.14);border:1px solid rgba(31,168,255,.5);border-radius:999px;padding:4px 12px 4px 10px;gap:6px}
@@ -484,6 +485,7 @@ body.collapsed #reopen{display:inline-flex}
   #who{display:none}
   #modelPill{max-width:30vw}
   #top{gap:8px;padding:0 10px}
+  #top .btn{white-space:nowrap}
   body[data-auth="in"] #top .brand span{display:none}
   #appTitle{max-width:34vw}
   #notice{flex-wrap:wrap}
@@ -1508,6 +1510,7 @@ function route(keepNotice){
   if(name===curApp&&document.body.dataset.view===(name?'app':'home'))return;
   if(!keepNotice)setNotice('');
   curApp=name;
+  if(name)['#appsDlg','#libDlg'].forEach(q=>{const d=$(q);if(d&&d.open)d.close();});   // a link into an app lands in it, not under a sheet
   if(typeof resetChat==='function'&&chatApp!==curApp)resetChat();
   if(name){
     document.body.dataset.view='app';
@@ -1606,7 +1609,8 @@ async function identify(kind){
   const hasS=!!navigator.serial,hasU=!!navigator.usb;
   if(!hasS&&!hasU){   // a phone, or Safari/Firefox: build the same; the board is plugged in later, on a computer (Luís 27479)
     $('#connectBtn').hidden=true;$('#dfuBtn').hidden=true;
-    const m=$('#boardMsg');m.textContent='Plug in the board later, on a computer with Chrome or Edge.';m.style.whiteSpace='normal';
+    const midi=!!(window.emwNative||navigator.requestMIDIAccess);   // the iPhone app (Core MIDI bridge), or a MIDI-only browser
+    const m=$('#boardMsg');m.textContent=midi?'USB-MIDI boards (like the EMWaver) plug straight into this phone; others on a computer with Chrome.':'Plug in the board later, on a computer with Chrome or Edge.';m.style.whiteSpace='normal';
     return;
   }
   if(!hasU)$('#dfuBtn').hidden=true;
@@ -1617,6 +1621,7 @@ async function identify(kind){
 function noUsbNote(){
   if(navigator.usb||navigator.serial)return '';
   const ua=navigator.userAgent,kind=/iPhone|iPod/.test(ua)?'an iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'an iPad':/Android/.test(ua)?'an Android phone':'a browser';
+  if(window.emwNative)return 'Sent from the EMWaver iPhone app: only USB-MIDI boards connect here (iOS allows nothing else). If the board can do class-compliant USB-MIDI (STM32 with USB, RP2040, the EMWaver), make the firmware speak MIDI SysEx and the page use Web MIDI; otherwise build anyway and say to flash and use it from a computer or Android with Chrome.';
   return 'Sent from '+kind+' without WebUSB or Web Serial: no board can be connected here.';
 }
 const want=$('#want');
