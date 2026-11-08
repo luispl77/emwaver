@@ -494,6 +494,15 @@ body.collapsed #reopen{display:inline-flex}
   #appLabel{display:none}
   #appBar{gap:6px}
   body[data-view="home"] #appBar{display:none}
+  /* phones: the app gets the height (Luís 34917): one tight row, the frame's own new-tab link and the duplicate Connect go */
+  #appBar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-top:4px;padding-bottom:4px}
+  #appBar::-webkit-scrollbar{display:none}
+  #appBar>*{flex:none}
+  #newtab,#saveTpl{display:none}
+  #appBar:has(#needDev:not([hidden])) #connectBoard{display:none}
+  #needDev{padding:2px 3px 2px 10px}
+  body[data-view="app"] #homeBtn{font-size:0;padding:4px 8px;gap:0}
+  body[data-view="app"] #myAppsBtn i{display:none}
   #home{padding:0 16px max(10px,env(safe-area-inset-bottom))}
   #want{min-height:52px}
   #want{font-size:16px}
