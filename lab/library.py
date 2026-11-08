@@ -74,7 +74,7 @@ class Library:
 
     def entries(self, public_only=True):
         out = [e for s in sorted(os.listdir(self.root)) for e in [self.entry(s)] if e and (e.get("public") or not public_only)]
-        return sorted(out, key=lambda e: (not e.get("featured"), -(e.get("uses") or 0), e.get("title", "").lower()))
+        return sorted(out, key=lambda e: (not e.get("pinned"), not e.get("featured"), -(e.get("uses") or 0), e.get("title", "").lower()))
 
     author_of = staticmethod(lambda e: None)  # set by the Lab: an entry's maker as {name, picture} (Luís 31082)
 
@@ -195,7 +195,7 @@ class Library:
         e = self.entry(slug)
         if not e:
             return None
-        for k in ("public", "featured"):
+        for k in ("public", "featured", "pinned"):  # pinned: first in the Library (the EMWaver device app, 34903)
             if k in fields:
                 e[k] = bool(fields[k])
         if "public" in fields or fields.get("reviewed"):  # an admin's call on it ends a person's submission

@@ -46,7 +46,7 @@
 #define USB_TIMEOUT 100
 #define EMWAVER_FIRMWARE_VERSION_MAJOR 1u
 #define EMWAVER_FIRMWARE_VERSION_MINOR 0u
-#define EMWAVER_FIRMWARE_VERSION_PATCH 2u
+#define EMWAVER_FIRMWARE_VERSION_PATCH 3u
 
 // Internal dev toggle: force ROM DFU on boot by erasing the initial flash pages.
 // Keep disabled in normal firmware builds.

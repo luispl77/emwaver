@@ -1,0 +1,8 @@
+{
+  "title": "EMWaver",
+  "description": "The EMWaver board (STM32F042 + CC1101 433 MHz + IR) over USB-MIDI: Sub-GHz packet listen/send with live RSSI, raw OOK capture and replay, IR send of raw timings, firmware update. Runs in Chrome (desktop and Android, Web MIDI with SysEx) and inside the EMWaver iPhone app.",
+  "board": "EMWaver (STM32F042G6 + CC1101), USB-MIDI 0483:5740",
+  "icon": "radio",
+  "color": "teal",
+  "device": { "midi": [{ "name": "EMWaver" }] }
+}
