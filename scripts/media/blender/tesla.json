@@ -1,0 +1,41 @@
+{
+  "note": "The Tesla film (Luís, 2026-11-08): a dusk car park, a white EV's rear quarter; the EMWaver board plugs into a phone, the thumb taps Open charge port, the board sends at 433.92 MHz and the charge port door opens. One timeline for both halves: screen-tesla.html draws the phone screen from it, scene_tesla.py animates board, hands, door and camera from it. Seconds.",
+  "fps": 30,
+  "duration": 24.0,
+  "work": ".vidwork/blender-tesla",
+  "screen": { "css": [390, 830], "scale": 2.5, "frames": "screen/%05d.jpg" },
+  "t": {
+    "fadeIn": 0.4,
+    "shot2": 3.6,
+    "plugStart": 4.5,
+    "plugSeated": 5.5,
+    "connected": 5.8,
+    "uiReady": 6.3,
+    "leftOut": [6.1, 7.3],
+    "thumbMove": [8.3, 9.2],
+    "tap": 9.7,
+    "sendFrom": 9.8,
+    "sendTo": 11.3,
+    "sent": 11.35,
+    "shot4": 11.9,
+    "doorOpen": [12.45, 13.35],
+    "glow": [12.7, 13.7],
+    "shot5": 15.3,
+    "fadeOut": 23.4
+  },
+  "ui": {
+    "button": [22, 556, 346, 66],
+    "freqMHz": "433.92",
+    "signal": "Charge port",
+    "modulation": "OOK",
+    "repeats": 5
+  },
+  "copy": {
+    "title": "Sub-GHz",
+    "noDevice": "Plug in EMWaver",
+    "connected": "EMWaver connected · 433.92 MHz",
+    "button": "Open charge port",
+    "sending": "Sending…",
+    "sent": "Sent ✓"
+  }
+}

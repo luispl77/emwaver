@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EMWaver app — phone screen for the Blender Tesla film</title>
+<link rel="icon" href="data:,">
+<!--
+  The phone screen of the Tesla film (scripts/media/blender/tesla.json), 390x830 CSS: the EMWaver app's Sub-GHz screen.
+  No board, then "EMWaver connected · 433.92 MHz" when the board seats; the saved Charge port signal and a big
+  Open charge port button; the thumb taps it (tesla.json ui.button is where scene_tesla.py puts the thumb), Sending…
+  with the signal meter pulsing, then Sent ✓. Everything visible is a pure function of t: window.screen_.seek(t) sets
+  every style and text; nothing animates on its own, so screen.mjs steps it frame by frame (?config=tesla.json).
+-->
+<style>
+@font-face{font-family:"Space Grotesk";src:url(/lab/ui/fonts/SpaceGrotesk-Regular.ttf) format("truetype");font-weight:300 449}
+@font-face{font-family:"Space Grotesk";src:url(/lab/ui/fonts/SpaceGrotesk-Medium.ttf) format("truetype");font-weight:450 900}
+@font-face{font-family:"IBM Plex Mono";src:url(/lab/ui/fonts/IBMPlexMono-Regular.ttf) format("truetype")}
+:root{
+  --paper:#0A0E16;--paper2:#0E1422;--ink:#E8EEF6;--inkDim:rgba(232,238,246,.70);--inkFade:rgba(232,238,246,.42);
+  --line:rgba(232,238,246,.12);--aqua:#1FA8FF;--aquaBright:#7FCAFF;--sky:#2EE6F0;--card:rgba(255,255,255,.05);--well:rgba(0,0,0,.28);
+  --sans:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:390px;height:830px;overflow:hidden;background:var(--paper)}
+body{color:var(--ink);font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;position:relative}
+.micro{font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--inkFade);font-family:var(--mono)}
+#glow{position:absolute;inset:0;background:radial-gradient(ellipse 80% 40% at 50% 72%,rgba(31,168,255,.07),rgba(31,168,255,0) 75%)}
+/* status bar + island */
+#sb{position:absolute;left:0;right:0;top:0;height:50px;display:flex;align-items:center;padding:4px 30px 0 34px;font-weight:600;font-size:15.5px}
+#sb .sp{flex:1}
+#island{position:absolute;left:136px;top:11px;width:118px;height:34px;border-radius:20px;background:#000}
+#sb svg{display:block}
+/* header */
+#hd{position:absolute;left:22px;right:22px;top:62px;height:40px;display:flex;align-items:center}
+#hd h1{margin:0;font-size:27px;font-weight:500;letter-spacing:-.02em;flex:1}
+.chip{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:4px 12px 4px 10px;font-size:13px;border:1px solid var(--line);color:var(--inkDim);white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;background:rgba(232,238,246,.35)}
+.chip.on{border-color:rgba(46,230,240,.45);background:rgba(46,230,240,.10);color:var(--sky)}
+.chip.on i{background:var(--sky);box-shadow:0 0 8px var(--sky)}
+/* radio card */
+#radio{position:absolute;left:16px;right:16px;top:118px;height:250px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px 18px}
+#freq{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+#freq b{font-family:var(--mono);font-weight:400;font-size:46px;letter-spacing:-.01em;line-height:1}
+#freq span{font-size:17px;color:var(--inkDim)}
+#mod{margin-top:6px;font-size:13.5px;color:var(--inkFade)}
+#wave{position:absolute;left:14px;right:14px;bottom:14px;height:104px;border-radius:14px;background:var(--well);overflow:hidden}
+#wave svg{position:absolute;inset:0}
+/* the board card */
+#dev{position:absolute;left:16px;right:16px;top:384px;height:150px}
+.dc{position:absolute;inset:0;border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+#devNo{border:1.5px dashed rgba(232,238,246,.22);align-items:center;text-align:center;color:var(--inkDim);font-size:17px}
+#devNo svg{opacity:.75}
+#devOk{background:linear-gradient(135deg,rgba(46,230,240,.10),rgba(31,168,255,.05));border:1px solid rgba(46,230,240,.40);opacity:0}
+#devOk .t{display:flex;align-items:center;gap:10px;font-size:17.5px;font-weight:500;color:var(--ink)}
+#devOk .t i{width:9px;height:9px;border-radius:50%;background:var(--sky);box-shadow:0 0 10px var(--sky);flex:none}
+#devOk .s{font-size:14px;color:var(--inkDim);padding-left:19px}
+#devOk .sig{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:9px 12px 9px 14px;border-radius:14px;background:rgba(0,0,0,.25)}
+#devOk .sig .n{font-size:15.5px}
+#devOk .sig .m{font-family:var(--mono);font-size:12.5px;color:var(--inkFade)}
+/* the button */
+#btn{position:absolute;left:22px;top:556px;width:346px;height:66px;border-radius:20px;background:var(--aqua);color:#04101c;display:flex;align-items:center;justify-content:center;gap:10px;
+  font-size:19px;font-weight:600;letter-spacing:.005em;box-shadow:0 8px 30px rgba(31,168,255,.28)}
+#btn svg{flex:none}
+#ring{position:absolute;left:22px;top:556px;width:346px;height:66px;border-radius:20px;border:2px solid var(--aquaBright);opacity:0}
+/* send status + meter */
+#st{position:absolute;left:22px;right:22px;top:640px;height:84px}
+#meter{display:flex;align-items:flex-end;gap:5px;height:34px}
+#meter i{flex:1;border-radius:2px;background:rgba(232,238,246,.10);height:6px}
+#stTxt{position:relative;height:30px;margin-top:12px}
+#stTxt div{position:absolute;left:0;right:0;top:0;text-align:center;font-size:17px;opacity:0;white-space:nowrap}
+#stTxt .ready{color:var(--inkFade)}
+#stTxt .sending{color:var(--aquaBright)}
+#stTxt .sent{color:var(--sky);font-weight:500;font-size:21px;line-height:1.1}
+/* tab bar */
+#tabs{position:absolute;left:0;right:0;bottom:0;height:84px;border-top:1px solid var(--line);display:flex;padding:9px 6px 0;background:rgba(10,14,22,.96)}
+#tabs div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--inkFade)}
+#tabs div.on{color:var(--aqua)}
+#tabs svg{display:block}
+#home{position:absolute;left:131px;bottom:8px;width:128px;height:5px;border-radius:3px;background:rgba(232,238,246,.55)}
+</style>
+</head>
+<body>
+<div id="glow"></div>
+<div id="sb">
+  <span id="clock">21:14</span><span class="sp"></span>
+  <svg width="64" height="14" viewBox="0 0 64 14"><g fill="#E8EEF6"><rect x="0" y="9" width="3.4" height="5" rx="1"/><rect x="5" y="6.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="4" width="3.4" height="10" rx="1"/><rect x="15" y="1.5" width="3.4" height="12.5" rx="1"/></g>
+    <rect x="34" y="1.5" width="25" height="11.5" rx="3.4" fill="none" stroke="rgba(232,238,246,.5)"/><rect x="36" y="3.5" width="17" height="7.5" rx="1.8" fill="#E8EEF6"/><rect x="60.3" y="5" width="1.8" height="4.5" rx=".9" fill="rgba(232,238,246,.5)"/></svg>
+</div>
+<div id="island"></div>
+<div id="hd"><h1 id="title"></h1><span class="chip" id="chip"><i></i><span>No device</span></span></div>
+
+<div id="radio">
+  <div class="micro">Frequency</div>
+  <div id="freq"><b id="freqN"></b><span>MHz</span></div>
+  <div id="mod"></div>
+  <div id="wave"><svg id="waveSvg" viewBox="0 0 334 104" preserveAspectRatio="none"><path id="floor" fill="none" stroke="rgba(46,230,240,.55)" stroke-width="1.6"/><path id="burst" fill="none" stroke="#7FCAFF" stroke-width="2.2" stroke-linejoin="round"/></svg></div>
+</div>
+
+<div id="dev">
+  <div class="dc" id="devNo">
+    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#E8EEF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="4" width="14" height="22" rx="3"/><path d="M19 26v6h6v-6"/><path d="M22 32v8"/></svg>
+    <span id="noTxt"></span>
+  </div>
+  <div class="dc" id="devOk">
+    <div class="t"><i></i><span id="okTxt"></span></div>
+    <div class="s">CC1101 radio · ready</div>
+    <div class="sig"><span class="n" id="sigName"></span><span class="m" id="sigMeta"></span></div>
+  </div>
+</div>
+
+<div id="btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#04101c" stroke-width="2.2" stroke-linecap="round"><path d="M8.5 8.5a5 5 0 0 0 0 7"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M5.5 5.5a9.2 9.2 0 0 0 0 13"/><path d="M18.5 5.5a9.2 9.2 0 0 1 0 13"/><circle cx="12" cy="12" r="1.6" fill="#04101c"/></svg><span id="btnTxt"></span></div>
+<div id="ring"></div>
+
+<div id="st">
+  <div id="meter"></div>
+  <div id="stTxt"><div class="ready" id="sReady">Ready to send</div><div class="sending" id="sSending"></div><div class="sent" id="sSent"></div></div>
+</div>
+
+<nav id="tabs">
+  <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Home</div>
+  <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="3"/><circle cx="12" cy="8" r="1.6"/><path d="M10 13h4M10 16h4" stroke-linecap="round"/></svg>Remotes</div>
+  <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>Sampler</div>
+  <div class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8.5 8.5a5 5 0 0 0 0 7"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M5.5 5.5a9.2 9.2 0 0 0 0 13"/><path d="M18.5 5.5a9.2 9.2 0 0 1 0 13"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Sub-GHz</div>
+  <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2v4H7zM11 10h2v4h-2zM15 10h2v4h-2z"/></svg>Packet</div>
+</nav>
+<div id="home"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));
+const mix = (a, b, k) => a + (b - a) * k;
+// a fixed pseudo-random sequence, so every run draws the same noise
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+(async function init() {
+  const cfgName = new URLSearchParams(location.search).get("config") || "tesla.json";
+  const cfg = await (await fetch(`/scripts/media/blender/${cfgName}`, { cache: "no-store" })).json();
+  const T = cfg.t, U = cfg.ui, C = cfg.copy;
+  $("#title").textContent = C.title;
+  $("#freqN").textContent = U.freqMHz;
+  $("#mod").textContent = `${U.modulation} · CC1101 radio`;
+  $("#noTxt").textContent = C.noDevice;
+  $("#okTxt").textContent = C.connected;
+  $("#sigName").textContent = U.signal;
+  $("#sigMeta").textContent = `${U.freqMHz} MHz · ${U.modulation} · saved`;
+  $("#btnTxt").textContent = C.button;
+  $("#sSent").textContent = C.sent;
+  const [bx, by, bw, bh] = U.button;
+  for (const id of ["#btn", "#ring"]) Object.assign($(id).style, { left: bx + "px", top: by + "px", width: bw + "px", height: bh + "px" });
+  const meter = $("#meter");
+  const NB = 24;
+  const bars = [];
+  for (let i = 0; i < NB; i++) { const b = document.createElement("i"); meter.appendChild(b); bars.push(b); }
+
+  await document.fonts.load('16px "Space Grotesk"');
+  await document.fonts.load('600 16px "Space Grotesk"');
+  await document.fonts.load('16px "IBM Plex Mono"');
+  await document.fonts.ready;
+
+  const chip = $("#chip"), chipTxt = $("#chip span");
+  const devNo = $("#devNo"), devOk = $("#devOk"), btn = $("#btn"), ring = $("#ring");
+  const sReady = $("#sReady"), sSending = $("#sSending"), sSent = $("#sSent");
+  const floor = $("#floor"), burst = $("#burst");
+  const REP = U.repeats, SEND = T.sendTo - T.sendFrom;
+
+  // OOK: the burst is a pulse train; on the wave it scrolls right to left while sending
+  function ookOn(x) {               // x: seconds into the send -> carrier on/off
+    if (x < 0 || x > SEND) return 0;
+    const per = SEND / REP, k = (x % per) / per;
+    if (k > 0.78) return 0;                       // the gap between repeats
+    const bit = Math.floor(k / 0.78 * 26);
+    return rnd(bit * 3.7 + 1) > 0.45 ? 1 : 0;
+  }
+
+  function seek(t) {
+    const conn = lin(t, T.connected, T.connected + 0.35);
+    const ready = ease(lin(t, T.uiReady - 0.3, T.uiReady + 0.2));
+    // chip and the board card
+    const on = t >= T.connected;
+    chip.className = "chip" + (on ? " on" : "");
+    chipTxt.textContent = on ? "Connected" : "No device";
+    devNo.style.opacity = (1 - conn).toFixed(3);
+    devOk.style.opacity = conn.toFixed(3);
+    devOk.style.transform = `translateY(${(1 - ease(conn)) * 8}px)`;
+    // the button: dim until the board is there, pressed at the tap
+    const press = Math.max(0, 1 - Math.abs(t - (T.tap + 0.05)) / 0.14);
+    btn.style.opacity = mix(0.32, 1, ready).toFixed(3);
+    btn.style.filter = `saturate(${mix(0.25, 1, ready).toFixed(3)}) brightness(${(1 - 0.18 * press).toFixed(3)})`;
+    btn.style.transform = `scale(${(1 - 0.035 * press).toFixed(4)})`;
+    const ringK = lin(t, T.tap, T.tap + 0.6);
+    ring.style.opacity = (ringK > 0 && ringK < 1 ? (1 - ringK) * 0.9 : 0).toFixed(3);
+    ring.style.transform = `scale(${(1 + 0.06 * ringK).toFixed(4)})`;
+    // status line
+    const sending = t >= T.sendFrom && t < T.sent;
+    const sent = t >= T.sent;
+    sReady.style.opacity = (t < T.sendFrom ? ready : 0).toFixed(3);
+    sSending.style.opacity = sending ? 1 : 0;
+    const rep = clamp(Math.floor((t - T.sendFrom) / (SEND / REP)) + 1, 1, REP);
+    sSending.textContent = `${C.sending}  ${rep}/${REP}`;
+    sSent.style.opacity = ease(lin(t, T.sent, T.sent + 0.25)).toFixed(3);
+    sSent.style.transform = `scale(${(1 + 0.08 * (1 - ease(lin(t, T.sent, T.sent + 0.3)))).toFixed(4)})`;
+    // meter: idle bars at the floor, pulsing with the OOK carrier while sending, then a settled full row in sky
+    const x = t - T.sendFrom;
+    for (let i = 0; i < NB; i++) {
+      let h = 6, c = "rgba(232,238,246,.10)", glow = "none";
+      if (sending) {
+        const env = ookOn(x - i * 0.012);
+        const lvl = env ? 0.55 + 0.45 * rnd(i * 7 + Math.floor(t * 30)) : 0.08 + 0.1 * rnd(i + Math.floor(t * 30) * 3);
+        h = 6 + 28 * lvl * (0.6 + 0.4 * Math.sin(Math.PI * (i + 0.5) / NB));
+        c = env ? "#7FCAFF" : "rgba(127,202,255,.35)";
+        glow = env ? "0 0 8px rgba(31,168,255,.8)" : "none";
+      } else if (sent) {
+        const k = ease(lin(t, T.sent, T.sent + 0.5));
+        h = 6 + 10 * k * (0.6 + 0.4 * Math.sin(Math.PI * (i + 0.5) / NB));
+        c = `rgba(46,230,240,${(0.12 + 0.5 * k).toFixed(3)})`;
+      } else if (on) {
+        h = 6 + 3 * rnd(i * 13 + Math.floor(t * 12));
+        c = "rgba(232,238,246,.16)";
+      }
+      bars[i].style.height = h.toFixed(1) + "px";
+      bars[i].style.background = c;
+      bars[i].style.boxShadow = glow;
+    }
+    // the wave: a quiet noise floor once connected; OOK bursts scroll across while sending
+    const pts = [], bp = [];
+    for (let k = 0; k <= 167; k++) {
+      const px = k * 2;
+      const n = on ? (rnd(k * 1.3 + Math.floor(t * 24) * 0.71) - 0.5) * 7 : 0;
+      pts.push(`${k ? "L" : "M"}${px} ${(78 + n).toFixed(1)}`);
+      if (sending || (t >= T.sent && t < T.sent + 0.4)) {
+        const xs = x - (334 - px) / 334 * 0.45;       // 0.45 s across the panel
+        const v = ookOn(xs);
+        bp.push(`${k ? "L" : "M"}${px} ${(v ? 22 + (rnd(k + Math.floor(t * 30)) - 0.5) * 6 : 78).toFixed(1)}`);
+      }
+    }
+    floor.setAttribute("d", pts.join(""));
+    floor.style.opacity = on ? 1 : 0.25;
+    burst.setAttribute("d", bp.join(""));
+    // the glow under the button brightens while sending
+    $("#glow").style.opacity = (0.6 + 0.4 * (sending ? 1 : 0)).toFixed(2);
+  }
+
+  window.screen_ = { seek };
+  seek(0);
+  document.body.dataset.ready = "1";
+})().catch((e) => { console.error(e); document.body.dataset.ready = "0"; });
+</script>
+</body>
+</html>
