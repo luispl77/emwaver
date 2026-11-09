@@ -656,7 +656,8 @@ class Lab:
         newest = max((os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(os.path.join(folder, "web")) for f in fs), default=0)
         return {"name": name, "title": str(meta.get("title") or name), "description": str(meta.get("description") or ""),
                 "board": str(meta.get("board") or ""), "icon": str(meta.get("icon") or "")[:24],
-                "color": str(meta.get("color") or "")[:16], "updated": int(newest), "device": device_filters(meta.get("device"))}
+                "color": str(meta.get("color") or "")[:16], "updated": int(newest), "device": device_filters(meta.get("device")),
+                "lib": str(meta.get("library") or "")[:40]}
 
     def file(self, fid, email):
         """A message's file from the host (GET /v1/files/<id>): its bytes, mime and name. Host.api keeps only the body (and
@@ -876,7 +877,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(301, "", headers=[("Location", f"/app/{found[1]}/")])
             return self.static(os.path.join(lab.apps(user["email"]), found[1], "web"), unquote(found[2][1:]))
         if path == "/api/apps":
-            return self.send(200, {"apps": lab.listed(lab.apps(user["email"])), "templates": lab.listed(TEMPLATES)})
+            # each app says which Library entry it is (its copy, or the app it was published from), so the Apps sheet
+            # lists it once (Luís 36217)
+            apps, who = lab.listed(lab.apps(user["email"])), lab.who(user["email"])
+            src = {(e.get("from") or {}).get("app"): e["slug"] for e in lab.library.entries()
+                   if (e.get("from") or {}).get("who") == who}
+            for a in apps:
+                a["lib"] = a["lib"] or src.get(a["name"], "")
+            return self.send(200, {"apps": apps, "templates": lab.listed(TEMPLATES)})
         admin, bill = user["role"] == "admin", lab.billing
         if path == "/api/me":
             lg, plan = lab.logins, bill.plan(user["email"])
@@ -959,6 +967,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(404, {"error": "no such library app"})
             name = lab.free_name(user["email"], slug)
             shutil.copytree(lab.library.app_dir(slug), os.path.join(lab.apps(user["email"]), name), ignore=SKIP)
+            try:  # the copy remembers its entry: the Apps sheet then lists it once, under Your apps
+                mp = os.path.join(lab.apps(user["email"]), name, "app.json")
+                with open(mp, encoding="utf-8") as f:
+                    meta = json.load(f)
+                meta["library"] = slug
+                with open(mp, "w", encoding="utf-8") as f:
+                    json.dump(meta, f, indent=2)
+            except (OSError, ValueError):
+                pass
             bid = lab.create_from(user["email"], name)
             lab.library.used(slug)
             lab.host.post(bid, user, f"I added {entry['title']} from the library. Build its firmware (from "

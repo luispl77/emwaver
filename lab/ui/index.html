@@ -1214,7 +1214,7 @@ function renderApps(){
   // a rename or share form is in use: don't rebuild the rows under the person's fingers
   if(!(ae&&ae.closest&&ae.closest('#appsList form')))renderAppsList();
   $('#shelfSec').hidden=true;   // Luís 31076: your apps and the library open from the top bar, Home is the composer
-  renderMine();   // one Apps button (Luís 36210): your apps and the Library share one sheet of icons
+  renderLib();   // one Apps button (Luís 36210): your apps and the Library share one sheet of icons
   $('#shelf').innerHTML=recent.slice(0,8).map(cardHTML).join('');
   $('#allBtn').textContent='All apps ('+recent.length+') ›';
   $('#want').placeholder=recent.length?'Describe a new app…':'e.g. Blink the LED on my board and show a button in the app to change the speed.';
@@ -1309,13 +1309,15 @@ function renderLib(){
   C.hidden=used.length<2;
   C.innerHTML=[{id:'all',label:'All'}].concat(used).map(c=>'<button type="button" class="pill'+(c.id===libCat?' on':'')+'" role="tab" aria-selected="'+(c.id===libCat)+'" data-cat="'+esc(c.id)+'">'+
     esc(c.label)+'<i>'+(c.id==='all'?list.length:n[c.id])+'</i></button>').join('');
-  const shown=list.filter(a=>libCat==='all'||a.category===libCat).sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
+  // what you already have (your copy, or the app you published) shows once, under Your apps (Luís 36217)
+  const have=signedIn===true?apps:[],had=a=>have.some(m=>m.lib===a.slug||(m.title||'').trim().toLowerCase()===(a.title||'').trim().toLowerCase());
+  const shown=list.filter(a=>(libCat==='all'||a.category===libCat)&&!had(a)).sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
   C.hidden=true;   // app-store sheet (Luís 36210): icons only, no category pills
   // a tile is an icon and a name; it opens the app's page, where Make my copy and Try it are
   L.innerHTML=shown.length?shown.map(a=>{const s=esc(a.slug);
     return '<a class="gt'+(a.slug===libFocus?' focus':'')+'" href="#library/'+s+'" data-lib-page="'+s+'" title="'+esc(a.description||'')+'">'+iconHTML(Object.assign({},a,{name:a.slug}))+
       '<b>'+esc(a.title||a.slug)+'</b><small>'+esc(label[a.category]||'')+'</small></a>';}).join('')
-    :'<div class="empty-row">No apps in the library yet.</div>';
+    :'<div class="empty-row">'+(list.length?'You have every Library app already.':'No apps in the library yet.')+'</div>';
   if(libFocus&&!libPage){const r=L.querySelector('.gt.focus');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'nearest'}));}
 }
 // your own apps, first in the sheet: a New app tile, then each app by last change; Manage opens the rename/share/delete list
