@@ -271,9 +271,9 @@ body:not([data-view="home"]) #devBtn{display:none}
 @media (max-width:440px){#devBtn{display:none}}
 #devBtn{color:var(--inkDim);border-color:transparent;background:none;text-decoration:none}#devBtn:hover{color:var(--ink)}
 #devBtn i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--inkFade);margin-left:4px}
-#libBtn{color:var(--ink);background:rgba(31,168,255,.14);border:1px solid rgba(31,168,255,.5);border-radius:999px;padding:4px 12px 4px 10px;gap:6px}
-#libBtn:hover{background:rgba(31,168,255,.24);border-color:var(--aquaBright)}
-#libBtn svg{color:var(--aquaBright)}
+#libBtn{color:#04101c;background:var(--aqua);border:1px solid var(--aqua);border-radius:999px;padding:5px 15px 5px 12px;gap:7px;font-weight:600;box-shadow:0 0 0 3px rgba(31,168,255,.18),0 0 22px rgba(31,168,255,.45)}
+#libBtn:hover{background:var(--aquaBright);border-color:var(--aquaBright)}
+#libBtn svg{color:#04101c;stroke-width:2.2}
 /* Apps (Luís 36210): one sheet of icons, your apps then the Library, like an app store */
 .gsh{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 4px;font:500 10.5px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--inkFade)}
 .gsh button{background:none;border:0;padding:4px 6px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:500;line-height:1.2;text-transform:none;letter-spacing:0;color:var(--aquaBright)}
@@ -288,7 +288,8 @@ body:not([data-view="home"]) #devBtn{display:none}
 .gt small{font-size:11.5px;line-height:1.2;color:var(--inkFade);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-4px}
 #libList .empty-row,#mineGrid .empty-row{grid-column:1/-1}
 @media (max-width:560px){.agrid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}.gt .aic{width:60px;height:60px;border-radius:17px}.gt .aic svg{width:30px;height:30px}.gt b{font-size:12.5px}}
-#libLink{color:var(--aquaBright);text-decoration:none}
+#libLink{color:var(--aquaBright);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+#libLink svg{flex:none}
 #libLink:hover{text-decoration:underline}
 #libDlg{padding:0;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.95);color:var(--ink);border-radius:20px;width:min(720px,94vw);max-height:min(720px,86vh);box-shadow:0 30px 80px rgba(0,0,0,.55)}
 #libDlg::backdrop{background:rgba(4,6,10,.6);backdrop-filter:blur(3px)}
@@ -889,7 +890,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
               <div id="buildRow">
                 <button type="button" class="btn" id="connectBtn">Connect your board</button>
                 <button type="button" class="linkbtn" id="dfuBtn">In DFU mode?</button>
-                <button type="button" class="linkbtn" id="libLink" hidden>or start from the Library</button>
+                <button type="button" class="linkbtn" id="libLink" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>or start from an app</button>
                 <span id="boardChip"></span>
                 <span id="boardMsg" role="status"></span>
                 <span class="sp"></span>
