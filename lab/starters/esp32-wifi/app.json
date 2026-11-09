@@ -1,5 +1,5 @@
 {
-  "title": "Wi-Fi scanner",
+  "title": "Wi-Fi scanner (ESP32)",
   "description": "Lists the Wi-Fi networks around you with signal, channel, security and BSSID, plus a channel-congestion chart. Listens only: never connects or transmits.",
   "board": "ESP32 DevKit (ESP32-WROOM-32)",
   "icon": "wifi",
