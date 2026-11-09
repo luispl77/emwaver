@@ -385,8 +385,8 @@ body.planOn #home .sub{display:none}
 #topLinks a{color:var(--inkDim);text-decoration:none}#topLinks a:hover{color:var(--ink)}
 #topWorks{display:inline-flex;align-items:center;gap:10px}#topWorks img{height:13px;width:auto;opacity:.7}
 body:not([data-view="home"]) #topLinks{display:none}
-@media (min-width:760px){#foot{display:none}}
-@media (max-width:759px){#topLinks{display:none}#foot #works{display:none}}
+@media (min-width:760px){#foot{display:none!important}}
+@media (max-width:759px){#topLinks{display:none!important}#foot #works{display:none!important}}
 @media (min-width:760px) and (max-width:1023px){#topWorks{display:none}}
 #foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 22px;margin-top:2px;font-size:12.5px;color:var(--inkDim);text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #foot p,#foot nav{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px}
