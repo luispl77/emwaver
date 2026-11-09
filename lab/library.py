@@ -36,6 +36,19 @@ CATEGORIES = [
 IDS = [c[0] for c in CATEGORIES]
 SKIP = shutil.ignore_patterns("memory", "workspace", "build", "vendor", "node_modules", ".git", "*.bin", "*.elf", "*.map",
                               "*.hex", "*.o", "*.d", "__pycache__")
+# the page's own folder keeps what it runs on: its firmware images (web/fw) and vendored code (web/vendor), so a
+# Library app flashes as published and a copy flashes before its agent has built anything (stable starters, 36243)
+SKIP_WEB = shutil.ignore_patterns("memory", "workspace", "build", "node_modules", ".git", "*.elf", "*.map", "*.o", "*.d",
+                                  "__pycache__")
+
+
+def copy_app(src, dst):
+    def ignore(d, names):
+        rel = os.path.relpath(d, src).split(os.sep)
+        return SKIP_WEB(d, names) if rel[0] == "web" else SKIP(d, names)
+    shutil.copytree(src, dst, ignore=ignore)
+
+
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 PUBLIC_FIELDS = ("slug", "title", "description", "board", "icon", "color", "category", "tags", "featured", "published",
                  "updated", "uses", "author")
@@ -168,7 +181,7 @@ class Library:
             os.makedirs(folder, exist_ok=True)
             tmp = os.path.join(folder, "app.new")
             shutil.rmtree(tmp, ignore_errors=True)
-            shutil.copytree(src, tmp, ignore=SKIP)
+            copy_app(src, tmp)
             shutil.rmtree(os.path.join(folder, "app"), ignore_errors=True)
             os.replace(tmp, os.path.join(folder, "app"))
         readme = ""

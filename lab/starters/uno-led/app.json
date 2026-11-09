@@ -1,0 +1,8 @@
+{
+  "title": "LED blinker",
+  "description": "Drive the on-board LED of an Uno or Nano from the page: on/off, speed, and Steady, Blink, Heartbeat or SOS patterns, with the LED's state shown live. No wiring.",
+  "board": "Arduino Uno / Nano (ATmega328P)",
+  "icon": "led",
+  "color": "violet",
+  "device": { "serial": [{ "usbVendorId": 9025 }, { "usbVendorId": 10755 }, { "usbVendorId": 6790 }, { "usbVendorId": 1027 }, { "usbVendorId": 4292 }, { "usbVendorId": 1659 }] }
+}

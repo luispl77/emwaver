@@ -1,0 +1,8 @@
+{
+  "title": "Chip thermometer",
+  "description": "Reads the Pico's built-in temperature sensor and shows it big in °C or °F, with a live 5-minute chart and the low and high. No wiring.",
+  "board": "Raspberry Pi Pico (RP2040)",
+  "icon": "temperature",
+  "color": "orange",
+  "device": { "serial": [{ "usbVendorId": 11914 }] }
+}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wi-Fi scanner · ESP8266 NodeMCU</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="title">
+    <img src="icon.svg" alt="">
+    <div><h1>Wi-Fi scanner</h1><p class="sub">ESP8266 NodeMCU / Wemos D1 mini</p></div>
+  </div>
+  <p id="support" class="warn"></p>
+</header>
+
+<main>
+  <section id="app" class="card off" aria-label="Wi-Fi scanner">
+    <div class="controls">
+      <button id="btn-scan" class="primary big" disabled>Scan</button>
+      <label class="switch"><input type="checkbox" id="auto-scan" disabled><span class="knob"></span><span>Auto every 10 s</span></label>
+      <div class="state"><span class="dot" id="state-dot"></span><span id="state-text">Not connected</span></div>
+    </div>
+    <p id="app-hint" class="hint">Connect the board below to start scanning.</p>
+
+    <div class="results">
+      <p id="summary" class="summary">No scan yet.</p>
+      <div class="chart-box">
+        <div class="chart-head"><h3>Networks per channel</h3><span class="note">2.4 GHz · channels 1, 6 and 11 do not overlap</span></div>
+        <div id="chart" class="chart" role="img" aria-label="Number of networks on each 2.4 GHz channel"></div>
+      </div>
+      <ul id="nets" class="nets"></ul>
+    </div>
+
+    <p class="note passive">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="#9aa7b8" stroke-width="1.6"/><path d="M7 6v4M7 3.6v.1" stroke="#9aa7b8" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Listening only: the board never joins a network and never transmits on Wi-Fi. It hears the beacons that
+        networks broadcast anyway (a passive scan, about 3 s). The ESP8266 has a 2.4 GHz radio only: 5 GHz and 6 GHz
+        networks do not show up, and it cannot tell WPA3 or Enterprise security apart (those show as WPA2 or “?”). Tap a
+        network for its BSSID and details.</span>
+    </p>
+  </section>
+
+  <section id="flash-sec" class="card">
+    <h2>Board</h2>
+    <p class="note">Plug the board in over USB and press <em>Connect</em>; pick its port (CH340 on most NodeMCU v3 and D1 minis, CP2102 on NodeMCU v2).
+      The first time, press <em>Flash firmware</em> to put the scanner on it (about 15 s); it resets into the ROM loader by itself.</p>
+    <div class="row">
+      <button id="btn-connect">Connect</button>
+      <button id="btn-flash" disabled>Flash firmware</button>
+      <label class="inline">Speed <select id="baud">
+        <option value="460800">460800</option><option value="921600">921600</option><option value="115200">115200</option>
+      </select></label>
+      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label>
+    </div>
+    <div class="status auto" id="auto-status" hidden></div>
+    <div class="status" id="flash-status">No port selected.</div>
+    <div class="status" id="serial-status"></div>
+    <progress id="bar" max="100" value="0" hidden></progress>
+    <pre class="log" id="flash-log" aria-live="polite" hidden></pre>
+    <details class="sub-details">
+      <summary>Firmware &amp; flashing details</summary>
+      <ul class="note" id="parts"><li>Loading fw/manifest.json…</li></ul>
+      <ul class="note">
+        <li>What the Arduino IDE writes: one image at 0x0 (the core's eboot loader in its first 4 KB, the sketch after it), compressed, then checked by MD5 against the chip. Flash mode, frequency and size are kept as built; the rest of the flash (Wi-Fi settings, file system) is left alone.</li>
+        <li>If connecting fails: on a NodeMCU hold <kbd>FLASH</kbd>, tap <kbd>RST</kbd>, release <kbd>FLASH</kbd>; on a D1 mini (no FLASH button) connect D3 to GND, tap <kbd>RST</kbd>, remove the wire. Then press <em>Flash firmware</em> again. Try a lower speed if it fails mid-way.</li>
+        <li>The blue LED on GPIO 2 (the module's own) blinks while a scan runs.</li>
+      </ul>
+    </details>
+  </section>
+
+  <details id="serial-sec" class="card">
+    <summary>Serial console</summary>
+    <p class="note">115200 baud. Commands: <code>scan</code> lists the networks (<code>scan start</code>, one <code>net &lt;rssi&gt; &lt;channel&gt; &lt;security&gt; &lt;bssid&gt; &lt;name&gt;</code> each, <code>scan done &lt;count&gt;</code>), <code>?</code> answers <code>state idle</code> or <code>state scanning</code>.
+      On every reset the ESP8266's ROM first prints a few lines at 74880 baud: at 115200 they show as a burst of garbage. That is normal; pick 74880 to read them (reset cause, boot mode).</p>
+    <pre class="term" id="term" aria-live="polite"></pre>
+    <form id="send-form" class="row">
+      <input id="send-input" placeholder="a line to send, e.g. scan" autocomplete="off" disabled>
+      <button id="btn-send" disabled>Send</button>
+      <button type="button" id="btn-reset" disabled title="Pulses RST through RTS">Reset board</button>
+      <button type="button" id="btn-clear">Clear</button>
+      <label class="inline">Baud <select id="con-baud">
+        <option value="115200">115200 (sketch)</option><option value="74880">74880 (ROM boot messages)</option>
+      </select></label>
+    </form>
+  </details>
+</main>
+<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial only after you click.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

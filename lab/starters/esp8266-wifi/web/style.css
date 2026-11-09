@@ -1,0 +1,112 @@
+/* Wi-Fi scanner: the same file in esp32-wifi and esp8266-wifi. Dark and flat, like the Lab. */
+:root {
+  color-scheme: dark;
+  --bg:#0c111a; --card:#121a26; --line:rgba(232,238,246,.10); --line2:rgba(232,238,246,.18);
+  --fg:#e8eef6; --mut:#9aa7b8; --acc:#1fa8ff; --ok:#4fd19a; --bad:#ff6b6b; --warn:#ffc65c; --field:#0e1520;
+}
+* { box-sizing: border-box; }
+body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg); }
+header, main, footer { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 18px; }
+.title { display:flex; gap:12px; align-items:center; }
+.title img { width:44px; height:44px; border-radius:11px; flex:none; }
+h1 { font-size: 21px; margin: 0; line-height:1.2; }
+.sub { margin:0; color:var(--mut); font-size:13px; }
+h2 { font-size: 15px; margin: 0 0 6px; }
+h3 { font-size: 13px; margin: 0; color:var(--mut); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:14px 0; }
+.note { color: var(--mut); font-size: 13px; margin: 6px 0; }
+.warn { color: var(--warn); font-size: 13px; margin: 6px 0; }
+.warn:empty { display:none; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+button { font:inherit; padding:8px 14px; border-radius:9px; border:1px solid var(--line2); background:#1b2533; color:var(--fg); cursor:pointer; }
+button:hover:not(:disabled) { border-color: var(--acc); }
+button:disabled { opacity:.45; cursor:default; }
+button.primary { background:var(--acc); color:#00121f; border-color:var(--acc); font-weight:650; }
+input, select { font:inherit; padding:8px 10px; border-radius:9px; border:1px solid var(--line2); background:var(--field); color:var(--fg); }
+input { flex:1; min-width:140px; }
+label.inline { display:flex; gap:6px; align-items:center; color:var(--mut); font-size:13px; }
+.status { font-size:14px; padding:4px 0; } .status.ok { color:var(--ok); } .status.bad { color:var(--bad); }
+.status:empty { display:none; }
+progress { width:100%; height:8px; accent-color: var(--acc); }
+pre { margin:8px 0; padding:10px; background:#0a0f17; border:1px solid var(--line); border-radius:9px; font:12.5px/1.4 ui-monospace,Menlo,Consolas,monospace; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+pre.log { max-height:150px; color:var(--mut); } pre.term { height:260px; }
+kbd, code { background:var(--field); border:1px solid var(--line); border-radius:4px; padding:0 4px; font-size:12.5px; }
+footer.note { margin: 0 auto; padding-bottom: 24px; }
+details > summary { cursor:pointer; }
+details.sub-details { margin-top:8px; } details.sub-details > summary { color:var(--mut); font-size:13px; }
+input[type=checkbox] { flex:none; min-width:0; width:16px; height:16px; padding:0; margin:0; accent-color:var(--acc); }
+
+/* ---------- the scanner panel ---------- */
+.controls { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+button.big { font-size:17px; padding:11px 26px; border-radius:11px; min-width:120px; }
+.switch { display:flex; gap:9px; align-items:center; cursor:pointer; user-select:none; font-size:14px; }
+.switch input { position:absolute; opacity:0; width:1px; height:1px; }
+.switch .knob { width:40px; height:24px; border-radius:12px; background:#26303f; border:1px solid var(--line2); position:relative; flex:none; transition:background .15s; }
+.switch .knob::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:var(--mut); transition:transform .15s, background .15s; }
+.switch input:checked + .knob { background:var(--acc); border-color:var(--acc); }
+.switch input:checked + .knob::after { transform:translateX(16px); background:#fff; }
+.switch input:focus-visible + .knob { outline:2px solid var(--acc); outline-offset:2px; }
+.switch input:disabled + .knob, .switch input:disabled ~ span { opacity:.45; }
+.state { margin-left:auto; display:flex; gap:7px; align-items:center; color:var(--mut); font-size:13px; }
+.dot { width:9px; height:9px; border-radius:50%; background:#3a4556; flex:none; }
+.dot.ok { background:var(--ok); } .dot.busy { background:var(--acc); animation:pulse .8s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity:.35; } to { opacity:1; } }
+.hint { margin:12px 0 0; padding:10px 12px; border-radius:9px; background:rgba(31,168,255,.08); border:1px solid rgba(31,168,255,.25); font-size:14px; }
+.hint.bad { background:rgba(255,198,92,.07); border-color:rgba(255,198,92,.3); color:var(--warn); }
+.hint[hidden] { display:none; }
+.summary { margin:14px 0 4px; font-size:14px; color:var(--mut); }
+.summary b { color:var(--fg); font-weight:650; }
+#app.off .results { opacity:.5; }
+
+.chart-box { margin:12px 0 4px; padding:12px 12px 8px; border:1px solid var(--line); border-radius:11px; background:#0f1621; }
+.chart-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.chart-head .note { margin:0; font-size:12px; }
+.chart { display:grid; grid-template-columns:repeat(13, 1fr); gap:5px; align-items:end; height:118px; }
+.col { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0; }
+.col .n { font-size:11px; color:var(--mut); height:15px; line-height:15px; font-variant-numeric:tabular-nums; }
+.col .b { width:100%; max-width:30px; border-radius:4px 4px 1px 1px; background:var(--acc); min-height:3px; }
+.col .b.zero { background:#253043; }
+.col .c { font-size:11px; color:var(--mut); margin-top:5px; font-variant-numeric:tabular-nums; }
+.col.main .c { color:var(--fg); font-weight:650; }
+
+.nets { list-style:none; margin:10px 0 0; padding:0; }
+.nets li { border-top:1px solid var(--line); }
+.nets li:first-child { border-top:0; }
+.nets summary { list-style:none; display:grid; grid-template-columns:34px 1fr auto; grid-template-rows:auto auto; column-gap:12px; align-items:center; padding:10px 4px; border-radius:8px; }
+.nets summary::-webkit-details-marker { display:none; }
+.nets summary:hover { background:rgba(232,238,246,.03); }
+.nets .sig { grid-row:1 / 3; }
+.nets .name { grid-column:2; grid-row:1; font-size:15.5px; font-weight:600; white-space:pre; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.nets .name.hidden { color:var(--mut); font-style:italic; font-weight:500; }
+.nets .meta { grid-column:2; font-size:13px; color:var(--mut); font-variant-numeric:tabular-nums; }
+.nets .sec { grid-column:3; grid-row:1 / 3; font-size:12px; font-weight:650; padding:3px 8px; border-radius:6px; border:1px solid var(--line2); color:var(--fg); white-space:nowrap; }
+.nets .sec.weak { color:var(--warn); border-color:rgba(255,198,92,.45); }
+.nets dl { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:0 4px 12px 50px; font-size:13px; }
+.nets dt { color:var(--mut); } .nets dd { margin:0; word-break:break-all; }
+.nets dd code { font-size:12.5px; }
+.empty { color:var(--mut); font-size:14px; padding:14px 4px; }
+
+/* signal bars: four rising bars, lit up to the level (s0..s4) */
+.sig { display:inline-flex; gap:3px; align-items:flex-end; height:22px; }
+.sig i { width:5px; border-radius:1.5px; background:#2a3546; }
+.sig i:nth-child(1) { height:6px; } .sig i:nth-child(2) { height:11px; } .sig i:nth-child(3) { height:16px; } .sig i:nth-child(4) { height:21px; }
+.sig.s1 i:nth-child(-n+1), .sig.s2 i:nth-child(-n+2), .sig.s3 i:nth-child(-n+3), .sig.s4 i:nth-child(-n+4) { background:var(--fg); }
+.sig.s1 i:nth-child(1) { background:var(--warn); }
+
+.passive { display:flex; gap:8px; align-items:flex-start; margin-top:14px; }
+.passive svg { flex:none; margin-top:2px; }
+
+/* ---------- board and console ---------- */
+#serial-sec > summary { font-weight:600; font-size:15px; }
+#serial-sec[open] > summary { margin-bottom:8px; }
+
+@media (max-width: 520px) {
+  header, main, footer { padding: 0 10px; }
+  header { padding-top: 14px; }
+  .card { padding:14px 12px; border-radius:12px; }
+  .state { margin-left:0; width:100%; }
+  button.big { flex:1; }
+  .chart { gap:3px; height:104px; }
+  .nets dl { margin-left:4px; }
+}

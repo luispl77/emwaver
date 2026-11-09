@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED blinker · Arduino Uno / Nano</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>LED blinker</h1>
+  <p>Arduino Uno / Nano · the on-board LED (pin 13, marked <b>L</b>) · no wiring</p>
+  <p id="support" class="warn"></p>
+</header>
+
+<main>
+  <section class="card" id="app-sec">
+    <p class="hint" id="hint">Connect the board below to drive its LED.</p>
+    <fieldset id="panel" disabled>
+      <div class="led-row live">
+        <div class="dot" id="dot" aria-hidden="true"></div>
+        <div class="grow">
+          <div class="led-text" id="led-text">LED —</div>
+          <div class="led-sub" id="led-sub">Waiting for the board</div>
+        </div>
+        <button class="switch" id="power" role="switch" aria-checked="false" aria-label="LED on or off"><span class="track"></span><span id="power-label">Off</span></button>
+      </div>
+
+      <h3>Pattern</h3>
+      <div class="seg live" id="patterns">
+        <button data-p="steady" aria-pressed="false">Steady</button>
+        <button data-p="blink" aria-pressed="false">Blink</button>
+        <button data-p="heart" aria-pressed="false">Heartbeat</button>
+        <button data-p="sos" aria-pressed="false">SOS</button>
+      </div>
+
+      <h3>Speed</h3>
+      <div class="live">
+        <div class="speed">
+          <input type="range" id="speed" min="0" max="1000" step="1" value="350" aria-label="Blinks per second">
+          <output id="speed-out" for="speed"><b>2</b> blinks/s · 500 ms</output>
+        </div>
+        <div class="ticks"><span>0.5 /s</span><span>20 /s</span></div>
+        <p class="note" id="pattern-note">Blink: on for half a period, off for the other half.</p>
+      </div>
+    </fieldset>
+  </section>
+
+  <section class="card" id="flash-sec">
+    <h2>Board</h2>
+    <p class="note">Plug the Uno or Nano in over USB and press <em>Connect</em>, then pick its port. First time on this board: press <em>Flash firmware</em> (about 5 s; the board resets into its bootloader by itself). The LED keeps its pattern and speed after a reset.</p>
+    <div class="row">
+      <button id="btn-connect">Connect</button>
+      <button id="btn-flash" class="primary" disabled>Flash firmware</button>
+      <label class="inline">Bootloader <select id="boot">
+        <option value="uno">Uno / Nano (Optiboot, 115200)</option>
+        <option value="nano-old">Nano, old bootloader (57600)</option>
+      </select></label>
+    </div>
+    <div class="row"><label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label></div>
+    <div class="status auto" id="auto-status" hidden></div>
+    <div class="status" id="flash-status">No port selected.</div>
+    <div class="status" id="serial-status">Not connected.</div>
+    <progress id="bar" max="100" value="0" hidden></progress>
+    <pre class="log" id="flash-log" aria-live="polite" hidden></pre>
+    <details>
+      <summary>Firmware &amp; flashing details</summary>
+      <ul class="note">
+        <li><code>fw/led.ino.hex</code> (the application only) is written page by page over STK500v1, then read back and compared.</li>
+        <li>Fuses, lock bits and the bootloader are never touched. The firmware keeps its settings in the first 6 bytes of EEPROM.</li>
+        <li>No answer from the bootloader? Try the other bootloader setting (many Nano clones with a CH340 have the old one), or press <kbd>RESET</kbd> on the board right before <em>Flash firmware</em>.</li>
+        <li>Mega 2560 (STK500v2) and Leonardo / Micro (AVR109) use other protocols and are not supported here.</li>
+      </ul>
+    </details>
+  </section>
+
+  <details class="card" id="serial-sec">
+    <summary>Serial console</summary>
+    <p class="note">The raw line protocol at 115200 baud: send <code>on</code>, <code>off</code>, <code>rate 500</code>, <code>pattern sos</code> or <code>?</code>. Connecting resets an Uno (DTR), so it says <code>hello uno-led 1</code> again.</p>
+    <pre class="term" id="term" aria-live="polite"></pre>
+    <form id="send-form" class="row">
+      <input id="send-input" placeholder="a line to send" autocomplete="off" disabled>
+      <button id="btn-send" disabled>Send</button>
+      <button type="button" id="btn-clear">Clear</button>
+    </form>
+  </details>
+</main>
+<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial only after you click.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

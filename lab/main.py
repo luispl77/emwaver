@@ -46,7 +46,7 @@ import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
 from host import Host, HostError  # noqa: E402  (lab/host.py: the Lab as the kernel host's OS, Luís 30613)
 from preview import Preview  # noqa: E402  (lab/preview.py: the plan a visitor sees before signing in)
 from visits import Visits  # noqa: E402  (lab/visits.py: the visit funnel the console's Ads page reads)
-from library import Library  # noqa: E402  (lab/library.py: the public app library, Luís 29798)
+from library import Library, copy_app  # noqa: E402  (lab/library.py: the public app library, Luís 29798)
 import auth  # noqa: E402  (lab/auth.py: Firebase sign-in, the lab's own session cookie)
 
 NAME = "EMWaver"  # the agent, as people and the agent itself see it (Luís 28308: "EMWaver", formerly "EMWaver SI")
@@ -966,7 +966,7 @@ class Handler(BaseHTTPRequestHandler):
             if not entry or not entry.get("public"):
                 return self.send(404, {"error": "no such library app"})
             name = lab.free_name(user["email"], slug)
-            shutil.copytree(lab.library.app_dir(slug), os.path.join(lab.apps(user["email"]), name), ignore=SKIP)
+            copy_app(lab.library.app_dir(slug), os.path.join(lab.apps(user["email"]), name))
             try:  # the copy remembers its entry: the Apps sheet then lists it once, under Your apps
                 mp = os.path.join(lab.apps(user["email"]), name, "app.json")
                 with open(mp, encoding="utf-8") as f:

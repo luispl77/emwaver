@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chip thermometer · Raspberry Pi Pico</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Chip thermometer</h1>
+  <p>Raspberry Pi Pico (RP2040) · its built-in temperature sensor · no wiring</p>
+  <p id="support" class="warn"></p>
+</header>
+
+<main>
+  <section class="card" id="app-sec">
+    <p class="hint" id="hint">Connect the board below to read its temperature.</p>
+    <fieldset id="panel" disabled>
+      <div class="read-row live">
+        <div>
+          <div class="big" id="big">—<small id="big-unit">°C</small></div>
+          <div class="sub"><span class="pulse" id="pulse"></span><span id="sub">Waiting for the board</span></div>
+        </div>
+        <div class="seg" id="units" role="group" aria-label="Unit">
+          <button data-u="C" aria-pressed="true">°C</button>
+          <button data-u="F" aria-pressed="false">°F</button>
+        </div>
+      </div>
+
+      <div class="chart live"><canvas id="chart" aria-label="Temperature over the last 5 minutes"></canvas><div class="empty" id="chart-empty">The last 5 minutes appear here</div></div>
+
+      <div class="stats live">
+        <div>5-min low<b id="lo">—</b></div>
+        <div>5-min high<b id="hi">—</b></div>
+        <div class="grow"></div>
+        <div class="seg" id="rates" role="group" aria-label="Sample rate">
+          <button data-ms="1000" aria-pressed="true">Every 1 s</button>
+          <button data-ms="5000" aria-pressed="false">Every 5 s</button>
+        </div>
+      </div>
+      <p class="note">This is the RP2040's own temperature, measured inside the chip: usually a few degrees above the room, not the air around it. Put a finger on the chip and watch it climb. The on-board LED flashes on every reading.</p>
+    </fieldset>
+  </section>
+
+  <section class="card" id="flash-sec">
+    <h2>Board</h2>
+    <p class="note"><b>First time</b>: unplug the Pico, hold <kbd>BOOTSEL</kbd>, plug it in, let go: a drive called <code>RPI-RP2</code> appears. Press <em>Flash firmware</em> and choose that drive in the folder picker (allow writing). The board restarts as the thermometer and the page connects to it; if it asks, press <em>Connect</em>.<br>
+      <b>Already running the thermometer</b>: just press <em>Connect</em>. To flash again with no buttons: <em>Connect</em>, <em>Reboot to BOOTSEL</em>, then <em>Flash firmware</em>.</p>
+    <div class="row">
+      <button id="btn-connect">Connect</button>
+      <button id="btn-flash" class="primary">Flash firmware</button>
+      <button id="btn-flash-now" class="primary" hidden>Flash now</button>
+      <button id="btn-bootsel" disabled>Reboot to BOOTSEL</button>
+      <a class="note" href="fw/temp.uf2" download>Download temp.uf2</a>
+    </div>
+    <div class="row"><label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label></div>
+    <div class="status auto" id="auto-status" hidden></div>
+    <div class="status" id="conn-status">No port selected.</div>
+    <div class="status" id="flash-status"></div>
+    <div class="status" id="serial-status"></div>
+    <progress id="bar" max="100" value="0" hidden></progress>
+    <pre class="log" id="flash-log" aria-live="polite" hidden></pre>
+    <details>
+      <summary>Firmware &amp; flashing details</summary>
+      <ul class="note">
+        <li><code>fw/temp.uf2</code> is copied onto the <code>RPI-RP2</code> drive; the boot ROM writes the flash and restarts into it. It is checked first (UF2 blocks, chip family RP2040).</li>
+        <li>Chrome may say it cannot open that folder or ask to confirm: pick the drive itself and press <em>Edit files</em>. An error right after the last block is normal, the drive vanishes when the board reboots.</li>
+        <li>Doesn't work in your browser? Download the file and drag it onto the <code>RPI-RP2</code> drive.</li>
+        <li>Built for the Pico. On a Pico W the readings work but the LED (on the Wi-Fi chip) stays dark unless the firmware is rebuilt for the Pico W.</li>
+        <li>BOOTSEL never touches the on-board bootloader: it is in ROM, so this cannot brick the board.</li>
+      </ul>
+    </details>
+  </section>
+
+  <details class="card" id="serial-sec">
+    <summary>Serial console</summary>
+    <p class="note">The raw line protocol over USB serial: send <code>every 2000</code> (ms between readings) or <code>?</code>; the board prints <code>temp 27.4</code> lines.</p>
+    <pre class="term" id="term" aria-live="polite"></pre>
+    <form id="send-form" class="row">
+      <input id="send-input" placeholder="a line to send" autocomplete="off" disabled>
+      <button id="btn-send" disabled>Send</button>
+      <button type="button" id="btn-clear">Clear</button>
+    </form>
+  </details>
+</main>
+<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial and the drive picker only after you click.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
