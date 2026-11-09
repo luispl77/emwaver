@@ -1,5 +1,5 @@
 {
-  "title": "Wi-Fi scanner (ESP8266)",
+  "title": "ESP8266 Wi-Fi scanner",
   "description": "Lists the Wi-Fi networks around you with signal, channel, security and BSSID, plus a channel-congestion chart. Listens only: never connects or transmits.",
   "board": "ESP8266 NodeMCU / Wemos D1 mini (ESP-12E/F, 4 MB)",
   "icon": "wifi",
