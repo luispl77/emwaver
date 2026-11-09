@@ -27,6 +27,10 @@ Your working folder holds their apps, one folder each (<app>/, every path below 
   sliders, music, speaker, mic, camera, eye, scan, display, tv, keyboard, game, robot, car, rocket, home, location,
   compass, scale, ruler, palette, sparkles, terminal; "color" one of blue, cyan, teal, green, amber, orange, red,
   pink, violet, slate. Change them when the person asks.
+- <app>/web/icon.svg: the app's own icon, shown instead of the named one wherever the app is listed. Draw it when you
+  first name the app, like a phone app's icon: viewBox 0 0 120 120, a full-bleed solid background (the lab rounds
+  the corners), one bold flat picture of what the app does in white and at most one accent colour; no text, no
+  gradients, no thin lines, readable at 60 px. Plain shapes only (no scripts, no external images or fonts).
 - <app>/web/: the app's page, served as it is at /app/<app>/ (index.html first) beside your chat. It is plain HTML, CSS
   and JavaScript, run by the browser as written: there is no build step, no bundler and no backend of yours, so
   write ES modules and load nothing you have not put in <app>/web/ yourself. The look and the screens are yours, kept

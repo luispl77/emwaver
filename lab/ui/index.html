@@ -182,6 +182,11 @@ body[data-auth="in"] #home .sub{display:none}
 .aic{--c1:#3b7bff;--c2:#0c2a80;width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
   background:color-mix(in srgb,var(--c1) 9%,#0d121b);border:1px solid color-mix(in srgb,var(--c1) 28%,transparent)}
 .aic svg{width:21px;height:21px;fill:none;stroke:color-mix(in srgb,var(--c1) 80%,#fff);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* proper app icons (Luís 36231): a solid tile, the glyph in white; an app's own icon.svg fills the tile */
+.aic:not(.new){background:color-mix(in srgb,var(--c1) 80%,#000);border:0}
+.aic:not(.new) svg{stroke:#fff;stroke-width:2!important}
+.aic.pic{overflow:hidden;background:none}
+.aic.pic img{width:100%;height:100%;display:block}
 .aic.new{background:rgba(255,255,255,.07);border:1.5px dashed rgba(232,238,246,.4);box-shadow:none}
 #shelfSec{width:100%}
 #homeLib{width:100%;margin-top:14px}
@@ -1104,6 +1109,8 @@ const GUESS=[[/rfid|nfc|mifare|card|uid|badge/,'nfc'],[/\bir\b|infra|remote/,'wa
   [/lock|door|key/,'lock'],[/wifi|esp|web/,'wifi'],[/bluetooth|ble\b/,'bluetooth'],[/timer|clock|rtc/,'clock'],
   [/robot|car|rover/,'robot'],[/game|joystick/,'game'],[/serial|console|uart|terminal/,'terminal']];
 function iconHTML(a,cls){
+  // the app's own artwork (web/icon.svg, Luís 36231) first; else a named glyph on its colour
+  if(a.pic_url)return '<span class="aic pic'+(cls?' '+cls:'')+'"><img src="'+esc(a.pic_url)+'" alt="" loading="lazy"></span>';
   const I=window.APP_ICONS||{},C=window.APP_COLORS||{},words=((a.title||'')+' '+(a.description||'')+' '+(a.board||'')+' '+a.name).toLowerCase();
   const guess=(GUESS.find(g=>g[0].test(words))||[0,'chip'])[1];
   const icon=I[a.icon]&&!(['chip','board'].includes(a.icon)&&guess!=='chip')?a.icon:guess;   // a specific guess beats a generic chip
@@ -1231,6 +1238,7 @@ async function loadApps(){
   try{
     const d=await api('/api/apps');
     const na=d.apps||[],nt=d.templates||[];
+    na.forEach(a=>a.pic_url=a.pic?'/app/'+a.name+'/icon.svg?v='+(a.updated||0):'');
     const sig=JSON.stringify([na,nt]);
     appsFail=false;
     if(sig!==appsSig||!appsLoaded){appsSig=sig;apps=na;templates=nt;appsLoaded=true;renderApps();frameFresh();}
@@ -1388,7 +1396,8 @@ function libBack(){
 }
 async function loadLib(){
   const first=!lib;
-  try{lib=await api('/api/library');libFail=false;}catch(e){libFail=true;}
+  try{lib=await api('/api/library');libFail=false;
+    (lib.apps||[]).forEach(a=>a.pic_url=a.pic?'/lib/'+a.slug+'/icon.svg?v='+(a.updated||0):'');}catch(e){libFail=true;}
   renderLib();renderLibShelf();
   if(first&&lib&&libPage)renderLibPage();   // a link straight to a page, opened before the list came
 }

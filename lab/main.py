@@ -657,7 +657,7 @@ class Lab:
         return {"name": name, "title": str(meta.get("title") or name), "description": str(meta.get("description") or ""),
                 "board": str(meta.get("board") or ""), "icon": str(meta.get("icon") or "")[:24],
                 "color": str(meta.get("color") or "")[:16], "updated": int(newest), "device": device_filters(meta.get("device")),
-                "lib": str(meta.get("library") or "")[:40]}
+                "lib": str(meta.get("library") or "")[:40], "pic": os.path.isfile(os.path.join(folder, "web", "icon.svg"))}
 
     def file(self, fid, email):
         """A message's file from the host (GET /v1/files/<id>): its bytes, mime and name. Host.api keeps only the body (and

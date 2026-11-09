@@ -81,6 +81,7 @@ class Library:
     def view(self, e):
         out = {k: e.get(k) for k in PUBLIC_FIELDS}
         out["author"] = e.get("author") or self.author_of(e)
+        out["pic"] = os.path.isfile(os.path.join(self.app_dir(e["slug"]), "web", "icon.svg"))  # its own icon artwork
         return out
 
     def public(self):
