@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The EMWaver device · 433 MHz radio and infrared for your phone</title>
 <meta name="description" content="A pocket board that plugs into your phone's USB-C port: a 433 MHz radio and infrared, driven by the EMWaver app on iPhone and by Chrome on Android and desktop. Coming soon.">
-<meta property="og:image" content="https://media.emwaver.ai/lab/blender-tesla4/emwaver-tesla-16x9-poster.jpg">
+<meta property="og:image" content="https://media.emwaver.ai/lab/blender-tesla5/emwaver-tesla-16x9-poster.jpg">
 <link rel="icon" href="/ui/logo.png">
 <link rel="manifest" href="/ui/manifest.webmanifest"><meta name="theme-color" content="#0A0E16"><link rel="apple-touch-icon" href="/ui/icon-maskable.png">
 <link rel="stylesheet" href="/ui/pages/page.css">
@@ -67,7 +67,7 @@ footer{position:relative;z-index:1;background:var(--paper);max-width:none;paddin
 </style>
 </head>
 <body>
-<div id="bgv" aria-hidden="true"><img src="https://media.emwaver.ai/lab/blender-tesla4/emwaver-tesla-16x9-poster.jpg" alt=""><video muted playsinline preload="none"></video></div>
+<div id="bgv" aria-hidden="true"><img src="https://media.emwaver.ai/lab/blender-tesla5/emwaver-tesla-16x9-poster.jpg" alt=""><video muted playsinline preload="none"></video></div>
 <header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/">Open the Lab</a></header>
 
 <section class="hero">
@@ -132,7 +132,7 @@ const STORE={checkout:null,price:null};   // e.g. {checkout:'https://buy.stripe.
   // the films behind the page, one after another: charge port, garage, TV (Luís 35241); 9:16 on a portrait phone, the
   // 1080p Tesla cut on a big screen; paused once the hero has scrolled away, a still poster on reduced motion or Save-Data
   const R='https://media.emwaver.ai/lab/',bg=document.getElementById('bgv'),v=bg.querySelector('video');
-  const FILMS=[['blender-tesla4/emwaver-tesla','Opening a charge port'],['blender-garage1/emwaver-garage','Copying a garage remote'],['blender-ir1/emwaver-ir','Learning a TV remote']];
+  const FILMS=[['blender-tesla5/emwaver-tesla','Opening a charge port'],['blender-garage1/emwaver-garage','Copying a garage remote'],['blender-ir1/emwaver-ir','Learning a TV remote']];
   const tall=matchMedia('(orientation:portrait)'),big=()=>!tall.matches&&innerWidth*(devicePixelRatio||1)>=1500;
   let fi=0;
   const src=i=>R+FILMS[i][0]+'-'+(tall.matches?'9x16-web':(i===0&&big()?'16x9-hd':'16x9-web'))+'.mp4';
