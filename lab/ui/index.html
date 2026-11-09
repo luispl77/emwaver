@@ -378,6 +378,16 @@ body.planOn #bgv video,body.planOn #bgv img{opacity:.1}
 body.planOn #home .sub{display:none}
 #top,#banner,#tabs,#main{position:relative;z-index:1}
 #top{z-index:20}  /* above #main, or Home covers the account dropdown (Luís 29691) */
+/* the Works with / Pricing / Terms / Privacy line lives in the top bar on Home (Luís 36200: more room for the composer);
+   phones keep only the three links under the composer, the logos go */
+#topLinks{display:flex;align-items:center;gap:18px;font-size:12.5px;color:var(--inkDim)}
+#topLinks nav{display:flex;gap:14px}
+#topLinks a{color:var(--inkDim);text-decoration:none}#topLinks a:hover{color:var(--ink)}
+#topWorks{display:inline-flex;align-items:center;gap:10px}#topWorks img{height:13px;width:auto;opacity:.7}
+body:not([data-view="home"]) #topLinks{display:none}
+@media (min-width:760px){#foot{display:none}}
+@media (max-width:759px){#topLinks{display:none}#foot #works{display:none}}
+@media (min-width:760px) and (max-width:1023px){#topWorks{display:none}}
 #foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 22px;margin-top:2px;font-size:12.5px;color:var(--inkDim);text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #foot p,#foot nav{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px}
 #foot a{color:var(--inkDim);text-decoration:none}
@@ -826,6 +836,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <a class="btn sm" id="devBtn" href="/device" title="The EMWaver device: a 433 MHz radio and infrared for your phone. Coming soon">Device <i>soon</i></a>
   <span id="appTitle"></span>
   <div class="sp"></div>
+  <div id="topLinks"><div id="topWorks" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div><nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
   <span id="modelPill" class="none">no model</span>
   <div id="acct">
