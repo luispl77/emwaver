@@ -2,23 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleURLTypes</key>
+	<key>UIAppFonts</key>
 	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>com.emwaver.EMWaver.signin</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>emwaver</string>
-			</array>
-		</dict>
+		<string>SpaceGrotesk-Regular.ttf</string>
+		<string>SpaceGrotesk-Medium.ttf</string>
+		<string>SpaceGrotesk-Bold.ttf</string>
+		<string>IBMPlexMono-Regular.ttf</string>
+		<string>IBMPlexMono-SemiBold.ttf</string>
 	</array>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
-	<key>NSCameraUsageDescription</key>
-	<string>EMWaver Lab uses the camera when you take a photo of your board or circuit to show the agent.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>EMWaver Lab uses the microphone when you dictate a message to the agent.</string>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
 </dict>

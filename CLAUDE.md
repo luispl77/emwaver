@@ -30,13 +30,11 @@ board that plugs into a phone, plus the two native apps that drive it.
   receive/transmit, on a USB-C plug. The shipping board merges the two existing
   prototypes (Infrared Waver, dual-band ISM Waver) into one design: 433 MHz only,
   IR in the freed space, no GPIO headers.
-- **Clients (Luís 2026-11-08, #hertz 34878: "wrap the web app for mobile"):** the device is driven by
-  existing Lab apps (Library: the Sub-GHz scanner, which also drives an ESP8266+CC1101, and the Infrared
-  remote; no dedicated "EMWaver" app, Luís 34920) over **Web MIDI**: Chrome
-  on desktop and Android (Add to Home screen), and the iOS app, which since 1.1 is a web shell of
-  emwaver.ai with a Core MIDI bridge (a Web MIDI polyfill, `ios/README.md`). Firmware updates: Chrome on
-  desktop/Android (the app's Board tab, WebUSB DFU). The native Android app and the old native iOS screens
-  are legacy; the bullets below about five native screens and no network describe that legacy.
+- **Clients (Luís 2026-11-09, #hertz 36195):** the device has its own native apps, iOS (`ios/`) and Android
+  (`android/`), as before; the iOS 1.1 web-shell experiment (2026-11-08, `607110ef`…`7333bb1a`, TestFlight build 15,
+  never released) was rolled back. The device is frozen while the Lab (the EMWaver agent, SaaS) is the focus (36192).
+  The Lab still speaks Web MIDI to a plugged-in EMWaver (the Sub-GHz scanner in the Library drives one besides an
+  ESP8266+CC1101); the device-only Infrared remote app is hidden from the Library (luis's `infrared-remote`).
 - **One transport:** class-compliant **USB-MIDI** over USB-C. This is the whole
   reason the product works: iOS recognises a class-compliant MIDI device through
   Core MIDI with no MFi chip and no certification, and Android needs no driver.

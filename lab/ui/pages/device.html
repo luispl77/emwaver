@@ -106,17 +106,12 @@ footer{position:relative;z-index:1;background:var(--paper);max-width:none;paddin
 <section id="app">
 <div class="k">The app</div>
 <h2>Get the EMWaver app</h2>
-<p>Free. It drives the device: the Sub-GHz scanner and the Infrared remote.</p>
+<p>Free. Its own app on iPhone and Android: listen, record and replay at 433 MHz, and learn and send infrared.</p>
 <ul class="plat">
 <li id="ios"><strong>iPhone</strong>
-<span id="iosIn" hidden>You are in the EMWaver app already. Plug the board in.</span>
 <a class="store" id="iosBtn" href="https://apps.apple.com/app/id6747035939" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.2-.8s1.9.8 3.3.8c1.4 0 2.2-1.2 3-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.6-1-2.6-4zM13.9 5c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
 </li>
-<li id="android"><strong>Android</strong>
-<span id="andTxt">Open emwaver.ai in Chrome, then Add to Home screen from the ⋮ menu. It runs like an app and reaches the board over USB.</span>
-<div class="acts" id="andAct" hidden><button class="ghost" id="andBtn" type="button">Install the app</button></div>
-</li>
-<li><strong>Computer</strong>Chrome or Edge on Windows, macOS or Linux, which can also update the board's firmware.</li>
+<li id="android"><strong>Android</strong>The Android app comes with the device.</li>
 </ul>
 </section>
 </div>
@@ -156,15 +151,6 @@ const STORE={checkout:null,price:null};   // e.g. {checkout:'https://buy.stripe.
   addEventListener('scroll',solid,{passive:true});solid();
   document.addEventListener('visibilitychange',sync);
   sync();
-  // the app: inside the iPhone app say so; Android first on Android; Chrome's own install prompt when it offers one
-  const ua=navigator.userAgent;
-  if(/EMWaverApp\//.test(ua)){document.getElementById('iosIn').hidden=false;document.getElementById('iosBtn').hidden=true;}
-  if(/Android/i.test(ua))document.getElementById('android').parentNode.prepend(document.getElementById('android'));
-  let ask=null;
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;document.getElementById('andAct').hidden=false;
-    document.getElementById('andTxt').textContent='Install EMWaver from Chrome. It runs like an app and reaches the board over USB.';});
-  document.getElementById('andBtn').onclick=async()=>{if(!ask)return;ask.prompt();try{await ask.userChoice;}catch(e){}ask=null;document.getElementById('andAct').hidden=true;};
-  addEventListener('appinstalled',()=>{document.getElementById('andTxt').textContent='Installed. Open EMWaver from your home screen.';});
 })();
 </script>
 </body>

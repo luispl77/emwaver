@@ -140,35 +140,6 @@ body[data-view="app"] #frameWrap{display:block}
 #home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
 #lead{justify-content:flex-end!important;padding-bottom:14px!important}
 #home .sub{margin:0;color:var(--ink);font-size:16px;line-height:1.5}
-/* the device callout (Luís 35041, 35057; 35078 "larger", playing the radio waves and the charge port door opening): off
-   the centre. Wide screens: a picture-in-picture in the bottom-right corner; narrow ones: a row in the dock above the
-   footer. Its film is the 5 s waves-and-door cut of the Tesla film, looped. Both go to /device. */
-#devCard{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);border-radius:16px;
-  background:rgba(10,14,22,.62);border:1px solid rgba(232,238,246,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .15s,background .15s}
-#devCard:hover{background:rgba(10,14,22,.8);border-color:rgba(232,238,246,.3)}
-#devCard video{flex:none;object-fit:cover;background:#05080d;display:block;aspect-ratio:16/9}
-#devCard .dt{min-width:0;display:flex;flex-direction:column;gap:2px}
-#devCard b{font-weight:500;font-size:15px;white-space:nowrap}
-#devCard b i{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--aquaBright);margin-left:8px;vertical-align:1px}
-#devCard .dt>span{font-size:13px;color:var(--inkDim);line-height:1.35}
-#devCard .dt>em{font-style:normal;font-size:13px;color:var(--aquaBright);margin-top:4px}
-#devCard .dgo{display:none}
-body.planOn #devCard,body:not([data-view="home"]) #devCard{display:none}
-@media (min-width:1360px){   /* the corner only where it clears the 680px prompt on both sides */
-  #devCard{position:fixed;right:20px;bottom:20px;z-index:5;flex-direction:column;align-items:stretch;gap:8px;width:clamp(300px,calc(50vw - 380px),380px);padding:6px 6px 12px}
-  #devCard video{width:100%;height:auto;border-radius:11px}
-  #devCard .dt{padding:0 8px}
-}
-@media (max-width:1359px){
-  #devCard{align-self:stretch;padding:6px 14px 6px 6px;border-radius:14px}
-  #devCard video{width:132px;height:auto;border-radius:10px}
-  #devCard b{font-size:14.5px;white-space:normal}
-  #devCard b i{display:block;margin:2px 0 1px}
-  #devCard .dt>span{font-size:12.5px}
-  #devCard .dt>em{display:none}
-  #devCard .dgo{display:block;margin-left:auto;font-size:18px;color:var(--inkDim)}
-}
-@media (min-width:900px) and (max-width:1359px){#devCard video{width:168px}}
 body[data-auth="in"] #home .sub{display:none}
 #build{width:100%;margin:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left}
 .panel{background:rgba(255,255,255,.035);border:1px solid rgba(232,238,246,.08);border-radius:22px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:8px;transition:background .15s,border-color .15s}
@@ -295,6 +266,7 @@ body:not([data-view="home"]) #devBtn{display:none}
 #boardOffer #boardOfferX{background:none;border-color:transparent;color:var(--inkDim)}
 @media (max-width:440px){#devBtn{display:none}}
 #devBtn{color:var(--inkDim);border-color:transparent;background:none;text-decoration:none}#devBtn:hover{color:var(--ink)}
+#devBtn i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--inkFade);margin-left:4px}
 #myAppsBtn:hover{color:var(--ink);background:var(--card)}
 #libBtn{color:var(--ink);background:rgba(31,168,255,.14);border:1px solid rgba(31,168,255,.5);border-radius:999px;padding:4px 12px 4px 10px;gap:6px}
 #libBtn:hover{background:rgba(31,168,255,.24);border-color:var(--aquaBright)}
@@ -851,7 +823,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
   <button type="button" class="btn sm" id="myAppsBtn" aria-haspopup="dialog" title="Your apps" hidden>My apps</button>
   <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Ready-made apps: try one, or make your own copy"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h4v15H4zM10 4.5h4v15h-4z"/><path d="M15.5 5.6l3.9-1 3.6 14.3-3.9 1z"/></svg>Library<i id="libCount" hidden></i></button>
-  <a class="btn sm" id="devBtn" href="/device" title="The EMWaver device: a 433 MHz radio and infrared for your phone">Device</a>
+  <a class="btn sm" id="devBtn" href="/device" title="The EMWaver device: a 433 MHz radio and infrared for your phone. Coming soon">Device <i>soon</i></a>
   <span id="appTitle"></span>
   <div class="sp"></div>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
@@ -904,7 +876,6 @@ body.entering #top{animation:homeRise .7s ease .5s both}
           </form>
           <div id="homeLib" hidden><div id="shelfHead"><span>From the library</span><span class="shr"><button type="button" id="libAll" aria-haspopup="dialog">See all ›</button></span></div><div id="libShelf"></div></div>
           <div id="tplSec" hidden><div id="tplList"></div></div>
-          <a id="devCard" href="/device" aria-label="The EMWaver device: a 433 MHz radio and infrared that plug into your phone"><video muted loop playsinline preload="none" poster="https://media.emwaver.ai/lab/blender-tesla4/emwaver-tesla-card-poster.jpg"></video><span class="dt"><b>The EMWaver device <i>Coming soon</i></b><span>433 MHz radio and infrared that plug into your phone</span><em>See the device ›</em></span><span class="dgo" aria-hidden="true">›</span></a>
           <footer id="foot">
             <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div>
             <nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
@@ -2775,20 +2746,6 @@ function renderSettings(){
   sync();
 })();
 
-// the device callout's own film (Luís 35041, 35078): the waves-and-door cut of the Tesla film (9.3–14.7 s), muted and
-// looped, only while Home shows; the poster (the waves) otherwise
-(()=>{
-  const v=document.querySelector('#devCard video');if(!v)return;
-  const SRC='https://media.emwaver.ai/lab/blender-tesla4/emwaver-tesla-card.mp4';
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
-  const sync=()=>{
-    const on=!still&&document.body.dataset.view==='home'&&!document.hidden&&!document.body.classList.contains('planOn');
-    if(on){if(!v.src)v.src=SRC;v.play().catch(()=>{});}else if(v.src)v.pause();
-  };
-  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view','class']});
-  document.addEventListener('visibilitychange',sync);
-  sync();
-})();
 
 
 // consent screen (Luís 27989): the diagram is drawn here, like Monte Lua's ConsentDiagram; I agree is remembered per browser
