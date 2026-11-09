@@ -42,12 +42,7 @@ function ui() {
 }
 
 // ---------------- the LED panel: lines from the firmware -> the page ----------------
-const PATTERNS = {
-  steady: { name: 'Steady', note: 'Steady: the LED just stays on; the speed does nothing here.' },
-  blink: { name: 'Blink', note: 'Blink: on for half a period, off for the other half.' },
-  heart: { name: 'Heartbeat', note: 'Heartbeat: two quick beats and a rest, one heartbeat per period.' },
-  sos: { name: 'SOS', note: 'SOS in Morse (· · · — — — · · ·): a dot lasts half a period, a dash three times that.' },
-};
+const PATTERNS = { steady: 'Steady', blink: 'Blink', heart: 'Heartbeat', sos: 'SOS' };
 const MS_MIN = 50, MS_MAX = 2000;
 const st = { live: false, on: false, pattern: 'blink', ms: 500, led: null };   // led: true | false | 'blink'
 let buf = '', resync = [];
@@ -59,57 +54,80 @@ function lines(text) {
   if (buf.length > 512) buf = '';
 }
 function handle(l) {
+  slog(l);
   const w = l.split(/\s+/);
-  if (w[0] === 'hello' && w[1] === 'uno-led') { live(`LED firmware v${w[2] || '?'} answering.`); return; }
+  if (w[0] === 'hello' && w[1] === 'uno-led') { $('hint').dataset.fw = w[2] || '?'; live(); return; }
   if (w[0] === 'state' && w.length >= 4 && PATTERNS[w[2]]) {
     st.on = w[1] === '1'; st.pattern = w[2]; st.ms = Math.min(MS_MAX, Math.max(MS_MIN, +w[3] || 500));
+    if (/^Board: /.test($('serial-status').textContent)) setSerial(`Connected at ${CONSOLE_BAUD} baud.`, 'ok');   // the error is over
     live(); render(); return;
   }
   if (w[0] === 'led') { st.led = w[1] === 'blink' ? 'blink' : w[1] === '1'; renderDot(); return; }
   if (w[0] === 'err') setSerial('Board: ' + l.slice(4), 'bad');
 }
-function live(msg) {
+// the status line under the title: a glowing sky dot while the firmware answers, a dim one with the hint otherwise
+function hint(msg, isLive = false, bad = false) {
+  $('hint').textContent = msg; $('live-dot').className = isLive ? 'live' : '';
+  $('hint').parentElement.classList.toggle('bad', bad);
+}
+function live() {
   resync.forEach(clearTimeout); resync = [];
-  if (!st.live || msg) { const h = $('hint'); h.textContent = msg || 'Board answering.'; h.className = 'hint ok'; }
+  hint('Arduino Uno · connected over USB serial', true);
   st.live = true; $('panel').disabled = false;
 }
-function offline(msg = 'Connect the board below to drive its LED.') {
+function offline(msg = 'Not connected. Connect the board below.', bad = false) {
   resync.forEach(clearTimeout); resync = []; clearTimeout(askTimer);
   st.live = false; st.led = null; $('panel').disabled = true;
-  const h = $('hint'); h.textContent = msg; h.className = 'hint';
+  hint(msg, false, bad);
   renderDot();
 }
 
-const hz = (ms) => 1000 / ms;
-const fmtHz = (h) => (h >= 10 ? h.toFixed(0) : h >= 1 ? (+h.toFixed(1)).toString() : h.toFixed(2).replace(/0$/, ''));
+// the Serial well: the last lines, replies with their keyword in sky, sent commands dimmer; a run of `led` lines
+// (one per change, several a second) updates one line instead of scrolling everything else away
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+function slog(text, kind = 'rx') {
+  const w = $('slog'), last = w.lastElementChild;
+  const html = kind === 'tx' ? `<span class="tx">› ${esc(text)}</span>` : kind === 'note' ? `<span class="tx">${esc(text)}</span>`
+    : /^err\b/.test(text) ? `<span class="err">${esc(text)}</span>`
+    : text.replace(/^(\S+)(.*)$/, (_, k, r) => `<b>${esc(k)}</b>${esc(r)}`);
+  const isLed = kind === 'rx' && /^led\b/.test(text);
+  if (isLed && last?.dataset.led) { last.innerHTML = html; return; }
+  const d = document.createElement('div'); d.innerHTML = html; if (isLed) d.dataset.led = '1';
+  w.appendChild(d);
+  while (w.children.length > 4) w.firstElementChild.remove();   // what fits the 94 px well
+}
+
+const fmtHz = (ms) => (1000 / ms).toFixed(1) + ' Hz';
 // the slider is logarithmic: 0 .. 1000 -> 0.5 .. 20 blinks per second
 const toMs = (v) => Math.round(1000 / (0.5 * Math.pow(40, v / 1000)));
 const toSlider = (ms) => Math.round(1000 * Math.log(1000 / ms / 0.5) / Math.log(40));
 let dragging = false;
 
-function speedText(ms) { $('speed-out').innerHTML = `<b>${fmtHz(hz(ms))}</b> blinks/s · ${ms} ms`; }
+// the readout and the aqua fill up to the thumb's centre (the thumb is 22 px wide)
+function speedText(ms) {
+  $('hz').textContent = fmtHz(ms); $('hz').title = `one blink every ${ms} ms`;
+  $('speed-range').style.setProperty('--fill', `calc(11px + (100% - 22px) * ${(+$('speed-range').value / 1000).toFixed(4)})`);
+}
 function render() {
   const sw = $('power');
   sw.setAttribute('aria-checked', String(st.on)); $('power-label').textContent = st.on ? 'On' : 'Off';
   for (const b of $('patterns').children) b.setAttribute('aria-pressed', String(b.dataset.p === st.pattern));
-  if (!dragging) { $('speed').value = toSlider(st.ms); speedText(st.ms); }
-  $('pattern-note').textContent = PATTERNS[st.pattern].note;
-  $('led-sub').textContent = !st.on ? `${PATTERNS[st.pattern].name} · switched off` : st.pattern === 'steady' ? 'Steady' : `${PATTERNS[st.pattern].name} · ${fmtHz(hz(st.ms))} per second`;
+  if (!dragging) { $('speed-range').value = toSlider(st.ms); speedText(st.ms); }
   renderDot();
 }
 function renderDot() {
-  const d = $('dot'), t = $('led-text');
-  const fast = st.live && st.on && st.led === 'blink';
+  const d = $('led'), b = $('ledLabel').querySelector('b');
+  const fast = st.live && st.on && st.led === 'blink', lit = st.live && st.led === true;
   d.classList.toggle('fast', fast);
   d.style.setProperty('--period', (st.pattern === 'heart' ? st.ms / 2 : st.ms) + 'ms');
-  d.classList.toggle('on', st.live && st.led === true);
-  t.textContent = !st.live ? 'LED —' : !st.on ? 'LED off' : fast ? 'Blinking fast' : st.led ? 'LED on' : 'LED off';
-  if (!st.live) $('led-sub').textContent = 'Waiting for the board';
+  d.classList.toggle('on', lit);
+  b.textContent = fast ? 'BLINKING' : lit ? 'ON' : 'OFF';
+  b.classList.toggle('lit', fast || lit);
 }
 
 async function send(cmd) {
   if (!con.isOpen) return;
-  try { await con.send(cmd + '\n'); termAdd(`> ${cmd}\n`); logLine(`> ${cmd}`); }
+  try { await con.send(cmd + '\n'); termAdd(`> ${cmd}\n`); logLine(`> ${cmd}`); slog(cmd, 'tx'); }
   catch (e) { setSerial('Send failed: ' + e.message, 'bad'); }
 }
 $('power').onclick = () => send(st.on ? 'off' : 'on');
@@ -122,7 +140,7 @@ function rate(ms) {
   if (rateTimer) return;
   rateTimer = setTimeout(() => { rateTimer = null; rateSent = Date.now(); if (ratePending !== st.ms) send('rate ' + ratePending); }, Math.max(0, wait));
 }
-const sl = $('speed');
+const sl = $('speed-range');
 sl.oninput = () => { dragging = true; const ms = toMs(+sl.value); speedText(ms); rate(ms); };
 sl.onchange = () => { const ms = toMs(+sl.value); rate(ms); setTimeout(() => { dragging = false; }, 400); };
 
@@ -134,8 +152,8 @@ function askState() {
   resync.forEach(clearTimeout); clearTimeout(askTimer);
   askTimer = setTimeout(() => send('?'), 2000);
   resync = [setTimeout(() => send('?'), 4500),
-    setTimeout(() => { if (!st.live) offline('No answer from the LED firmware: press Flash firmware below.'); }, 7000)];
-  const h = $('hint'); h.textContent = 'Connected. Waiting for the board…'; h.className = 'hint';
+    setTimeout(() => { if (!st.live) offline('No answer from the LED firmware: press Flash firmware below.', true); }, 7000)];
+  hint('Connected. Waiting for the board…');
 }
 
 // ---------------- connect and flash (the template's, kept) ----------------
@@ -221,6 +239,7 @@ async function openConsole() {
     buf = '';
     await con.open(port, CONSOLE_BAUD);
     setSerial(`Connected at ${CONSOLE_BAUD} baud.`, 'ok'); logLine('serial: opened');
+    slog(`port open · ${CONSOLE_BAUD} baud`, 'note');
     askState();
   } catch (e) { setSerial('Open failed: ' + e.message + ' (is the port open in another tab or program?)', 'bad'); }
   ui();

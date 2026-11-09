@@ -40,9 +40,13 @@ are saved in EEPROM bytes 0–5 (`'E' 'L' on pattern ms_lo ms_hi`) 2 s after the
 
 - `fw/led/led.ino` — the firmware (patterns as step tables, line parser, EEPROM settings).
 - `fw/build.sh`, `fw/README.md` — build, sizes, how flashing works.
-- `web/index.html`, `web/style.css`, `web/app.js` — the page: LED panel on top (parses the lines above, sends the
-  commands; the speed slider is logarithmic and sends at most one `rate` per 150 ms while dragging), Board (connect,
-  flash, auto-flash), Serial console (collapsed). One open port serves the panel and the console.
+- `web/index.html`, `web/style.css`, `web/app.js` — the page, styled as the Blink app in the EMWaver Home film
+  (`scripts/media/blender/screen.html` #blink: the Lab's tokens, one 540 px column, no cards): title and status line,
+  the LED orb (its `.on` layer follows `led 1/0`, animates for `led blink`), Speed in Hz (1000/period) on a styled
+  range input (logarithmic, at most one `rate` per 150 ms while dragging), quiet pattern pills and on/off switch, the
+  Serial well (last 4 lines), then Board (connect, flash, auto-flash) and the raw Serial console (collapsed). One open
+  port serves the panel and the console.
+- `web/fonts/` — Space Grotesk and IBM Plex Mono (the Lab's, licences in `LICENSES.md`).
 - `web/stk500.js` (STK500v1 flasher), `web/serial.js` (SerialConsole), `web/auto.js` (auto-flash), `web/log.js`
   (console log stream / restore): from the arduino-uno template, unchanged.
 - `web/fw/led.ino.hex` — the built firmware. `web/icon.svg` — the app icon.

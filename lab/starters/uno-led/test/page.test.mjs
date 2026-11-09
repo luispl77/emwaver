@@ -64,7 +64,7 @@ async function open(w, h, opts) {
 const cmds = (page) => page.evaluate(() => window.__fake?.cmds.slice() || []);
 const lastCmd = async (page, want, ms = 2000) => { const end = Date.now() + ms; while (Date.now() < end) { if ((await cmds(page)).includes(want)) return true; await sleep(50); } return false; };
 const txt = (page, sel) => page.locator(sel).textContent();
-const slide = (page, v) => page.evaluate((v) => { const s = document.getElementById('speed'); s.value = v; s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); }, v);
+const slide = (page, v) => page.evaluate((v) => { const s = document.getElementById('speed-range'); s.value = v; s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); }, v);
 
 // ---------- desktop: blank board -> no answer -> flash -> panel ----------
 {
@@ -90,42 +90,32 @@ const slide = (page, v) => page.evaluate((v) => { const s = document.getElementB
   check('panel enabled once the board answers', await page.evaluate(() => !document.getElementById('panel').disabled));
   check('switch shows On', (await page.getAttribute('#power', 'aria-checked')) === 'true');
   check('Blink pressed', (await page.getAttribute('[data-p=blink]', 'aria-pressed')) === 'true');
-  check('speed shows 2 blinks/s · 500 ms', /2 blinks\/s · 500 ms/.test(await txt(page, '#speed-out')), await txt(page, '#speed-out'));
+  check('speed shows 2.0 Hz (500 ms period)', (await txt(page, '#hz')) === '2.0 Hz', await txt(page, '#hz'));
+  check('status line: connected, glowing dot', /Arduino Uno · connected over USB serial/.test(await txt(page, '#hint')) && (await page.getAttribute('#live-dot', 'class')) === 'live', await txt(page, '#hint'));
 
   // the dot follows led 1 / led 0 at 500 ms
   const seen = new Set();
-  for (let i = 0; i < 30; i++) { seen.add(await page.evaluate(() => document.getElementById('dot').classList.contains('on'))); await sleep(50); }
+  for (let i = 0; i < 30; i++) { seen.add(await page.evaluate(() => document.getElementById('led').classList.contains('on') && getComputedStyle(document.querySelector('#led .on')).opacity === '1')); await sleep(50); }
   check('dot lights and darkens with led 1 / led 0', seen.has(true) && seen.has(false));
 
   await page.click('#power');
   check('switch sends off', await lastCmd(page, 'off'));
   await page.waitForFunction(() => document.getElementById('power').getAttribute('aria-checked') === 'false');
-  check('page follows state 0: LED off', /LED off/.test(await txt(page, '#led-text')) && !(await page.evaluate(() => document.getElementById('dot').classList.contains('on'))));
+  check('page follows state 0: LED off', (await txt(page, '#ledLabel b')) === 'OFF' && !(await page.evaluate(() => document.getElementById('led').classList.contains('on'))));
+  check('Serial well shows the sent command and the reply', /› off/.test(await txt(page, '#slog')) && /state 0 blink 500/.test(await txt(page, '#slog')) && (await page.locator('#slog b').count()) > 0, (await txt(page, '#slog')).replace(/\s+/g, ' '));
   await page.click('#power');
   check('switch sends on', await lastCmd(page, 'on'));
 
   await page.click('[data-p=sos]');
   check('SOS sends pattern sos', await lastCmd(page, 'pattern sos'));
   await page.waitForFunction(() => document.querySelector('[data-p=sos]').getAttribute('aria-pressed') === 'true');
-  check('SOS pressed after state reply', true, await txt(page, '#led-sub'));
+  check('SOS pressed after state reply', true, await txt(page, '#ledLabel'));
   await page.click('[data-p=heart]');
   check('Heartbeat sends pattern heart', await lastCmd(page, 'pattern heart'));
   await page.click('[data-p=steady]');
   check('Steady sends pattern steady', await lastCmd(page, 'pattern steady'));
-  await page.waitForFunction(() => document.getElementById('led-text').textContent === 'LED on');
+  await page.waitForFunction(() => document.querySelector('#ledLabel b').textContent === 'ON');
   check('steady: LED on', true);
-
-  await page.click('[data-p=blink]');
-  await slide(page, 1000);
-  check('slider at max sends rate 50', await lastCmd(page, 'rate 50'), (await cmds(page)).slice(-3).join(','));
-  await page.waitForFunction(() => document.getElementById('dot').classList.contains('fast'), null, { timeout: 3000 });
-  check('20 /s: firmware says led blink, dot blinks by itself', /Blinking fast/.test(await txt(page, '#led-text')));
-  await slide(page, 0);
-  check('slider at min sends rate 2000', await lastCmd(page, 'rate 2000'));
-  await page.waitForFunction(() => /0.5 blinks\/s · 2000 ms/.test(document.getElementById('speed-out').textContent), null, { timeout: 3000 });
-  await slide(page, 376);
-  check('slider back to 2 /s sends rate 500', await lastCmd(page, 'rate 500'));
-  await sleep(600);
 
   await page.locator('#serial-sec summary').click();
   await page.fill('#send-input', 'bogus');
@@ -133,7 +123,20 @@ const slide = (page, v) => page.evaluate((v) => { const s = document.getElementB
   await sleep(300);
   check('console sends a raw line and shows the reply', /err unknown command: bogus/.test(await txt(page, '#term')));
   await page.locator('#serial-sec summary').click();
-  await page.waitForFunction(() => document.getElementById('dot').classList.contains('on'), null, { timeout: 2000 });
+
+  await page.click('[data-p=blink]');
+  await slide(page, 1000);
+  check('slider at max sends rate 50', await lastCmd(page, 'rate 50'), (await cmds(page)).slice(-3).join(','));
+  await page.waitForFunction(() => document.getElementById('led').classList.contains('fast'), null, { timeout: 3000 });
+  check('20 /s: firmware says led blink, orb blinks by itself', (await txt(page, '#ledLabel b')) === 'BLINKING' && (await txt(page, '#hz')) === '20.0 Hz', await txt(page, '#hz'));
+  await slide(page, 0);
+  check('slider at min sends rate 2000', await lastCmd(page, 'rate 2000'));
+  await page.waitForFunction(() => document.getElementById('hz').textContent === '0.5 Hz', null, { timeout: 3000 });
+  await slide(page, 376);
+  check('slider back to 2 /s sends rate 500', await lastCmd(page, 'rate 500'));
+  await sleep(600);
+  check('a good reply clears the board error', !/bogus/.test(await txt(page, '#serial-status')), await txt(page, '#serial-status'));
+  await page.waitForFunction(() => document.getElementById('led').classList.contains('on'), null, { timeout: 2000 });
   await page.screenshot({ path: OUT + 'uno-led-d.png', fullPage: true });
   check('desktop: no console errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
@@ -144,8 +147,9 @@ const slide = (page, v) => page.evaluate((v) => { const s = document.getElementB
   const { ctx, page, errs } = await open(390, 844, { flashed: true });
   await page.click('#btn-connect');
   await page.waitForFunction(() => !document.getElementById('panel').disabled, null, { timeout: 5000 });
-  check('flashed board: panel live after Connect (hello + state on reset)', /firmware v1/.test(await txt(page, '#hint')), await txt(page, '#hint'));
-  await page.waitForFunction(() => document.getElementById('dot').classList.contains('on'), null, { timeout: 2000 });
+  check('flashed board: panel live after Connect (hello + state on reset)', (await page.getAttribute('#hint', 'data-fw')) === '1' && /connected over USB serial/.test(await txt(page, '#hint')), await txt(page, '#hint'));
+  await page.waitForFunction(() => document.getElementById('led').classList.contains('on'), null, { timeout: 2000 });
+  check('phone: orb is 120 px', (await page.evaluate(() => document.getElementById('led').offsetWidth)) === 120);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('phone: no horizontal overflow', overflow <= 0, overflow + ' px');
   await page.screenshot({ path: OUT + 'uno-led-m.png', fullPage: true });

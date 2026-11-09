@@ -8,51 +8,44 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>LED blinker</h1>
-  <p>Arduino Uno / Nano · the on-board LED (pin 13, marked <b>L</b>) · no wiring</p>
-  <p id="support" class="warn"></p>
-</header>
-
 <main>
-  <section class="card" id="app-sec">
-    <p class="hint" id="hint">Connect the board below to drive its LED.</p>
+  <section id="app-sec">
+    <h1>LED blinker</h1>
+    <div class="status-line"><i id="live-dot"></i><span id="hint">Not connected. Connect the board below.</span></div>
+    <p id="support" class="warn"></p>
+
     <fieldset id="panel" disabled>
-      <div class="led-row live">
-        <div class="dot" id="dot" aria-hidden="true"></div>
-        <div class="grow">
-          <div class="led-text" id="led-text">LED —</div>
-          <div class="led-sub" id="led-sub">Waiting for the board</div>
-        </div>
-        <button class="switch" id="power" role="switch" aria-checked="false" aria-label="LED on or off"><span class="track"></span><span id="power-label">Off</span></button>
+      <div id="ledWrap" class="live">
+        <div id="led" aria-hidden="true"><div class="off"></div><div class="on"></div></div>
+        <div id="ledLabel">LED · PIN 13 · <b>OFF</b></div>
       </div>
 
-      <h3>Pattern</h3>
-      <div class="seg live" id="patterns">
-        <button data-p="steady" aria-pressed="false">Steady</button>
-        <button data-p="blink" aria-pressed="false">Blink</button>
-        <button data-p="heart" aria-pressed="false">Heartbeat</button>
-        <button data-p="sos" aria-pressed="false">SOS</button>
+      <div id="speed" class="live">
+        <div class="row"><span class="name">Speed</span><span id="hz">2.0 Hz</span></div>
+        <input type="range" id="speed-range" min="0" max="1000" step="1" value="376" aria-label="Blinks per second">
+        <div class="ends"><span>0.5 Hz</span><span>20 Hz</span></div>
       </div>
 
-      <h3>Speed</h3>
-      <div class="live">
-        <div class="speed">
-          <input type="range" id="speed" min="0" max="1000" step="1" value="350" aria-label="Blinks per second">
-          <output id="speed-out" for="speed"><b>2</b> blinks/s · 500 ms</output>
+      <div id="controls" class="live">
+        <div class="pills" id="patterns" role="group" aria-label="Pattern">
+          <button data-p="steady" aria-pressed="false" title="Steady: the LED just stays on">Steady</button>
+          <button data-p="blink" aria-pressed="false" title="Blink: on half a period, off the other half">Blink</button>
+          <button data-p="heart" aria-pressed="false" title="Heartbeat: two quick beats and a rest each period">Heartbeat</button>
+          <button data-p="sos" aria-pressed="false" title="SOS in Morse: a dot is half a period">SOS</button>
         </div>
-        <div class="ticks"><span>0.5 /s</span><span>20 /s</span></div>
-        <p class="note" id="pattern-note">Blink: on for half a period, off for the other half.</p>
+        <button class="switch" id="power" role="switch" aria-checked="false" aria-label="LED on or off"><span id="power-label">Off</span><span class="track"></span></button>
       </div>
     </fieldset>
+
+    <div id="serial"><span class="micro">Serial</span><div id="slog" aria-live="polite"></div></div>
   </section>
 
-  <section class="card" id="flash-sec">
+  <section id="flash-sec">
     <h2>Board</h2>
     <p class="note">Plug the Uno or Nano in over USB and press <em>Connect</em>, then pick its port. First time on this board: press <em>Flash firmware</em> (about 5 s; the board resets into its bootloader by itself). The LED keeps its pattern and speed after a reset.</p>
     <div class="row">
-      <button id="btn-connect">Connect</button>
-      <button id="btn-flash" class="primary" disabled>Flash firmware</button>
+      <button id="btn-connect" class="btn">Connect</button>
+      <button id="btn-flash" class="btn primary" disabled>Flash firmware</button>
       <label class="inline">Bootloader <select id="boot">
         <option value="uno">Uno / Nano (Optiboot, 115200)</option>
         <option value="nano-old">Nano, old bootloader (57600)</option>
@@ -75,18 +68,18 @@
     </details>
   </section>
 
-  <details class="card" id="serial-sec">
+  <details id="serial-sec">
     <summary>Serial console</summary>
     <p class="note">The raw line protocol at 115200 baud: send <code>on</code>, <code>off</code>, <code>rate 500</code>, <code>pattern sos</code> or <code>?</code>. Connecting resets an Uno (DTR), so it says <code>hello uno-led 1</code> again.</p>
     <pre class="term" id="term" aria-live="polite"></pre>
     <form id="send-form" class="row">
       <input id="send-input" placeholder="a line to send" autocomplete="off" disabled>
-      <button id="btn-send" disabled>Send</button>
-      <button type="button" id="btn-clear">Clear</button>
+      <button id="btn-send" class="btn" disabled>Send</button>
+      <button type="button" id="btn-clear" class="btn">Clear</button>
     </form>
   </details>
+  <footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial only after you click.</footer>
 </main>
-<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial only after you click.</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>
