@@ -257,7 +257,6 @@ a.amain:hover,button.amain:hover{background:rgba(255,255,255,.05)}
   #appsSec{padding-bottom:max(18px,env(safe-area-inset-bottom))}.apanel{margin-left:8px}
   .amenu,.amenu.up{position:static;flex-basis:100%;margin:2px 8px 10px;box-shadow:none;background:rgba(255,255,255,.035)}.amenu button{padding:11px 10px}}
 /* the public app library (Luís 29798): the same sheet as All apps, entries as rows divided by hairlines, no cards */
-#myAppsBtn{color:var(--inkDim);border-color:transparent;background:none;gap:6px}
 body:not([data-view="home"]) #devBtn{display:none}
 #boardOffer{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);
   font-size:13.5px;color:var(--ink);background:#0f1826;border:1px solid rgba(31,168,255,.5);border-radius:12px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
@@ -267,14 +266,25 @@ body:not([data-view="home"]) #devBtn{display:none}
 @media (max-width:440px){#devBtn{display:none}}
 #devBtn{color:var(--inkDim);border-color:transparent;background:none;text-decoration:none}#devBtn:hover{color:var(--ink)}
 #devBtn i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--inkFade);margin-left:4px}
-#myAppsBtn:hover{color:var(--ink);background:var(--card)}
 #libBtn{color:var(--ink);background:rgba(31,168,255,.14);border:1px solid rgba(31,168,255,.5);border-radius:999px;padding:4px 12px 4px 10px;gap:6px}
 #libBtn:hover{background:rgba(31,168,255,.24);border-color:var(--aquaBright)}
 #libBtn svg{color:var(--aquaBright)}
-#libBtn i{font-style:normal;font-size:11px;font-weight:600;color:#04101c;background:var(--aquaBright);border-radius:999px;padding:0 6px;line-height:16px}
+/* Apps (Luís 36210): one sheet of icons, your apps then the Library, like an app store */
+.gsh{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 4px;font:500 10.5px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--inkFade)}
+.gsh button{background:none;border:0;padding:4px 6px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:500;line-height:1.2;text-transform:none;letter-spacing:0;color:var(--aquaBright)}
+.gsh button:hover{background:rgba(255,255,255,.06)}
+#storeSec{margin-top:8px}#mineSec[hidden]+#storeSec{margin-top:0}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px 6px;padding-bottom:6px}
+.gt{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:12px 4px 10px;border-radius:16px;text-decoration:none;color:var(--ink);background:none;border:0;font:inherit;cursor:pointer;text-align:center}
+.gt:hover{background:rgba(255,255,255,.05)}
+.gt.focus{outline:1px solid var(--aqua)}
+.gt .aic{width:72px;height:72px;border-radius:20px}.gt .aic svg{width:36px;height:36px;stroke-width:1.4}
+.gt b{font-weight:500;font-size:13.5px;line-height:1.25;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gt small{font-size:11.5px;line-height:1.2;color:var(--inkFade);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-4px}
+#libList .empty-row,#mineGrid .empty-row{grid-column:1/-1}
+@media (max-width:560px){.agrid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}.gt .aic{width:60px;height:60px;border-radius:17px}.gt .aic svg{width:30px;height:30px}.gt b{font-size:12.5px}}
 #libLink{color:var(--aquaBright);text-decoration:none}
 #libLink:hover{text-decoration:underline}
-#myAppsBtn i{font-style:normal;color:var(--inkFade);margin-left:5px;font-size:11.5px}
 #libDlg{padding:0;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.95);color:var(--ink);border-radius:20px;width:min(720px,94vw);max-height:min(720px,86vh);box-shadow:0 30px 80px rgba(0,0,0,.55)}
 #libDlg::backdrop{background:rgba(4,6,10,.6);backdrop-filter:blur(3px)}
 #libSec{padding:6px 18px 18px;text-align:left;outline:none}
@@ -514,7 +524,6 @@ body.collapsed #reopen{display:inline-flex}
   #needDev{padding:2px 3px 2px 10px;order:-1}
   #needDev>span{max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   body[data-view="app"] #homeBtn{font-size:0;padding:4px 8px;gap:0}
-  body[data-view="app"] #myAppsBtn i{display:none}
   #home{padding:0 16px max(10px,env(safe-area-inset-bottom))}
   #want{min-height:52px}
   #want{font-size:16px}
@@ -826,13 +835,12 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 </section>
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
-<dialog id="libDlg" aria-label="Library"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Library</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><p class="lsub">Ready-made apps. Try one as it is, or make your own copy to change (the original stays as published); <span class="agentName">EMWaver</span> builds its firmware.</p><div id="libCats" role="tablist" aria-label="Categories"></div><div id="libList"></div></div><div id="libPage" hidden></div></div></dialog>
+<dialog id="libDlg" aria-label="Apps"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><section id="mineSec" hidden><div class="gsh"><span>Your apps</span><button type="button" id="mineManage" title="Rename, share or delete your apps">Manage</button></div><div id="mineGrid" class="agrid"></div></section><section id="storeSec"><div class="gsh"><span>Library</span></div><div id="libCats" role="tablist" aria-label="Categories" hidden></div><div id="libList" class="agrid"></div></section></div><div id="libPage" hidden></div></div></dialog>
 <div id="boardOffer" role="status" hidden><span></span><button class="btn sm primary" id="boardOfferGo">Open</button><button class="btn sm" id="boardOfferX" aria-label="Dismiss">×</button></div>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
-  <button type="button" class="btn sm" id="myAppsBtn" aria-haspopup="dialog" title="Your apps" hidden>My apps</button>
-  <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Ready-made apps: try one, or make your own copy"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h4v15H4zM10 4.5h4v15h-4z"/><path d="M15.5 5.6l3.9-1 3.6 14.3-3.9 1z"/></svg>Library<i id="libCount" hidden></i></button>
+  <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Your apps and ready-made ones"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Apps</button>
   <a class="btn sm" id="devBtn" href="/device" title="The EMWaver device: a 433 MHz radio and infrared for your phone. Coming soon">Device <i>soon</i></a>
   <span id="appTitle"></span>
   <div class="sp"></div>
@@ -1206,7 +1214,7 @@ function renderApps(){
   // a rename or share form is in use: don't rebuild the rows under the person's fingers
   if(!(ae&&ae.closest&&ae.closest('#appsList form')))renderAppsList();
   $('#shelfSec').hidden=true;   // Luís 31076: your apps and the library open from the top bar, Home is the composer
-  $('#myAppsBtn').hidden=!(signedIn&&recent.length);$('#myAppsBtn').innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>My apps<i>'+recent.length+'</i>';
+  renderMine();   // one Apps button (Luís 36210): your apps and the Library share one sheet of icons
   $('#shelf').innerHTML=recent.slice(0,8).map(cardHTML).join('');
   $('#allBtn').textContent='All apps ('+recent.length+') ›';
   $('#want').placeholder=recent.length?'Describe a new app…':'e.g. Blink the LED on my board and show a button in the app to change the speed.';
@@ -1291,7 +1299,7 @@ function byHTML(a,big){
   return bits.length?'<div class="lby'+(big?' big':'')+'">'+bits.join('')+'</div>':'';
 }
 function renderLib(){
-  const C=$('#libCats'),L=$('#libList');
+  const C=$('#libCats'),L=$('#libList');renderMine();
   if(libPage)renderLibActs();
   if(!lib){C.innerHTML='';L.innerHTML='<div class="empty-row">'+(libFail?'Could not load the library.':'Loading…')+'</div>';return;}
   const cats=lib.categories||[],list=lib.apps||[],label={};cats.forEach(c=>label[c.id]=c.label);
@@ -1302,17 +1310,21 @@ function renderLib(){
   C.innerHTML=[{id:'all',label:'All'}].concat(used).map(c=>'<button type="button" class="pill'+(c.id===libCat?' on':'')+'" role="tab" aria-selected="'+(c.id===libCat)+'" data-cat="'+esc(c.id)+'">'+
     esc(c.label)+'<i>'+(c.id==='all'?list.length:n[c.id])+'</i></button>').join('');
   const shown=list.filter(a=>libCat==='all'||a.category===libCat).sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
-  // a row is a store card: click it (or its title) for the app's page; its buttons copy or try it as they did
-  L.innerHTML=shown.length?shown.map(a=>{const busy=libBusy[a.slug],s=esc(a.slug);
-    return '<div class="lrow'+(a.slug===libFocus?' focus':'')+'" data-slug="'+s+'">'+iconHTML(Object.assign({},a,{name:a.slug}))+
-      '<div class="ltx"><div class="lhd"><a class="lname" href="#library/'+s+'" data-lib-page="'+s+'">'+esc(a.title||a.slug)+'</a>'+(a.featured?'<span class="ltag">Featured</span>':'')+'</div>'+
-      byHTML(a)+(a.description?'<p title="'+esc(a.description)+'">'+esc(a.description)+'</p>':'')+
-      '<div class="lmeta">'+[label[a.category]?'<span class="lcat">'+esc(label[a.category])+'</span>':'',a.board?esc(a.board):''].filter(Boolean).join(' · ')+'</div></div>'+
-      '<div class="lact"><button type="button" class="btn primary sm" data-use-lib="'+s+'"'+(busy?' disabled':'')+'>'+(busy?'Copying…':'Make my copy')+'</button>'+
-      '<a class="lopen" href="/lib/'+encodeURIComponent(a.slug)+'/" target="_blank" rel="noopener" title="The original, as published: look before you copy">Try it ↗</a></div>'+
-      (libErr[a.slug]&&!libPage?'<div class="lerr">'+esc(libErr[a.slug])+'</div>':'')+'</div>';}).join('')
+  C.hidden=true;   // app-store sheet (Luís 36210): icons only, no category pills
+  // a tile is an icon and a name; it opens the app's page, where Make my copy and Try it are
+  L.innerHTML=shown.length?shown.map(a=>{const s=esc(a.slug);
+    return '<a class="gt'+(a.slug===libFocus?' focus':'')+'" href="#library/'+s+'" data-lib-page="'+s+'" title="'+esc(a.description||'')+'">'+iconHTML(Object.assign({},a,{name:a.slug}))+
+      '<b>'+esc(a.title||a.slug)+'</b><small>'+esc(label[a.category]||'')+'</small></a>';}).join('')
     :'<div class="empty-row">No apps in the library yet.</div>';
-  if(libFocus&&!libPage){const r=L.querySelector('.lrow.focus');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'nearest'}));}
+  if(libFocus&&!libPage){const r=L.querySelector('.gt.focus');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'nearest'}));}
+}
+// your own apps, first in the sheet: a New app tile, then each app by last change; Manage opens the rename/share/delete list
+function renderMine(){
+  const S=$('#mineSec');if(!S)return;
+  S.hidden=signedIn!==true;if(S.hidden)return;
+  const r=byRecent();$('#mineManage').hidden=!r.length;
+  $('#mineGrid').innerHTML='<button type="button" class="gt" id="mineNew"><span class="aic new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>New app</b><small>Describe it</small></button>'+
+    r.map(a=>'<a class="gt" href="#app='+esc(a.name)+'" data-mine title="'+esc(a.description||'')+'">'+iconHTML(a)+'<b>'+esc(a.title||a.name)+'</b><small>'+esc(a.updated?relTime(a.updated):'')+'</small></a>').join('');
 }
 /* an app's page (Luís 31082): the list's entry at once, then GET /api/library/app/<slug> for the readme, the files and has_page */
 function libFilesHTML(files){
@@ -1360,7 +1372,7 @@ function showLibPage(slug){
   if(!libPage)libListTop=d.scrollTop;
   libPage=slug;libFocus=slug;delete libErr[slug];
   d.classList.add('page');$('#libHome').hidden=true;$('#libPage').hidden=false;
-  $('#libHead').innerHTML='<button type="button" class="lback" data-lib-back aria-label="Back to the Library">'+SVG('<path d="M15 5l-7 7 7 7"/>')+'Library</button>';
+  $('#libHead').innerHTML='<button type="button" class="lback" data-lib-back aria-label="Back to Apps">'+SVG('<path d="M15 5l-7 7 7 7"/>')+'Apps</button>';
   renderLibPage();d.scrollTop=0;
   if(!libDetail[slug]||libDetail[slug].err)loadLibApp(slug);
 }
@@ -1368,9 +1380,9 @@ function libBack(){
   if(!libPage)return;
   const d=$('#libDlg'),s=libPage;
   libPage='';d.classList.remove('page');$('#libPage').hidden=true;$('#libPage').innerHTML='';   // the preview stops with it
-  $('#libHome').hidden=false;$('#libHead').textContent='Library';
+  $('#libHome').hidden=false;$('#libHead').textContent='Apps';
   libFocus=s;renderLib();d.scrollTop=libListTop;
-  const r=document.querySelector('#libList .lrow.focus .lname');if(r)r.focus({preventScroll:true});
+  const r=document.querySelector('#libList .gt.focus');if(r)r.focus({preventScroll:true});
 }
 async function loadLib(){
   const first=!lib;
@@ -1392,11 +1404,13 @@ function openLibrary(page){
 }
 $('#libBtn').onclick=()=>{libFocus='';openLibrary();};
 $('#libLink').onclick=()=>{libFocus='';openLibrary();};
-$('#myAppsBtn').onclick=()=>{loadApps();$('#appsDlg').showModal();};
+$('#mineManage').onclick=()=>{$('#libDlg').close();loadApps();$('#appsDlg').showModal();};
 $('#shelfLib').onclick=()=>openLibrary();
 $('#libDlg').addEventListener('click',async e=>{
   const t=e.target;
   if(t.id==='libDlg'){$('#libDlg').close();return;}
+  if(t.closest('#mineNew')){$('#libDlg').close();if(curApp)goHome();setTimeout(()=>$('#want').focus(),0);return;}
+  if(t.closest('a[data-mine]')){$('#libDlg').close();return;}
   if(t.closest('[data-lib-back]')){libBack();return;}
   const chip=t.closest('[data-cat]');
   if(chip){libCat=chip.dataset.cat;renderLib();return;}
@@ -1444,7 +1458,7 @@ async function copyLib(slug){
 function renderLibShelf(){
   const sec=$('#homeLib'),list=((lib&&lib.apps)||[]).slice().sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
   sec.hidden=true;   // the library opens from the top bar (Luís 31076), made to stand out (31079)
-  const n=list.length,c=$('#libCount');c.hidden=!n;c.textContent=n;$('#libLink').hidden=!n;return;
+  const n=list.length;$('#libLink').hidden=!n;return;
   $('#libShelf').innerHTML=list.slice(0,10).map(a=>'<button type="button" class="acard" data-lib-open="'+esc(a.slug)+'" title="'+esc(a.description||'')+'">'+
     iconHTML(Object.assign({},a,{name:a.slug}))+'<span class="txt"><b>'+esc(a.title||a.slug)+'</b><span>'+esc(a.board||'Library')+'</span></span></button>').join('');
 }
