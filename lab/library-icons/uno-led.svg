@@ -1,21 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a78"/><stop offset="1" stop-color="#1a1240"/></linearGradient>
-    <radialGradient id="glow" cx="60" cy="46" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffc94d" stop-opacity=".75"/><stop offset=".45" stop-color="#ff9d2e" stop-opacity=".22"/><stop offset="1" stop-color="#ff9d2e" stop-opacity="0"/></radialGradient>
-    <linearGradient id="dome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb02e"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#f08a12"/></linearGradient>
-    <radialGradient id="core" cx="60" cy="50" r="14" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></radialGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9770c"/><stop offset=".5" stop-color="#ffc35a"/><stop offset="1" stop-color="#c3640a"/></linearGradient>
-    <linearGradient id="leg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d93a3"/><stop offset=".5" stop-color="#eef1f6"/><stop offset="1" stop-color="#8d93a3"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141c2c"/><stop offset="1" stop-color="#070a12"/></linearGradient>
+    <radialGradient id="halo" cx="60" cy="56" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2ea8ff" stop-opacity=".55"/><stop offset=".5" stop-color="#1f7cff" stop-opacity=".16"/><stop offset="1" stop-color="#1f7cff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="orb" cx="51" cy="43" r="36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e9f8ff"/><stop offset=".3" stop-color="#7fd4ff"/><stop offset=".7" stop-color="#1f8cff"/><stop offset="1" stop-color="#1050c8"/></radialGradient>
   </defs>
   <rect width="120" height="120" fill="url(#bg)"/>
-  <circle cx="60" cy="46" r="46" fill="url(#glow)"/>
-  <g transform="translate(60 62) scale(1.16) translate(-60 -60)">
-  <rect x="50.5" y="74" width="4" height="28" rx="1" fill="url(#leg)"/>
-  <path d="M65.5 74v14l4 5v9h-4v-7.4l-4-5V74z" fill="url(#leg)"/>
-  <path d="M42 46a18 18 0 0 1 36 0v24H42z" fill="url(#dome)"/>
-  <circle cx="60" cy="52" r="14" fill="url(#core)"/>
-  <path d="M48 44a12 13 0 0 1 8-12" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3.5" stroke-linecap="round"/>
-  <rect x="38" y="68" width="44" height="8" rx="2" fill="url(#rim)"/>
-  <rect x="38" y="68" width="44" height="2" rx="1" fill="#fff" fill-opacity=".35"/>
+  <circle cx="60" cy="56" r="50" fill="url(#halo)"/>
+  <circle cx="60" cy="54" r="29" fill="url(#orb)"/>
+  <ellipse cx="50" cy="41" rx="9.5" ry="6" fill="#fff" fill-opacity=".7" transform="rotate(-30 50 41)"/>
+  <g fill="#7fcaff">
+    <rect x="34" y="96" width="9" height="5" rx="2.5" fill-opacity=".35"/>
+    <rect x="47" y="96" width="9" height="5" rx="2.5"/>
+    <rect x="60" y="96" width="9" height="5" rx="2.5" fill-opacity=".35"/>
+    <rect x="73" y="96" width="9" height="5" rx="2.5"/>
   </g>
 </svg>

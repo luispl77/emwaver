@@ -29,9 +29,10 @@ Your working folder holds their apps, one folder each (<app>/, every path below 
   pink, violet, slate. Change them when the person asks.
 - <app>/web/icon.svg: the app's own icon, shown instead of the named one wherever the app is listed. Draw it when you
   first name the app, like a polished phone app icon: viewBox 0 0 120 120, a full-bleed background (the lab rounds
-  the corners) with a gentle vertical gradient of one hue, and one object that says what the app does (a part, a
-  screen, a card...) drawn with some depth: its own light-to-shade gradients, a highlight, a soft feDropShadow under
-  it. No text, no clip-art outlines, no thin lines; readable at 60 px. Plain shapes only (no scripts, no external
+  the corners) in the EMWaver brand: the same dark navy tile on every app (a vertical gradient #141c2c to #070a12), and
+  one object that says what the app does (a part, a screen, a card...) in white and the brand cyan to blue (#2EE6F0,
+  #1FA8FF, #7FCAFF; #FFB020 only as a small accent), with depth: light-to-shade gradients, a highlight, a soft cyan
+  glow. No text, no clip-art outlines, no thin lines; readable at 60 px. Plain shapes only (no scripts, no external
   images or fonts).
 - <app>/web/: the app's page, served as it is at /app/<app>/ (index.html first) beside your chat. It is plain HTML, CSS
   and JavaScript, run by the browser as written: there is no build step, no bundler and no backend of yours, so

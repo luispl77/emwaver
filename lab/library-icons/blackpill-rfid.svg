@@ -1,24 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a68"/><stop offset="1" stop-color="#c41d33"/></linearGradient>
-    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e7ee"/></linearGradient>
-    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3445"/><stop offset="1" stop-color="#151b26"/></linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset=".5" stop-color="#e8b04a"/><stop offset="1" stop-color="#b9801e"/></linearGradient>
-    <filter id="sh" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#5c0010" flood-opacity=".45"/></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141c2c"/><stop offset="1" stop-color="#070a12"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e2ee"/></linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6f0"/><stop offset="1" stop-color="#1f7cff"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset=".5" stop-color="#ffb020"/><stop offset="1" stop-color="#c47c08"/></linearGradient>
+    <linearGradient id="wave" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1fa8ff"/><stop offset="1" stop-color="#2ee6f0"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".55"/></filter>
   </defs>
   <rect width="120" height="120" fill="url(#bg)"/>
   <g filter="url(#sh)" transform="rotate(-14 60 64)">
     <rect x="30" y="44" width="66" height="42" rx="6" fill="url(#back)"/>
-    <rect x="30" y="52" width="66" height="7" fill="#0b0f16" fill-opacity=".7"/>
+    <rect x="30" y="52" width="66" height="7" fill="#06223f" fill-opacity=".45"/>
   </g>
   <g filter="url(#sh)" transform="rotate(-6 54 72)">
     <rect x="20" y="52" width="66" height="42" rx="6" fill="url(#card)"/>
     <rect x="29" y="62" width="15" height="12" rx="2.5" fill="url(#gold)"/>
     <path d="M29 68h15M36.5 62v12M29 65h5M39 65h5M29 71h5M39 71h5" stroke="#9c6a14" stroke-width="1" stroke-opacity=".7"/>
-    <rect x="29" y="81" width="26" height="3.5" rx="1.75" fill="#c4cad5"/>
-    <rect x="59" y="81" width="12" height="3.5" rx="1.75" fill="#c4cad5"/>
+    <rect x="29" y="81" width="26" height="3.5" rx="1.75" fill="#b9c4d3"/>
+    <rect x="59" y="81" width="12" height="3.5" rx="1.75" fill="#b9c4d3"/>
   </g>
-  <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+  <g fill="none" stroke="url(#wave)" stroke-width="5" stroke-linecap="round">
     <path d="M80 30a12 12 0 0 1 7 11" stroke-opacity=".7"/>
     <path d="M86 20a24 24 0 0 1 13 21"/>
   </g>
