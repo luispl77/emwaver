@@ -1,16 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" fill="#e5484d"/>
-  <g transform="rotate(-12 52 66) translate(10 10)" opacity=".45">
-    <rect x="18" y="40" width="64" height="44" rx="7" fill="#fff"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a68"/><stop offset="1" stop-color="#c41d33"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e7ee"/></linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3445"/><stop offset="1" stop-color="#151b26"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset=".5" stop-color="#e8b04a"/><stop offset="1" stop-color="#b9801e"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#5c0010" flood-opacity=".45"/></filter>
+  </defs>
+  <rect width="120" height="120" fill="url(#bg)"/>
+  <g filter="url(#sh)" transform="rotate(-14 60 64)">
+    <rect x="30" y="44" width="66" height="42" rx="6" fill="url(#back)"/>
+    <rect x="30" y="52" width="66" height="7" fill="#0b0f16" fill-opacity=".7"/>
   </g>
-  <g transform="rotate(-12 52 66)">
-    <rect x="18" y="40" width="64" height="44" rx="7" fill="#fff"/>
-    <rect x="28" y="52" width="16" height="13" rx="2.5" fill="#f5b83d"/>
-    <path d="M28 58.5h16M36 52v13" stroke="#c98a12" stroke-width="1.6"/>
-    <rect x="28" y="72" width="34" height="4" rx="2" fill="#f3c9cb"/>
+  <g filter="url(#sh)" transform="rotate(-6 54 72)">
+    <rect x="20" y="52" width="66" height="42" rx="6" fill="url(#card)"/>
+    <rect x="29" y="62" width="15" height="12" rx="2.5" fill="url(#gold)"/>
+    <path d="M29 68h15M36.5 62v12M29 65h5M39 65h5M29 71h5M39 71h5" stroke="#9c6a14" stroke-width="1" stroke-opacity=".7"/>
+    <rect x="29" y="81" width="26" height="3.5" rx="1.75" fill="#c4cad5"/>
+    <rect x="59" y="81" width="12" height="3.5" rx="1.75" fill="#c4cad5"/>
   </g>
-  <g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round">
-    <path d="M80 34a14 14 0 0 1 8 13"/>
-    <path d="M86 23a26 26 0 0 1 14 23"/>
+  <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+    <path d="M80 30a12 12 0 0 1 7 11" stroke-opacity=".7"/>
+    <path d="M86 20a24 24 0 0 1 13 21"/>
   </g>
 </svg>
