@@ -61,8 +61,6 @@ body[data-view="me"] #top{border-bottom:1px solid var(--line)}
 body[data-view="me"] #msgs:empty~#meHello{display:block;position:absolute;left:0;right:0;top:18%;padding:0 24px;text-align:center;pointer-events:none}
 #meHello h2{margin:0 0 8px;font-size:26px;font-weight:600;letter-spacing:-.01em}
 #meHello p{margin:0 auto;max-width:520px;color:var(--inkDim);line-height:1.5}
-/* the agent is the product (Luís #gantt 52152): no films, boards, flashing or apps on the pages */
-#bgv,#libBtn,#topWorks,#connectBtn,#dfuBtn,#libLink,#boardChip,#boardMsg,#homeLib,#shelfSec,#foot #works{display:none!important}
 body[data-view="me"] #homeBtn{display:none}
 #home #lead h1{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;margin:0 0 12px;line-height:1.05;font-size:clamp(34px,5.4vw,58px);letter-spacing:-.02em}
 #home #lead{justify-content:center!important;padding-bottom:clamp(16px,5vh,56px)!important}
@@ -871,7 +869,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <div class="ccard">
     <div class="clogo"><img src="/ui/logo.png" alt=""><span>EMWaver</span></div>
     <svg class="cdiag" id="cdiag" viewBox="-2 0 474 166" role="img" aria-label="You plug an STM32, ESP32 or Arduino board into your computer; a neural network writes the firmware, flashes it and runs it."></svg>
-    <p class="cbody">Plug a microcontroller into your computer and say what you want it to do. <span class="agentName">EMWaver</span>, an AI, writes the firmware and the app, flashes the board and runs it, all from this page.</p>
+    <p class="cbody"><span class="agentName">EMWaver</span> is your own AI agent. It remembers you, researches, writes and builds for you: apps, and the firmware for a board you plug in, flashed from this page.</p>
     <p class="cnote">EMWaver is for educational purposes only. Use it on hardware, radios and cards you own or are authorised to test, and within the law where you are. What the AI writes can be wrong: check it before you rely on it.</p>
     <button type="button" class="cagree" id="cAgree">I agree</button>
   </div>
@@ -1760,7 +1758,7 @@ async function sendPending(){
   if(!raw)return;
   let pb=null;try{pb=JSON.parse(raw);}catch(e){}
   if(!pb||(pb.ts&&Date.now()-pb.ts>864e5))return;
-  const text=pb.text;if(!text)return;
+  const text=[pb.board,pb.text].filter(Boolean).join('\n');if(!text)return;
   try{await askMe(text);}
   catch(err){if(pb.text&&!want.value){want.value=pb.text;updateBuild();}if(err instanceof PlanError)planWall(err);}
 }
@@ -1775,7 +1773,7 @@ let building=false;
 $('#build').addEventListener('submit',async e=>{
   e.preventDefault();if(building)return;
   const t=want.value.trim();
-  const text=t;
+  const text=[board&&board.text,t].filter(Boolean).join('\n');   // a connected board rides along, as before
   if(!text)return;
   if(signedIn===false){
     // keep what they typed across the sign-in round trip; boot posts it once they are back
@@ -2872,7 +2870,7 @@ $('#memNotes').addEventListener('click',async e=>{
   const pick=()=>M+FILMS[fi]+(tall.matches?'9x16':'16x9')+'-web.mp4';
   v.loop=false;v.removeAttribute('loop');
   v.addEventListener('ended',()=>{fi=(fi+1)%FILMS.length;v.src=pick();v.play().catch(()=>{});});
-  const still=true||matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
     const on=!still&&document.body.dataset.view==='home'&&!document.hidden;
     if(on){if(!v.src){v.src=pick();v.addEventListener('playing',()=>{const p=bg.querySelector('picture');if(p)p.remove();},{once:true});}v.play().catch(()=>{});}
@@ -2898,7 +2896,6 @@ $('#memNotes').addEventListener('click',async e=>{
   // a link straight into an app is not an arrival, for someone who agreed before; a first visit still sees this first (29179)
   let agreed=false;try{agreed=!!localStorage.getItem('emw-consent');}catch(e){}
   if(/^#(app=|library(\/[a-z0-9-]+)?$)/.test(location.hash)&&agreed)return;
-  return;   // the intro shows a board being flashed: off while the agent is the product (Luís #gantt 52152); its notice is in /terms
   const INK='#d6ecf8',L=[3,4,4,3],X0=150,X1=246;
   const cols=L.map((n,l)=>Array.from({length:n},(_,i)=>({x:X0+(X1-X0)*l/(L.length-1),y:28+(126-28)*(i+.5)/n})));
   let g='';

@@ -791,7 +791,9 @@ class Handler(BaseHTTPRequestHandler):
         # Public: the page itself (it asks what to build before anyone signs in) and the templates.
         if path == "/" or path.startswith("/ui/"):
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
-        if path.rstrip("/") in ("/pricing", "/terms", "/privacy", "/device"):  # the Lab's own text pages (the old static site's are retired)
+        if path.rstrip("/") == "/device":  # the Device soon page is gone (Luís #gantt 52212)
+            return self.send(302, "", headers=[("Location", "/")])
+        if path.rstrip("/") in ("/pricing", "/terms", "/privacy"):  # the Lab's own text pages (the old static site's are retired)
             return self.static(os.path.join(UI, "pages"), path.strip("/") + ".html")
         if path == "/api/apps" and not user:
             return self.send(200, {"apps": [], "templates": lab.listed(TEMPLATES)})
