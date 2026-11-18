@@ -88,6 +88,10 @@ body[data-view="me"] #appTitle{display:none!important}
 .memNote .fg{flex:none;background:none;border:1px solid var(--line);color:var(--inkDim);border-radius:9px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}
 .memNote .fg:hover{color:var(--danger);border-color:rgba(255,92,110,.5)}
 .memEmpty{color:var(--inkFade);font-size:14px;padding:6px 0}
+#memView{background:var(--well);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.55;max-height:300px;overflow-y:auto}
+#memView h3{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:600;color:var(--ink);margin:10px 0 2px}
+#memView h3:first-child{margin-top:0}#memView p{margin:0 0 6px}#memView ul,#memView ol{margin:0 0 6px;padding-left:20px}
+#memView .none{color:var(--inkFade)}
 /* Home is only a way back from an app: on Home itself it would do nothing (Luís 27786) */
 body[data-view="home"] #homeBtn{display:none}
 #top .brand{color:var(--ink);text-decoration:none}
@@ -875,8 +879,8 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="memDlg" aria-label="What EMWaver knows about you"><div id="memSec"><div class="shead"><span>What <span class="agentName">EMWaver</span> knows about you</span><form method="dialog"><button aria-label="Close">×</button></form></div>
 <p class="lede">Your <span class="agentName">EMWaver</span> keeps this to help you better. Correct anything that is wrong, or make it forget a note. Only you and your agent see it.</p>
-<h3>About you</h3><textarea id="memAbout" placeholder="Nothing yet. Tell it about yourself in the chat, or write it here: who you are, what you work on, how you like to be helped."></textarea>
-<div class="memRow"><span class="st" id="memSt"></span><button type="button" class="btn sm primary" id="memSave">Save</button></div>
+<h3>About you</h3><div id="memView" class="md"></div><textarea id="memAbout" hidden placeholder="Nothing yet. Tell it about yourself in the chat, or write it here: who you are, what you work on, how you like to be helped."></textarea>
+<div class="memRow"><span class="st" id="memSt"></span><button type="button" class="btn sm" id="memEdit">Edit</button><button type="button" class="btn sm" id="memCancel" hidden>Cancel</button><button type="button" class="btn sm primary" id="memSave" hidden>Save</button></div>
 <h3>Its notes</h3><div id="memNotes"></div></div></dialog>
 <dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <dialog id="libDlg" aria-label="Apps"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><section id="mineSec" hidden><div class="gsh"><span>Your apps</span><button type="button" id="mineManage" title="Rename, share or delete your apps">Manage</button></div><div id="mineGrid" class="agrid"></div></section><section id="storeSec"><div class="gsh"><span>Library</span></div><div id="libCats" role="tablist" aria-label="Categories" hidden></div><div id="libList" class="agrid"></div></section></div><div id="libPage" hidden></div></div></dialog>
@@ -2802,11 +2806,14 @@ function renderSettings(){
 }
 
 /* ---------- what EMWaver knows about you (GET/POST /api/memory, POST /api/memory/forget; lab/memory.py) ---------- */
-let memData=null;
+let memData=null,memEditing=false;
+function memMode(){const e=memEditing;$('#memView').hidden=e;$('#memAbout').hidden=!e;$('#memEdit').hidden=e;$('#memSave').hidden=!e;$('#memCancel').hidden=!e;}
 function memStatus(t){$('#memSt').textContent=t||'';}
 function renderMem(){
   const d=memData||{about:'',notes:[]};
-  if(document.activeElement!==$('#memAbout'))$('#memAbout').value=d.about||'';
+  if(!memEditing){$('#memAbout').value=d.about||'';
+    $('#memView').innerHTML=d.about?md(d.about):'<p class="none">Nothing yet. Tell it about yourself in the chat, or press Edit and write it here: who you are, what you work on, how you like to be helped.</p>';}
+  memMode();
   const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'short'});
   $('#memNotes').innerHTML=d.notes.length?d.notes.map(n=>'<div class="memNote"><div class="nh"><div class="nt"><b>'+esc(n.title)+'</b>'+
       (n.description?'<small>'+esc(n.description)+'</small>':'')+'</div><button type="button" class="fg" data-forget="'+esc(n.file)+'">Forget</button></div>'+
@@ -2814,14 +2821,16 @@ function renderMem(){
     :'<div class="memEmpty">No notes yet. It writes them as it gets to know you.</div>';
 }
 async function openMem(){
-  const d=$('#memDlg');if(!d.open)d.showModal();memStatus('Loading…');
+  const d=$('#memDlg');memEditing=false;memMode();if(!d.open)d.showModal();memStatus('Loading…');
   try{memData=await api('/api/memory');memStatus('');renderMem();}catch(e){memStatus(e instanceof AuthError?'Sign in to see it.':'Could not load it: '+e.message);}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mem]');if(b&&!b.closest('#acctMenu'))openMem();});
 $('#memAbout').addEventListener('input',()=>memStatus('Not saved'));
+$('#memEdit').onclick=()=>{memEditing=true;memMode();memStatus('');const t=$('#memAbout');t.focus();t.setSelectionRange(t.value.length,t.value.length);};
+$('#memCancel').onclick=()=>{memEditing=false;memStatus('');renderMem();};
 $('#memSave').onclick=async()=>{
   const b=$('#memSave');b.disabled=true;memStatus('Saving…');
-  try{memData=await jpost('/api/memory',{about:$('#memAbout').value});memStatus('Saved');$('#memAbout').blur();renderMem();}
+  try{memData=await jpost('/api/memory',{about:$('#memAbout').value});memStatus('Saved');memEditing=false;renderMem();}
   catch(e){memStatus('Could not save: '+e.message);}finally{b.disabled=false;}
 };
 $('#memNotes').addEventListener('click',async e=>{
@@ -2847,6 +2856,7 @@ $('#memNotes').addEventListener('click',async e=>{
     if(back==='done'){openPlan('Thank you. Your subscription is starting…');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}
       if(modalOpen)openPlan(['active','trialing'].includes((me.plan||{}).status)?'Thank you. You are subscribed: ask your EMWaver anything.':'Thank you. Your payment is being confirmed; this can take a minute.');}}
   else if(location.hash==='#subscribe'){history.replaceState(null,'',location.pathname);openPlan();}
+  else if(location.hash==='#memory'){history.replaceState(null,'',location.pathname);route();openMem();}   // the text pages' account menu
   else libHash();
   poll();
 })();

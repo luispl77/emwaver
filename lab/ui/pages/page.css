@@ -42,3 +42,20 @@ dd{margin:0}
 footer{max-width:720px;margin:0 auto;padding:28px 22px 40px;border-top:1px solid rgba(232,238,246,.07);font-size:12.5px;color:var(--inkFade);display:flex;flex-wrap:wrap;gap:6px 16px}
 footer a{color:var(--inkFade);text-decoration:none}
 footer a:hover{color:var(--inkDim);text-decoration:underline}
+
+/* the top bar as on Home (gantt 52189): Pricing · Terms · Privacy, then Sign in or the account chip and its menu */
+header .tl{display:flex;gap:14px;font-size:12.5px;margin-right:6px}
+header .tl a{color:var(--inkDim);text-decoration:none}header .tl a:hover{color:var(--ink)}
+#pgAcct{position:relative}
+#pgAcct .signin{color:var(--inkDim);text-decoration:none;font-size:13px;padding:4px 10px;border-radius:8px}
+#pgAcct .signin:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+#pgAcct .acct{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer;padding:3px 6px;border-radius:999px}
+#pgAcct .acct svg{width:12px;height:12px;color:var(--inkFade)}
+#pgAcct .av{width:28px;height:28px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#1FA8FF,#2EE6F0);color:#04101c;font-weight:600;font-size:13px}
+#pgAcct .av img{width:100%;height:100%;object-fit:cover;display:block}
+#pgAcct .amenu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:260px;background:rgba(14,20,34,.97);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#pgAcct .amenu .ahead{padding:8px 10px 10px}#pgAcct .amenu .ahead b{display:block;font-weight:500}#pgAcct .amenu .ahead small{color:var(--inkFade);font-size:12.5px}
+#pgAcct .amenu a{display:block;padding:8px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:14px}
+#pgAcct .amenu a:hover{background:rgba(255,255,255,.07)}#pgAcct .amenu a.out{color:var(--danger,#FF5C6E)}
+#pgAcct .amenu hr{border:0;height:1px;background:var(--line);margin:4px 6px}
+@media (max-width:600px){header .tl{display:none}#pgAcct .nm{display:none}}
