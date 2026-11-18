@@ -20,6 +20,9 @@ import urllib.parse
 import urllib.request
 
 SUPPORT = "support"
+# The person's own chat with their EMWaver, about no one app (Luís #gantt 52134: "each person gets a personal agent"):
+# kept in boards.json under this key (never an app name: APP_NAME starts with a letter or digit), titled as below.
+PERSONAL, PERSONAL_TITLE = "_me", "Personal chat"
 
 
 class HostError(RuntimeError):
@@ -162,14 +165,15 @@ class Host:
         except (OSError, ValueError):
             return p, {}
 
-    def board(self, email, app):
-        """The app's board on the host (titled with the app's name; the person and their EMWaver), made on first use."""
+    def board(self, email, app, title=None):
+        """The app's board on the host (titled with the app's name, or `title`; the person and their EMWaver), made on
+        first use. The person's own chat with their EMWaver, about no one app, is the board kept under PERSONAL."""
         with self.lock:
             p, m = self._map(email)
             if app in m:
                 return m[app]
             agent = self.ensure(email)
-            bid = self.api("POST", "boards", {"title": app, "people": [email], "agents": [agent]})["id"]
+            bid = self.api("POST", "boards", {"title": title or app, "people": [email], "agents": [agent]})["id"]
             m[app] = bid
             with open(p + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(m, f)

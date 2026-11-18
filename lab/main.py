@@ -43,9 +43,10 @@ from kernel.harness.login import Logins  # noqa: E402
 from kernel.harness.models import Chat, Claude, ModelError  # noqa: E402
 
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
-from host import Host, HostError  # noqa: E402  (lab/host.py: the Lab as the kernel host's OS, Luís 30613)
+from host import PERSONAL, PERSONAL_TITLE, Host, HostError  # noqa: E402  (lab/host.py: the Lab as the kernel host's OS, Luís 30613)
 from preview import Preview  # noqa: E402  (lab/preview.py: the plan a visitor sees before signing in)
 from visits import Visits  # noqa: E402  (lab/visits.py: the visit funnel the console's Ads page reads)
+import memory  # noqa: E402  (lab/memory.py: what a person's EMWaver knows about them)
 from library import Library, copy_app  # noqa: E402  (lab/library.py: the public app library, Luís 29798)
 import auth  # noqa: E402  (lab/auth.py: Firebase sign-in, the lab's own session cookie)
 
@@ -902,6 +903,18 @@ class Handler(BaseHTTPRequestHandler):
             if admin:  # the model setup is the console's (console.emwaver.ai); the page only warns when there is none
                 me.update({"model": lab.models.spec("admins"), "console": "https://console.emwaver.ai/"})
             return self.send(200, me)
+        if path.startswith("/api/memory"):  # what their EMWaver knows about them: read it, rewrite About you, forget a note
+            home = os.path.join(lab.users, lab.who(user["email"]), "agent")
+            if path == "/api/memory" and method == "GET":
+                return self.send(200, memory.read(home))
+            if path == "/api/memory" and method == "POST":
+                memory.save_about(home, (self.body(65536) or {}).get("about", ""))
+                return self.send(200, memory.read(home))
+            if path == "/api/memory/forget" and method == "POST":
+                if not memory.forget(home, str((self.body(4096) or {}).get("file", ""))):
+                    return self.send(404, {"error": "no such note"})
+                return self.send(200, memory.read(home))
+            return self.send(404, {"error": "not found"})
         if path in ("/api/billing/checkout", "/api/billing/portal") and method == "POST":
             if admin or not bill.open(user["email"]):
                 return self.send(400, {"error": "subscriptions are not open yet" if not admin else "admins do not subscribe"})
@@ -997,7 +1010,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"name": name})
         app = str(args.get("app") or "")
         if path in ("/api/messages", "/api/post", "/api/turns", "/api/stop") or path.startswith("/api/file/"):
-            bid = lab.session(user["email"], app) if APP_NAME.fullmatch(app) else None
+            bid = (lab.host.board(user["email"], PERSONAL, PERSONAL_TITLE) if app == PERSONAL
+                   else lab.session(user["email"], app) if APP_NAME.fullmatch(app) else None)
             if not bid:
                 return self.send(404, {"error": "no such app"})
         if path == "/api/messages":
@@ -1011,7 +1025,10 @@ class Handler(BaseHTTPRequestHandler):
             uploads = [(f.get("name"), base64.b64decode(f.get("b64", ""))) for f in (body.get("files") or [])[:20]]
             if not text and not uploads:
                 return self.send(400, {"error": "empty message"})
-            return self.send(200, {"id": lab.host.post(bid, user, text, uploads)})
+            mid = lab.host.post(bid, user, text, uploads)
+            if app == PERSONAL and body.get("home"):  # asked from Home: the funnel's "built" step, as Build was
+                lab.visits.record("built", email=user["email"])
+            return self.send(200, {"id": mid})
         if path == "/api/turns":  # the agent's work in this app's chat (Luís 30647, as Cbrettos): steps, thinking, live output
             try:
                 r = lab.host.record(user["email"], bid, int(args.get("since", 0) or 0))

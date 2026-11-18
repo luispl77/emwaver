@@ -14,6 +14,8 @@ import threading
 import time
 from urllib.parse import unquote
 
+from host import PERSONAL, PERSONAL_TITLE
+
 LOCK = threading.Lock()
 STORAGE = {"at": 0, "data": None}  # du over the lab's state takes a while: cached ten minutes
 
@@ -111,7 +113,8 @@ def conversations(lab):
     """Every app conversation of every person (Luis 28042, PM Hub's Agents' conversations): one entity per app."""
     out = []
     for who, email in people(lab):
-        for a in lab.listed(lab.apps(email)):
+        mine = [{"name": PERSONAL, "title": PERSONAL_TITLE, "updated": 0}] if lab.host.board_of(email, PERSONAL) else []
+        for a in mine + lab.listed(lab.apps(email)):
             try:
                 ms = db_messages(lab, who, a["name"])
             except sqlite3.Error:
@@ -348,7 +351,7 @@ def route(h, path, args, method, user):
     if what == "chat":
         who, name = args.get("who", ""), args.get("app", "")
         email = lab.email_of(who) if who in os.listdir(lab.users) else None
-        if not email or not lab.describe(lab.apps(email), name):
+        if not email or not (name == PERSONAL or lab.describe(lab.apps(email), name)):
             return h.send(404, {"error": "no such app"})
         return h.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "model")} for m in db_messages(lab, who, name)]})
     if what == "conversations":

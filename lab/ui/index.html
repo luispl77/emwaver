@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>EMWaver — describe it, plug it in, it builds the rest</title>
-<meta name="description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
+<title>EMWaver — your own AI agent</title>
+<meta name="description" content="An AI agent of your own. It remembers you, researches, writes and builds for you. Ask it anything.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EMWaver">
-<meta property="og:title" content="EMWaver — describe it, plug it in, it builds the rest">
-<meta property="og:description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
+<meta property="og:title" content="EMWaver — your own AI agent">
+<meta property="og:description" content="An AI agent of your own. It remembers you, researches, writes and builds for you. Ask it anything.">
 <meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/ui/logo.png">
@@ -50,7 +50,44 @@ select.input{appearance:none}
 #top .brand img{width:26px;height:26px;border-radius:7px}
 #top .sp{flex:1}
 #appTitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:40vw;display:none}
-body[data-view="app"] #appTitle{display:block}
+body[data-view="app"] #appTitle,body[data-view="me"] #appTitle{display:block}
+/* the personal chat (Luís #gantt 52134: "each person gets a personal agent"): the chat alone, centred like claude.ai */
+body[data-view="me"] #appPane,body[data-view="me"] #grip,body[data-view="me"] #tabs,body[data-view="me"] #bgv,body[data-view="me"] #collapse{display:none!important}
+body[data-view="me"] #boardPane{display:flex!important;flex:1;width:auto;padding:0}
+body[data-view="me"] #boardCard{background:none;border:0;border-radius:0;width:100%;max-width:840px;margin:0 auto}
+body[data-view="me"] #boardHead{display:none}
+body[data-view="me"] #top{border-bottom:1px solid var(--line)}
+#meHello{display:none}
+body[data-view="me"] #msgs:empty~#meHello{display:block;position:absolute;left:0;right:0;top:18%;padding:0 24px;text-align:center;pointer-events:none}
+#meHello h2{margin:0 0 8px;font-size:26px;font-weight:600;letter-spacing:-.01em}
+#meHello p{margin:0 auto;max-width:520px;color:var(--inkDim);line-height:1.5}
+/* the agent is the product (Luís #gantt 52152): no films, boards, flashing or apps on the pages */
+#bgv,#libBtn,#topWorks,#connectBtn,#dfuBtn,#libLink,#boardChip,#boardMsg,#homeLib,#shelfSec,#foot #works{display:none!important}
+body[data-view="me"] #homeBtn{display:none}
+#home #lead h1{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;margin:0 0 12px;line-height:1.05;font-size:clamp(34px,5.4vw,58px);letter-spacing:-.02em}
+#home #lead{justify-content:center!important;padding-bottom:clamp(16px,5vh,56px)!important}
+#home #lead .sub{font-size:clamp(16px,1.6vw,19px);color:var(--inkDim);max-width:560px;margin:0 auto}
+body[data-view="me"] #appTitle{display:none!important}
+#meHello .memLink{pointer-events:auto;margin-top:16px;background:none;border:1px solid var(--line);color:var(--inkDim);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}
+#meHello .memLink:hover{color:var(--ink);border-color:var(--aqua)}
+#memDlg{padding:0;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.97);color:var(--ink);border-radius:20px;width:min(680px,94vw);max-height:min(760px,88vh);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+#memDlg::backdrop{background:rgba(4,6,10,.6);backdrop-filter:blur(3px)}
+#memSec{padding:6px 22px 22px}
+#memSec .shead{display:flex;align-items:center;justify-content:space-between;font-size:17px;padding:12px 0 4px}
+#memSec .shead form{margin:0}#memSec .shead button{background:none;border:0;color:var(--inkDim);font-size:22px;line-height:1;cursor:pointer;padding:2px 8px;border-radius:8px}
+#memSec .lede{color:var(--inkDim);font-size:14px;line-height:1.5;margin:0 0 18px}
+#memSec h3{font-size:12px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--inkFade);font-weight:400;margin:18px 0 8px}
+#memAbout{width:100%;min-height:150px;resize:vertical;background:var(--well);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;font-size:14px;line-height:1.5;padding:12px}
+#memAbout:focus{outline:none;border-color:var(--aqua)}
+.memRow{display:flex;align-items:center;gap:10px;margin-top:8px}.memRow .st{color:var(--inkFade);font-size:13px;margin-right:auto}
+.memNote{border-top:1px solid var(--line);padding:12px 0}
+.memNote .nh{display:flex;align-items:flex-start;gap:12px}.memNote .nt{flex:1;min-width:0}
+.memNote b{font-weight:500}.memNote small{display:block;color:var(--inkDim);font-size:13px;margin-top:2px}
+.memNote details{margin-top:6px}.memNote summary{cursor:pointer;color:var(--inkFade);font-size:12.5px}
+.memNote pre{white-space:pre-wrap;font-family:var(--mono);font-size:12.5px;color:var(--inkDim);margin:8px 0 0;background:var(--well);border-radius:10px;padding:10px}
+.memNote .fg{flex:none;background:none;border:1px solid var(--line);color:var(--inkDim);border-radius:9px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.memNote .fg:hover{color:var(--danger);border-color:rgba(255,92,110,.5)}
+.memEmpty{color:var(--inkFade);font-size:14px;padding:6px 0}
 /* Home is only a way back from an app: on Home itself it would do nothing (Luís 27786) */
 body[data-view="home"] #homeBtn{display:none}
 #top .brand{color:var(--ink);text-decoration:none}
@@ -262,15 +299,11 @@ a.amain:hover,button.amain:hover{background:rgba(255,255,255,.05)}
   #appsSec{padding-bottom:max(18px,env(safe-area-inset-bottom))}.apanel{margin-left:8px}
   .amenu,.amenu.up{position:static;flex-basis:100%;margin:2px 8px 10px;box-shadow:none;background:rgba(255,255,255,.035)}.amenu button{padding:11px 10px}}
 /* the public app library (Luís 29798): the same sheet as All apps, entries as rows divided by hairlines, no cards */
-body:not([data-view="home"]) #devBtn{display:none}
 #boardOffer{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);
   font-size:13.5px;color:var(--ink);background:#0f1826;border:1px solid rgba(31,168,255,.5);border-radius:12px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #boardOffer[hidden]{display:none}
 #boardOffer .btn.primary{background:var(--aqua);color:#04101c;border-color:transparent}
 #boardOffer #boardOfferX{background:none;border-color:transparent;color:var(--inkDim)}
-@media (max-width:440px){#devBtn{display:none}}
-#devBtn{color:var(--inkDim);border-color:transparent;background:none;text-decoration:none}#devBtn:hover{color:var(--ink)}
-#devBtn i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--inkFade);margin-left:4px}
 #libBtn{color:#04101c;background:var(--aqua);border:1px solid var(--aqua);border-radius:999px;padding:5px 15px 5px 12px;gap:7px;font-weight:600;box-shadow:0 0 0 3px rgba(31,168,255,.18),0 0 22px rgba(31,168,255,.45)}
 #libBtn:hover{background:var(--aquaBright);border-color:var(--aquaBright)}
 #libBtn svg{color:#04101c;stroke-width:2.2}
@@ -840,6 +873,11 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   </div>
 </section>
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
+<dialog id="memDlg" aria-label="What EMWaver knows about you"><div id="memSec"><div class="shead"><span>What <span class="agentName">EMWaver</span> knows about you</span><form method="dialog"><button aria-label="Close">×</button></form></div>
+<p class="lede">Your <span class="agentName">EMWaver</span> keeps this to help you better. Correct anything that is wrong, or make it forget a note. Only you and your agent see it.</p>
+<h3>About you</h3><textarea id="memAbout" placeholder="Nothing yet. Tell it about yourself in the chat, or write it here: who you are, what you work on, how you like to be helped."></textarea>
+<div class="memRow"><span class="st" id="memSt"></span><button type="button" class="btn sm primary" id="memSave">Save</button></div>
+<h3>Its notes</h3><div id="memNotes"></div></div></dialog>
 <dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <dialog id="libDlg" aria-label="Apps"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><section id="mineSec" hidden><div class="gsh"><span>Your apps</span><button type="button" id="mineManage" title="Rename, share or delete your apps">Manage</button></div><div id="mineGrid" class="agrid"></div></section><section id="storeSec"><div class="gsh"><span>Library</span></div><div id="libCats" role="tablist" aria-label="Categories" hidden></div><div id="libList" class="agrid"></div></section></div><div id="libPage" hidden></div></div></dialog>
 <div id="boardOffer" role="status" hidden><span></span><button class="btn sm primary" id="boardOfferGo">Open</button><button class="btn sm" id="boardOfferX" aria-label="Dismiss">×</button></div>
@@ -847,7 +885,6 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
   <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Your apps and ready-made ones"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Apps</button>
-  <a class="btn sm" id="devBtn" href="/device" title="The EMWaver device: a 433 MHz radio and infrared for your phone. Coming soon">Device <i>soon</i></a>
   <span id="appTitle"></span>
   <div class="sp"></div>
   <div id="topLinks"><div id="topWorks" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div><nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
@@ -878,15 +915,15 @@ body.entering #top{animation:homeRise .7s ease .5s both}
     <section id="home" aria-label="Start">
       <div id="homeIn">
         <div id="lead">
-          <h1>What do you want to build?</h1>
-          <p class="sub">Plug in an Arduino, ESP32 or STM32. <span class="agentName">EMWaver</span> writes it and flashes it.</p>
+          <h1>Your own AI agent.</h1>
+          <p class="sub"><span class="agentName">EMWaver</span> remembers you, researches, writes and builds for you. Ask it anything.</p>
           <div id="plan" hidden aria-live="polite"><div class="who"><span class="agentName">EMWaver</span>'s plan</div><div class="md" id="planBody"></div></div>
         </div>
         <div id="dock">
           <div id="shelfSec" hidden><div id="shelfHead"><span>Continue</span><span class="shr"><button type="button" id="shelfLib" aria-haspopup="dialog">Library</button><button type="button" id="allBtn" aria-haspopup="dialog"></button></span></div><div id="shelf"></div></div>
           <form id="build">
             <div class="panel">
-              <textarea id="want" rows="3" placeholder="e.g. Blink the LED on my board and show a button in the app to change the speed." autocomplete="off" aria-label="What do you want to build?"></textarea>
+              <textarea id="want" rows="3" placeholder="Ask EMWaver anything…" autocomplete="off" aria-label="Ask EMWaver anything"></textarea>
               <div id="buildRow">
                 <button type="button" class="btn" id="connectBtn">Connect your board</button>
                 <button type="button" class="linkbtn" id="dfuBtn">In DFU mode?</button>
@@ -917,7 +954,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
         <button type="button" class="btn sm ico" id="filesBtn" hidden title="Files in this chat" aria-label="Files in this chat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg><span id="filesN"></span></button>
         <button type="button" class="btn sm ico" id="dlChat" title="Download this conversation (Markdown)" aria-label="Download this conversation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>
         <button class="btn sm" id="collapse" title="Hide the chat">Hide</button></div>
-      <div id="msgWrap"><div id="msgs"></div>
+      <div id="msgWrap"><div id="msgs"></div><div id="meHello"><h2>Your <span class="agentName">EMWaver</span></h2><p>Ask it anything. It researches, writes and builds for you, and remembers you from one conversation to the next.</p><button type="button" class="memLink" data-mem>What it knows about you</button></div>
         <button type="button" id="jump" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>Jump to latest</button></div>
       <div id="working"></div>
       <form id="composer">
@@ -945,7 +982,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=null,signedIn=null; // null until /api/me answers
-const HOME_TITLE='EMWaver — describe it, plug it in, it builds the rest';
+const HOME_TITLE='EMWaver — your own AI agent';
 const agentName=()=>(me&&me.agent)||'EMWaver';
 
 /* ---------- api ---------- */
@@ -1000,9 +1037,9 @@ function applyAuthUI(){
   const out=signedIn===false,a=agentName();
   document.querySelectorAll('.agentName').forEach(e=>e.textContent=a);
   $('#text').placeholder='Message '+a+'…';
-  $('#buildBtn').textContent=out?(previewed&&previewed===previewKey()?'Sign in and build':'See the plan'):'Build';
-  $('#buildHint').textContent=out?'You will sign in with an email code, then your request goes to '+a+'. Connecting only identifies the board.'
-    :'Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.';
+  $('#buildBtn').textContent=out?'Sign in and send':'Send';
+  $('#buildHint').textContent=out?'You sign in with Google or an email code, then your message goes to your own '+a+'.'
+    :'Ctrl/⌘ + Enter to send. It goes to your own '+a+', which remembers you.';
 }
 function hideBanner(){$('#banner').classList.remove('on');}
 
@@ -1085,7 +1122,8 @@ async function loadMe(){
 const NAME_RE=/^[a-z0-9-]{1,40}$/;
 let apps=[],templates=[],appsSig='',appsLoaded=false,appsFail=false,curApp=null;
 const appBy=n=>apps.find(a=>a.name===n);
-const appTitle=n=>{const a=appBy(n);return (a&&a.title)||n;};
+const ME='_me';   // the personal chat's key (lab/host.py PERSONAL)
+const appTitle=n=>{if(n===ME)return agentName();const a=appBy(n);return (a&&a.title)||n;};
 function relTime(ts){
   if(!ts)return '';
   const d=Date.now()/1000-ts;
@@ -1225,7 +1263,7 @@ function renderApps(){
   renderLib();   // one Apps button (Luís 36210): your apps and the Library share one sheet of icons
   $('#shelf').innerHTML=recent.slice(0,8).map(cardHTML).join('');
   $('#allBtn').textContent='All apps ('+recent.length+') ›';
-  $('#want').placeholder=recent.length?'Describe a new app…':'e.g. Blink the LED on my board and show a button in the app to change the speed.';
+  $('#want').placeholder='Ask '+agentName()+' anything…';
   $('#tplSec').hidden=true;  // no "Start from" templates on Home (Luís 29682); the agent still copies from templates itself
   $('#tplList').innerHTML=tplHTML();
   const f=$('#tplList .nameForm input');
@@ -1546,21 +1584,34 @@ function openApp(name,fromNew){
   if(location.hash!==target){history.pushState(null,'',location.pathname+location.search+target);}
   route(fromNew);
 }
+function openMe(){
+  if(location.hash)history.pushState(null,'',location.pathname+location.search);
+  route();
+}
 function goHome(replace){
   if(location.hash){history[replace?'replaceState':'pushState'](null,'',location.pathname+location.search);}
   route();
 }
 function route(keepNotice){
   const m=/^#app=([a-z0-9-]{1,40})$/.exec(location.hash);
-  const name=m?m[1]:null;
+  const name=m?m[1]:(location.hash==='#me'||signedIn===true)?ME:null;   // signed in, Home is your EMWaver (Luís #gantt 52152)
+  const view=name===ME?'me':name?'app':'home';
   // signed out, a link into an app: Home first (consent, the film), with a banner to sign in and open it (Luís 29179)
-  if(name&&signedIn===false){history.replaceState(null,'',location.pathname+location.search);showBanner('Sign in to open this app.','Sign in','/#app='+name);route();return;}
-  if(name===curApp&&document.body.dataset.view===(name?'app':'home'))return;
+  if(name&&signedIn===false){history.replaceState(null,'',location.pathname+location.search);
+    showBanner(name===ME?'Sign in to talk to your EMWaver.':'Sign in to open this app.','Sign in',name===ME?'/#me':'/#app='+name);route();return;}
+  if(name===curApp&&document.body.dataset.view===view)return;
   if(!keepNotice)setNotice('');
   curApp=name;
   if(name)['#appsDlg','#libDlg'].forEach(q=>{const d=$(q);if(d&&d.open)d.close();});   // a link into an app lands in it, not under a sheet
   if(typeof resetChat==='function'&&chatApp!==curApp)resetChat();
-  if(name){
+  if(name===ME){
+    document.body.dataset.view='me';
+    $('#homeBtn').classList.remove('on');
+    setTab('board');
+    dropFrame();
+    if(!appsLoaded)loadApps();
+    setTimeout(()=>{if(curApp===ME&&!matchMedia('(hover: none)').matches)$('#text').focus();},0);
+  }else if(name){
     document.body.dataset.view='app';
     $('#homeBtn').classList.remove('on');
     $('#appLabel').textContent='App';
@@ -1705,17 +1756,23 @@ async function sendPending(){
   if(!raw)return;
   let pb=null;try{pb=JSON.parse(raw);}catch(e){}
   if(!pb||(pb.ts&&Date.now()-pb.ts>864e5))return;
-  const text=[pb.board,noUsbNote(),pb.text].filter(Boolean).join('\n');if(!text)return;
-  try{const r=await jpost('/api/apps/create',{text});openApp(r.name,true);loadApps();}
+  const text=pb.text;if(!text)return;
+  try{await askMe(text);}
   catch(err){if(pb.text&&!want.value){want.value=pb.text;updateBuild();}if(err instanceof PlanError)planWall(err);}
+}
+// Home's composer talks to the person's own EMWaver (Luís #gantt 52134), which makes the app and links it
+async function askMe(text){
+  const r=await jpost('/api/post?app='+ME,{text,home:true});
+  openMe();stick=true;
+  sentAt={app:ME,id:(r&&r.id)||lastId,at:Date.now()};
+  updateMarks();grew();kickTurns();
 }
 let building=false;
 $('#build').addEventListener('submit',async e=>{
   e.preventDefault();if(building)return;
   const t=want.value.trim();
-  const text=[board&&board.text,noUsbNote(),t].filter(Boolean).join('\n');
+  const text=t;
   if(!text)return;
-  if(signedIn===false&&previewed!==previewKey()){seePlan();return;}
   if(signedIn===false){
     // keep what they typed across the sign-in round trip; boot posts it once they are back
     try{localStorage.setItem('emw.pendingBuild',JSON.stringify({text:t,board:board?board.text:'',ts:Date.now()}));}catch(err){}
@@ -1723,9 +1780,8 @@ $('#build').addEventListener('submit',async e=>{
   }
   building=true;$('#buildBtn').disabled=true;
   try{
-    const r=await jpost('/api/apps/create',{text});
-    want.value='';board=null;renderBoard();stick=true;
-    openApp(r.name,true);loadApps();
+    await askMe(text);
+    want.value='';board=null;renderBoard();
   }catch(err){if(err instanceof PlanError)planWall(err);else if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
   finally{building=false;updateBuild();}
 });
@@ -2450,7 +2506,11 @@ msgs.addEventListener('click',e=>{
     const list=(m.files||[]).filter(x=>fileKind(x)==='image').map(x=>x.id===f.id?f:Object.assign({msg:m},x));
     if(openFile(f,{list}))e.preventDefault();return;}
   const a=e.target.closest('.md a[href]');
-  if(a){const t=linkFile(a);if(!t)return;e.preventDefault();
+  if(a){
+    const h=a.getAttribute('href')||'',am=/^\/?#app=([a-z0-9][a-z0-9-]{0,39})$/.exec(h);
+    if(am){e.preventDefault();openApp(am[1]);return;}
+    if(/^\/?#me$/.test(h)){e.preventDefault();openMe();return;}
+    const t=linkFile(a);if(!t)return;e.preventDefault();
     if(t.missing){a.title=t.missing+' is not in this chat';return;}
     if(!openFile(t.f,{page:t.page}))location.href=fileURL(t.f,true);}
 });
@@ -2682,13 +2742,14 @@ function renderAcct(){
   else if(live)h+=meter('This month',p.used,p.ending?'Ends '+day(p.renews):p.renews?'Resets '+day(p.renews):'');
   else{
     const out=(p.free_used||0)>=1;
-    h+=meter('Free usage',p.free_used,out?'Used up. Plus keeps you building.':'');
+    h+=meter('Free usage',p.free_used,out?'Used up. Plus keeps your EMWaver going.':'');
     h+=p.open?'<button type="button" class="am-up" data-a="sub">Upgrade to Plus'+(p.price?' · '+esc(p.price.replace(/\s*\/\s*month/,'/mo')):'')+'</button>'
       :'<div class="am-note">Plus opens soon.</div>';
   }
   h+='</div><div class="am-sep"></div>';
   if(!isAdmin()&&live)h+='<button type="button" class="am-item" data-a="sub">Your plan</button>';
   if(!isAdmin()&&p.manage)h+='<button type="button" class="am-item" data-a="man">Manage billing</button>';
+  h+='<button type="button" class="am-item" data-mem>What '+esc(agentName())+' knows about you</button>';
   h+='<a class="am-item" href="/pricing">Pricing</a><a class="am-item" href="mailto:support@emwaver.ai">Support</a>'+
     '<div class="am-sep"></div><a class="am-item out" href="/logout">Sign out</a>';
   m.innerHTML=h;
@@ -2697,6 +2758,7 @@ function renderAcct(){
   else av.textContent=initial();
   const bill=async(path,b)=>{b.disabled=true;try{const r=await jpost(path,{});location.href=r.url;}catch(err){b.disabled=false;b.textContent=err.message;}};
   m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a==='sub'?openPlan():bill('/api/billing/portal',b));
+  m.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>{m.hidden=true;$('#acctBtn').setAttribute('aria-expanded','false');openMem();});
 }
 $('#modalBg').addEventListener('mousedown',e=>{if(e.target===$('#modalBg'))closePlan();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closePlan();});
@@ -2739,6 +2801,38 @@ function renderSettings(){
   on('manBtn',()=>billing('/api/billing/portal','manBtn'));
 }
 
+/* ---------- what EMWaver knows about you (GET/POST /api/memory, POST /api/memory/forget; lab/memory.py) ---------- */
+let memData=null;
+function memStatus(t){$('#memSt').textContent=t||'';}
+function renderMem(){
+  const d=memData||{about:'',notes:[]};
+  if(document.activeElement!==$('#memAbout'))$('#memAbout').value=d.about||'';
+  const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+  $('#memNotes').innerHTML=d.notes.length?d.notes.map(n=>'<div class="memNote"><div class="nh"><div class="nt"><b>'+esc(n.title)+'</b>'+
+      (n.description?'<small>'+esc(n.description)+'</small>':'')+'</div><button type="button" class="fg" data-forget="'+esc(n.file)+'">Forget</button></div>'+
+      (n.body?'<details><summary>Show the note · '+esc(day(n.updated))+'</summary><pre>'+esc(n.body)+'</pre></details>':'')+'</div>').join('')
+    :'<div class="memEmpty">No notes yet. It writes them as it gets to know you.</div>';
+}
+async function openMem(){
+  const d=$('#memDlg');if(!d.open)d.showModal();memStatus('Loading…');
+  try{memData=await api('/api/memory');memStatus('');renderMem();}catch(e){memStatus(e instanceof AuthError?'Sign in to see it.':'Could not load it: '+e.message);}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mem]');if(b&&!b.closest('#acctMenu'))openMem();});
+$('#memAbout').addEventListener('input',()=>memStatus('Not saved'));
+$('#memSave').onclick=async()=>{
+  const b=$('#memSave');b.disabled=true;memStatus('Saving…');
+  try{memData=await jpost('/api/memory',{about:$('#memAbout').value});memStatus('Saved');$('#memAbout').blur();renderMem();}
+  catch(e){memStatus('Could not save: '+e.message);}finally{b.disabled=false;}
+};
+$('#memNotes').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-forget]');if(!b)return;
+  const n=(memData&&memData.notes||[]).find(x=>x.file===b.dataset.forget);
+  if(!confirm('Make '+agentName()+' forget “'+(n?n.title:b.dataset.forget)+'”?'))return;
+  b.disabled=true;
+  try{memData=await jpost('/api/memory/forget',{file:b.dataset.forget});renderMem();memStatus('Forgotten');}
+  catch(e){b.disabled=false;memStatus('Could not forget it: '+e.message);}
+});
+
 /* ---------- boot ---------- */
 (async function(){
   try{await loadMe();setAuth(true);visit('landed');visit('signed_in');}
@@ -2751,7 +2845,7 @@ function renderSettings(){
   const back=new URLSearchParams(location.search).get('billing');
   if(back){history.replaceState(null,'',location.pathname+location.hash);
     if(back==='done'){openPlan('Thank you. Your subscription is starting…');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}
-      if(modalOpen)openPlan(['active','trialing'].includes((me.plan||{}).status)?'Thank you. You are subscribed: describe what you want to build.':'Thank you. Your payment is being confirmed; this can take a minute.');}}
+      if(modalOpen)openPlan(['active','trialing'].includes((me.plan||{}).status)?'Thank you. You are subscribed: ask your EMWaver anything.':'Thank you. Your payment is being confirmed; this can take a minute.');}}
   else if(location.hash==='#subscribe'){history.replaceState(null,'',location.pathname);openPlan();}
   else libHash();
   poll();
@@ -2768,7 +2862,7 @@ function renderSettings(){
   const pick=()=>M+FILMS[fi]+(tall.matches?'9x16':'16x9')+'-web.mp4';
   v.loop=false;v.removeAttribute('loop');
   v.addEventListener('ended',()=>{fi=(fi+1)%FILMS.length;v.src=pick();v.play().catch(()=>{});});
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
+  const still=true||matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   const sync=()=>{
     const on=!still&&document.body.dataset.view==='home'&&!document.hidden;
     if(on){if(!v.src){v.src=pick();v.addEventListener('playing',()=>{const p=bg.querySelector('picture');if(p)p.remove();},{once:true});}v.play().catch(()=>{});}
@@ -2794,6 +2888,7 @@ function renderSettings(){
   // a link straight into an app is not an arrival, for someone who agreed before; a first visit still sees this first (29179)
   let agreed=false;try{agreed=!!localStorage.getItem('emw-consent');}catch(e){}
   if(/^#(app=|library(\/[a-z0-9-]+)?$)/.test(location.hash)&&agreed)return;
+  return;   // the intro shows a board being flashed: off while the agent is the product (Luís #gantt 52152); its notice is in /terms
   const INK='#d6ecf8',L=[3,4,4,3],X0=150,X1=246;
   const cols=L.map((n,l)=>Array.from({length:n},(_,i)=>({x:X0+(X1-X0)*l/(L.length-1),y:28+(126-28)*(i+.5)/n})));
   let g='';
