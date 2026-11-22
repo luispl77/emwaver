@@ -154,6 +154,7 @@ class Library:
                 if spec:
                     model = self.models.build(spec)
                     model.max_out = 200
+                    model.tags = {"X-User": "library", "X-Feature": "library_category"}  # OpenRouter's Logs: who and what for
                     cats = "\n".join(f"{i}: {l}" for i, l, _ in CATEGORIES)
                     out = text_of(model.complete(PROMPT.format(cats=cats), [message("user", text)], []))
                     got = json.loads(re.search(r"\{.*\}", out, re.S).group(0))

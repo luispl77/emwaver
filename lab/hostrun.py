@@ -33,6 +33,8 @@ for k, name in (("anthropic_key", "ANTHROPIC_API_KEY"), ("openrouter_key", "OPEN
 if models.get("openrouter_key"):  # web_search (Luís 31051): OpenRouter's Responses API runs the provider's web search
     env["RESPONSES_URL"] = "https://openrouter.ai/api/v1/responses"
     env["RESPONSES_API_KEY"] = models["openrouter_key"]
+# OpenRouter lists every call under the EMWaver app (Luís #hertz 56684); the kernel adds these to its OpenRouter calls
+env["OPENROUTER_REFERER"], env["OPENROUTER_TITLE"] = "https://emwaver.ai", "EMWaver"
 osdir = os.path.join(state, "os")
 os.makedirs(os.path.join(osdir, "private"), exist_ok=True)
 with open(os.path.join(osdir, "shell.json"), "w") as f:

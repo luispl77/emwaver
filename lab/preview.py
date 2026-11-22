@@ -61,7 +61,10 @@ class Preview:
         spec = self.models.spec("subscribers") or ""
         if spec.partition(":")[0] not in ("openrouter", "anthropic"):
             return None, spec
-        return self.models.build(spec), spec
+        model = self.models.build(spec)
+        if model is not None:
+            model.tags = {"X-User": "visitor", "X-Feature": "visitor_plan"}  # OpenRouter's Logs: who and what for
+        return model, spec
 
     def refusal(self, who):
         """Why this visitor gets no answer now, or None. Called under the lock."""

@@ -100,7 +100,7 @@ class Host:
                 "talks_to": [SUPPORT], "kernel_skills": [],
                 "entity": {"name": "EMWaver", "home": home, "memory": True, "skills": self.skills()},
                 "sandbox": {"policy": lab.policy(who, folder, home, admin)},
-                "tags": {"who": who}}
+                "tags": {"who": who, "X-User": who, "X-Feature": "agent"}}  # X-User/X-Feature: OpenRouter's user and trace
 
     def web(self):
         """web_search for the agent (Luís 31051: datasheets, pinouts, schematics from everywhere), through OpenRouter's
@@ -116,7 +116,8 @@ class Host:
         return {"folder": folder, "prompt": lab.pack["support.md"].replace("{state}", lab.state),
                 "model": self.model_spec("admins"), "display": "Support", "kernel_skills": [], **self.web(),
                 "entity": {"name": "EMWaver Support", "home": home, "memory": True, "skills": self.skills()},
-                "sandbox": {"policy": lab.policy("support", folder, home, True, support=True)}}
+                "sandbox": {"policy": lab.policy("support", folder, home, True, support=True)},
+                "tags": {"X-User": "support", "X-Feature": "support"}}
 
     def put(self, name, spec):
         """PUT the agent when its spec changed (or the host does not have it); a busy agent keeps its spec for now."""
