@@ -1966,7 +1966,7 @@ function renderMsg(m){
   if(fs.length&&!(m.text&&m.text.trim()))h=h.replace('<div class="bubble">','<div class="bubble bare">');
   if(fs.length)h+=filesHTML(fs);
   // no name and no hour on a row (the time is its tooltip); a name only when it is someone else's
-  const who=String(m.author||'').trim(),mine=me&&(who===me.name||who===me.email),ag=who===agentName()||who.toLowerCase()==='emwaver';
+  const who=String(m.author||'').trim(),mine=me&&(who===me.name||who===me.email),ag=!human||who===agentName()||/^emwaver(-|$)/i.test(who)||who==='support';
   const meta=(who&&!mine&&!ag?'<span>'+esc(who)+'</span>':'')+
     (!human&&m.text&&m.text.trim()&&!isErrPost(m)?'<button type="button" class="mcopy" title="Copy this message" aria-label="Copy this message">'+COPY_SVG+'</button>':'');
   h+=(meta?'<div class="meta">'+meta+'</div>':'')+'</div>';
