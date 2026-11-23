@@ -49,6 +49,15 @@ select.input{appearance:none}
 #top .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.01em}
 #top .brand img{width:26px;height:26px;border-radius:7px}
 #top .sp{flex:1}
+/* recent apps in the top bar, one tap from anywhere (Luís #hertz 58876/58927) */
+#topApps{display:flex;align-items:center;gap:6px;min-width:0}
+#topApps a{display:block;border-radius:9px;outline-offset:2px;transition:transform .12s}
+#topApps a:hover{transform:translateY(-1px)}
+#topApps a.on{box-shadow:0 0 0 2px var(--aqua);border-radius:9px}
+#topApps .aic{width:30px;height:30px;border-radius:8px}
+#topApps .aic svg{width:16px;height:16px}
+@media (max-width:899px){#topApps a:nth-child(n+4){display:none}}
+@media (max-width:560px){#topApps{display:none}}
 #appTitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:40vw;display:none}
 body[data-view="app"] #appTitle{display:block}
 /* Home is only a way back from an app: on Home itself it would do nothing (Luís 27786) */
@@ -853,6 +862,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
   <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Your apps and ready-made ones"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Apps</button>
+  <nav id="topApps" aria-label="Recent apps" hidden></nav>
   <span id="appTitle"></span>
   <div class="sp"></div>
   <div id="topLinks"><div id="topWorks" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"><img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico"></div><nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
@@ -1125,6 +1135,10 @@ function iconHTML(a,cls){
   return '<span class="aic'+(cls?' '+cls:'')+'" style="--c1:'+col[0]+';--c2:'+col[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(I[icon]||'')+'</svg></span>';
 }
 const byRecent=()=>apps.slice().sort((x,y)=>(y.updated||0)-(x.updated||0));
+function renderTopApps(){
+  const t=$('#topApps'),r=signedIn?byRecent().slice(0,6):[];t.hidden=!r.length;
+  t.innerHTML=r.map(a=>'<a href="#app='+esc(a.name)+'" title="'+esc(a.title||a.name)+'" aria-label="'+esc(a.title||a.name)+'"'+(a.name===curApp?' class="on"':'')+'>'+iconHTML(a)+'</a>').join('');
+}
 function cardHTML(a){
   const sub=[a.board,relTime(a.updated).replace(' ago','')].filter(Boolean).join(' · ');
   return '<a class="acard" href="#app='+esc(a.name)+'" title="'+esc(a.description||'')+'">'+iconHTML(a)+
@@ -1229,6 +1243,7 @@ function renderApps(){
   $('#shelfSec').hidden=!(signedIn&&recent.length);   // recent apps on Home's top row, one tap away (Luís #hertz 58876; was hidden by 31076)
   renderLib();   // one Apps button (Luís 36210): your apps and the Library share one sheet of icons
   $('#shelf').innerHTML=recent.slice(0,8).map(cardHTML).join('');
+  renderTopApps();
   $('#allBtn').textContent='All apps ('+recent.length+') ›';
   $('#want').placeholder=recent.length?'Describe a new app…':'e.g. Blink the LED on my board and show a button in the app to change the speed.';
   $('#tplSec').hidden=true;  // no "Start from" templates on Home (Luís 29682); the agent still copies from templates itself
@@ -1562,7 +1577,7 @@ function route(keepNotice){
   if(name&&signedIn===false){history.replaceState(null,'',location.pathname+location.search);showBanner('Sign in to open this app.','Sign in','/#app='+name);route();return;}
   if(name===curApp&&document.body.dataset.view===(name?'app':'home'))return;
   if(!keepNotice)setNotice('');
-  curApp=name;
+  curApp=name;renderTopApps();
   if(name)['#appsDlg','#libDlg'].forEach(q=>{const d=$(q);if(d&&d.open)d.close();});   // a link into an app lands in it, not under a sheet
   if(typeof resetChat==='function'&&chatApp!==curApp)resetChat();
   if(name){
