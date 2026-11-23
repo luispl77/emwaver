@@ -27,8 +27,11 @@ try:
         models = json.load(f)
 except (OSError, ValueError):
     models = {}
+# A role on the Claude subscription (login:claude-…): the agents' claude/<id> must take the login's token
+# (~/.claude/.credentials.json, kept by host.claude_login_loop), and an API key in the env would win over it.
+on_login = any(str(models.get(r) or "").startswith("login:claude-") for r in ("admins", "subscribers"))
 for k, name in (("anthropic_key", "ANTHROPIC_API_KEY"), ("openrouter_key", "OPENROUTER_API_KEY")):
-    if models.get(k):
+    if models.get(k) and not (on_login and k == "anthropic_key"):
         env[name] = models[k]
 if models.get("openrouter_key"):  # web_search (Luís 31051): OpenRouter's Responses API runs the provider's web search
     env["RESPONSES_URL"] = "https://openrouter.ai/api/v1/responses"

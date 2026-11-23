@@ -720,6 +720,7 @@ class Lab:
         threading.Thread(target=boot, daemon=True, name="host-boot").start()
         threading.Thread(target=self.host.meter_loop, daemon=True, name="host-meter").start()
         threading.Thread(target=self.host.skills_loop, daemon=True, name="host-skills").start()
+        threading.Thread(target=self.host.claude_login_loop, daemon=True, name="claude-login").start()
         lab = self
         H = type("H", (Handler,), {"lab": lab})
         sock = next((sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a == "--socket"), None) or os.environ.get("KERNEL_SOCKET")

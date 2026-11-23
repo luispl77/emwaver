@@ -82,9 +82,12 @@ class Host:
 
     def model_spec(self, role):
         """The console's choice for a role as a host model string: anthropic:<id> -> claude/<id> (ANTHROPIC_API_KEY),
-        openrouter:<id> -> openrouter/<id>. A login: spec is not offered on the host (API keys only)."""
+        openrouter:<id> -> openrouter/<id>, login:claude-<id> -> claude/claude-<id> on the Claude subscription (the
+        token claude_login_loop keeps in the host's ~/.claude; hostrun leaves ANTHROPIC_API_KEY out then, Luís #hertz 58838)."""
         spec = self.lab.models.read().get(role) or ("openrouter:deepseek/deepseek-v4.1-flash-1017" if role == "subscribers" else "anthropic:claude-sonnet-5-5")
         kind, _, mid = spec.partition(":")
+        if kind == "login" and mid.startswith("claude-"):
+            return "claude/" + mid
         return {"anthropic": "claude/", "openrouter": "openrouter/"}.get(kind, "claude/") + (mid if kind in ("anthropic", "openrouter") else "claude-sonnet-5-5")
 
     def person_spec(self, email):
@@ -270,6 +273,32 @@ class Host:
             with open(mark, "w") as f:
                 f.write(f"{n} messages onto the kernel host at {int(time.time())}\n")
             print(f"hosted {who}: {n} messages", flush=True)
+
+    def claude_login_loop(self):
+        """While a role runs on the Claude subscription (login:claude-…), keep the login renewed (the console's Logins,
+        $LAB_STATE/claude.json) and its access token in ~/.claude/.credentials.json, which the host's agents read before
+        every request. Only the access token is written there: the refresh token stays with Logins, the one renewer."""
+        path = os.path.expanduser("~/.claude/.credentials.json")
+        while True:
+            try:
+                cfg = self.lab.models.read()
+                if any(str(cfg.get(r) or "").startswith("login:claude-") for r in ("admins", "subscribers")):
+                    login = self.lab.logins.claude()
+                    body = {"claudeAiOauth": {"accessToken": login["access"], "expiresAt": int(login["expires"] * 1000)}}
+                    try:
+                        with open(path) as f:
+                            same = json.load(f) == body
+                    except (OSError, ValueError):
+                        same = False
+                    if not same:
+                        os.makedirs(os.path.dirname(path), exist_ok=True)
+                        with open(os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                            json.dump(body, f)
+                        os.replace(path + ".tmp", path)
+                        print(f"claude login: token written, {int(login['expires'] - time.time())} s left", flush=True)
+            except Exception as err:  # noqa: BLE001 - a failed renewal is retried; the agents keep the token they have
+                print(f"claude login: {err}", flush=True)
+            time.sleep(120)
 
     def skills_loop(self):
         """A skill Support wrote (or edited) is installed into every agent within a minute (a busy one at its next PUT)."""
