@@ -589,7 +589,10 @@ body[data-view="app"] #top{border-bottom:1px solid var(--line)}
 #top #appBar{padding:0;gap:4px;flex-wrap:nowrap;min-width:0}
 /* no repeats (Luís #hertz 59006): the logo is Home, the board's state lives on the one Connect board button, and an
    app's own ask (#needDev) replaces that button while it shows */
-#homeBtn,#devStat{display:none!important}
+#homeBtn,#devStat,#dlChat{display:none!important}   /* and no Download conversation (Luís #hertz 59137) */
+#top #reopen{color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+#top #reopen:hover{border-color:var(--aqua)}
+body[data-view="home"] #reopen{display:none!important}
 /* Home: the shelf already shows the recent apps and the top bar's Library opens the library, so the top-bar icons, the
    shelf's "Library ›" and the prompt's "or start from an app" would only repeat them */
 body[data-view="home"] #topApps,#shelfLib,#libLink{display:none!important}
@@ -1647,8 +1650,10 @@ $('#top .brand').addEventListener('click',e=>{if(signedIn&&!e.metaKey&&!e.ctrlKe
 $('#reload').onclick=()=>{if(curApp)showFrame(curApp);};
 // the app's bar goes in the top bar on wide screens (Luís #hertz 58955); on phones it stays a thin row over the app
 const wideBar=matchMedia('(min-width:900px)');
-function placeAppBar(){const b=$('#appBar');
-  if(wideBar.matches){if(b.parentNode!==$('#top'))$('#appTitle').after(b);}else if(b.parentNode!==$('#appPane'))$('#appPane').prepend(b);}
+function placeAppBar(){const b=$('#appBar'),ro=$('#reopen');
+  // Show chat sits at the right edge, where Hide was (Luís #hertz 59136: he looked there and found nothing)
+  if(wideBar.matches){if(b.parentNode!==$('#top'))$('#appTitle').after(b);$('#signInBtn').before(ro);}
+  else{if(b.parentNode!==$('#appPane'))$('#appPane').prepend(b);$('#appLabel').after(ro);}}
 wideBar.addEventListener('change',placeAppBar);placeAppBar();
 const amb=$('#appMoreBtn'),amm=$('#appMoreMenu');
 function moreClose(){if(amm.hidden)return;amm.hidden=true;amb.setAttribute('aria-expanded','false');}
