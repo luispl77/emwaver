@@ -226,9 +226,24 @@ class Host:
                 i["resultText"] = "…" + i["resultText"][-4096:]
             items.append(i)
         live = r.get("live") or ""
+        # the kernel's working line ({state, words, since?, ...} or null) and the answer being written ({text} or null),
+        # passed through for the page (agent-ui kit); an older host without them gives null and the page draws as before
+        line = r.get("line") if isinstance(r.get("line"), dict) else None
+        posting = r.get("posting") if isinstance(r.get("posting"), dict) else None
+        posting = {"text": str(posting.get("text") or "")} if posting else None
+        # busy in another conversation: the host's record says only this thread's state, so ask the agent where it runs
+        # (DOORS.md §6: record busy false + agent busy on another board/thread); only when nothing runs here
+        elsewhere = False
+        if r.get("status") != "running" and not r.get("busy"):
+            try:
+                a = self.api("GET", f"agents/{self.agent_name(self.lab.who(email))}") or {}
+                elsewhere = bool(a.get("busy")) and (str(a.get("board")) != str(bid) or int(a.get("thread") or 0) != 0)
+            except Exception:
+                elsewhere = False
         # `since` and `total` count the items the page gets (the kinds above), so the page's next `since` lines up
         return {"status": r.get("status"), "busy": bool(r.get("busy")), "total": len(items), "items": items[max(0, int(since)):],
-                "live": live[-4096:] if isinstance(live, str) else "", "error": r.get("error") or ""}
+                "live": live[-4096:] if isinstance(live, str) else "", "error": r.get("error") or "",
+                "line": line, "posting": posting, "elsewhere": elsewhere}
 
     def stop(self, email, bid):
         """Stop the person's EMWaver when its turn runs on board `bid`; False when it is not working there."""
