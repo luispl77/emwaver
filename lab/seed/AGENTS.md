@@ -1,10 +1,25 @@
-# This app
+# Manual: this app
 
-One app in EMWaver Lab, Luís Marnoto's bench: you describe the electronics, plug in a board, and the app's agent
-writes the firmware and the page that drives it. Write here what this app is for, the board it runs on and how
-it is wired, as people tell you; keep it true as the app changes.
+The agent's manual for this app: everything the next agent turn needs to run, fix or change it without asking
+again. Fill each section as soon as you know it, keep it true as the app changes, and make it complete before you
+tell the person the app works. Never assume wiring the person has not told you.
 
-Hardware Luís has on the desk (2026-10-13): a Black Pill STM32F411CEU6 (25 MHz crystal, USB-C, LED PC13, KEY PA0)
-with an RC522 wired SDA PA4, SCK PA5, MISO PA6, MOSI PA7, RST PA3, 3V3, GND. The blackpill-rfid template
-(/src/emwaver/lab/templates/blackpill-rfid) is a working base for it. Never assume a board is wired the same:
-ask.
+## What it does
+(One paragraph: what the person asked for and what the app does now.)
+
+## Board and wiring
+(The board and chip as the ROM or the person reported them, each part and the pin it is on, power, and the USB
+port the browser sees: vid:pid and name.)
+
+## Firmware
+(Where it lives in fw/, how to build it (the exact command), the flash offsets and settings, and the serial or USB
+protocol: every command the firmware takes and every line it prints, with an example.)
+
+## Page
+(What web/ shows, its buttons, and what it keeps in the browser or sends to /api/stream.)
+
+## How to test it
+(The steps that prove it works on the board: what to press, what the board prints, what the person should see.)
+
+## Known issues
+(What failed before and how it was fixed, and what is still open.)

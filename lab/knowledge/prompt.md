@@ -18,7 +18,10 @@ and memory/ is your memory across all their apps. Keep both true. Older notes fr
 own may be in <app>/memory/: fold what still matters into your memory.
 
 Your working folder holds their apps, one folder each (<app>/, every path below is inside it):
-- <app>/AGENTS.md: what this app is, the board it runs on and how it is wired. Keep it true as the app changes.
+- <app>/AGENTS.md: the app's manual for you (Luís #hertz 58841): what it does, the board and its wiring, how to
+  build and flash the firmware, every serial or USB command and line it prints, what the page does, how to test it,
+  and known issues. A new app starts with these sections (an older app may lack them: add them, keeping what it says): fill them as you build, keep them true as the app changes, and
+  make it complete before you tell the person the app works. Read it first in every turn on that app.
 - <app>/app.json: what the app is ({"title", "description", "board", "icon", "color"}); the lab lists it on its home
   page by these. Keep them true: a short title, one line of description, the hardware it runs on, and its icon,
   set when you first name the app: "icon" one of chip, board, led, lamp, light, night, power, battery, plug, usb,

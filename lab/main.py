@@ -72,6 +72,7 @@ PRICES = {"opus": (5, 25), "sonnet": (3, 15), "haiku": (1, 5), "gpt": (1.25, 10)
 OPTIONS = [("openrouter:deepseek/deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash 1017", "OpenRouter"),
            ("login:claude-sonnet-5-5", "Claude Sonnet 5.5", "our Claude login"),
            ("login:claude-opus-5-5", "Claude Opus 5.5", "our Claude login"),
+           ("login:claude-haiku-5-5", "Claude Haiku 5.5", "our Claude login"),
            ("login:gpt-5.5", "GPT-5.5", "our ChatGPT login"),
            ("anthropic:claude-sonnet-5-5", "Claude Sonnet 5.5", "Anthropic API key"),
            ("anthropic:claude-opus-5-5", "Claude Opus 5.5", "Anthropic API key")]
