@@ -894,7 +894,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
               <textarea id="want" rows="3" placeholder="e.g. Blink the LED on my board and show a button in the app to change the speed." autocomplete="off" aria-label="What do you want to build?"></textarea>
               <div id="buildRow">
                 <button type="button" class="btn" id="connectBtn">Connect your board</button>
-                <button type="button" class="linkbtn" id="dfuBtn">In DFU mode?</button>
+                <button type="button" class="linkbtn" id="dfuBtn" title="STM32 in DFU, or a Raspberry Pi Pico held in BOOTSEL: pick it from the USB list">In DFU or BOOTSEL?</button>
                 <button type="button" class="linkbtn" id="libLink" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>or start from an app</button>
                 <span id="boardChip"></span>
                 <span id="boardMsg" role="status"></span>
