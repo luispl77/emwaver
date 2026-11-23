@@ -41,6 +41,15 @@ all the person's apps; every path below is inside `<app>/`) and keep `web/esp.js
 - **0.7.0 facts that bite:** `writeFlash` data must be a `Uint8Array` (a string is refused); `after('hard_reset')`
   does not pull EN low on a USB-serial DevKit, so `esp.js` pulses EN through RTS itself (DTR off, RTS on 120 ms,
   off). Keep that.
+- **The bootloader goes in at 40 MHz** (`bootAt40` in esp.js, keep it): some flash chips (the EMWaver Air's
+  ESP32-S3) cannot be read at the 80 MHz arduino-cli builds in. The flash then verifies by MD5 yet the ROM prints
+  `Invalid image block, can't boot` in a loop. If you see that on serial, check the bootloader went through bootAt40.
+- **Matching the chip to an image:** the ROM reports e.g. `ESP32-S3 (QFN56) (revision v0.2)`. Compare the name
+  before ` (`; never pick the first image whose name it merely starts with (`ESP32-S3…` starts with `ESP32`, and
+  that flashed a classic ESP32 image onto an S3).
+- **The EMWaver Air** (ESP32-S3-MINI-1-N8): flash and serial through its CH343 port (`1a86:55d4`, "USB Single
+  Serial"), not the native `303a:4009`. Arduino `Serial` (UART0) comes out there at 115200. Its only LEDs: white on
+  IO1 (shared with the radio's GDO0) and red on the IR receive line. There is no free user LED.
 - **Getting into the ROM loader:** most DevKits are reset into it by DTR/RTS on their own. If connecting fails:
   ask the person to hold **BOOT**, tap **EN/RST**, release BOOT, and press Flash again.
 - **Which port:** `10c4:ea60` is a CP210x (almost always an ESP32 DevKit); `1a86:7523`/`1a86:55d4` a
