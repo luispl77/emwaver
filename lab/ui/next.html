@@ -1893,7 +1893,7 @@ function nearBottom(){return fromEnd()<120;}
 function scrollDown(force){if(force||stick)msgs.scrollTop=msgs.scrollHeight;}
 let stick=true,unseen=false,pinned=false,openM=false,openT=false;
 const jumpBtn=$('#jump');
-function showJump(){const far=fromEnd()>240;if(!far)unseen=false;if(jumpBtn.hidden===far)jumpBtn.hidden=!far;}
+function showJump(){const d=fromEnd();if(d<=8)unseen=false;const far=d>240||(unseen&&d>8);if(jumpBtn.hidden===far)jumpBtn.hidden=!far;}   // new content below the view always offers Latest, however short
 msgs.addEventListener('scroll',()=>{stick=nearBottom();if(!stick)pinned=false;showJump();});
 // to the end: on opening, on the person's send, on Latest; `pinned` keeps a picture loading in that view at the foot
 function toBottom(smooth){pinned=true;requestAnimationFrame(()=>{msgs.scrollTo({top:msgs.scrollHeight,behavior:smooth?'smooth':'auto'});stick=true;showJump();});}
