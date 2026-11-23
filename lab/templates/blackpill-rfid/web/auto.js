@@ -11,6 +11,7 @@
 //                  emw.asked.<path>      kind:hash already asked of the shell (once per image and kind)
 // Shell protocol (postMessage, same origin only):
 //   shell -> page  {type:'emw-granted', kind:'serial'|'usb'}   a device was just granted: check again now
+//                  {type:'emw-granted', kind:'drive', dir}     a board's drive was picked (Pico RPI-RP2): flash onto dir
 //   page -> shell  {type:'emw-need-device', kind, why}         new image, no granted device: please prompt
 // Same file in every template (templates are self-contained): change one, change them all.
 
@@ -79,7 +80,7 @@ export function onGrant(fn) {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'emw-granted') return;
     const w = ss()?.getItem(KEY.waiting());
     if (w) { try { ss()?.setItem(KEY.attempted(), JSON.stringify(attempted().filter((h) => h !== w))); ss()?.removeItem(KEY.waiting()); } catch {} }
-    fn(e.data.kind);
+    fn(e.data.kind, e.data);
   });
   const later = () => setTimeout(() => fn('connect'), 500);
   if ('serial' in navigator) navigator.serial.addEventListener('connect', later);

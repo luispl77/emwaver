@@ -112,7 +112,12 @@ $('btn-flash-now').onclick = async () => {
   const r = await doFlash({ dir: ok ? dir : null });   // no kept drive or permission refused: pick the drive
   banner(r.ok ? 'Flashed ✓ New firmware from EMWaver is running.' : `Flash failed: ${r.error}.`, r.ok ? 'ok' : 'bad');
 };
-async function tryAuto() {   // on load, on the shell's 'emw-granted', on a granted board plugged in
+async function tryAuto(kind, msg) {   // on load, on the shell's 'emw-granted', on a granted board plugged in
+  if (kind === 'drive' && msg?.dir) {   // the Lab's Connect board picked the RPI-RP2 drive: flash onto it now
+    const r = await doFlash({ dir: msg.dir });
+    banner(r.ok ? 'Flashed ✓ The board is running the new firmware.' : `Flash failed: ${r.error}.`, r.ok ? 'ok' : 'bad');
+    return;
+  }
   if (busy) return;
   if (!port) { const p = await runningPort(); if (p) { port = p; setConn(`Board is running (${idOf(p)}).`, 'ok'); ui(); } }
   let result = null;

@@ -219,6 +219,15 @@ body[data-auth="in"] #home .sub{display:none}
 .acard span{font-size:12px;color:var(--inkFade);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #appsDlg{padding:0;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.94);color:var(--ink);border-radius:20px;width:min(640px,94vw);max-height:min(640px,82vh);box-shadow:0 30px 80px rgba(0,0,0,.55)}
 #appsDlg::backdrop{background:rgba(4,6,10,.6);backdrop-filter:blur(3px)}
+/* Connect board for a board flashed through a drive (the Pico's RPI-RP2, Luís 58908) */
+#driveDlg{padding:18px 20px 20px;border:1px solid rgba(232,238,246,.12);background:rgba(12,17,26,.96);color:var(--ink);border-radius:18px;width:min(460px,92vw);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+#driveDlg::backdrop{background:rgba(4,6,10,.6);backdrop-filter:blur(3px)}
+#driveDlg h3{margin:0 0 12px;font-size:17px;font-weight:600}
+#driveDlg ol{margin:0 0 14px;padding-left:20px;color:var(--inkDim);font-size:14px;line-height:1.5}
+#driveDlg ol b{color:var(--ink);font-weight:600}
+#driveDlg .drow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#driveDlg .dalt{margin:16px 0 0;padding-top:12px;border-top:1px solid rgba(232,238,246,.08);font-size:13px;color:var(--inkDim);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#driveDlg .derr{color:#ff8a8a;font-size:13px;margin:10px 0 0}
 #appsSec{padding:6px 10px 18px;text-align:left}
 #appsSec .shead{display:flex;align-items:center;justify-content:space-between;font-size:16px;color:var(--ink);padding:10px 6px 14px 10px}
 #appsSec .shead form{margin:0}
@@ -836,6 +845,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   </div>
 </section>
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
+<dialog id="driveDlg" aria-label="Connect board"><h3 id="driveTitle">Connect your board</h3><ol><li>Unplug the board.</li><li>Hold the <b>BOOTSEL</b> button, plug it in, let go.</li><li>A drive called <b id="driveName">RPI-RP2</b> appears. Choose it in the next window and allow editing.</li></ol><div class="drow"><button class="btn primary" id="driveGo">Choose the drive</button><button class="btn" id="driveX">Cancel</button></div><p class="derr" id="driveErr" hidden></p><div class="dalt"><span>Already running this app’s firmware?</span><button class="btn sm" id="driveSerial">Connect it</button></div></dialog>
 <dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <dialog id="libDlg" aria-label="Apps"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><section id="mineSec" hidden><div class="gsh"><span>Your apps</span><button type="button" id="mineManage" title="Rename, share or delete your apps">Manage</button></div><div id="mineGrid" class="agrid"></div></section><section id="storeSec"><div class="gsh"><span>Library</span></div><div id="libCats" role="tablist" aria-label="Categories" hidden></div><div id="libList" class="agrid"></div></section></div><div id="libPage" hidden></div></div></dialog>
 <div id="boardOffer" role="status" hidden><span></span><button class="btn sm primary" id="boardOfferGo">Open</button><button class="btn sm" id="boardOfferX" aria-label="Dismiss">×</button></div>
@@ -2164,6 +2174,8 @@ async function connectBoard(kind){
     $('#needDev').hidden=true;
     const fr=$('#frame');try{fr&&fr.contentWindow.postMessage({type:'emw-granted',kind:'midi'},location.origin);}catch(e){}
     setTimeout(devCheck,100);return;}
+  if(dev.drive&&kind!=='serial-direct'&&await driveConnect(dev))return;   // a Pico: a running board, else its drive
+  if(kind==='serial-direct')kind='serial';
   if(!kind)kind=dev.serial?'serial':dev.usb?'usb':(nav.serial?'serial':'usb');
   if(kind==='serial'&&!nav.serial&&nav.usb)kind='usb';
   if(kind==='usb'&&!nav.usb&&nav.serial)kind='serial';
@@ -2177,6 +2189,27 @@ async function connectBoard(kind){
   setTimeout(devCheck,100);
 }
 $('#connectBoard').onclick=()=>connectBoard();
+/* A board flashed by copying a file onto its drive (app.json "device": {"drive": {"name": "RPI-RP2", "file": "INFO_UF2.TXT"}}):
+   a granted, plugged-in running board just connects; otherwise one sheet says how to get the drive up and opens the
+   browser's folder picker. The picked drive's handle goes to the app ('emw-granted', kind 'drive', dir), which flashes
+   onto it; the board then comes back as a serial port the app opens. */
+function postGrant(msg){const fr=$('#frame');try{fr&&fr.contentWindow.postMessage(msg,location.origin);}catch(e){}$('#needDev').hidden=true;setTimeout(devCheck,100);}
+async function driveConnect(dev){
+  const nav=navigator,d=dev.drive||{},want=(dev.serial||[]).map(f=>f.usbVendorId);
+  try{if(nav.serial)for(const p of await nav.serial.getPorts()){const i=p.getInfo();if(want.includes(i.usbVendorId)&&i.usbProductId!==3){postGrant({type:'emw-granted',kind:'serial'});return true;}}}catch(e){}
+  if(!window.showDirectoryPicker){if(nav.serial)return false;alert('Connecting this board needs Chrome or Edge on a computer.');return true;}
+  const dlg=$('#driveDlg');$('#driveName').textContent=d.name||'RPI-RP2';$('#driveErr').hidden=true;
+  $('#driveTitle').textContent=/pico/i.test((apps.find(x=>x.name===curApp)||{}).board||'')?'Connect your Pico':'Connect your board';
+  dlg.showModal();return true;
+}
+$('#driveGo').onclick=async()=>{
+  const d=appDevice().drive||{},err=$('#driveErr');err.hidden=true;
+  let dir;try{dir=await window.showDirectoryPicker({id:'rpi-rp2',mode:'readwrite',startIn:'desktop'});}catch(e){if(e&&e.name==='AbortError')return;err.textContent='Could not open the drive: '+(e.message||e);err.hidden=false;return;}
+  try{await dir.getFileHandle(d.file||'INFO_UF2.TXT');}catch(e){err.textContent='“'+dir.name+'” is not the board. Choose the drive called '+(d.name||'RPI-RP2')+' (hold BOOTSEL while plugging in).';err.hidden=false;return;}
+  $('#driveDlg').close();postGrant({type:'emw-granted',kind:'drive',dir});
+};
+$('#driveX').onclick=()=>$('#driveDlg').close();
+$('#driveSerial').onclick=()=>{$('#driveDlg').close();connectBoard('serial-direct');};
 /* USB-MIDI boards (the EMWaver device, Luís 34878): Chrome's Web MIDI, or the iPhone app's bridge (window.emwNative, no prompt).
    Chrome asks once for MIDI access; until it is granted nothing here asks: only Connect, or the app itself, does. */
 let midiAcc=null,midiSeenName='';

@@ -134,6 +134,11 @@ def device_filters(d):
         if isinstance(d.get("midi"), list) else []
     if midi:  # a USB-MIDI board (the EMWaver device), found by its port name: {"midi": [{"name": "EMWaver"}]}
         out["midi"] = [{"name": n} for n in midi]
+    drv = d.get("drive")
+    if isinstance(drv, dict):  # a board flashed by writing a file onto its drive (the Pico's RPI-RP2, Luís 58908)
+        name, file = str(drv.get("name") or "")[:24], str(drv.get("file") or "")[:40]
+        if re.fullmatch(r"[\w .-]+", name) and re.fullmatch(r"[\w.-]+", file):
+            out["drive"] = {"name": name, "file": file}
     return out
 
 

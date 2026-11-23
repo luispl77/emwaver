@@ -2,5 +2,5 @@
   "title": "Raspberry Pi Pico (RP2040)",
   "description": "Pico / Pico W / Pico 2: build a .uf2 with the arduino-pico core, flash it from the page by writing it to the RPI-RP2 drive (File System Access API) after a 1200-baud reboot-to-BOOTSEL over Web Serial, then a serial console. The sketch blinks the on-board LED, prints a line every second and echoes what you send.",
   "board": "Raspberry Pi Pico (RP2040)",
-  "device": { "serial": [{ "usbVendorId": 11914 }] }
+  "device": { "serial": [{ "usbVendorId": 11914 }], "drive": { "name": "RPI-RP2", "file": "INFO_UF2.TXT" } }
 }
