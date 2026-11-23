@@ -9,41 +9,36 @@
 </head>
 <body>
 <header>
-  <h1>EMWaver Lab <span>Arduino Uno / Nano</span></h1>
+  <h1>Arduino Uno / Nano</h1>
   <p id="support" class="warn"></p>
 </header>
 
 <main>
   <section id="flash-sec">
     <h2><b>1</b> Connect and flash</h2>
-    <p class="note">Plug the board in over USB and press <em>Connect</em>; pick its port. Flashing resets the board into its bootloader by itself (DTR). After your first flash, the page flashes by itself whenever EMWaver builds new firmware and the board is plugged in.</p>
+    <p class="note">Plug in over USB, then press <em>Connect</em>.</p>
     <div class="row">
       <button id="btn-connect">Connect</button>
       <button id="btn-flash" class="primary" disabled>Flash firmware</button>
       <label class="inline">Bootloader <select id="boot">
-        <option value="uno">Uno / Nano (Optiboot, 115200)</option>
-        <option value="nano-old">Nano, old bootloader (57600)</option>
+        <option value="uno">Uno / Nano</option>
+        <option value="nano-old">Old Nano (57600)</option>
       </select></label>
-      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label>
+      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically</label>
     </div>
     <div class="status auto" id="auto-status" hidden></div>
     <div class="status" id="flash-status">No port selected.</div>
     <progress id="bar" max="100" value="0" hidden></progress>
     <pre class="log" id="flash-log" aria-live="polite" hidden></pre>
     <details>
-      <summary>Firmware &amp; flashing details</summary>
-      <ul class="note">
-        <li><code>fw/blink.ino.hex</code> (the application only) is written page by page over STK500v1, then read back and compared.</li>
-        <li>Fuses, lock bits, EEPROM and the bootloader are never touched.</li>
-        <li>No answer from the bootloader? Try the other bootloader setting (many Nano clones with a CH340 have the old one), or press <kbd>RESET</kbd> on the board right before <em>Flash firmware</em>.</li>
-        <li>Mega 2560 (STK500v2) and Leonardo / Micro (AVR109) use other protocols and are not supported here.</li>
-      </ul>
+      <summary>No answer from the board?</summary>
+      <p class="note">Try the other bootloader, or press <kbd>RESET</kbd> just before <em>Flash firmware</em>.</p>
     </details>
   </section>
 
   <section id="serial-sec">
     <h2><b>2</b> Serial console</h2>
-    <p class="note">The firmware blinks the LED on pin 13, prints <code>emwaver avr alive N</code> every second at 115200 baud, and answers each line you send with <code>echo: …</code>. Opening the console resets an Uno (DTR), so the count starts again.</p>
+    <p class="note">Prints a count every second at 115200.</p>
     <div class="row">
       <button id="btn-open" disabled>Open console</button>
       <button id="btn-close" disabled>Close</button>
@@ -57,7 +52,7 @@
     </form>
   </section>
 </main>
-<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial only after you click.</footer>
+<footer class="note">Use only on boards you own. Chrome or Edge on desktop.</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

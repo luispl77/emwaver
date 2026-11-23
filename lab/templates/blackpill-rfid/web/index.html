@@ -8,43 +8,36 @@
 </head>
 <body>
 <header>
-  <h1>EMWaver Lab <span>Black Pill F411 bring-up</span></h1>
+  <h1>Black Pill F411</h1>
   <p id="support" class="note"></p>
 </header>
 
 <main>
   <section class="card" id="flash-card">
     <h2><b>1</b> Flash over DFU</h2>
-    <p class="note">Put the board in the ROM bootloader: hold <kbd>BOOT0</kbd>, tap <kbd>NRST</kbd>, release <kbd>BOOT0</kbd>
-      — or, if this firmware is already running, use <em>Reboot into DFU</em> in step 2. It appears as <code>0483:df11</code>.
-      Once this browser has been allowed the DFU device and the board's serial port, the page flashes by itself whenever EMWaver builds new firmware (it reboots the running board into DFU first).</p>
+    <p class="note">Hold <kbd>BOOT0</kbd>, tap <kbd>NRST</kbd>, release <kbd>BOOT0</kbd>. Or use <em>Reboot into DFU</em> in step 2.</p>
     <div class="row">
       <button id="btn-dfu-select">Select DFU device</button>
       <button id="btn-flash" class="primary" disabled>Flash firmware</button>
-      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label>
+      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically</label>
     </div>
     <div class="status auto" id="auto-status" hidden></div>
     <div class="status" id="dfu-status">No DFU device selected.</div>
     <progress id="bar" max="100" value="0" hidden></progress>
     <pre class="log" id="flash-log" aria-live="polite"></pre>
     <details>
-      <summary>Firmware &amp; flashing details</summary>
-      <ul class="note">
-        <li><code>fw/blackpill.bin</code> is written at <code>0x08000000</code>; only the flash sectors it covers are erased, then it is read back and compared.</li>
-        <li>Option bytes, read-out protection and the system bootloader are never touched.</li>
-        <li>Windows: the ST DFU driver blocks WebUSB. Bind the <code>STM32 BOOTLOADER</code> device to WinUSB once with Zadig.
-            Linux: you may need a udev rule for <code>0483:df11</code> (<code>MODE="0666"</code>).</li>
-      </ul>
+      <summary>Windows only</summary>
+      <p class="note">Bind <code>STM32 BOOTLOADER</code> to WinUSB once with Zadig.</p>
     </details>
   </section>
 
   <section class="card" id="serial-card">
     <h2><b>2</b> Serial console</h2>
-    <p class="note">The firmware blinks the LED on PC13 at 2 Hz and prints a <code>tick</code> line every second over USB CDC (<code>0483:5740</code>).</p>
+    <p class="note">Prints a tick every second.</p>
     <div class="row">
       <button id="btn-serial-open" class="primary">Open serial port</button>
       <button id="btn-serial-close" disabled>Close</button>
-      <button id="btn-reboot-dfu" disabled title="Sends the 'dfu' command; the board re-enumerates as the ROM bootloader">Reboot into DFU</button>
+      <button id="btn-reboot-dfu" disabled>Reboot into DFU</button>
     </div>
     <div class="status" id="serial-status">Port closed.</div>
     <pre class="term" id="term" aria-live="polite"></pre>
@@ -57,8 +50,8 @@
 
   <section class="card" id="rfid-card">
     <h2><b>3</b> RFID · RC522</h2>
-    <p class="warn">Use only on cards you own or are authorised to test. This page reads and writes MIFARE Classic 1K cards; it does not recover keys.</p>
-    <p class="note">Wiring: SDA→PA4, SCK→PA5, MOSI→PA7, MISO→PA6, RST→PA3, 3V3, GND (3.3&nbsp;V only).</p>
+    <p class="warn">Only cards you own or are authorised to test.</p>
+    <p class="note">Wiring: SDA→PA4, SCK→PA5, MOSI→PA7, MISO→PA6, RST→PA3, 3V3, GND.</p>
     <div class="row">
       <button id="btn-rfid-check" disabled>Check reader</button>
       <button id="btn-rfid-scan" disabled>Scan card</button>
@@ -69,9 +62,8 @@
     <div class="status" id="rfid-status">Not checked yet.</div>
     <div class="cardinfo" id="card-info">No card scanned.</div>
     <details>
-      <summary>Keys to try (one per line, 12 hex digits)</summary>
+      <summary>Keys (one per line)</summary>
       <textarea id="rfid-keys" rows="3" spellcheck="false"></textarea>
-      <p class="note">Each sector is tried with Key A then Key B for every key listed. Add keys you know belong to your own card.</p>
     </details>
     <div id="dump-grid" class="grid"></div>
 
@@ -81,14 +73,14 @@
       <label>Key <select id="wr-keytype"><option>A</option><option>B</option></select></label>
       <label class="grow">Key hex <input id="wr-key" spellcheck="false" maxlength="12"></label>
     </div>
-    <div class="row"><input id="wr-data" spellcheck="false" placeholder="16 bytes, 32 hex digits (click a block in the dump to load it)"></div>
+    <div class="row"><input id="wr-data" spellcheck="false" placeholder="32 hex digits"></div>
     <div class="row"><button id="btn-rfid-write" disabled>Write block…</button></div>
-    <p class="note">Block 0 and sector trailers (blocks 3, 7, 11…) need an extra typed confirmation. Trailers with inconsistent access bits are refused.</p>
+    <p class="note">Block 0 and trailers need a typed confirmation.</p>
 
-    <h3>Set the UID of a magic card</h3>
-    <p class="note">For your own writable cards of the <b>Gen2 / CUID</b> kind (block 0 accepts a normal write). Put the card on the reader, enter the UID you want. The page reads block 0, changes only the UID and its check byte, asks you to confirm, writes, and re-scans. <b>Gen1a ("UID") cards</b> that need a backdoor command are not supported.</p>
+    <h3>Set UID (Gen2 cards)</h3>
+    <p class="note">Gen1a cards are not supported.</p>
     <div class="row wr">
-      <label class="grow">New UID (4 bytes hex) <input id="uid-new" spellcheck="false" maxlength="8" placeholder="e.g. 12345678"></label>
+      <label class="grow">New UID (hex) <input id="uid-new" spellcheck="false" maxlength="8" placeholder="e.g. 12345678"></label>
       <label>Key <select id="uid-keytype"><option>A</option><option>B</option></select></label>
       <label class="grow">Key hex <input id="uid-key" spellcheck="false" maxlength="12"></label>
     </div>
@@ -104,7 +96,7 @@
     </form>
   </dialog>
 </main>
-<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop (or Android Chrome); opens WebUSB and Web Serial only after you click.</footer>
+<footer class="note">Use only on boards you own. Chrome or Edge on desktop.</footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="rfid.js"></script>
 </body>

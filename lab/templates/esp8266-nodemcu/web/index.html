@@ -9,47 +9,42 @@
 </head>
 <body>
 <header>
-  <h1>EMWaver Lab <span>ESP8266 NodeMCU / Wemos D1 mini</span></h1>
+  <h1>ESP8266 NodeMCU / D1 mini</h1>
   <p id="support" class="warn"></p>
 </header>
 
 <main>
   <section id="flash-sec">
     <h2><b>1</b> Connect and flash</h2>
-    <p class="note">Plug the board in over USB and press <em>Connect</em>; pick its port (CH340 on most NodeMCU v3 and D1 minis, CP2102 on NodeMCU v2).
-      Flashing resets the board into the ROM loader by itself. After your first flash, the page flashes by itself whenever EMWaver builds new firmware and the board is plugged in.</p>
+    <p class="note">Plug in over USB, then press <em>Connect</em>.</p>
     <div class="row">
       <button id="btn-connect">Connect</button>
       <button id="btn-flash" class="primary" disabled>Flash firmware</button>
       <label class="inline">Speed <select id="baud">
         <option value="460800">460800</option><option value="921600">921600</option><option value="115200">115200</option>
       </select></label>
-      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label>
+      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically</label>
     </div>
     <div class="status auto" id="auto-status" hidden></div>
     <div class="status" id="flash-status">No port selected.</div>
     <progress id="bar" max="100" value="0" hidden></progress>
     <pre class="log" id="flash-log" aria-live="polite" hidden></pre>
     <details>
-      <summary>Firmware &amp; flashing details</summary>
+      <summary>Details</summary>
       <ul class="note" id="parts"><li>Loading fw/manifest.json…</li></ul>
-      <ul class="note">
-        <li>What the Arduino IDE writes: one image at 0x0 (the core's eboot loader in its first 4 KB, the sketch after it), compressed, then checked by MD5 against the chip. Flash mode, frequency and size are kept as built; the rest of the flash (Wi-Fi settings, file system) is left alone.</li>
-        <li>If connecting fails: on a NodeMCU hold <kbd>FLASH</kbd>, tap <kbd>RST</kbd>, release <kbd>FLASH</kbd>; on a D1 mini (no FLASH button) connect D3 to GND, tap <kbd>RST</kbd>, remove the wire. Then press <em>Flash firmware</em> again. Try a lower speed if it fails mid-way.</li>
-      </ul>
+      <p class="note">Won't connect? Hold <kbd>FLASH</kbd>, tap <kbd>RST</kbd>, release <kbd>FLASH</kbd>. D1 mini: wire D3 to GND first.</p>
     </details>
   </section>
 
   <section id="serial-sec">
     <h2><b>2</b> Serial console</h2>
-    <p class="note">The firmware blinks the blue LED on GPIO 2, prints <code>emwaver esp8266 alive N</code> every second at 115200 baud, and answers each line you send with <code>echo: …</code>.
-      On every reset the ESP8266's ROM first prints a few lines at 74880 baud: at 115200 they show as a burst of garbage. That is normal; pick 74880 to read them (reset cause, boot mode).</p>
+    <p class="note">Prints a count every second.</p>
     <div class="row">
       <button id="btn-open" disabled>Open console</button>
       <button id="btn-close" disabled>Close</button>
-      <button id="btn-reset" disabled title="Pulses RST through RTS">Reset board</button>
+      <button id="btn-reset" disabled>Reset board</button>
       <label class="inline">Baud <select id="con-baud">
-        <option value="115200">115200 (sketch)</option><option value="74880">74880 (ROM boot messages)</option>
+        <option value="115200">115200</option><option value="74880">74880 (ROM)</option>
       </select></label>
     </div>
     <div class="status" id="serial-status">Console closed.</div>
@@ -61,7 +56,7 @@
     </form>
   </section>
 </main>
-<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial only after you click.</footer>
+<footer class="note">Use only on boards you own. Chrome or Edge on desktop.</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

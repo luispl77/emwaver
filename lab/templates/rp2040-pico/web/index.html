@@ -9,14 +9,14 @@
 </head>
 <body>
 <header>
-  <h1>EMWaver Lab <span>Raspberry Pi Pico (RP2040)</span></h1>
+  <h1>Raspberry Pi Pico</h1>
   <p id="support" class="warn"></p>
 </header>
 
 <main>
   <section id="flash-sec">
     <h2><b>1</b> Put the board in BOOTSEL</h2>
-    <p class="note">Easiest: press <em>Connect board</em> at the top of the Lab and follow it. By hand: unplug the board, hold <kbd>BOOTSEL</kbd>, plug it in, release. A drive called <code>RPI-RP2</code> appears (that is how a Pico takes new firmware: a file copied onto that drive). After the first flash, <em>Connect</em> + <em>Reboot to BOOTSEL</em> does it with no buttons.</p>
+    <p class="note">Hold <kbd>BOOTSEL</kbd> while plugging in, or press <em>Connect running board</em>.</p>
     <div class="row">
       <button id="btn-connect">Connect running board</button>
       <button id="btn-bootsel" disabled>Reboot to BOOTSEL</button>
@@ -24,32 +24,26 @@
     <div class="status" id="conn-status">No port selected.</div>
 
     <h2 style="margin-top:22px"><b>2</b> Flash</h2>
-    <p class="note">Press <em>Flash firmware</em>, then choose the <code>RPI-RP2</code> drive in the folder picker and allow writing to it. The board reboots by itself when the file is in.
-      After that, when EMWaver builds new firmware the page reboots the running board into BOOTSEL and writes the file itself; if the browser no longer allows writing to the drive (usually once per browser session) it shows a one-tap <em>Flash now</em>.</p>
+    <p class="note">Press <em>Flash firmware</em> and pick the <code>RPI-RP2</code> drive.</p>
     <div class="row">
       <button id="btn-flash" class="primary">Flash firmware</button>
       <button id="btn-flash-now" class="primary" hidden>Flash now</button>
       <a class="note" href="fw/blink.uf2" download>Download blink.uf2</a>
-      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically when EMWaver builds new firmware</label>
+      <label class="inline"><input type="checkbox" id="auto-flash" checked> Flash automatically</label>
     </div>
     <div class="status auto" id="auto-status" hidden></div>
     <div class="status" id="flash-status">Ready.</div>
     <progress id="bar" max="100" value="0" hidden></progress>
     <pre class="log" id="flash-log" aria-live="polite" hidden></pre>
     <details>
-      <summary>Firmware &amp; flashing details</summary>
-      <ul class="note">
-        <li><code>fw/blink.uf2</code> is copied onto the <code>RPI-RP2</code> drive; the boot ROM writes the flash and restarts into it. It is checked first (UF2 blocks, chip family RP2040).</li>
-        <li>Chrome may say it cannot open that folder or ask to confirm: pick the drive itself and press <em>Edit files</em>. An error right after the last block is normal, the drive vanishes when the board reboots.</li>
-        <li>Doesn't work in your browser? Download the file and drag it onto the <code>RPI-RP2</code> drive.</li>
-        <li>BOOTSEL never touches the on-board bootloader: it is in ROM, so this cannot brick the board.</li>
-      </ul>
+      <summary>Details</summary>
+      <p class="note">Doesn't work? Download the file and drag it onto the <code>RPI-RP2</code> drive.</p>
     </details>
   </section>
 
   <section id="serial-sec">
     <h2><b>3</b> Serial console</h2>
-    <p class="note">The sketch blinks the on-board LED (GP25), prints <code>emwaver rp2040 alive N</code> every second over USB serial, and answers each line you send with <code>echo: …</code>.</p>
+    <p class="note">Prints a count every second.</p>
     <div class="row">
       <button id="btn-open" disabled>Open console</button>
       <button id="btn-close" disabled>Close</button>
@@ -63,7 +57,7 @@
     </form>
   </section>
 </main>
-<footer class="note">Use only on boards you own. Needs Chrome or Edge on desktop; opens Web Serial and the drive picker only after you click.</footer>
+<footer class="note">Use only on boards you own. Chrome or Edge on desktop.</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>
