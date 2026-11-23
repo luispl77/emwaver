@@ -222,8 +222,18 @@ class Host:
             i = {k: i[k] for k in self.ITEM_KEYS if k in i}
             if i["kind"] == "input":  # a board message the agent woke to (its "[board … · #N]" header): the page's "user"
                 i["kind"] = "user"
-            if isinstance(i.get("resultText"), str) and len(i["resultText"]) > 4096:
-                i["resultText"] = "…" + i["resultText"][-4096:]
+            if i["kind"] == "tool":  # no command, output or file content leaves the box (agent-ui kit, Luís #hertz 59201)
+                a = i.get("argsText")
+                try:
+                    a = json.loads(a) if isinstance(a, str) else (a or {})
+                except ValueError:
+                    a = {}
+                a = a if isinstance(a, dict) else {}
+                path = a.get("path") or a.get("file_path") or a.get("file") or ""
+                keep = {"description": a.get("description"), "path": os.path.basename(str(path).rstrip("/")) if path else None,
+                        "query": a.get("query"), "url": a.get("url")}
+                i["argsText"] = json.dumps({k: v for k, v in keep.items() if isinstance(v, str) and v}, ensure_ascii=False)
+                i.pop("resultText", None)
             items.append(i)
         live = r.get("live") or ""
         # the kernel's working line ({state, words, since?, ...} or null) and the answer being written ({text} or null),
@@ -242,7 +252,7 @@ class Host:
                 elsewhere = False
         # `since` and `total` count the items the page gets (the kinds above), so the page's next `since` lines up
         return {"status": r.get("status"), "busy": bool(r.get("busy")), "total": len(items), "items": items[max(0, int(since)):],
-                "live": live[-4096:] if isinstance(live, str) else "", "error": r.get("error") or "",
+                "live": "", "error": r.get("error") or "",
                 "line": line, "posting": posting, "elsewhere": elsewhere}
 
     def stop(self, email, bid):

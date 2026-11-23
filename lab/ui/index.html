@@ -2168,11 +2168,12 @@ function stepWords(x){
   const a=parseArgs(x.argsText)||{},n=String(x.name||'').toLowerCase();
   const cmd=a.command||a.cmd||'';
   let target=a.description||'',input=raw;
-  if(n==='bash'){input=cmd||raw;if(!target)target=shortLine(cmd||raw);}
+  // no command, output or file content on a person's screen (agent-ui kit, Luís #hertz 59155/59201): the step's own words or a name
+  if(n==='bash'){if(!target)target='a command';}
   else if(/^(read|write|edit)$/.test(n)){const p=a.path||a.file_path||a.file||'';if(!target)target=baseName(p);
-    input=p+(n==='write'&&a.content?'\n\n'+String(a.content).slice(0,3000):n==='edit'&&a.edits?'\n\n'+JSON.stringify(a.edits,null,1).slice(0,3000):'');}
-  else if(!target)target=a.query||a.url||a.prompt||a.name||a.text||shortLine(raw);
-  if(input.length>6000)input=input.slice(0,6000)+'\n…';
+  }
+  else if(!target)target=a.query||a.url||a.name||'';
+  input='';
   return {target:String(target).replace(/\s+/g,' ').trim().slice(0,160),input};
 }
 const tail=(s,n)=>{const l=String(s||'').replace(/\s+$/,'').split('\n');return {text:l.slice(-n).join('\n'),lines:l.length};};
@@ -2191,8 +2192,7 @@ function stepHTML(t,x,k){
     '<span class="sv">'+esc(verbOf(x.name,run))+'</span><span class="sx">'+esc(w.target)+'</span>'+
     (!run&&dt>=1000?'<span class="sd">'+fmtDur(dt)+'</span>':'')+'</button>';
   if(open&&w.input)h+='<pre class="si">'+esc(w.input)+'</pre>';
-  if(run){const lv=tail(tLive,20).text;if(lv)h+='<pre class="live">'+esc(lv)+'</pre>';}
-  else if(open){
+  if(false){
     const r=String(x.resultText||'');
     if(!r.trim())h+='<pre>'+(x.status==='running'?'No result: the turn ended before this step reported back.':'(no output)')+'</pre>';
     else if(sAll.has(sid))h+='<pre'+(bad?' class="err"':'')+'>'+esc(r)+'</pre>';
