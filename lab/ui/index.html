@@ -1592,7 +1592,9 @@ let frameStamp={name:'',updated:0};
 function frameFresh(){
   if(!curApp||frameStamp.name!==curApp)return;
   const a=apps.find(x=>x.name===curApp),fr=$('#frame');
-  if(!a||!fr||!(a.updated>frameStamp.updated))return;
+  if(!a||!fr)return;
+  if(!frameStamp.updated){frameStamp.updated=a.updated;return;}   // opened before the app list came: nothing changed, no reload, no label
+  if(!(a.updated>frameStamp.updated))return;
   frameStamp.updated=a.updated;
   try{fr.contentWindow.location.reload();}catch(e){fr.src=fr.src;}
   const n=$('#appUpdated');if(n){n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>{n.hidden=true;},6000);}
@@ -2206,7 +2208,7 @@ async function devCheck(){
     const dv=appDevice();
     if(dv.midi&&(!(dv.serial||dv.usb)||!(nav.serial||nav.usb)||(midiAcc&&midiBoards().length))){   // a USB-MIDI board: found by its port name once MIDI access is granted (never asked from here)
       const acc=await midiAccess(false),b=acc?midiBoards():[];
-      if(b.length)devShow('on',boardName(b[0])+' · plugged in','Plugged in: the app talks to it over USB-MIDI.');
+      if(b.length)devShow('on',midiName(b[0])+' · plugged in','Plugged in: the app talks to it over USB-MIDI.');
       else if(!navigator.requestMIDIAccess)devShow('none','Use Chrome or the iPhone app','This board needs Web MIDI: Chrome on Android or a computer, or the EMWaver iPhone app.');
       else devShow('ask',acc?'No board · plug it in':'No board · Connect',acc?'Plug the board into this phone or computer.':'Allow MIDI access once, then plug the board in.');
       return;}
@@ -2294,7 +2296,7 @@ async function midiAccess(ask){
   return midiAcc;
 }
 function midiBoards(){return midiAcc?[...midiAcc.inputs.values()].filter(p=>p.state!=='disconnected'&&/emwaver/i.test(p.name||'')):[];}
-function boardName(p){return String(p.name||'EMWaver').replace(/\b(MIDI|Port)\b\s*\d*/gi,'').replace(/\s+/g,' ').trim()||'EMWaver';}
+function midiName(p){return String(p.name||'EMWaver').replace(/\b(MIDI|Port)\b\s*\d*/gi,'').replace(/\s+/g,' ').trim()||'EMWaver';}
 // Plugged in on Home (or anywhere outside its app): offer the EMWaver app, once per plug
 function midiOffer(){
   const b=midiBoards()[0];
@@ -2302,7 +2304,7 @@ function midiOffer(){
   if(midiSeenName===b.id)return;midiSeenName=b.id;
   const mine=apps.find(a=>a.device&&a.device.midi);
   if(curApp&&mine&&curApp===mine.name)return;
-  const o=$('#boardOffer');o.querySelector('span').textContent=boardName(b)+' plugged in';
+  const o=$('#boardOffer');o.querySelector('span').textContent=midiName(b)+' plugged in';
   o.dataset.app=mine?mine.name:'';$('#boardOfferGo').textContent=mine?'Open '+(mine.title||mine.name):'Its apps in the Library';o.hidden=false;
 }
 $('#boardOfferGo').onclick=()=>{const o=$('#boardOffer'),a=o.dataset.app;o.hidden=true;if(a)openApp(a);else openLibrary();};
