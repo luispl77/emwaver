@@ -473,8 +473,6 @@ body.collapsed #reopen{display:inline-flex}
 
 /* composer */
 #composer{flex:none;border-top:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:8px}
-#pending{display:flex;flex-wrap:wrap;gap:6px}
-#pending:empty{display:none}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--well);border:1px solid var(--line);border-radius:999px;padding:1px 4px 1px 10px;font-size:12px;max-width:100%}
 .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip button{background:none;border:0;cursor:pointer;color:var(--inkFade);font-size:15px;line-height:1;padding:2px 6px}
@@ -631,13 +629,10 @@ body.collapsed #appPane{padding-right:0}
 .md th{background:none;color:var(--inkDim);font-weight:500}
 #working{border-top:0;padding:4px 18px}
 #composer{border-top:0;padding:4px 14px 14px}
-#compRow{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:6px;align-items:flex-end}
-#compRow:focus-within{border-color:rgba(232,238,246,.26)}
-#text{background:none;border:0;padding:9px 6px}
-#text:focus{border:0}
-#attach{background:none;border-color:transparent;color:var(--inkDim)}
-#attach:hover{color:var(--ink);background:rgba(255,255,255,.06)}
-#compRow .btn{height:38px;border-radius:12px}
+/* the kernel's own composer (kit/kernel-composer.js), in the Lab's dark theme */
+#kcomp{--ku-surface:#121927;--ku-surface-2:rgba(255,255,255,.05);--ku-line:var(--line);--ku-line-2:rgba(232,238,246,.16);
+  --ku-text:var(--ink);--ku-text-2:var(--inkDim);--ku-text-quiet:var(--inkDim);--ku-text-faint:var(--inkFade);--ku-bright:#fff;
+  --ku-accent:var(--aqua);--ku-on-accent:#fff;--ku-bad:var(--danger);--ku-void:#000;--ku-sans:var(--sans);--ku-hover:rgba(255,255,255,.06)}
 #drop{border-radius:0}
 @media (max-width:899px){
   #appPane,#boardPane{padding:0}
@@ -757,21 +752,6 @@ body.collapsed #appPane{padding-right:0}
 .md .codeb pre{margin:0;background:none;border-radius:0;padding:4px 10px 9px}
 .ccopy{background:none;border:0;cursor:pointer;color:var(--inkFade);font:inherit;font-family:var(--sans);font-size:11.5px;padding:2px 6px;border-radius:6px}
 .ccopy:hover{color:var(--ink);background:rgba(255,255,255,.07)}
-/* composer: Send and Stop as round-cornered icon buttons, the mic beside them */
-#compRow #send,#compRow #stopBtn,#compRow #mic{width:38px;padding:0;flex:none}
-#compRow #stopBtn{background:rgba(232,238,246,.9);border-color:transparent}
-#compRow #stopBtn:hover{background:#fff}
-#compRow #stopBtn i{width:11px;height:11px;border-radius:2px;background:#0A0E16;display:block}
-#compRow #stopBtn:disabled{opacity:.75;cursor:default}
-#compRow #stopBtn .spin{width:13px;height:13px;border-width:2px;border-color:rgba(10,14,22,.25);border-top-color:#0A0E16}
-/* attachments inside the composer's box, on their own row above the words */
-#compRow{flex-wrap:wrap}
-#compRow #pending{flex-basis:100%;padding:2px 2px 0}
-#compRow #text{flex:1 1 0;width:auto;min-width:0}
-#mic{background:none;border-color:transparent;color:var(--inkDim)}
-#mic:hover{color:var(--ink);background:rgba(255,255,255,.06)}
-#mic.rec{color:var(--danger);background:rgba(255,92,110,.1)}
-#mic.rec svg{animation:pulse 1.2s ease-in-out infinite}
 .chip{padding:1px 4px 1px 4px;gap:6px}
 .chip .cth{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none}
 .chip .cic{width:22px;height:22px;flex:none;display:grid;place-items:center;color:var(--inkFade)}
@@ -1006,17 +986,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
       <div id="msgWrap"><div id="msgs"></div>
         <button type="button" id="jump" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>Latest</button></div>
       <div id="working"></div>
-      <form id="composer">
-        <div id="compRow">
-          <div id="pending"></div>
-          <button type="button" class="btn" id="attach" title="Attach files" aria-label="Attach files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
-          <textarea id="text" class="input" rows="1" placeholder="Message EMWaver…" autocomplete="off" aria-label="Message"></textarea>
-          <button type="button" class="btn" id="mic" hidden title="Dictate: press, speak, press again" aria-label="Dictate" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <button type="button" class="btn" id="stopBtn" hidden title="Stop (Esc)" aria-label="Stop the agent"><i></i></button>
-          <button type="submit" class="btn primary" id="send" title="Send" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg></button>
-        </div>
-        <input type="file" id="fileIn" multiple hidden>
-      </form>
+      <div id="composer"><kernel-composer id="kcomp"></kernel-composer></div>
       <div id="drop" aria-hidden="true"><div class="dropc"><span class="dropi">+</span><b>Drop files to attach</b><span>They go with your next message. Remove one with its ×.</span></div></div>
     </div>
   </section>
@@ -1025,6 +995,8 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 <div id="modalBg"><div id="modal" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 
 <script src="/ui/icons.js"></script>
+<script src="/ui/kit/kernel-ui.js"></script>
+<script src="/ui/kit/kernel-composer.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1085,7 +1057,7 @@ function setAuth(v,msg){
 function applyAuthUI(){
   const out=signedIn===false,a=agentName();
   document.querySelectorAll('.agentName').forEach(e=>e.textContent=a);
-  $('#text').placeholder='Message '+a+'…';
+  {const k=$('#kcomp');k.placeholder='Message '+a+'…';if(k.render)k.render();}
   $('#buildBtn').textContent=out?(previewed&&previewed===previewKey()?'Sign in and build':'See the plan'):'Build';
   $('#buildHint').textContent=out?'You will sign in with an email code, then your request goes to '+a+'. Connecting only identifies the board.'
     :'Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.';
@@ -2306,13 +2278,10 @@ function updateMarks(){
   if(thinkEl.isConnected)place(thinkEl,1e15);
   const busy=!!chatApp&&(!!liveTurn||lastWorking||(wait&&!elsewhere));
   if(stopping&&!busy){stopping=false;clearTimeout(stopTimer);}   // the turn ended: Stop is done
-  const sb=$('#stopBtn');
-  if(busy&&sb.hidden)stopShownAt=Date.now();
-  sb.hidden=!busy;
-  if(sb.disabled!==stopping){sb.disabled=stopping;sb.innerHTML=stopping?'<span class="spin"></span>':'<i></i>';
-    sb.setAttribute('aria-label',stopping?'Stopping the agent':'Stop the agent');sb.title=stopping?'Stopping…':'Stop (Esc)';}
-  // Stop takes Send's place; typing while it works brings Send back beside it
-  $('#send').hidden=busy&&!ta.value.trim()&&!pending.length;
+  // the composer's round button is Stop while it works, a spinner once pressed (the kernel composer)
+  const kcm=$('#kcomp');
+  if(busy&&!kcm.busy)stopShownAt=Date.now();
+  kcm.busy=busy;kcm.stopping=stopping;
   // the glow: on the person's last message while the agent works on it (a message on its way glows by itself)
   const hs=msgs.querySelectorAll('.row.human:not(.pend)'),lastH=hs[hs.length-1],onWay=!!msgs.querySelector('.row.pend:not(.nsent)');
   msgs.querySelectorAll('.row.human:not(.pend) .bubble.glow').forEach(b=>{if(!busy||onWay||b.parentNode!==lastH)b.classList.remove('glow');});
@@ -2738,68 +2707,40 @@ $('#filesBtn').onclick=openFilesList;
 // a thumbnail that loads keeps the chat at its foot, when it was there
 msgs.addEventListener('load',e=>{if(e.target.tagName==='IMG'&&stick&&pinned)scrollDown(true);},true);   // only in a view the chat moved to itself (opening, a send)
 
-/* ---------- composer ---------- */
-let pending=[];
-function renderPending(){
-  const p=$('#pending');p.innerHTML='';
-  // a picture as a 64×64 tile, its × in the corner and its name as the tooltip; any other file with its type's icon
-  pending.forEach((f,i)=>{const c=document.createElement('span');c.className='chip'+(f.thumb?' pic':'');c.title=f.name+' · '+fmtSize(f.size||0);
-    c.innerHTML=(f.thumb?'<img alt="'+esc(f.name)+'" src="'+esc(f.thumb)+'">':ficHTML(f)+'<span>'+esc(f.name)+'</span><small>'+fmtSize(f.size||0)+'</small>')+
-      '<button type="button" aria-label="Remove '+esc(f.name)+'">×</button>';
-    c.querySelector('button').onclick=()=>{pending.splice(i,1);renderPending();};p.appendChild(c);});
-  updateMarks();
-}
+/* ---------- composer: the kernel's own <kernel-composer> (ui/kit, kernel main c8d65469f) ---------- */
+const kc=$('#kcomp');
+kc.web=null;   // no Web switch: the Lab's agents have none
+// the rest of the page reads the box through this: its words and focus
+const ta={get value(){return kc.value;},set value(v){kc.value=v;},focus(){kc.focus();}};
+let pending=[];   // the composer holds its own files
+function renderPending(){}
+function grow(){}
 function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();
   r.onload=()=>{const s=String(r.result);res({name:f.name||'file',b64:s.slice(s.indexOf(',')+1),size:f.size,mime:f.type||'',
     thumb:/^image\//.test(f.type||'')&&f.size<8*1048576?s:null});};r.onerror=()=>rej(r.error);r.readAsDataURL(f);});}
-async function addFiles(fl){
-  for(const f of Array.from(fl)){
-    if(f.size>25*1048576){alert(f.name+' is larger than 25 MB.');continue;}
-    try{pending.push(await readFile(f));}catch(e){}
-  }
-  renderPending();
-}
+function addFiles(fl){const ok=Array.from(fl).filter(f=>{if(f.size>25*1048576){alert(f.name+' is larger than 25 MB.');return false;}return true;});if(ok.length)kc.add(ok);}
 // a pasted screenshot comes as "image.png": named for when it was pasted
 function pastedName(f){
   if(f.name&&!/^image\.(png|jpe?g|gif|webp)$/i.test(f.name))return f;
   const ext=((f.type||'').split('/')[1]||'png').replace('jpeg','jpg'),d=new Date(),p=n=>String(n).padStart(2,'0');
   try{return new File([f],'pasted-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.'+ext,{type:f.type});}catch(e){return f;}
 }
-$('#attach').onclick=()=>$('#fileIn').click();
-$('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value='';};
-// drops land anywhere on the chat; a depth counter, so passing over the rows inside does not flicker the overlay
+// drops land anywhere on the chat; one on the composer is the composer's own
 const card=$('#boardCard');let dragN=0;
 const hasFiles=e=>!!(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'));
-card.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragN++;card.classList.add('dragging');});
+const onComp=e=>e.composedPath().includes(kc);
+card.addEventListener('dragenter',e=>{if(!hasFiles(e)||onComp(e))return;e.preventDefault();dragN++;card.classList.add('dragging');});
 card.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';});
-card.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(0,dragN-1);if(!dragN)card.classList.remove('dragging');});
-card.addEventListener('drop',e=>{dragN=0;card.classList.remove('dragging');if(!hasFiles(e))return;e.preventDefault();if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
+card.addEventListener('dragleave',e=>{if(!hasFiles(e)||onComp(e))return;dragN=Math.max(0,dragN-1);if(!dragN)card.classList.remove('dragging');});
+card.addEventListener('drop',e=>{dragN=0;card.classList.remove('dragging');if(!hasFiles(e)||onComp(e))return;e.preventDefault();if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
 window.addEventListener('dragend',()=>{dragN=0;card.classList.remove('dragging');});
-const ta=$('#text');
-function grow(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,180)+'px';}
 // the draft stays per app (closed, reloaded, another app opened in between) until it is sent
 const draftKey=a=>'emw.draft.'+a;
-function saveDraft(){if(!chatApp)return;try{const v=ta.value;if(v.trim())localStorage.setItem(draftKey(chatApp),v);else localStorage.removeItem(draftKey(chatApp));}catch(e){}}
-function loadDraft(){let v='';try{v=(chatApp&&localStorage.getItem(draftKey(chatApp)))||'';}catch(e){}ta.value=v;grow();}
-ta.addEventListener('input',()=>{grow();saveDraft();updateMarks();});
-// a draft restored while the chat was out of sight (the phone's App tab) is sized when the box shows
-if(window.ResizeObserver){let w0=0;new ResizeObserver(()=>{const w=ta.clientWidth;if(w&&w!==w0){w0=w;grow();}}).observe(ta);}
-// Enter sends with a keyboard and a mouse; on a phone Return is a new line and the button sends (Cbrettos's TOUCH_KEYS)
+function saveDraft(){if(!chatApp)return;try{const v=kc.value;if(v.trim())localStorage.setItem(draftKey(chatApp),v);else localStorage.removeItem(draftKey(chatApp));}catch(e){}}
+function loadDraft(){let v='';try{v=(chatApp&&localStorage.getItem(draftKey(chatApp)))||'';}catch(e){}kc.value=v;}
+kc.addEventListener('input',()=>{saveDraft();updateMarks();});
 const fineKeys=()=>matchMedia('(pointer: fine)').matches;
-ta.enterKeyHint=fineKeys()?'send':'enter';
-ta.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!$('#stopBtn').hidden){e.preventDefault();stopTurn();return;}
-  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&fineKeys()){e.preventDefault();$('#composer').requestSubmit();}
-});
-// a file on the clipboard (a screenshot, a copied file) is attached; text pastes as text
-ta.addEventListener('paste',e=>{
-  const cd=e.clipboardData;if(!cd)return;
-  let fl=Array.from(cd.files||[]);
-  if(!fl.length&&cd.items)fl=Array.from(cd.items).filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);
-  if(!fl.length||(cd.getData('text/plain')||'').trim())return;
-  e.preventDefault();addFiles(fl.map(pastedName));
-});
-$('#stopBtn').onclick=stopTurn;
+kc.addEventListener('ku-stop',()=>stopTurn());
 // the person's message shows at once (glowing, on its way); the server's row takes its place when it comes back; a send
 // that fails says so on it, and the words are kept
 let pendN=0;
@@ -2829,41 +2770,24 @@ async function postText(text,files){
   updateMarks();kickTurns();
 }
 let sending=false;
-$('#composer').addEventListener('submit',async e=>{
-  e.preventDefault();if(sending)return;
-  const text=ta.value.trim();if(!text&&!pending.length)return;
-  if(!curApp)return;
-  sending=true;$('#send').disabled=true;
-  const files=pending;
-  ta.value='';pending=[];renderPending();grow();saveDraft();   // on its way: the box is free at once
-  try{
-    await postText(text,files);
-  }catch(err){
-    // not sent: the words and files go back to the box (unless something new was typed meanwhile); no alert, the row says why
-    if(!ta.value.trim()){ta.value=text;grow();saveDraft();}
-    if(!pending.length){pending=files;renderPending();}
-    if(err instanceof PlanError)planWall(err);
-  }
-  finally{sending=false;$('#send').disabled=false;updateMarks();if(fineKeys())ta.focus();}
+// Send (or Queue while it works): the composer clears itself when the send is taken; a send that fails puts the words
+// and the files back
+kc.addEventListener('ku-send',e=>{
+  const d=e.detail||{},text=String(d.text||'').trim(),raw=(d.files||[]).filter(f=>f instanceof Blob);
+  if(sending||!curApp||(!text&&!raw.length)){e.preventDefault();return;}
+  if(raw.some(f=>f.size>25*1048576)){alert('A file is larger than 25 MB.');e.preventDefault();return;}
+  sending=true;setTimeout(saveDraft,0);
+  (async()=>{
+    try{const files=await Promise.all(raw.map(f=>readFile(pastedName(f))));await postText(text,files);}
+    catch(err){
+      if(!kc.value.trim())kc.value=text;
+      if(raw.length)kc.add(raw);
+      saveDraft();
+      if(err instanceof PlanError)planWall(err);
+    }
+    finally{sending=false;updateMarks();if(fineKeys())kc.focus();}
+  })();
 });
-// dictation (Web Speech, where the browser has it): press, speak, press again; the words go at the end
-(function(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#mic');
-  if(!SR)return;
-  b.hidden=false;let rec=null;
-  const ui=on=>{b.classList.toggle('rec',on);b.setAttribute('aria-pressed',String(on));b.title=on?'Listening… press to stop':'Dictate: press, speak, press again';};
-  b.onclick=()=>{
-    if(rec){rec.stop();return;}
-    try{rec=new SR();}catch(e){return;}
-    rec.lang=navigator.language||'en-US';rec.continuous=true;rec.interimResults=false;
-    rec.onresult=ev=>{let w='';for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)w+=ev.results[i][0].transcript;
-      w=w.trim();if(!w)return;ta.value=ta.value&&!/\s$/.test(ta.value)?ta.value+' '+w:ta.value+w;
-      grow();saveDraft();updateMarks();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);};
-    rec.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')b.title='The microphone is blocked for this site.';};
-    rec.onend=()=>{rec=null;ui(false);};
-    try{rec.start();ui(true);}catch(e){rec=null;ui(false);}
-  };
-})();
 // the conversation as Markdown: every message, and a line for each turn of work between them
 $('#dlChat').onclick=()=>{
   if(!chatApp)return;
