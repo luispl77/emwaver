@@ -587,6 +587,15 @@ body[data-view="app"] #top{border-bottom:1px solid var(--line)}
 /* wide screens: the app's bar sits in the top bar, no second row over the app (Luís #hertz 58955); Reload, Save as
    template and Open in new tab live in its ⋯ menu */
 #top #appBar{padding:0;gap:4px;flex-wrap:nowrap;min-width:0}
+/* no repeats (Luís #hertz 59006): the logo is Home, the board's state lives on the one Connect board button, and an
+   app's own ask (#needDev) replaces that button while it shows */
+#homeBtn,#devStat{display:none!important}
+#appBar:has(#needDev:not([hidden])) #connectBoard{display:none}
+#connectBoard{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#connectBoard i{width:7px;height:7px;border-radius:50%;flex:none;background:rgba(232,238,246,.3)}
+#connectBoard[data-st="plugged"] i{background:var(--copper)}
+#connectBoard[data-st="on"]{color:var(--ink)}
+#connectBoard[data-st="on"] i{background:#3DDC84;box-shadow:0 0 7px rgba(61,220,132,.7)}
 #top #needDev>span{max-width:22vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #appMoreBtn{font-size:17px;line-height:1;padding:3px 10px}
 #appMoreMenu{position:fixed;z-index:60;display:flex;flex-direction:column;gap:2px;min-width:190px;padding:6px;background:rgba(12,17,26,.98);border:1px solid rgba(232,238,246,.12);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
@@ -1154,7 +1163,8 @@ function iconHTML(a,cls){
 }
 const byRecent=()=>apps.slice().sort((x,y)=>(y.updated||0)-(x.updated||0));
 function renderTopApps(){
-  const t=$('#topApps'),r=signedIn?byRecent().slice(0,6):[];t.hidden=!r.length;
+  // the open app is already the title beside them: not shown twice (Luís #hertz 59006)
+  const t=$('#topApps'),r=signedIn?byRecent().filter(a=>a.name!==curApp).slice(0,6):[];t.hidden=!r.length;
   t.innerHTML=r.map(a=>'<a href="#app='+esc(a.name)+'" title="'+esc((a.title||a.name)+(a.board?' · '+(mcuOf(a.board)||{}).label:''))+'" aria-label="'+esc(a.title||a.name)+'"'+(a.name===curApp?' class="on"':'')+'>'+iconHTML(a)+'</a>').join('');
 }
 /* which MCU an app is for, from its board line (app.json "board"): a short name and a family colour */
@@ -1627,6 +1637,8 @@ function route(keepNotice){
 window.addEventListener('hashchange',()=>route());
 window.addEventListener('popstate',()=>route());
 $('#homeBtn').onclick=()=>{setTab('app');if(document.body.dataset.view!=='home')goHome();else{loadApps();$('#home').scrollTop=0;}};
+// the logo is the way Home (Luís #hertz 59006: the Home button only repeated it); signed in it goes without a reload
+$('#top .brand').addEventListener('click',e=>{if(signedIn&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();$('#homeBtn').click();}});
 $('#reload').onclick=()=>{if(curApp)showFrame(curApp);};
 // the app's bar goes in the top bar on wide screens (Luís #hertz 58955); on phones it stays a thin row over the app
 const wideBar=matchMedia('(min-width:900px)');
@@ -2213,6 +2225,9 @@ async function devCheck(){
 }
 new MutationObserver(()=>setTimeout(devCheck,50)).observe($('#frameWrap'),{childList:true});   // a new app frame
 function devShow(cls,text,title){const el=$('#devStat');el.className='devstat'+(cls?' '+cls:'');el.querySelector('span').textContent=text;el.title=title||text;el.hidden=false;
+  // one board control (Luís #hertz 59006): the top bar's Connect board button carries the state; the chat pill is gone
+  const cb=$('#connectBoard');cb.classList.toggle('primary',cls==='ask');cb.dataset.st=cls||'';
+  cb.innerHTML=cls==='ask'?'Connect board':'<i></i>'+esc(text.replace(/ · Connect$/,''));cb.title=(title||text)+(cls==='ask'?'':'\nClick to pick another board.');
   $('#chatLabel').textContent='Chat';}   // the board's name gets the room
 setInterval(()=>{if(curApp&&!document.hidden&&document.body.dataset.view==='app')devCheck();},2000);
 

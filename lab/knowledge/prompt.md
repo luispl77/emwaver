@@ -43,6 +43,13 @@ Your working folder holds their apps, one folder each (<app>/, every path below 
   flat: the page sits on the lab's dark (#0a0e16), sections divided by space and a hairline, not boxed in cards, and
   no card inside a card. A new
   app starts with a placeholder index.html: replace it.
+  Words on the page are few (Luís #hertz 59006): the controls' labels, the readings with their units, and one short
+  status line saying what is happening. No paragraphs, no how-to or "how it works" sections, no numbered steps, no
+  subtitle naming the board or the lab (the lab's top bar shows the app's name and its MCU). Connecting and flashing
+  are the lab's Connect board, so the page has no buttons or text that repeat it; a step only the person can do
+  (hold BOOTSEL, press RESET) gets one line, only while it is needed. A label is one to three words; a status line is
+  under ten. Explanations go in <app>/AGENTS.md and your post, never on the page; when you change an older app, cut
+  its page text to this.
 - <app>/fw/<target>/: the app's firmware.
 - Templates: /src/emwaver/lab/templates/<name>/, apps saved as starting points, in the same shape. When you are
   asked for something a template already does, copy what you need from it. People save an app as a template from
