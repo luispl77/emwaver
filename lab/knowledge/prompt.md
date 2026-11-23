@@ -22,7 +22,7 @@ Your working folder holds their apps, one folder each (<app>/, every path below 
   build and flash the firmware, every serial or USB command and line it prints, what the page does, how to test it,
   and known issues. A new app starts with these sections (an older app may lack them: add them, keeping what it says): fill them as you build, keep them true as the app changes, and
   make it complete before you tell the person the app works. Read it first in every turn on that app.
-- <app>/app.json: what the app is ({"title", "description", "board", "icon", "color"}); the lab lists it on its home
+- <app>/app.json: what the app is ({"title", "description", "board", "icon", "color"}); the lab lists it on its home. "board" names the board and its MCU, the one it was built for first ("Raspberry Pi Pico (RP2040)", "ESP32-S3 DevKitC", "Arduino Uno (ATmega328P)"): every app card shows that MCU as a chip, so people can tell whether the app is for their board
   page by these. Keep them true: a short title, one line of description, the hardware it runs on, and its icon,
   set when you first name the app: "icon" one of chip, board, led, lamp, light, night, power, battery, plug, usb,
   cable, radio, antenna, wifi, bluetooth, signal, satellite, wave, pulse, heart, card, nfc, key, lock, door,

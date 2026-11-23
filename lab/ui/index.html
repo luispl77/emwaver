@@ -354,6 +354,13 @@ a.amain:hover,button.amain:hover{background:rgba(255,255,255,.05)}
 .lphtx{min-width:0}
 .lphero h2{margin:0;font-size:23px;font-weight:500;line-height:1.2;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .lpchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+/* the MCU chip on every app (Luís #hertz 58936): which board family an app is for, at a glance */
+.mcu{--m:#8aa0b8;display:inline-block;flex:none;font:600 10.5px/1 var(--mono,ui-monospace,monospace);letter-spacing:.02em;padding:3px 6px 2px;border-radius:6px;white-space:nowrap;vertical-align:1px;
+  color:color-mix(in srgb,var(--m) 70%,#fff);background:color-mix(in srgb,var(--m) 16%,transparent);border:1px solid color-mix(in srgb,var(--m) 45%,transparent)}
+.mcu.rp{--m:#e3456f}.mcu.esp{--m:#ff5b4f}.mcu.stm{--m:#3cb4e6}.mcu.avr{--m:#19b5b0}.mcu.emw{--m:#1fa8ff}
+.acard .sub2{display:flex;gap:6px;align-items:center;min-width:0}.acard .sub2 span{min-width:0}
+.gt .mcu{margin-top:-3px}
+#appTitle .mcu{margin-left:8px;font-size:10px}
 .lchip{font-size:12px;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--inkDim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lchip.cat{color:var(--sky);border-color:rgba(46,230,240,.32)}
 .lpstat{font-size:12.5px;color:var(--inkFade);margin-top:7px}
@@ -1137,12 +1144,20 @@ function iconHTML(a,cls){
 const byRecent=()=>apps.slice().sort((x,y)=>(y.updated||0)-(x.updated||0));
 function renderTopApps(){
   const t=$('#topApps'),r=signedIn?byRecent().slice(0,6):[];t.hidden=!r.length;
-  t.innerHTML=r.map(a=>'<a href="#app='+esc(a.name)+'" title="'+esc(a.title||a.name)+'" aria-label="'+esc(a.title||a.name)+'"'+(a.name===curApp?' class="on"':'')+'>'+iconHTML(a)+'</a>').join('');
+  t.innerHTML=r.map(a=>'<a href="#app='+esc(a.name)+'" title="'+esc((a.title||a.name)+(a.board?' · '+(mcuOf(a.board)||{}).label:''))+'" aria-label="'+esc(a.title||a.name)+'"'+(a.name===curApp?' class="on"':'')+'>'+iconHTML(a)+'</a>').join('');
 }
+/* which MCU an app is for, from its board line (app.json "board"): a short name and a family colour */
+const MCU=[[/rp2350|pico\s*2(?!\d)/i,'RP2350','rp'],[/rp2040|\bpico\b/i,'Pi Pico','rp'],[/esp32[-\s]?s3/i,'ESP32-S3','esp'],[/esp32[-\s]?c3/i,'ESP32-C3','esp'],
+  [/esp32[-\s]?c6/i,'ESP32-C6','esp'],[/esp32/i,'ESP32','esp'],[/esp8266|nodemcu|wemos|d1 mini/i,'ESP8266','esp'],[/emwaver/i,'EMWaver','emw'],
+  [/stm32|black\s?pill|blue\s?pill|nucleo/i,'STM32','stm'],[/\buno\b|\bnano\b|\bmega\b|arduino|atmega|avr/i,'Arduino','avr']];
+function mcuOf(board){const b=String(board||'');if(!b)return null;   // the family named first wins ("ESP32 / ESP32-S3" is ESP32)
+  let m=null,at=1e9;for(const x of MCU){const r=x[0].exec(b);if(r&&r.index<at){m=x;at=r.index;}}
+  return m?{label:m[1],cls:m[2]}:{label:b.replace(/\s*\(.*\)/,'').slice(0,14),cls:''};}
+function mcuHTML(board){const m=mcuOf(board);return m?'<span class="mcu '+m.cls+'" title="For '+esc(board)+'">'+esc(m.label)+'</span>':'';}
 function cardHTML(a){
-  const sub=[a.board,relTime(a.updated).replace(' ago','')].filter(Boolean).join(' · ');
+  const sub=relTime(a.updated).replace(' ago','');
   return '<a class="acard" href="#app='+esc(a.name)+'" title="'+esc(a.description||'')+'">'+iconHTML(a)+
-    '<span class="txt"><b>'+esc(a.title||a.name)+'</b><span>'+esc(sub)+'</span></span></a>';
+    '<span class="txt"><b>'+esc(a.title||a.name)+'</b><span class="sub2">'+mcuHTML(a.board)+'<span>'+esc(sub)+'</span></span></span></a>';
 }
 /* My apps management (Luís 31082): a row per app, its ⋯ menu renames it in place (Enter saves, Esc cancels), shares it to
    the Library (an admin reviews and publishes it) or deletes it (the server keeps it in a trash). The state outlives a re-render. */
@@ -1150,12 +1165,12 @@ let amenu='',amenuKb=false,aedit=null,apanel=null;const aShared={};
 const SVG=(p,w)=>'<svg viewBox="0 0 24 24" width="'+(w||16)+'" height="'+(w||16)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 function tileHTML(a){
   const n=a.name,t=a.title||n,dis=s=>s&&s.busy?' disabled':'';
-  const sub=[a.board,a.updated?'updated '+relTime(a.updated):''].filter(Boolean).join(' · ');
+  const sub=a.updated?'updated '+relTime(a.updated):'';
   let h='<div class="arow" data-app="'+esc(n)+'">';
   if(aedit&&aedit.app===n)
     h+='<form class="amain aren">'+iconHTML(a)+'<span class="txt"><input class="input" value="'+esc(aedit.value)+'" maxlength="80" autocomplete="off" aria-label="New name for '+esc(t)+'"'+dis(aedit)+'>'+
       '<span>'+(aedit.err?'<em class="err">'+esc(aedit.err)+'</em>':aedit.busy?'Saving…':'Enter to save · Esc to cancel')+'</span></span></form>';
-  else h+='<a class="amain" href="#app='+esc(n)+'" title="'+esc(a.description||'')+'">'+iconHTML(a)+'<span class="txt"><b>'+esc(t)+'</b><span>'+esc(sub)+'</span></span></a>';
+  else h+='<a class="amain" href="#app='+esc(n)+'" title="'+esc(a.description||'')+'">'+iconHTML(a)+'<span class="txt"><b>'+esc(t)+'</b><span>'+mcuHTML(a.board)+' '+esc(sub)+'</span></span></a>';
   h+='<button type="button" class="amore" data-amore aria-haspopup="menu" aria-expanded="'+(amenu===n)+'" aria-label="More for '+esc(t)+'" title="Rename, share or delete">'+
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>';
   if(amenu===n)h+='<div class="amenu" role="menu" aria-label="'+esc(t)+'">'+
@@ -1345,7 +1360,7 @@ function renderLib(){
   // a tile is an icon and a name; it opens the app's page, where Make my copy and Try it are
   L.innerHTML=shown.length?shown.map(a=>{const s=esc(a.slug);
     return '<a class="gt'+(a.slug===libFocus?' focus':'')+'" href="#library/'+s+'" data-lib-page="'+s+'" title="'+esc(a.description||'')+'">'+iconHTML(Object.assign({},a,{name:a.slug}))+
-      '<b>'+esc(a.title||a.slug)+'</b><small>'+esc(label[a.category]||'')+'</small></a>';}).join('')
+      '<b>'+esc(a.title||a.slug)+'</b>'+(a.board?mcuHTML(a.board):'<small>'+esc(label[a.category]||'')+'</small>')+'</a>';}).join('')
     :'<div class="empty-row">'+(list.length?'You have every Library app already.':'No apps in the library yet.')+'</div>';
   if(libFocus&&!libPage){const r=L.querySelector('.gt.focus');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'nearest'}));}
 }
@@ -1355,7 +1370,7 @@ function renderMine(){
   S.hidden=signedIn!==true;if(S.hidden)return;
   const r=byRecent();$('#mineManage').hidden=!r.length;
   $('#mineGrid').innerHTML='<button type="button" class="gt" id="mineNew"><span class="aic new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>New app</b><small>Describe it</small></button>'+
-    r.map(a=>'<a class="gt" href="#app='+esc(a.name)+'" data-mine title="'+esc(a.description||'')+'">'+iconHTML(a)+'<b>'+esc(a.title||a.name)+'</b><small>'+esc(a.updated?relTime(a.updated):'')+'</small></a>').join('');
+    r.map(a=>'<a class="gt" href="#app='+esc(a.name)+'" data-mine title="'+esc(a.description||'')+'">'+iconHTML(a)+'<b>'+esc(a.title||a.name)+'</b>'+(a.board?mcuHTML(a.board):'<small>'+esc(a.updated?relTime(a.updated):'')+'</small>')+'</a>').join('');
 }
 /* an app's page (Luís 31082): the list's entry at once, then GET /api/library/app/<slug> for the readme, the files and has_page */
 function libFilesHTML(files){
@@ -1492,7 +1507,7 @@ function renderLibShelf(){
   sec.hidden=true;   // the library opens from the top bar (Luís 31076), made to stand out (31079)
   const n=list.length;$('#libLink').hidden=!n;return;
   $('#libShelf').innerHTML=list.slice(0,10).map(a=>'<button type="button" class="acard" data-lib-open="'+esc(a.slug)+'" title="'+esc(a.description||'')+'">'+
-    iconHTML(Object.assign({},a,{name:a.slug}))+'<span class="txt"><b>'+esc(a.title||a.slug)+'</b><span>'+esc(a.board||'Library')+'</span></span></button>').join('');
+    iconHTML(Object.assign({},a,{name:a.slug}))+'<span class="txt"><b>'+esc(a.title||a.slug)+'</b><span class="sub2">'+(a.board?mcuHTML(a.board):'<span>Library</span>')+'</span></span></button>').join('');
 }
 // #library opens it from anywhere (a link, the way back from sign-in); #library/<slug> opens that app's page
 function libHash(){const m=/^#library(?:\/([a-z0-9][a-z0-9-]{0,39}))?$/.exec(location.hash);if(!m)return false;
@@ -1527,7 +1542,8 @@ $('#tplList').addEventListener('submit',async e=>{
 /* ---------- app frame / routing ---------- */
 function setTitle(){
   const t=curApp?appTitle(curApp):'';
-  $('#appTitle').textContent=t;$('#appTitle').title=t;
+  const ca=curApp&&apps.find(x=>x.name===curApp);
+  $('#appTitle').innerHTML=esc(t)+(ca&&ca.board?mcuHTML(ca.board):'');$('#appTitle').title=t+(ca&&ca.board?' · '+ca.board:'');
   document.title=curApp?t+' · EMWaver':HOME_TITLE;
 }
 function setNotice(t){
