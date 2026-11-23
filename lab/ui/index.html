@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EMWaver — describe it, plug it in, it builds the rest</title>
-<meta name="description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
+<meta name="description" content="Plug in an Arduino, ESP32, STM32 or Raspberry Pi Pico and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EMWaver">
 <meta property="og:title" content="EMWaver — describe it, plug it in, it builds the rest">
-<meta property="og:description" content="Plug in an Arduino, ESP32 or STM32 and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
+<meta property="og:description" content="Plug in an Arduino, ESP32, STM32 or Raspberry Pi Pico and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
 <meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/ui/logo.png">
@@ -838,7 +838,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <div class="cbg" aria-hidden="true"></div>
   <div class="ccard">
     <div class="clogo"><img src="/ui/logo.png" alt=""><span>EMWaver</span></div>
-    <svg class="cdiag" id="cdiag" viewBox="-2 0 474 166" role="img" aria-label="You plug an STM32, ESP32 or Arduino board into your computer; a neural network writes the firmware, flashes it and runs it."></svg>
+    <svg class="cdiag" id="cdiag" viewBox="-2 0 474 166" role="img" aria-label="You plug an STM32, ESP32, Arduino or Raspberry Pi Pico board into your computer; a neural network writes the firmware, flashes it and runs it."></svg>
     <p class="cbody">Plug a microcontroller into your computer and say what you want it to do. <span class="agentName">EMWaver</span>, an AI, writes the firmware and the app, flashes the board and runs it, all from this page.</p>
     <p class="cnote">EMWaver is for educational purposes only. Use it on hardware, radios and cards you own or are authorised to test, and within the law where you are. What the AI writes can be wrong: check it before you rely on it.</p>
     <button type="button" class="cagree" id="cAgree">I agree</button>
@@ -855,7 +855,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Your apps and ready-made ones"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Apps</button>
   <span id="appTitle"></span>
   <div class="sp"></div>
-  <div id="topLinks"><div id="topWorks" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div><nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
+  <div id="topLinks"><div id="topWorks" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"><img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico"></div><nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
   <span id="modelPill" class="none">no model</span>
   <div id="acct">
@@ -885,7 +885,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
         <div id="shelfSec" hidden><div id="shelfHead"><span>Recent apps</span><span class="shr"><button type="button" id="shelfLib" aria-haspopup="dialog">Library</button><button type="button" id="allBtn" aria-haspopup="dialog"></button></span></div><div id="shelf"></div></div>
         <div id="lead">
           <h1>What do you want to build?</h1>
-          <p class="sub">Plug in an Arduino, ESP32 or STM32. <span class="agentName">EMWaver</span> writes it and flashes it.</p>
+          <p class="sub">Plug in an Arduino, ESP32, STM32 or Raspberry Pi Pico. <span class="agentName">EMWaver</span> writes it and flashes it.</p>
           <div id="plan" hidden aria-live="polite"><div class="who"><span class="agentName">EMWaver</span>'s plan</div><div class="md" id="planBody"></div></div>
         </div>
         <div id="dock">
@@ -907,7 +907,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
           <div id="homeLib" hidden><div id="shelfHead"><span>From the library</span><span class="shr"><button type="button" id="libAll" aria-haspopup="dialog">See all ›</button></span></div><div id="libShelf"></div></div>
           <div id="tplSec" hidden><div id="tplList"></div></div>
           <footer id="foot">
-            <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"></div>
+            <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"><img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico"></div>
             <nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
           </footer>
         </div>
@@ -2651,7 +2651,7 @@ function openPlan(note){
     '<button class="pl-x" id="plX" aria-label="Close">'+X_SVG+'</button></div>';
   if(note)h+='<p class="pl-msg" style="margin:0 0 12px">'+esc(note)+'</p>';
   h+='<div class="pl-price"><b>'+esc(price[0].trim())+'</b><span>/ '+esc((price[1]||'month').trim())+'</span></div><div class="pl-vat">VAT included where it applies</div>'+
-    '<ul class="pl-list"><li>'+esc(agentName())+' writes your firmware and the web app that drives it</li><li>Arduino, ESP32 and STM32 builds, compiled on our servers</li>'+
+    '<ul class="pl-list"><li>'+esc(agentName())+' writes your firmware and the web app that drives it</li><li>Arduino, ESP32, STM32 and Raspberry Pi Pico builds, compiled on our servers</li>'+
     '<li>Flash and talk to your board from the browser, nothing to install</li><li>Unlimited apps, each with its own chat and history</li><li>A monthly allowance that covers regular building, renewed every month</li></ul>'+
     '<div class="pl-facts"><span>Billed monthly</span><span>Cancel any time</span><span>14-day refund</span></div>';
   const why=isAdmin()?'You are an admin: you build without a plan.':live?'':!p.open?'Subscriptions open soon. Early access is by invitation.':'';
