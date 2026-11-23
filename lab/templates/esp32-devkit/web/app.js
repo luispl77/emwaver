@@ -147,8 +147,8 @@ $('btn-close').onclick = async () => { await con.close(); setSerial('Console clo
 $('btn-reset').onclick = async () => {   // EN low through RTS, IO0 high (DTR off): a normal reboot
   try {
     await port.setSignals({ dataTerminalReady: false, requestToSend: true });
-    await new Promise((r) => setTimeout(r, 120));
-    await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+    await new Promise((r) => setTimeout(r, 1000));
+    await port.setSignals({ dataTerminalReady: true, requestToSend: true });  // release with both on: on the EMWaver Air (CH343, macOS) both off left EN low
     logLine('reset via RTS');
   } catch (e) { setSerial('Reset failed: ' + e.message, 'bad'); }
 };

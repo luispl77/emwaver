@@ -55,8 +55,8 @@ export async function flashEsp32(port, files, {
     // (it never pulls EN low), so pulse EN ourselves: RTS on with DTR off = EN low, IO0 high; then RTS off.
     await transport.setDTR(false);
     await transport.setRTS(true);
-    await sleep(120);
-    await transport.setRTS(false);
+    await sleep(1000);  // the EMWaver Air needs a long EN pulse: 300 ms did not reset it, 1 s did
+    await transport.setDTR(true); await transport.setRTS(true);  // release with both on (both off left the Air in reset)
     log('hard reset via RTS');
     return { chip };
   } finally {
