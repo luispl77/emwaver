@@ -584,6 +584,15 @@ body[data-view="app"] #top{border-bottom:1px solid var(--line)}
 #homeBtn:before{content:"‹";font-size:17px;line-height:1;margin-right:2px}
 #appPane{padding:0}
 #appBar{padding:4px 10px;min-height:0;gap:2px}
+/* wide screens: the app's bar sits in the top bar, no second row over the app (Luís #hertz 58955); Reload, Save as
+   template and Open in new tab live in its ⋯ menu */
+#top #appBar{padding:0;gap:4px;flex-wrap:nowrap;min-width:0}
+#top #needDev>span{max-width:22vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#appMoreBtn{font-size:17px;line-height:1;padding:3px 10px}
+#appMoreMenu{position:fixed;z-index:60;display:flex;flex-direction:column;gap:2px;min-width:190px;padding:6px;background:rgba(12,17,26,.98);border:1px solid rgba(232,238,246,.12);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+#appMoreMenu[hidden]{display:none}
+#appMoreMenu .btn{justify-content:flex-start;width:100%;text-align:left;text-decoration:none}
+body[data-view="home"] #appMore{display:none}
 #appLabel{display:none}
 #frameWrap{border:0;border-radius:0}
 body.collapsed #appPane{padding-right:0}
@@ -888,11 +897,13 @@ body.entering #top{animation:homeRise .7s ease .5s both}
       <span class="micro" id="appLabel">Home</span>
       <button class="btn sm" id="reopen">Show chat</button>
       <button class="btn sm primary" id="connectBoard" title="Let this app use your board (the browser asks once)">Connect board</button>
-      <button class="btn sm" id="reload">Reload app</button>
+      <span id="appMore"><button type="button" class="btn sm" id="appMoreBtn" aria-haspopup="menu" aria-expanded="false" title="Reload, save as template, open in a new tab" aria-label="More">⋯</button><div id="appMoreMenu" role="menu" hidden>
+      <button class="btn sm" id="reload" role="menuitem">Reload app</button>
+      <button class="btn sm" id="saveTpl" role="menuitem" title="Keep a copy of this app as a starting point">Save as template</button>
+      <a class="btn sm" id="newtab" role="menuitem" href="#" target="_blank" rel="noopener">Open in new tab</a>
+      </div></span>
       <span id="appUpdated" class="appUpd" hidden>Updated by EMWaver</span>
       <span id="needDev" class="needDev" hidden><span></span><button class="btn sm primary" id="needDevGo">Connect board</button><button class="btn sm" id="needDevX" aria-label="Dismiss">×</button></span>
-      <button class="btn sm" id="saveTpl" title="Keep a copy of this app as a starting point">Save as template</button>
-      <a class="btn sm" id="newtab" href="#" target="_blank" rel="noopener">Open in new tab</a>
     </div>
     <div id="notice"><span id="noticeText"></span><button type="button" class="btn sm" id="noticeBoard">Show board</button><button type="button" class="x" id="noticeX" aria-label="Dismiss">×</button></div>
     <div id="frameWrap">
@@ -1617,6 +1628,20 @@ window.addEventListener('hashchange',()=>route());
 window.addEventListener('popstate',()=>route());
 $('#homeBtn').onclick=()=>{setTab('app');if(document.body.dataset.view!=='home')goHome();else{loadApps();$('#home').scrollTop=0;}};
 $('#reload').onclick=()=>{if(curApp)showFrame(curApp);};
+// the app's bar goes in the top bar on wide screens (Luís #hertz 58955); on phones it stays a thin row over the app
+const wideBar=matchMedia('(min-width:900px)');
+function placeAppBar(){const b=$('#appBar');
+  if(wideBar.matches){if(b.parentNode!==$('#top'))$('#appTitle').after(b);}else if(b.parentNode!==$('#appPane'))$('#appPane').prepend(b);}
+wideBar.addEventListener('change',placeAppBar);placeAppBar();
+const amb=$('#appMoreBtn'),amm=$('#appMoreMenu');
+function moreClose(){if(amm.hidden)return;amm.hidden=true;amb.setAttribute('aria-expanded','false');}
+amb.onclick=e=>{e.stopPropagation();if(!amm.hidden){moreClose();return;}
+  amm.hidden=false;amb.setAttribute('aria-expanded','true');const r=amb.getBoundingClientRect();
+  amm.style.top=(r.bottom+6)+'px';amm.style.left=Math.max(8,Math.min(r.left,innerWidth-amm.offsetWidth-8))+'px';};
+amm.addEventListener('click',()=>setTimeout(moreClose));
+document.addEventListener('click',e=>{if(!e.target.closest('#appMore'))moreClose();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')moreClose();});
+addEventListener('blur',moreClose);   // a click into the app's frame
 $('#saveTpl').onclick=async()=>{
   if(!curApp)return;
   const name=curApp,t=appTitle(name);
