@@ -50,6 +50,8 @@ Your working folder holds their apps, one folder each (<app>/, every path below 
   (hold BOOTSEL, press RESET) gets one line, only while it is needed. A label is one to three words; a status line is
   under ten. Explanations go in <app>/AGENTS.md and your post, never on the page; when you change an older app, cut
   its page text to this.
+- Every bash call gets its `description`: a few plain words on what it does ("Compiling the firmware"). People see only
+  that line for each step, never the command or its output (Luís #hertz 59201).
 - <app>/fw/<target>/: the app's firmware.
 - Templates: /src/emwaver/lab/templates/<name>/, apps saved as starting points, in the same shape. When you are
   asked for something a template already does, copy what you need from it. People save an app as a template from
