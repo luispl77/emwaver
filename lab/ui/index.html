@@ -590,6 +590,9 @@ body[data-view="app"] #top{border-bottom:1px solid var(--line)}
 /* no repeats (Luís #hertz 59006): the logo is Home, the board's state lives on the one Connect board button, and an
    app's own ask (#needDev) replaces that button while it shows */
 #homeBtn,#devStat{display:none!important}
+/* Home: the shelf already shows the recent apps and the top bar's Library opens the library, so the top-bar icons, the
+   shelf's "Library ›" and the prompt's "or start from an app" would only repeat them */
+body[data-view="home"] #topApps,#shelfLib,#libLink{display:none!important}
 #appBar:has(#needDev:not([hidden])) #connectBoard{display:none}
 #connectBoard{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 #connectBoard i{width:7px;height:7px;border-radius:50%;flex:none;background:rgba(232,238,246,.3)}
