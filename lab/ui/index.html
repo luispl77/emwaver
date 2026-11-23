@@ -863,12 +863,12 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="driveDlg" aria-label="Connect board"><h3 id="driveTitle">Connect your board</h3><ol><li>Unplug the board.</li><li>Hold the <b>BOOTSEL</b> button, plug it in, let go.</li><li>A drive called <b id="driveName">RPI-RP2</b> appears. Choose it in the next window and allow editing.</li></ol><div class="drow"><button class="btn primary" id="driveGo">Choose the drive</button><button class="btn" id="driveX">Cancel</button></div><p class="derr" id="driveErr" hidden></p><div class="dalt"><span>Already running this app’s firmware?</span><button class="btn sm" id="driveSerial">Connect it</button></div></dialog>
 <dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
-<dialog id="libDlg" aria-label="Apps"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><section id="mineSec" hidden><div class="gsh"><span>Your apps</span><button type="button" id="mineManage" title="Rename, share or delete your apps">Manage</button></div><div id="mineGrid" class="agrid"></div></section><section id="storeSec"><div class="gsh"><span>Library</span></div><div id="libCats" role="tablist" aria-label="Categories" hidden></div><div id="libList" class="agrid"></div></section></div><div id="libPage" hidden></div></div></dialog>
+<dialog id="libDlg" aria-label="Library"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Library</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><section id="mineSec" hidden><div class="gsh"><span>Your apps</span><button type="button" id="mineManage" title="Rename, share or delete your apps">Manage</button></div><div id="mineGrid" class="agrid"></div></section><section id="storeSec"><div class="gsh"><span>Ready-made</span></div><div id="libCats" role="tablist" aria-label="Categories" hidden></div><div id="libList" class="agrid"></div></section></div><div id="libPage" hidden></div></div></dialog>
 <div id="boardOffer" role="status" hidden><span></span><button class="btn sm primary" id="boardOfferGo">Open</button><button class="btn sm" id="boardOfferX" aria-label="Dismiss">×</button></div>
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
-  <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Your apps and ready-made ones"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Apps</button>
+  <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Your apps and ready-made ones"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Library</button>
   <nav id="topApps" aria-label="Recent apps" hidden></nav>
   <span id="appTitle"></span>
   <div class="sp"></div>
@@ -899,7 +899,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
     </div>
     <section id="home" aria-label="Start">
       <div id="homeIn">
-        <div id="shelfSec" hidden><div id="shelfHead"><span>Recent apps</span><span class="shr"><button type="button" id="shelfLib" aria-haspopup="dialog">Library</button><button type="button" id="allBtn" aria-haspopup="dialog"></button></span></div><div id="shelf"></div></div>
+        <div id="shelfSec" hidden><div id="shelfHead"><span>Recent apps</span><span class="shr"><button type="button" id="shelfLib" aria-haspopup="dialog">Library ›</button></span></div><div id="shelf"></div></div>
         <div id="lead">
           <h1>What do you want to build?</h1>
           <p class="sub">Plug in an Arduino, ESP32, STM32 or Raspberry Pi Pico. <span class="agentName">EMWaver</span> writes it and flashes it.</p>
@@ -1259,7 +1259,7 @@ function renderApps(){
   renderLib();   // one Apps button (Luís 36210): your apps and the Library share one sheet of icons
   $('#shelf').innerHTML=recent.slice(0,8).map(cardHTML).join('');
   renderTopApps();
-  $('#allBtn').textContent='All apps ('+recent.length+') ›';
+  // one place for apps: the Library sheet holds yours and the ready-made ones (Luís #hertz 58948; All apps link gone)
   $('#want').placeholder=recent.length?'Describe a new app…':'e.g. Blink the LED on my board and show a button in the app to change the speed.';
   $('#tplSec').hidden=true;  // no "Start from" templates on Home (Luís 29682); the agent still copies from templates itself
   $('#tplList').innerHTML=tplHTML();
@@ -1288,7 +1288,7 @@ function refreshApps(){clearTimeout(appsTimer);appsTimer=setTimeout(loadApps,250
 setInterval(()=>{if(document.body.dataset.view==='home'&&!document.hidden)loadApps();},60000);
 
 // Your apps opens over the film, like Monte Lua's Collection; picking one closes it
-$('#allBtn').onclick=()=>{loadApps();$('#appsDlg').showModal();};
+
 $('#appsDlg').addEventListener('click',e=>{
   const t=e.target;
   if(t.closest('#newTile')){$('#appsDlg').close();$('#want').focus();return;}
@@ -1418,7 +1418,7 @@ function showLibPage(slug){
   if(!libPage)libListTop=d.scrollTop;
   libPage=slug;libFocus=slug;delete libErr[slug];
   d.classList.add('page');$('#libHome').hidden=true;$('#libPage').hidden=false;
-  $('#libHead').innerHTML='<button type="button" class="lback" data-lib-back aria-label="Back to Apps">'+SVG('<path d="M15 5l-7 7 7 7"/>')+'Apps</button>';
+  $('#libHead').innerHTML='<button type="button" class="lback" data-lib-back aria-label="Back to Library">'+SVG('<path d="M15 5l-7 7 7 7"/>')+'Library</button>';
   renderLibPage();d.scrollTop=0;
   if(!libDetail[slug]||libDetail[slug].err)loadLibApp(slug);
 }
@@ -1426,7 +1426,7 @@ function libBack(){
   if(!libPage)return;
   const d=$('#libDlg'),s=libPage;
   libPage='';d.classList.remove('page');$('#libPage').hidden=true;$('#libPage').innerHTML='';   // the preview stops with it
-  $('#libHome').hidden=false;$('#libHead').textContent='Apps';
+  $('#libHome').hidden=false;$('#libHead').textContent='Library';
   libFocus=s;renderLib();d.scrollTop=libListTop;
   const r=document.querySelector('#libList .gt.focus');if(r)r.focus({preventScroll:true});
 }
