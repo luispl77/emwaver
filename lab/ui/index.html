@@ -133,7 +133,7 @@ body[data-auth="out"] #acct{display:none}
 #notice span{flex:1;min-width:0}
 #notice button.x{background:none;border:0;cursor:pointer;color:var(--inkFade);font-size:16px;line-height:1;padding:2px 8px}
 #notice button.x:hover{color:var(--ink)}
-body[data-view="home"] #frameWrap,body[data-view="home"] #reload,body[data-view="home"] #newtab,body[data-view="home"] #saveTpl,body[data-view="home"] #notice{display:none}
+body[data-view="home"] #frameWrap,body[data-view="home"] #reload,body[data-view="home"] #newtab,body[data-view="home"] #dlCode,body[data-view="home"] #saveTpl,body[data-view="home"] #notice{display:none}
 body[data-view="home"]:not(.collapsed) #appBar{display:none}
 body[data-view="app"] #home{display:none}
 body[data-view="app"] #frameWrap{display:block}
@@ -931,10 +931,11 @@ body.entering #top{animation:homeRise .7s ease .5s both}
       <span class="micro" id="appLabel">Home</span>
       <button class="btn sm" id="reopen">Show chat</button>
       <button class="btn sm primary" id="connectBoard" title="Let this app use your board (the browser asks once)">Connect board</button>
-      <span id="appMore"><button type="button" class="btn sm" id="appMoreBtn" aria-haspopup="menu" aria-expanded="false" title="Reload, save as template, open in a new tab" aria-label="More">⋯</button><div id="appMoreMenu" role="menu" hidden>
+      <span id="appMore"><button type="button" class="btn sm" id="appMoreBtn" aria-haspopup="menu" aria-expanded="false" title="Reload, save as template, open in a new tab, download code" aria-label="More">⋯</button><div id="appMoreMenu" role="menu" hidden>
       <button class="btn sm" id="reload" role="menuitem">Reload app</button>
       <button class="btn sm" id="saveTpl" role="menuitem" title="Keep a copy of this app as a starting point">Save as template</button>
       <a class="btn sm" id="newtab" role="menuitem" href="#" target="_blank" rel="noopener">Open in new tab</a>
+      <a class="btn sm" id="dlCode" role="menuitem" href="#" download title="The firmware, the app's page and the built firmware file, as a zip">Download code</a>
       </div></span>
       <span id="appUpdated" class="appUpd" hidden>Updated by EMWaver</span>
       <span id="needDev" class="needDev" hidden><span></span><button class="btn sm primary" id="needDevGo">Connect board</button><button class="btn sm" id="needDevX" aria-label="Dismiss">×</button></span>
@@ -1641,6 +1642,7 @@ function route(keepNotice){
     $('#homeBtn').classList.remove('on');
     $('#appLabel').textContent='App';
     $('#newtab').href='/app/'+name+'/';
+    $('#dlCode').href='/api/download?app='+encodeURIComponent(name);
     setTab('app');
     showFrame(name);
     if(!appsLoaded||!appBy(name))loadApps();

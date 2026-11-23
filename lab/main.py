@@ -1075,6 +1075,12 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 lines = []
             return self.send(200, {"text": "".join(lines)})
+        if path == "/api/download":  # the app's code as a zip: fw/, web/ (with the built firmware), app.json, AGENTS.md (Luís #hertz 59281)
+            name = str(args.get("app") or "")
+            if not lab.describe(lab.apps(user["email"]), name):
+                return self.send(404, {"error": "no such app"})
+            return self.send(200, zip_app(os.path.join(lab.apps(user["email"]), name), name), "application/zip",
+                             [("Content-Disposition", f'attachment; filename="{name}.zip"')])
         if path == "/api/stream" and method == "POST":  # a page's device output, appended to a file the agent can tail
             name = re.sub(r"[^\w.-]", "_", args.get("name", "device"))[:60]
             if not lab.describe(lab.apps(user["email"]), name):
@@ -1106,6 +1112,29 @@ class Handler(BaseHTTPRequestHandler):
         except (RuntimeError, ValueError, KeyError, urllib.error.URLError) as err:
             return self.send(400, {"error": str(err)})
         return self.send(404, {"error": "not found"})
+
+
+ZIP_SKIP = {"workspace", ".git", "node_modules", "build", "__pycache__", ".pio"}
+
+
+def zip_app(folder, name, limit=50 << 20):
+    """An app's own files as a zip, under <name>/: its working files (workspace/, streams) and build folders left out,
+    and at most `limit` bytes of files read."""
+    import io
+    import zipfile
+    buf, total = io.BytesIO(), 0
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for root, dirs, files in os.walk(folder):
+            dirs[:] = sorted(d for d in dirs if d not in ZIP_SKIP and not os.path.islink(os.path.join(root, d)))
+            for f in sorted(files):
+                p = os.path.join(root, f)
+                if os.path.islink(p) or not os.path.isfile(p):
+                    continue
+                total += os.path.getsize(p)
+                if total > limit:
+                    break
+                z.write(p, os.path.join(name, os.path.relpath(p, folder)))
+    return buf.getvalue()
 
 
 if __name__ == "__main__":
