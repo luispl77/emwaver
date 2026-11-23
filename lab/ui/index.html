@@ -670,7 +670,8 @@ body.collapsed #appPane{padding-right:0}
 /* a turn of the agent: one quiet row between the messages, its steps under it when opened */
 .turn{font-size:13px;color:var(--inkDim);margin:-8px 0;min-width:0}
 .turn .thead{display:flex;align-items:center;gap:6px;width:100%;min-width:0;background:none;border:0;padding:4px 0;cursor:pointer;color:var(--inkFade);text-align:left;font-size:12.5px;line-height:1.4}
-.turn .thead:hover{color:var(--inkDim)}
+.turn .thead{cursor:default}
+.st .sh,.st.think{cursor:default!important}
 .turn .tcar{flex:none;width:10px;height:10px;transition:transform .15s}
 .turn.open .tcar{transform:rotate(90deg)}
 .turn .tlab,.turn .tmeta{white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
@@ -1888,7 +1889,7 @@ function fmtClock(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(
 const COPY_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
 const CHECK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const WARN_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>';
-const CAR_SVG='<svg class="tcar" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CAR_SVG='';   // steps always show, nothing folds (Luís #hertz 59281)
 async function copyText(t){
   try{await navigator.clipboard.writeText(t);return true;}
   catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();
@@ -1959,16 +1960,6 @@ msgs.addEventListener('click',async e=>{
   const ir=t.closest('[data-iretry]');
   if(ir){const h=lastHuman(Infinity);if(!h)return;ir.disabled=true;
     try{await postText(h.text,[]);}catch(err){ir.disabled=false;if(err instanceof PlanError)planWall(err);}return;}
-  const th=t.closest('.thead');
-  if(th){const id=th.closest('.turn').dataset.tid,tu=turnsCache.find(x=>x.id===id);if(!tu)return;
-    const now=!isOpen(tu);tOpen.set(id,now);if(tu.live){try{localStorage.setItem('emw.steps.live',now?'on':'off');}catch(x){}}
-    uiV++;renderTurns();return;}
-  const sh=t.closest('.sh');
-  if(sh){const sid=sh.closest('.st').dataset.s;if(sOpen.has(sid))sOpen.delete(sid);else sOpen.add(sid);uiV++;renderTurns();return;}
-  const sa=t.closest('.sall');
-  if(sa){sAll.add(sa.closest('.st').dataset.s);uiV++;renderTurns();return;}
-  const tk=t.closest('.st.think');
-  if(tk&&!getSelection().toString()){const sid=tk.dataset.s;if(sOpen.has(sid))sOpen.delete(sid);else sOpen.add(sid);tk.classList.toggle('full');return;}
 });
 // the person's last message with words, before message `before` (Try again sends it again)
 function lastHuman(before){for(let i=chatList.length-1;i>=0;i--){const m=chatList[i];if(m.id<before&&m.kind==='human'&&(m.text||'').trim())return m;}return null;}
@@ -2124,8 +2115,8 @@ function groupTurns(){
 }
 // a turn with no `#id` (a wake, a monitor's line) sits after the last message before it began
 function keyAfterTime(ms){let k=0;for(const m of chatList){if(m.ts*1000<=ms)k=m.id;else break;}return k;}
-function isOpen(t){if(tOpen.has(t.id))return tOpen.get(t.id);
-  if(t.live){try{return localStorage.getItem('emw.steps.live')==='on';}catch(e){}}return false;}
+// every turn shows its steps, each as its plain description; nothing to open or close (Luís #hertz 59281)
+function isOpen(t){return true;}
 const VERB={bash:['Ran','Running'],read:['Read','Reading'],write:['Wrote','Writing'],edit:['Edited','Editing'],grep:['Searched','Searching'],
   find:['Found files','Finding files'],ls:['Listed','Listing'],web_search:['Searched the web','Searching the web'],web_fetch:['Fetched','Fetching'],
   agent:['Started a worker','Starting a worker'],agents:['Checked workers','Checking workers'],attach_start:['Started a monitor','Starting a monitor'],
@@ -2146,23 +2137,23 @@ function stepWords(x){
   }
   else if(!target)target=a.query||a.url||a.name||'';
   input='';
-  return {target:String(target).replace(/\s+/g,' ').trim().slice(0,160),input};
+  return {target:String(target).replace(/\s+/g,' ').trim().slice(0,160),input,own:!!a.description};
 }
 const tail=(s,n)=>{const l=String(s||'').replace(/\s+$/,'').split('\n');return {text:l.slice(-n).join('\n'),lines:l.length};};
 function stepHTML(t,x,k){
   const sid=t.id+'/'+(x.id||k);
   if(x.kind==='thinking'){const s=(x.text||'').replace(/\[Reasoning redacted\]/g,'').trim();if(!s)return '';
-    return '<div class="st think'+(sOpen.has(sid)?' full':'')+'" data-s="'+esc(sid)+'" title="Reasoning">'+esc(s)+'</div>';}
+    return '<div class="st think full" data-s="'+esc(sid)+'">'+esc(s)+'</div>';}
   if(x.kind==='assistant')return x.interim&&(x.text||'').trim()?'<div class="st say md">'+md(x.text)+'</div>':'';
   if(x.kind==='note'||x.kind==='error')return '<div class="st note'+(x.kind==='error'||/failed|went wrong/i.test(x.text||'')?' err':'')+'">'+esc(x.text||'')+'</div>';
   if(x.kind!=='tool'||/^post$/i.test(x.name||''))return '';
   const run=t.live&&x.status==='running',bad=x.isError||x.status==='error',open=sOpen.has(sid),w=stepWords(x);
   const nx=t.items.slice(k+1).find(y=>y.at),dt=(nx?atMs(nx.at):t.live?Date.now():t.end)-atMs(x.at);
   let h='<div class="st tool'+(run?' run':'')+(bad?' err':'')+(open?' open':'')+'" data-s="'+esc(sid)+'">'+
-    '<button type="button" class="sh" aria-expanded="'+open+'" title="'+esc(w.input.slice(0,500))+'">'+
-    (run?'<i class="spin"></i>':'<span class="sic">'+(bad?'✗':'›')+'</span>')+
-    '<span class="sv">'+esc(verbOf(x.name,run))+'</span><span class="sx">'+esc(w.target)+'</span>'+
-    (!run&&dt>=1000?'<span class="sd">'+fmtDur(dt)+'</span>':'')+'</button>';
+    '<div class="sh">'+
+    (run?'<i class="spin"></i>':'<span class="sic">'+(bad?'✗':'•')+'</span>')+
+    (w.own?'':'<span class="sv">'+esc(verbOf(x.name,run))+'</span>')+'<span class="sx">'+esc(w.target)+'</span>'+
+    (!run&&dt>=1000?'<span class="sd">'+fmtDur(dt)+'</span>':'')+'</div>';
   if(open&&w.input)h+='<pre class="si">'+esc(w.input)+'</pre>';
   if(false){
     const r=String(x.resultText||'');
@@ -2218,7 +2209,7 @@ function renderTurns(){
       t.live||t.state==='interrupted'?[stopping,tLine&&tLine.words,t.from]:'',late]);
     if(el.dataset.sig!==sig){
       el.className='turn'+(t.live?' live':'')+(open?' open':'')+(t.failed&&!t.live?' bad':'');
-      el.innerHTML='<button type="button" class="thead" aria-expanded="'+open+'" title="'+(open?'Hide':'Show')+' the steps">'+turnHead(t)+'</button>'+
+      el.innerHTML='<div class="thead">'+turnHead(t)+'</div>'+
         (late?'<button type="button" class="btn sm tretry" data-iretry>Try again</button>':'')+
         (open?'<div class="tbody">'+(t.items.map((x,k)=>stepHTML(t,x,k)).join('')||'<div class="st note">No steps yet.</div>')+'</div>':'');
       el.dataset.sig=sig;changed=true;
