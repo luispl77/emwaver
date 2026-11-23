@@ -440,8 +440,14 @@ body:not([data-view="home"]) #topLinks{display:none}
 #boardHead .micro{flex:1}
 body.collapsed #boardPane,body.collapsed #grip{display:none}
 body.collapsed #appPane{padding-right:10px}
-#reopen{display:none}
-body.collapsed #reopen{display:inline-flex}
+/* one toggle for the chat, always in the same place in the top bar: the panel icon, filled while the chat shows
+   (Luís #hertz 59291: Hide and Show chat were two different controls in two places) */
+#reopen,#collapse{display:none!important}
+#chatToggle{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;padding:0;background:none;border-color:transparent;color:var(--inkDim)}
+#chatToggle:hover{color:var(--ink);background:rgba(255,255,255,.07)}
+#chatToggle .pane{opacity:.45;transition:opacity .15s}
+body.collapsed #chatToggle .pane{opacity:0}
+body[data-view="home"] #chatToggle,body[data-auth="out"] #chatToggle{display:none}
 #tabs{display:none}
 
 /* messages */
@@ -558,7 +564,7 @@ body.collapsed #reopen{display:inline-flex}
   #tabs button.on{border-color:var(--aqua);color:var(--ink);background:rgba(31,168,255,.14)}
   #main{display:block;position:relative}
   #appPane,#boardPane{position:absolute;inset:0;width:auto;padding:10px}
-  #grip,#collapse,#reopen{display:none!important}
+  #grip,#collapse,#reopen,#chatToggle{display:none!important}
   body[data-tab="app"] #boardPane{display:none}
   body[data-tab="board"] #appPane{display:none}
   body.collapsed #boardPane{display:flex}
@@ -916,6 +922,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <span id="appTitle"></span>
   <div class="sp"></div>
   <div id="topLinks"><div id="topWorks" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"><img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico"></div><nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
+  <button type="button" class="btn sm" id="chatToggle" aria-pressed="true" title="Hide chat" aria-label="Hide chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="pane" x="14.5" y="4" width="6.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/></svg></button>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
   <span id="modelPill" class="none">no model</span>
   <div id="acct">
@@ -1792,7 +1799,7 @@ async function seePlan(){
 want.addEventListener('input',updateBuild);
 want.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('#build').requestSubmit();}});
 function showBoardPane(){
-  if(document.body.classList.contains('collapsed')){document.body.classList.remove('collapsed');try{localStorage.removeItem('lab.collapsed')}catch(e){}}
+  if(document.body.classList.contains('collapsed'))chatShown(true);
   setTab('board');
 }
 async function sendPending(){
@@ -1831,9 +1838,12 @@ updateBuild();
 function setTab(t){document.body.dataset.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   if(t==='board')scrollDown(true);}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
-$('#collapse').onclick=()=>{document.body.classList.add('collapsed');try{localStorage.setItem('lab.collapsed','1')}catch(e){}};
-$('#reopen').onclick=()=>{document.body.classList.remove('collapsed');try{localStorage.removeItem('lab.collapsed')}catch(e){}};
-try{if(localStorage.getItem('lab.collapsed'))document.body.classList.add('collapsed');
+function chatShown(on){document.body.classList.toggle('collapsed',!on);try{if(on)localStorage.removeItem('lab.collapsed');else localStorage.setItem('lab.collapsed','1');}catch(e){}
+  const t=$('#chatToggle'),w=on?'Hide chat':'Show chat';t.setAttribute('aria-pressed',String(on));t.title=w;t.setAttribute('aria-label',w);}
+$('#collapse').onclick=()=>chatShown(false);
+$('#reopen').onclick=()=>chatShown(true);
+$('#chatToggle').onclick=()=>chatShown(document.body.classList.contains('collapsed'));
+try{if(localStorage.getItem('lab.collapsed'))chatShown(false);
   const w=parseInt(localStorage.getItem('lab.boardw'),10);if(w>=300)document.documentElement.style.setProperty('--boardw',w+'px');}catch(e){}
 (function(){
   const g=$('#grip');let drag=false;
