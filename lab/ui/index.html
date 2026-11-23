@@ -617,7 +617,7 @@ body.collapsed #appPane{padding-right:0}
 #grip:hover{background:var(--aqua)}
 #boardPane{padding:0}
 #boardCard{background:none;border:0;border-radius:0}
-#boardHead{border-bottom:0;padding:6px 8px 0 18px}
+#boardHead{border-bottom:0;padding:0 8px 0 18px}
 #msgs{padding:10px 18px 18px;gap:18px}
 .row .av{display:none}
 .bubble{border:0;padding:0;max-width:100%}
@@ -651,7 +651,7 @@ body.collapsed #appPane{padding-right:0}
 
 /* the chat's conveniences (Luís 30647, Cbrettos's chat as the reference for behaviour): the agent's steps between the
    messages, Thinking…, Stop, a failed turn as a card, copy, code blocks, jump to latest, the board's state in the head */
-#boardHead{gap:6px;min-height:36px}
+#boardHead{gap:6px;min-height:48px}
 #boardHead .micro{flex:0 4 auto;min-width:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
 #boardHead .btn.ico{padding:4px 7px;background:none;border-color:transparent;color:var(--inkDim)}
 #boardHead .btn.ico:hover{color:var(--ink);background:rgba(255,255,255,.06)}
@@ -709,7 +709,32 @@ body.collapsed #appPane{padding-right:0}
 .spin{width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(46,230,240,.25);border-top-color:var(--sky);animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .thinking{display:flex;align-items:center;gap:9px;color:var(--inkDim);font-size:13.5px;margin-top:-6px}
-.thinking i{width:7px;height:7px;border-radius:50%;background:var(--sky);animation:pulse 1.2s ease-in-out infinite}
+.thinking.err{color:var(--danger)}
+/* the answer's dots after a send (kit kernel-ui.css .cdots) */
+.cdots{display:inline-flex;gap:5px;padding:8px 0 4px}
+.cdots i{width:7px;height:7px;border-radius:50%;background:var(--inkFade);animation:cdots 1.2s ease-in-out infinite}
+.cdots i:nth-child(2){animation-delay:.15s}
+.cdots i:nth-child(3){animation-delay:.3s}
+@keyframes cdots{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+/* the person's message the agent works on: the kit's glow (kernel-ui.css:63-69), a steady ring with reduced motion */
+.row.human .bubble{--accent:var(--aqua)}
+.row.human .bubble.glow{animation:cglow 2.4s ease-in-out infinite}
+@keyframes cglow{
+  0%,100%{box-shadow:0 0 0 0 transparent,0 0 0 0 transparent}
+  50%{box-shadow:var(--ku-glow,0 0 0 2px color-mix(in srgb,var(--accent) 16%,transparent),0 0 8px 0 color-mix(in srgb,var(--accent) 24%,transparent))}
+}
+@media (prefers-reduced-motion: reduce){.row.human .bubble.glow{animation:none;box-shadow:var(--ku-glow-still,0 0 0 2px color-mix(in srgb,var(--accent) 16%,transparent))}}
+/* a message on its way (shown at once on send) and one that did not go */
+.row.pend .files{pointer-events:none}
+.row.pend.nsent .bubble>:not(.meta){opacity:.6}
+.meta .nsent{color:var(--danger);font-family:var(--sans);font-size:12px}
+/* the answer being written (record.posting): at the foot, growing forward */
+.row.stream .md{opacity:.92}
+/* the live line: the kernel's words, the running step's own time right after them */
+.turn .tline{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--inkDim)}
+.turn .tretry{margin:2px 0 4px}
+/* an empty chat: one line from the agent, centred above the composer */
+.greet{margin:auto 0 0;padding:0 0 8px;text-align:center;color:var(--inkDim);font-size:15px}
 /* a failed turn: one calm line, the raw error behind Details, Try again */
 .row.fail .bubble{width:100%}
 .failc{border:1px solid rgba(255,92,110,.26);background:rgba(255,92,110,.06);border-radius:12px;padding:9px 12px}
@@ -737,6 +762,12 @@ body.collapsed #appPane{padding-right:0}
 #compRow #stopBtn{background:rgba(232,238,246,.9);border-color:transparent}
 #compRow #stopBtn:hover{background:#fff}
 #compRow #stopBtn i{width:11px;height:11px;border-radius:2px;background:#0A0E16;display:block}
+#compRow #stopBtn:disabled{opacity:.75;cursor:default}
+#compRow #stopBtn .spin{width:13px;height:13px;border-width:2px;border-color:rgba(10,14,22,.25);border-top-color:#0A0E16}
+/* attachments inside the composer's box, on their own row above the words */
+#compRow{flex-wrap:wrap}
+#compRow #pending{flex-basis:100%;padding:2px 2px 0}
+#compRow #text{flex:1 1 0;width:auto;min-width:0}
 #mic{background:none;border-color:transparent;color:var(--inkDim)}
 #mic:hover{color:var(--ink);background:rgba(255,255,255,.06)}
 #mic.rec{color:var(--danger);background:rgba(255,92,110,.1)}
@@ -745,6 +776,11 @@ body.collapsed #appPane{padding-right:0}
 .chip .cth{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none}
 .chip .cic{width:22px;height:22px;flex:none;display:grid;place-items:center;color:var(--inkFade)}
 .chip small{color:var(--inkFade);font-size:11px;flex:none}
+.chip .fic{width:20px;height:24px}
+.chip .fic i{font-size:6px;bottom:3px}
+.chip.pic{position:relative;padding:0;border-radius:8px;width:64px;height:64px;overflow:hidden;border:1px solid var(--line);background:var(--well)}
+.chip.pic img{width:64px;height:64px;object-fit:cover;border-radius:8px;display:block}
+.chip.pic button{position:absolute;top:3px;right:3px;width:20px;height:20px;padding:0;border-radius:50%;background:rgba(10,14,22,.78);color:var(--ink);font-size:13px;display:grid;place-items:center}
 #drop{background:rgba(10,14,22,.82);border:0;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #drop .dropc{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:26px 28px;border:1.5px dashed rgba(127,202,255,.55);border-radius:18px;max-width:80%}
 #drop .dropi{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:24px;line-height:1;background:rgba(31,168,255,.16);color:var(--aquaBright)}
@@ -760,12 +796,14 @@ body.collapsed #appPane{padding-right:0}
 .imgs.n1{display:flex}
 .imgs.n2{grid-template-columns:repeat(2,minmax(0,127px))}
 .imgs.n3{grid-template-columns:repeat(3,minmax(0,84px))}
+.thumb{position:relative}
+.thumb .imore{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,22,.6);color:var(--ink);font-size:18px;font-weight:500;line-height:1}
 .thumb{display:block;border-radius:10px;overflow:hidden;background:var(--well);border:1px solid var(--line);cursor:zoom-in;line-height:0}
 .thumb:hover{border-color:rgba(232,238,246,.32)}
 .thumb img{display:block;max-width:100%}
 .imgs.n1 .thumb{min-width:90px;min-height:70px}
 .imgs.n1 .thumb{max-width:100%}
-.imgs.n1 .thumb img{width:auto;height:auto;max-width:260px;max-height:260px}
+.imgs.n1 .thumb img{width:auto;height:auto;max-width:min(320px,100%);max-height:240px}
 .imgs:not(.n1) .thumb,.fvg .thumb{aspect-ratio:1}
 .imgs:not(.n1) .thumb img,.fvg .thumb img{width:100%;height:100%;object-fit:cover}
 .fcard{display:flex;align-items:stretch;width:min(300px,100%);border:1px solid var(--line);background:var(--well);border-radius:12px;overflow:hidden}
@@ -966,11 +1004,11 @@ body.entering #top{animation:homeRise .7s ease .5s both}
         <button type="button" class="btn sm ico" id="dlChat" title="Download this conversation (Markdown)" aria-label="Download this conversation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>
         <button class="btn sm" id="collapse" title="Hide the chat">Hide</button></div>
       <div id="msgWrap"><div id="msgs"></div>
-        <button type="button" id="jump" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>Jump to latest</button></div>
+        <button type="button" id="jump" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>Latest</button></div>
       <div id="working"></div>
       <form id="composer">
-        <div id="pending"></div>
         <div id="compRow">
+          <div id="pending"></div>
           <button type="button" class="btn" id="attach" title="Attach files" aria-label="Attach files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
           <textarea id="text" class="input" rows="1" placeholder="Message EMWaver…" autocomplete="off" aria-label="Message"></textarea>
           <button type="button" class="btn" id="mic" hidden title="Dictate: press, speak, press again" aria-label="Dictate" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -1848,15 +1886,20 @@ function shortLine(line){
   rest=rest.replace(/\s+/g,' ').trim();
   return tool?(tool==='bash'?rest:tool+' '+rest):rest;
 }
-function nearBottom(){return msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<120;}
+// the reader owns the scroll (agent-ui kit): the chat moves by itself only when a conversation opens and when the
+// person sends; anything else new leaves the view where it is and offers "Latest" (more than 240 px from the end)
+const fromEnd=()=>msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight;
+function nearBottom(){return fromEnd()<120;}
 function scrollDown(force){if(force||stick)msgs.scrollTop=msgs.scrollHeight;}
-let stick=true,unseen=false;
+let stick=true,unseen=false,pinned=false,openM=false,openT=false;
 const jumpBtn=$('#jump');
-function showJump(){jumpBtn.hidden=!(unseen&&!stick);}
-msgs.addEventListener('scroll',()=>{stick=nearBottom();if(stick)unseen=false;showJump();});
-jumpBtn.onclick=()=>{unseen=false;stick=true;showJump();msgs.scrollTo({top:msgs.scrollHeight,behavior:'smooth'});};
-// something new is in the chat: follow it at the foot, else offer the way down
-function grew(){if(stick)requestAnimationFrame(()=>scrollDown(true));else{unseen=true;showJump();}}
+function showJump(){const d=fromEnd();if(d<=8)unseen=false;const far=d>240||(unseen&&d>8);if(jumpBtn.hidden===far)jumpBtn.hidden=!far;}   // new content below the view always offers Latest, however short
+msgs.addEventListener('scroll',()=>{stick=nearBottom();if(!stick)pinned=false;showJump();});
+// to the end: on opening, on the person's send, on Latest; `pinned` keeps a picture loading in that view at the foot
+function toBottom(smooth){pinned=true;requestAnimationFrame(()=>{msgs.scrollTo({top:msgs.scrollHeight,behavior:smooth?'smooth':'auto'});stick=true;showJump();});}
+jumpBtn.onclick=()=>{unseen=false;toBottom(true);};
+// something new is in the chat: the view stays, the pill offers the way down
+function grew(keepPin){if(!keepPin)pinned=false;unseen=true;requestAnimationFrame(showJump);}
 // every row has a key: a message its id, a turn its message's id + .5 (a live turn and Thinking… at the foot)
 function place(el,k){
   el.dataset.k=k;let after=null;
@@ -1866,6 +1909,7 @@ function place(el,k){
 }
 function fmtTime(ts){const d=new Date(ts*1000);const t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString([],{month:'short',day:'numeric'})+' '+t;}
+function fmtFull(ts){return new Date(ts*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});}
 function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';}
 function fmtDur(ms){const s=Math.max(0,Math.round(ms/1000));if(s<60)return s+'s';const m=Math.floor(s/60);return m<60?m+'m '+(s%60)+'s':Math.floor(m/60)+'h '+(m%60)+'m';}
 function fmtClock(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
@@ -1899,12 +1943,15 @@ function plainError(t){
 function filesHTML(fs){
   const imgs=fs.filter(f=>fileKind(f)==='image'),rest=fs.filter(f=>fileKind(f)!=='image'),n=imgs.length;
   let h='<div class="files">';
-  if(n)h+='<div class="imgs n'+(n===1?1:n===2||n===4?2:3)+'">'+imgs.map(f=>thumbHTML(f,'data-fid="'+esc(f.id)+'"')).join('')+'</div>';
+  // one picture at most 320×240 (its size kept from f.w/f.h when known); two across below five, three from five, six shown
+  if(n===1)h+='<div class="imgs n1">'+thumbHTML(imgs[0],'data-fid="'+esc(imgs[0].id)+'"',picSize(imgs[0]))+'</div>';
+  else if(n)h+='<div class="imgs n'+(n<5?2:3)+'">'+imgs.slice(0,6).map((f,k)=>thumbHTML(f,'data-fid="'+esc(f.id)+'"','',k===5&&n>6?n-6:0)).join('')+'</div>';
   return h+rest.map(f=>fcardHTML(f,'data-fid="'+esc(f.id)+'"')).join('')+'</div>';
 }
 function renderMsg(m){
   const human=m.kind==='human';
   const row=document.createElement('div');row.className='row '+(human?'human':'agent');row.dataset.id=m.id;
+  if(m.ts)row.title=fmtFull(m.ts);
   let h='';
   if(!human)h+='<img class="av" src="/ui/logo.png" alt="">';
   h+='<div class="bubble">';
@@ -1918,8 +1965,11 @@ function renderMsg(m){
   const fs=m.files||[];
   if(fs.length&&!(m.text&&m.text.trim()))h=h.replace('<div class="bubble">','<div class="bubble bare">');
   if(fs.length)h+=filesHTML(fs);
-  h+='<div class="meta"><span>'+(human?(m.author?esc(m.author)+' · ':''):esc(agentName())+' · ')+fmtTime(m.ts)+'</span>'+
-    (!human&&m.text&&m.text.trim()&&!isErrPost(m)?'<button type="button" class="mcopy" title="Copy this message" aria-label="Copy this message">'+COPY_SVG+'</button>':'')+'</div></div>';
+  // no name and no hour on a row (the time is its tooltip); a name only when it is someone else's
+  const who=String(m.author||'').trim(),mine=me&&(who===me.name||who===me.email),ag=!human||who===agentName()||/^emwaver(-|$)/i.test(who)||who==='support';
+  const meta=(who&&!mine&&!ag?'<span>'+esc(who)+'</span>':'')+
+    (!human&&m.text&&m.text.trim()&&!isErrPost(m)?'<button type="button" class="mcopy" title="Copy this message" aria-label="Copy this message">'+COPY_SVG+'</button>':'');
+  h+=(meta?'<div class="meta">'+meta+'</div>':'')+'</div>';
   row.innerHTML=h;
   return row;
 }
@@ -1933,7 +1983,10 @@ msgs.addEventListener('click',async e=>{
   if(det){const pre=det.closest('.failc').querySelector('pre');pre.hidden=!pre.hidden;det.setAttribute('aria-expanded',String(!pre.hidden));det.textContent=pre.hidden?'Details':'Hide details';return;}
   const rt=t.closest('[data-retry]');
   if(rt){const h=lastHuman(+rt.closest('.row').dataset.id);if(!h)return;rt.disabled=true;
-    try{await postText(h.text,[]);}catch(err){rt.disabled=false;if(err instanceof PlanError)planWall(err);else if(!(err instanceof AuthError))alert('Could not send: '+err.message);}return;}
+    try{await postText(h.text,[]);}catch(err){rt.disabled=false;if(err instanceof PlanError)planWall(err);}return;}   // a send that fails says so on its own row
+  const ir=t.closest('[data-iretry]');
+  if(ir){const h=lastHuman(Infinity);if(!h)return;ir.disabled=true;
+    try{await postText(h.text,[]);}catch(err){ir.disabled=false;if(err instanceof PlanError)planWall(err);}return;}
   const th=t.closest('.thead');
   if(th){const id=th.closest('.turn').dataset.tid,tu=turnsCache.find(x=>x.id===id);if(!tu)return;
     const now=!isOpen(tu);tOpen.set(id,now);if(tu.live){try{localStorage.setItem('emw.steps.live',now?'on':'off');}catch(x){}}
@@ -1950,16 +2003,20 @@ function lastHuman(before){for(let i=chatList.length-1;i>=0;i--){const m=chatLis
 let booted=false;
 function addMessages(list){
   if(!list||!list.length)return;
-  let added=false,agentSaid=false;
+  let added=false,agentSaid=false,mineLanded=false;
   for(const m of list){
     if(m.id>lastId)lastId=m.id;
     if(seen.has(m.id))continue;seen.add(m.id);
     chatList.push(m);msgById.set(m.id,m);
+    // the person's own message, shown at once on send: the server's row takes its place
+    if(m.kind==='human'){const p=[...msgs.querySelectorAll('.row.pend:not(.nsent)')].find(r=>+r.dataset.mid===m.id||(!r.dataset.mid&&r.dataset.text===String(m.text||'').trim()));
+      if(p){p.remove();mineLanded=true;}}
     place(renderMsg(m),m.id);added=true;
     if(m.kind!=='human')agentSaid=true;
   }
   booted=true;
-  if(added){renderTurns();updateMarks();grew();filesCount();}
+  if(agentSaid)streamDone();
+  if(added){renderTurns();updateMarks();grew(mineLanded&&pinned);filesCount();greet();}
   if(agentSaid){kickTurns();refreshApps();}   // one read: the turn that ended with it gets its row; the app reloads if it changed
 }
 // the board's own line while it works: shown only when the turns cannot be read (an older server, an error)
@@ -1969,15 +2026,16 @@ function setWorking(w){
   const line=shortLine(w.line);
   el.innerHTML='<i></i>'+esc('working · '+(w.steps||0)+' step'+(w.steps===1?'':'s')+(line?' · '+line:''));
   el.title=line;el.classList.add('on');
-  if(stick)requestAnimationFrame(()=>scrollDown(true));
+  grew();
 }
 let lastWorking=false,lastW=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let chatApp=null,chatGen=0;
 let chatAbort=null;
-function resetChat(){chatGen++;chatApp=curApp;msgs.innerHTML='';seen.clear();lastId=0;stick=true;unseen=false;showJump();
-  chatList=[];msgById.clear();lastWorking=false;lastW=null;
+function resetChat(){chatGen++;chatApp=curApp;msgs.innerHTML='';seen.clear();lastId=0;stick=true;unseen=false;pinned=true;openM=true;openT=true;showJump();
+  chatList=[];msgById.clear();lastWorking=false;lastW=null;chatRead=false;
   tItems=[];tFrom=0;tStatus='idle';tLive='';tFail=false;turnsCache=[];liveTurn=null;turnEls.clear();tOpen.clear();sOpen.clear();sAll.clear();liveIds.clear();
+  tLine=null;tPost=null;tElse=false;intSince=0;lineSeen={k:'',at:0};stopping=false;stream=null;streamEl.remove();stopErrEl.remove();
   thinkEl.remove();setWorking(null);filesCount();fvClose(true);
   if(chatAbort){chatAbort.abort();chatAbort=null;}
   loadDraft();updateMarks();
@@ -1994,6 +2052,8 @@ async function poll(){
       const d=await api('/api/messages?app='+encodeURIComponent(chatApp)+'&since='+lastId+'&wait=1',{signal:chatAbort.signal});
       if(gen!==chatGen)continue;
       addMessages(d.messages);
+      if(!chatRead){chatRead=true;greet();}
+      if(openM){openM=false;if(stick)toBottom();}   // the conversation opens at its end
       const was=!!lastWorking;lastWorking=!!d.working;lastW=d.working||null;
       if((d.messages&&d.messages.length)||(was&&!d.working))refreshApps();
       if(d.working)kickTurns();
@@ -2008,12 +2068,17 @@ async function poll(){
 // `#26` is the chat message it answers, so the turn's row sits right after message 26.
 let tItems=[],tFrom=0,tStatus='idle',tLive='',tFail=false,turnsCache=[],liveTurn=null,uiV=0;
 let tRunGen=-1;   // the chat whose read loop is running (-1: none)
+// from the host's record when it gives them (older hosts do not: then the page draws as before): the kernel's working
+// line {state, words, since?}, the answer being written {text}, and whether the agent is busy in another conversation
+let tLine=null,tPost=null,tElse=false,intSince=0,lineSeen={k:'',at:0},stopping=false,chatRead=false;
+const lastIsHuman=()=>{const l=chatList[chatList.length-1];return !!(l&&l.kind==='human')||!!msgs.querySelector('.row.pend:not(.nsent)');};
 const turnEls=new Map(),tOpen=new Map(),sOpen=new Set(),sAll=new Set(),liveIds=new Set();
 let sentAt=null;   // {app, id, at}: the person's last send here (Thinking…, and reading the turns for 2 min after it)
 const sameItem=(a,b)=>a.kind===b.kind&&a.at===b.at&&(a.id||'')===(b.id||'')&&(a.kind==='tool'||String(a.text||'').slice(0,80)===String(b.text||'').slice(0,80));
 function answered(){return !!sentAt&&chatList.some(m=>m.kind!=='human'&&m.id>sentAt.id);}
 function needTurns(){
-  if(lastWorking||tStatus==='running')return true;
+  if(lastWorking||tStatus==='running'||tStatus==='interrupted')return true;   // interrupted: read on, it may resume
+  if(tElse&&lastIsHuman())return true;   // busy in another conversation: read on until it takes this one
   return !!sentAt&&sentAt.app===chatApp&&Date.now()-sentAt.at<120000&&!answered();
 }
 // One read at a time, the next 1.5 s after the last answered; only while it works or within 2 min of a send.
@@ -2025,7 +2090,8 @@ function kickTurns(){
       while(gen===chatGen&&signedIn){
         if(!document.hidden)await readTurns(gen);
         if(gen!==chatGen||!needTurns()||tFail)break;
-        await sleep(1500);
+        // slower while only waiting: long interrupted, or the agent busy elsewhere
+        await sleep(tStatus==='interrupted'&&Date.now()-intSince>60000?10000:tElse&&tStatus!=='running'?5000:1500);
       }
     }finally{if(tRunGen===gen)tRunGen=-1;}
   })();
@@ -2044,11 +2110,17 @@ async function readTurns(gen){
   else if(R.length){let p=-1;for(let i=tItems.length-1;i>=0;i--)if(sameItem(tItems[i],R[0])){p=i;break;}
     tItems=(p>=0?tItems.slice(0,p):tItems).concat(R);}
   tStatus=d.status||'idle';tLive=d.live||'';
+  tLine=d.line&&typeof d.line==='object'&&d.line.words?d.line:null;
+  tElse=tStatus==='idle'&&!!(d.elsewhere||d.busy);
+  if(tStatus==='interrupted'){if(!intSince){const last=d.items&&d.items.length?d.items[d.items.length-1]:tItems[tItems.length-1];intSince=Math.min(Date.now(),atMs(last&&last.at)||Date.now());}}
+  else intSince=0;
+  if('posting' in d)setStream(d.posting);
   // while it runs its last turn's steps change in place: read again from that turn's input (a lower bound of its
   // index, since the host may drop kinds it does not draw); once it stopped, only what is new
   if(tStatus==='running'){let j=-1;for(let i=R.length-1;i>=0;i--)if(R[i].kind==='user'){j=i;break;}tFrom=j>=0?from+j:from;}
   else tFrom=total;
   renderTurns();updateMarks();
+  if(openT){openT=false;if(stick)toBottom();}   // the conversation opens at its end
 }
 function anchorOf(text){
   let best=0;
@@ -2074,7 +2146,7 @@ function groupTurns(){
     t.tools=t.items.filter(x=>x.kind==='tool'&&!/^post$/i.test(x.name||''));
     t.bad=t.tools.filter(x=>x.isError||x.status==='error').length;
     t.failed=(lastOne&&tStatus==='failed')||t.items.some(x=>x.kind==='error'||(x.kind==='note'&&/failed|went wrong/i.test(x.text||'')));
-    t.shows=t.live||t.tools.length>0||t.items.some(x=>(x.kind==='thinking'&&(x.text||'').replace(/\[Reasoning redacted\]/g,'').trim())||(x.kind==='assistant'&&x.interim)||x.kind==='note'||x.kind==='error');
+    t.shows=t.live||t.state==='interrupted'||t.tools.length>0||t.items.some(x=>(x.kind==='thinking'&&(x.text||'').replace(/\[Reasoning redacted\]/g,'').trim())||(x.kind==='assistant'&&x.interim)||x.kind==='note'||x.kind==='error');
   });
   return out;
 }
@@ -2086,7 +2158,8 @@ const VERB={bash:['Ran','Running'],read:['Read','Reading'],write:['Wrote','Writi
   find:['Found files','Finding files'],ls:['Listed','Listing'],web_search:['Searched the web','Searching the web'],web_fetch:['Fetched','Fetching'],
   agent:['Started a worker','Starting a worker'],agents:['Checked workers','Checking workers'],attach_start:['Started a monitor','Starting a monitor'],
   attach_stop:['Stopped a monitor','Stopping a monitor']};
-const verbOf=(n,run)=>{const v=VERB[String(n||'').toLowerCase()];return v?v[run?1:0]:(n||'Step');};
+const verbOf=(n,run)=>{const v=VERB[String(n||'').toLowerCase()];if(v)return v[run?1:0];
+  const s=String(n||'').replace(/_/g,' ').trim();return s?s[0].toUpperCase()+s.slice(1):'Step';};   // twin_run -> Twin run
 function parseArgs(s){if(s&&typeof s==='object')return s;try{const o=JSON.parse(s);return o&&typeof o==='object'?o:null;}catch(e){return null;}}
 const baseName=p=>String(p||'').replace(/\/+$/,'').split('/').pop()||String(p||'');
 // a step's one line (its own plain words when it gave them) and what it was given, in full
@@ -2114,7 +2187,7 @@ function stepHTML(t,x,k){
   const nx=t.items.slice(k+1).find(y=>y.at),dt=(nx?atMs(nx.at):t.live?Date.now():t.end)-atMs(x.at);
   let h='<div class="st tool'+(run?' run':'')+(bad?' err':'')+(open?' open':'')+'" data-s="'+esc(sid)+'">'+
     '<button type="button" class="sh" aria-expanded="'+open+'" title="'+esc(w.input.slice(0,500))+'">'+
-    (run?'<i class="spin"></i>':'<span class="sic">'+(bad?'!':'›')+'</span>')+
+    (run?'<i class="spin"></i>':'<span class="sic">'+(bad?'✗':'›')+'</span>')+
     '<span class="sv">'+esc(verbOf(x.name,run))+'</span><span class="sx">'+esc(w.target)+'</span>'+
     (!run&&dt>=1000?'<span class="sd">'+fmtDur(dt)+'</span>':'')+'</button>';
   if(open&&w.input)h+='<pre class="si">'+esc(w.input)+'</pre>';
@@ -2127,18 +2200,36 @@ function stepHTML(t,x,k){
   }
   return h+'</div>';
 }
+// the running step's own clock (kit, Hopper #47049): since the running step began (its `at`), else since the kernel's
+// line began (`line.since`, epoch seconds), else since this page first saw that line
+function liveFrom(t){
+  const last=t.items[t.items.length-1];
+  if(last&&last.kind==='tool'&&last.status==='running'&&atMs(last.at))return atMs(last.at);
+  if(+tLine.since>0)return tLine.since*1000;
+  const k=(tLine.state||'')+'|'+tLine.words;
+  if(lineSeen.k!==k)lineSeen={k,at:Date.now()};
+  return lineSeen.at;
+}
+const intLate=()=>tStatus==='interrupted'&&intSince>0&&Date.now()-intSince>60000;
 function turnHead(t){
-  const n=t.tools.length,steps=n?n+' step'+(n===1?'':'s'):'',bad=t.bad?t.bad+' failed':'';
+  const n=t.tools.length,steps=n?n+' step'+(n===1?'':'s'):'';   // no failed count: the ✗ is on the step itself
   if(t.live){
+    // the kernel's words exactly, with the running step's own time right after them; "Stopping…" once Stop is pressed
+    if(stopping||tLine)return '<span class="tdot"></span><span class="tline">'+esc(stopping?'Stopping…':tLine.words)+'</span>'+
+      (t.from?'<span class="tmeta"><span class="ttime">'+fmtDur(Date.now()-t.from)+'</span></span>':'')+CAR_SVG;
+    // an older host, without `line`: as before
     const last=t.items.slice().reverse().find(x=>x.kind==='tool'&&!/^post$/i.test(x.name||''));
     const doing=last&&last.status==='running'?stepWords(last).target:'Thinking';
-    return '<span class="tdot"></span><span class="tlab">Working…</span><span class="tmeta">· '+[steps,bad].filter(Boolean).map(s=>s+' · ').join('')+
+    return '<span class="tdot"></span><span class="tlab">Working…</span><span class="tmeta">· '+(steps?steps+' · ':'')+
       '<span class="ttime">'+fmtClock(Date.now()-t.start)+'</span></span><span class="tdoing">· '+esc(doing)+'</span>'+CAR_SVG;
   }
+  if(t.state==='interrupted'){   // left open by a restart: it may resume by itself
+    const w=tLine&&tLine.state==='interrupted'?tLine.words:'Interrupted · resuming';
+    return CAR_SVG+'<span class="tlab">'+esc(w)+'</span>'+(steps?'<span class="tmeta">· '+steps+'</span>':'');
+  }
   const dur=fmtDur(t.end-t.start);
-  const lab=t.state==='stopped'?'Stopped after '+dur:t.state==='interrupted'?'Interrupted after '+dur:t.failed?'Failed after '+dur:n?'Worked for '+dur:'Thought for '+dur;
-  const meta=[steps,bad].filter(Boolean).join(' · ');
-  return CAR_SVG+'<span class="tlab">'+lab+'</span>'+(meta?'<span class="tmeta">· '+meta+'</span>':'');
+  const lab=t.state==='stopped'?'Stopped after '+dur:t.failed?'Failed after '+dur:n?'Worked for '+dur:'Thought for '+dur;
+  return CAR_SVG+'<span class="tlab">'+lab+'</span>'+(steps?'<span class="tmeta">· '+steps+'</span>':'');
 }
 function renderTurns(){
   const T=groupTurns(),keep=new Set();let changed=false;
@@ -2147,13 +2238,16 @@ function renderTurns(){
     keep.add(t.id);
     if(liveIds.has(t.id)&&!t.live){tOpen.delete(t.id);liveIds.delete(t.id);}   // done: collapsed again
     if(t.live)liveIds.add(t.id);
+    t.from=t.live&&!stopping&&tLine?liveFrom(t):0;
     let el=turnEls.get(t.id);
     if(!el){el=document.createElement('div');el.dataset.tid=t.id;turnEls.set(t.id,el);changed=true;}
-    const open=isOpen(t);
-    const sig=JSON.stringify([t.items.length,t.items.map(x=>(x.status||'')+(x.resultText||'').length).join(','),t.state,open,uiV,t.live?tLive.length+tLive.slice(-60):'']);
+    const open=isOpen(t),late=t.state==='interrupted'&&intLate();
+    const sig=JSON.stringify([t.items.length,t.items.map(x=>(x.status||'')+(x.resultText||'').length).join(','),t.state,open,uiV,t.live?tLive.length+tLive.slice(-60):'',
+      t.live||t.state==='interrupted'?[stopping,tLine&&tLine.words,t.from]:'',late]);
     if(el.dataset.sig!==sig){
       el.className='turn'+(t.live?' live':'')+(open?' open':'')+(t.failed&&!t.live?' bad':'');
       el.innerHTML='<button type="button" class="thead" aria-expanded="'+open+'" title="'+(open?'Hide':'Show')+' the steps">'+turnHead(t)+'</button>'+
+        (late?'<button type="button" class="btn sm tretry" data-iretry>Try again</button>':'')+
         (open?'<div class="tbody">'+(t.items.map((x,k)=>stepHTML(t,x,k)).join('')||'<div class="st note">No steps yet.</div>')+'</div>':'');
       el.dataset.sig=sig;changed=true;
     }
@@ -2161,40 +2255,89 @@ function renderTurns(){
   });
   for(const [id,el] of turnEls)if(!keep.has(id)){el.remove();turnEls.delete(id);}
   turnsCache=T;liveTurn=T.find(t=>t.live)||null;
-  if(changed)grew();
+  if(changed){grew();greet();}
 }
-// the live row's clock, and Thinking… running out after 2 min
+// the live row's clock (the running step's own, or the turn's on an older host), Interrupted's Try again after 60 s,
+// and the dots running out after 2 min
 setInterval(()=>{
-  if(liveTurn){const el=turnEls.get(liveTurn.id),c=el&&el.querySelector('.ttime');if(c)c.textContent=fmtClock(Date.now()-liveTurn.start);}
+  if(liveTurn){const el=turnEls.get(liveTurn.id),c=el&&el.querySelector('.ttime');
+    if(c)c.textContent=liveTurn.from?fmtDur(Date.now()-liveTurn.from):fmtClock(Date.now()-liveTurn.start);}
+  if(tStatus==='interrupted')renderTurns();
   if(sentAt)updateMarks();
 },1000);
-// Thinking… from the press until the turn shows or the answer lands (2 min at most), in the chat it was sent in
-const thinkEl=document.createElement('div');thinkEl.className='thinking';thinkEl.setAttribute('role','status');thinkEl.innerHTML='<i></i>Thinking…';
+// the dots from the press until the turn shows or the answer lands (2 min at most), in the chat it was sent in; in their
+// place one line when the agent is busy in another conversation
+const thinkEl=document.createElement('div');thinkEl.className='thinking';thinkEl.setAttribute('role','status');
+function thinkMode(mode){
+  if(thinkEl.dataset.mode===mode)return;thinkEl.dataset.mode=mode;
+  if(mode==='else'){thinkEl.removeAttribute('aria-label');thinkEl.textContent=agentName()+' is busy in another conversation. Your message is next.';}
+  else{thinkEl.setAttribute('aria-label',agentName()+' is answering');thinkEl.innerHTML='<span class="cdots" aria-hidden="true"><i></i><i></i><i></i></span>';}
+}
 function waitingNow(){
   if(!sentAt||sentAt.app!==chatApp||Date.now()-sentAt.at>120000||answered()||liveTurn)return false;
   return !turnsCache.some(t=>!t.live&&t.anchor&&t.anchor>=sentAt.id);   // its turn came and went (failed, stopped, said nothing)
 }
-let stopShownAt=0;
+// the answer being written (record.posting, when the host gives it): at the foot, growing forward only, gone when it lands
+let stream=null;
+const streamEl=document.createElement('div');streamEl.className='row agent stream';streamEl.setAttribute('aria-live','off');
+function setStream(p){
+  const s=p&&typeof p==='object'&&typeof p.text==='string'?p.text:'';
+  if(s.trim()){
+    if(!stream)stream={text:'',seen:0};
+    stream.seen=Date.now();
+    if(stream.text.startsWith(s))return;   // never rewound
+    stream.text=s;
+    streamEl.innerHTML='<div class="bubble"><div class="md">'+md(s)+'</div></div>';
+    if(!streamEl.isConnected)place(streamEl,1.5e14);
+    grew();
+  }else if(stream&&Date.now()-stream.seen>8000)streamDone();
+}
+function streamDone(){stream=null;if(streamEl.isConnected)streamEl.remove();}
+// an empty chat: one line from the agent above the composer
+const greetEl=document.createElement('div');greetEl.className='greet';
+function greet(){
+  if(chatRead&&chatApp&&!chatList.length&&!msgs.querySelector('.row,.turn')){greetEl.textContent='What should this app do?';if(!greetEl.isConnected)place(greetEl,-1);}
+  else if(greetEl.isConnected)greetEl.remove();
+}
+let stopShownAt=0,stopTimer=0;
 function updateMarks(){
-  const wait=waitingNow();
-  if(wait){if(!thinkEl.isConnected){place(thinkEl,1e15);grew();}}else if(thinkEl.isConnected)thinkEl.remove();
+  const wait=waitingNow(),elsewhere=tElse&&lastIsHuman()&&!liveTurn&&!lastWorking;
+  if(wait||elsewhere){thinkMode(elsewhere?'else':'dots');if(!thinkEl.isConnected){place(thinkEl,1e15);grew(true);}}else if(thinkEl.isConnected)thinkEl.remove();
   if(thinkEl.isConnected)place(thinkEl,1e15);
-  const busy=!!chatApp&&(!!liveTurn||lastWorking||wait);
+  const busy=!!chatApp&&(!!liveTurn||lastWorking||(wait&&!elsewhere));
+  if(stopping&&!busy){stopping=false;clearTimeout(stopTimer);}   // the turn ended: Stop is done
   const sb=$('#stopBtn');
   if(busy&&sb.hidden)stopShownAt=Date.now();
   sb.hidden=!busy;
+  if(sb.disabled!==stopping){sb.disabled=stopping;sb.innerHTML=stopping?'<span class="spin"></span>':'<i></i>';
+    sb.setAttribute('aria-label',stopping?'Stopping the agent':'Stop the agent');sb.title=stopping?'Stopping…':'Stop (Esc)';}
   // Stop takes Send's place; typing while it works brings Send back beside it
   $('#send').hidden=busy&&!ta.value.trim()&&!pending.length;
+  // the glow: on the person's last message while the agent works on it (a message on its way glows by itself)
+  const hs=msgs.querySelectorAll('.row.human:not(.pend)'),lastH=hs[hs.length-1],onWay=!!msgs.querySelector('.row.pend:not(.nsent)');
+  msgs.querySelectorAll('.row.human:not(.pend) .bubble.glow').forEach(b=>{if(!busy||onWay||b.parentNode!==lastH)b.classList.remove('glow');});
+  if(busy&&lastH&&!onWay)lastH.querySelector('.bubble').classList.add('glow');
   // Try again: only on the newest message, when it is the failure
   const lastM=chatList[chatList.length-1];
   msgs.querySelectorAll('.row.fail [data-retry]').forEach(b=>{const id=+b.closest('.row').dataset.id;b.hidden=!(lastM&&lastM.id===id&&!busy&&lastHuman(id));});
 }
+// Stop: pressed once (disabled, a spinner, the live row says Stopping…) until the turn ends; a failure puts Stop back
+const stopErrEl=document.createElement('div');stopErrEl.className='thinking err';stopErrEl.setAttribute('role','alert');
+function stopError(msg){const t='Could not stop: '+msg;stopErrEl.textContent=t;place(stopErrEl,1e15+1);grew();
+  setTimeout(()=>{if(stopErrEl.textContent===t)stopErrEl.remove();},5000);}
 async function stopTurn(){
-  if(Date.now()-stopShownAt<1200)return;   // the second tap of a send, not a stop
-  const app=chatApp;if(!app)return;
-  sentAt=null;lastWorking=false;updateMarks();
-  try{await jpost('/api/stop?app='+encodeURIComponent(app),{});}catch(e){if(e instanceof AuthError)return;}
-  kickTurns();
+  if(stopping||Date.now()-stopShownAt<1200)return;   // pressed already, or the second tap of a send
+  const app=chatApp,gen=chatGen;if(!app)return;
+  stopping=true;stopErrEl.remove();uiV++;renderTurns();updateMarks();
+  clearTimeout(stopTimer);stopTimer=setTimeout(()=>{if(stopping&&gen===chatGen){stopping=false;uiV++;renderTurns();updateMarks();}},30000);
+  let r;
+  try{r=await jpost('/api/stop?app='+encodeURIComponent(app),{});}
+  catch(e){if(gen!==chatGen)return;stopping=false;clearTimeout(stopTimer);uiV++;renderTurns();updateMarks();
+    if(!(e instanceof AuthError))stopError(e.message||'the server did not answer');return;}
+  if(gen!==chatGen)return;
+  sentAt=null;lastWorking=false;
+  if(!(r&&r.stopped)){stopping=false;clearTimeout(stopTimer);uiV++;renderTurns();}   // nothing ran here
+  updateMarks();kickTurns();
 }
 
 /* ---------- the board in the chat's head (Luís 30647 item 12) ---------- */
@@ -2363,8 +2506,12 @@ const NEXT_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const ficHTML=f=>'<span class="fic t-'+fileTone(f)+'">'+DOC_SVG+'<i>'+esc(fileTag(f))+'</i></span>';
 const fileMeta=f=>[fileKind(f)==='pdf'?'PDF':fileTag(f),f.size?fmtSize(f.size):''].filter(Boolean).join(' · ');
 const dlHTML=(f,cls)=>'<a class="'+(cls||'fdl')+'" href="'+esc(fileURL(f,true))+'" download="'+esc(f.name||'file')+'" title="Download '+esc(f.name||'')+'" aria-label="Download '+esc(f.name||'')+'">'+DL_SVG+(cls?'<span class="wide">Download</span>':'')+'</a>';
-function thumbHTML(f,attr){const u=esc(fileURL(f));
-  return '<a class="thumb" href="'+u+'" '+attr+' title="'+esc(f.name)+'"><img loading="lazy" decoding="async" src="'+u+'" alt="'+esc(f.name)+'"></a>';}
+function thumbHTML(f,attr,size,more){const u=esc(fileURL(f));
+  return '<a class="thumb" href="'+u+'" '+attr+' title="'+esc(f.name)+'"><img loading="lazy" decoding="async" src="'+u+'" alt="'+esc(f.name)+'"'+(size||'')+'>'+
+    (more?'<span class="imore">+'+more+'</span>':'')+'</a>';}
+// a lone picture's room, kept before it loads: its own size (f.w × f.h) brought within 320×240
+function picSize(f){const w=+f.w,h=+f.h;if(!(w>0&&h>0))return '';const s=Math.min(1,320/w,240/h),W=Math.round(w*s),H=Math.round(h*s);
+  return ' width="'+W+'" height="'+H+'" style="width:'+W+'px;max-width:100%;height:auto;aspect-ratio:'+W+'/'+H+'"';}
 // a card: what opens in the viewer opens on a click, anything else downloads on it; Download beside it either way
 function fcardHTML(f,attr,extra){
   const k=fileKind(f),opens=k==='pdf'||k==='text',u=esc(fileURL(f,!opens));
@@ -2589,20 +2736,21 @@ window.addEventListener('keydown',e=>{
 },true);
 $('#filesBtn').onclick=openFilesList;
 // a thumbnail that loads keeps the chat at its foot, when it was there
-msgs.addEventListener('load',e=>{if(e.target.tagName==='IMG'&&stick)scrollDown(true);},true);
+msgs.addEventListener('load',e=>{if(e.target.tagName==='IMG'&&stick&&pinned)scrollDown(true);},true);   // only in a view the chat moved to itself (opening, a send)
 
 /* ---------- composer ---------- */
 let pending=[];
 function renderPending(){
   const p=$('#pending');p.innerHTML='';
-  pending.forEach((f,i)=>{const c=document.createElement('span');c.className='chip';c.title=f.name+' · '+fmtSize(f.size||0);
-    c.innerHTML=(f.thumb?'<img class="cth" alt="" src="'+esc(f.thumb)+'">':'<span class="cic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></span>')+
-      '<span>'+esc(f.name)+'</span><small>'+fmtSize(f.size||0)+'</small><button type="button" aria-label="Remove '+esc(f.name)+'">×</button>';
+  // a picture as a 64×64 tile, its × in the corner and its name as the tooltip; any other file with its type's icon
+  pending.forEach((f,i)=>{const c=document.createElement('span');c.className='chip'+(f.thumb?' pic':'');c.title=f.name+' · '+fmtSize(f.size||0);
+    c.innerHTML=(f.thumb?'<img alt="'+esc(f.name)+'" src="'+esc(f.thumb)+'">':ficHTML(f)+'<span>'+esc(f.name)+'</span><small>'+fmtSize(f.size||0)+'</small>')+
+      '<button type="button" aria-label="Remove '+esc(f.name)+'">×</button>';
     c.querySelector('button').onclick=()=>{pending.splice(i,1);renderPending();};p.appendChild(c);});
   updateMarks();
 }
 function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();
-  r.onload=()=>{const s=String(r.result);res({name:f.name||'file',b64:s.slice(s.indexOf(',')+1),size:f.size,
+  r.onload=()=>{const s=String(r.result);res({name:f.name||'file',b64:s.slice(s.indexOf(',')+1),size:f.size,mime:f.type||'',
     thumb:/^image\//.test(f.type||'')&&f.size<8*1048576?s:null});};r.onerror=()=>rej(r.error);r.readAsDataURL(f);});}
 async function addFiles(fl){
   for(const f of Array.from(fl)){
@@ -2652,22 +2800,50 @@ ta.addEventListener('paste',e=>{
   e.preventDefault();addFiles(fl.map(pastedName));
 });
 $('#stopBtn').onclick=stopTurn;
+// the person's message shows at once (glowing, on its way); the server's row takes its place when it comes back; a send
+// that fails says so on it, and the words are kept
+let pendN=0;
+function pendRow(text,files){
+  const fs=(files||[]).map(f=>({name:f.name,size:f.size,mime:f.mime,url:f.thumb||'#'}));
+  const row=renderMsg({id:0,kind:'human',text,files:fs,ts:Date.now()/1000});
+  row.classList.add('pend');row.dataset.text=String(text||'').trim();row.querySelector('.bubble').classList.add('glow');
+  row.querySelectorAll('[data-fid]').forEach(a=>a.removeAttribute('data-fid'));
+  return row;
+}
 async function postText(text,files){
   const app=curApp;if(!app)return;
-  const r=await jpost('/api/post?app='+encodeURIComponent(app),{text,files:(files||[]).map(f=>({name:f.name,b64:f.b64}))});
-  sentAt={app,id:(r&&r.id)||lastId,at:Date.now()};
-  stick=true;updateMarks();grew();kickTurns();
+  msgs.querySelectorAll('.row.pend.nsent').forEach(r=>r.remove());   // its words went back to the box
+  const pr=pendRow(text,files);place(pr,1e13+(++pendN));greet();toBottom();updateMarks();
+  let r;
+  try{r=await jpost('/api/post?app='+encodeURIComponent(app),{text,files:(files||[]).map(f=>({name:f.name,b64:f.b64}))});}
+  catch(e){
+    const why=e instanceof AuthError?'you are signed out':e instanceof PlanError?(e.message||'no allowance left'):(e.message||'the server did not answer');
+    pr.classList.add('nsent');const b=pr.querySelector('.bubble');b.classList.remove('glow');
+    let m=b.querySelector('.meta');if(!m){m=document.createElement('div');m.className='meta';b.appendChild(m);}
+    m.innerHTML='<span class="nsent" role="alert">Not sent: '+esc(why)+'</span>';
+    updateMarks();throw e;
+  }
+  const id=(r&&r.id)||0;
+  if(id&&seen.has(id))pr.remove();else if(id)pr.dataset.mid=id;   // the poll may have brought it first
+  sentAt={app,id:id||lastId,at:Date.now()};
+  updateMarks();kickTurns();
 }
 let sending=false;
 $('#composer').addEventListener('submit',async e=>{
   e.preventDefault();if(sending)return;
   const text=ta.value.trim();if(!text&&!pending.length)return;
+  if(!curApp)return;
   sending=true;$('#send').disabled=true;
+  const files=pending;
+  ta.value='';pending=[];renderPending();grow();saveDraft();   // on its way: the box is free at once
   try{
-    if(!curApp)return;
-    await postText(text,pending);
-    ta.value='';pending=[];renderPending();grow();saveDraft();
-  }catch(err){if(err instanceof PlanError)planWall(err);else if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
+    await postText(text,files);
+  }catch(err){
+    // not sent: the words and files go back to the box (unless something new was typed meanwhile); no alert, the row says why
+    if(!ta.value.trim()){ta.value=text;grow();saveDraft();}
+    if(!pending.length){pending=files;renderPending();}
+    if(err instanceof PlanError)planWall(err);
+  }
   finally{sending=false;$('#send').disabled=false;updateMarks();if(fineKeys())ta.focus();}
 });
 // dictation (Web Speech, where the browser has it): press, speak, press again; the words go at the end
