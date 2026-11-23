@@ -2713,6 +2713,8 @@ msgs.addEventListener('load',e=>{if(e.target.tagName==='IMG'&&stick&&pinned)scro
 /* ---------- composer: the kernel's own <kernel-composer> (ui/kit, kernel main c8d65469f) ---------- */
 const kc=$('#kcomp');
 kc.web=null;   // no Web switch: the Lab's agents have none
+// phones: under 16px text an iPhone zooms the page in when the box takes focus; the kit's 13.5px stays on desktop
+if(kc.shadowRoot){const s=document.createElement('style');s.textContent='@media (max-width:899px){.kct{font-size:16px}}';kc.shadowRoot.appendChild(s);}
 // the rest of the page reads the box through this: its words and focus
 const ta={get value(){return kc.value;},set value(v){kc.value=v;},focus(){kc.focus();}};
 let pending=[];   // the composer holds its own files
