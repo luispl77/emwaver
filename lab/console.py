@@ -460,6 +460,14 @@ def route(h, path, args, method, user):
                             "admins": sorted(lab.admins), "model_default": lg.default})
     if what == "storage":
         return h.send(200, storage(lab))
+    if what in ("activity", "economics", "outreach"):  # Luís #hertz 59719: PM Hub's Activity, Monte Lua's Economics and Outreach
+        import insights
+        raw = str(args.get("days") or "")
+        days = max(1, min(int(raw), 3650)) if raw.isdigit() else {"activity": 30, "economics": 30, "outreach": 90}[what]
+        if what == "outreach" and method == "POST":
+            post, err = insights.edit_post(lab, h.body(16384) or {}, user["email"])
+            return h.send(400, {"error": err}) if err else h.send(200, {"post": post})
+        return h.send(200, getattr(insights, what)(lab, days))
     if what == "ads":  # the visit funnel by source (lab/visits.py) and what visitors asked for (preview.jsonl)
         from visits import plans
         days = max(1, min(int(args.get("days") or 30), 365)) if str(args.get("days") or "30").isdigit() else 30

@@ -154,6 +154,32 @@ td.per .d{color:var(--inkFade);font-size:12.5px}
 .radios{display:flex;flex-direction:column;gap:8px;margin:4px 0 16px}
 .radios label{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
 input[type=radio]{accent-color:var(--aqua);margin:0;width:15px;height:15px}
+/* Activity, Economics, Outreach (Luís #hertz 59719) */
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--line);margin-top:8px}
+.chart>div{flex:1;display:flex;flex-direction:column-reverse;height:100%;min-width:3px}
+.chart>div>i{display:block;width:100%}
+.chart>div.two{flex-direction:row;align-items:flex-end;gap:1px}
+.chart>div.two>i{flex:1;border-radius:2px 2px 0 0}
+.cx{display:flex;justify-content:space-between;font-size:11.5px;color:var(--inkFade);margin-top:4px;font-family:var(--mono)}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--inkDim);margin-top:8px}
+.lg b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+.k-admin{background:#5B6B86}.k-subscriber{background:var(--sky)}.k-free{background:var(--copper)}.k-visitors{background:#B48CFF}.k-in{background:var(--aquaBright)}.k-out{background:var(--danger)}
+.box{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0}
+.box h2{margin:0 0 4px}
+.live{color:var(--sky);white-space:nowrap}.live:before{content:"● "}
+.failed{color:var(--danger)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:none;color:var(--inkDim);border-radius:999px;padding:3px 11px;font-size:13px;cursor:pointer}
+.chips button.on{background:rgba(255,255,255,.1);color:var(--ink);border-color:transparent}
+.steps{margin:6px 0 0;padding-left:18px;color:var(--inkDim);font-size:13.5px}
+.steps li{margin:2px 0}.steps li.f{color:var(--danger)}
+.turn{border-left:2px solid var(--line);padding:4px 0 4px 12px;margin:6px 0 14px}
+.turn .q{color:var(--ink);white-space:pre-wrap}
+.turn .a{color:var(--inkDim);white-space:pre-wrap;margin-top:6px;font-size:13.5px}
+td.mid{max-width:0;width:40%}td.mid b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.mid .d{color:var(--inkFade);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pos{color:var(--aquaBright)}.neg{color:var(--danger)}
+.ef2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px}
 .hint{font-size:12.5px;color:var(--inkFade);margin-top:10px;max-width:680px}
 .pp{display:inline-flex;align-items:center;gap:10px}
 .pp .av{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:linear-gradient(135deg,#1FA8FF,#2EE6F0);color:#04101c;font-weight:600;font-size:12px}
@@ -295,6 +321,7 @@ td.pub{white-space:nowrap;text-align:right;width:1%}
     <a href="#/users" data-r="/users"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>Users</a>
     <a href="#/signups" data-r="/signups"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 11-5.7"/><path d="M19 14v6M16 17h6"/></svg>Sign-ups</a>
     <div class="micro grp">Agent</div>
+    <a href="#/activity" data-r="/activity"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</a>
     <a href="#/agents" data-r="/agents"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/></svg>Agents</a>
     <a href="#/support" data-r="/support"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Support</a>
     <a href="#/conversations" data-r="/conversations"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Conversations</a>
@@ -302,9 +329,11 @@ td.pub{white-space:nowrap;text-align:right;width:1%}
     <a href="#/library" data-r="/library"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h4v15H4zM10 4.5h4v15h-4z"/><path d="M15.5 5.6l3.9-1 3.6 14.3-3.9 1z"/></svg>Library</a>
     <a href="#/models" data-r="/models"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Models</a>
     <div class="micro grp">Money</div>
+    <a href="#/economics" data-r="/economics"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a3.5 3.5 0 1 0 0 7M7.5 10.5h6M7.5 13.5h6"/></svg>Economics</a>
     <a href="#/usage" data-r="/usage"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Usage</a>
     <a href="#/subscriptions" data-r="/subscriptions"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Subscriptions</a>
     <a href="#/ads" data-r="/ads"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Ads</a>
+    <a href="#/outreach" data-r="/outreach"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>Outreach</a>
     <div class="micro grp">Operations</div>
     <a href="#/settings" data-r="/settings"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
     <a href="#/storage" data-r="/storage"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></svg>Storage</a>
@@ -388,6 +417,7 @@ const errLine=e=>'<div class="err">Could not load: '+esc(e.message||e)+'</div>';
 /* ---------- router ---------- */
 const VIEWS={
   '/':['Overview',vOverview],'/users':['Users',vUsers],'/signups':['Sign-ups',vSignups],
+  '/activity':['Activity',vActivity],'/economics':['Economics',vEcon],'/outreach':['Outreach',vOutreach],
   '/agents':['Agents',vAgents],'/support':['Support',vSupport],'/conversations':['Conversations',vConvs],'/apps':['Apps',vApps],'/library':['Library',vLibrary],'/models':['Models',vModels],'/usage':['Usage',vUsage],
   '/subscriptions':['Subscriptions',vSubs],'/ads':['Ads',vAds],'/settings':['Settings',vSettings],'/storage':['Storage',vStorage]};
 let seq=0,route={path:'/',q:new URLSearchParams()};
@@ -1051,6 +1081,174 @@ async function vStorage(vb,my){
     for(const s of shared)h+='<tr><td class="mono">'+esc(s.name)+'</td><td class="n" title="'+esc(num(s.bytes))+' bytes">'+esc(bytes(s.bytes))+'</td></tr>';
     h+='</tbody></table></div>';}
   vb.innerHTML=h+'</section>';
+}
+
+/* ---------- shared: charts ---------- */
+const money=x=>{x=+x||0;return x>0&&x<0.1?'$'+x.toFixed(3):usd(x);};
+const GROUPS=[['admin','Team (admins, Plus given)'],['subscriber','Paying subscribers'],['free','Free users'],['visitors','Visitors\' plans']];
+function stackChart(daily,keys,fmt){
+  const tot=d=>keys.reduce((s,k)=>s+(+d[k]||0),0),max=Math.max(1e-9,...daily.map(tot));
+  return '<div class="chart">'+daily.map(d=>'<div title="'+esc(d.day+': '+fmt(tot(d))+' · '+keys.map(k=>(GROUPS.find(g=>g[0]===k)||[k,k])[1]+' '+fmt(d[k])).join(', '))+'">'+
+    keys.map(k=>{const h=(+d[k]||0)/max*100;return h>0?'<i class="k-'+k+'" style="height:'+Math.max(1.5,h).toFixed(2)+'%"></i>':'';}).join('')+'</div>').join('')+'</div>'+
+    '<div class="cx"><span>'+esc((daily[0]||{}).day||'')+'</span><span>Today</span></div>';
+}
+const legend=keys=>'<div class="lg">'+keys.map(([k,l,v])=>'<span><b class="k-'+k+'"></b>'+esc(l)+(v!=null?' '+esc(v):'')+'</span>').join('')+'</div>';
+const who2=(name,email)=>'<span style="white-space:nowrap">'+esc(name||email||'—')+(name&&email?'<br><span class="fade">'+esc(email)+'</span>':'')+'</span>';
+const stateOf=s=>s==='live'?'<span class="live">live</span>':s==='failed'?'<span class="failed">failed</span>':'<span class="fade">idle</span>';
+
+/* ---------- activity (Luís #hertz 59719, after PM Hub's Admin › Activity) ---------- */
+let actTab='conv',actFilter='all',actQ='',actPerson='',actKind='all';
+async function vActivity(vb,my){
+  const d=await api('/api/console/activity?days=30');if(!live(my))return;
+  const t=d.tiles||{},convs=d.conversations||[],people=d.people||[],done=d.done||[];
+  const stat=(l,v,s)=>'<div class="stat"><div class="micro">'+esc(l)+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>';
+  const head='<div class="stats">'+stat('Spend · 30 days',esc(money(t.spend_usd)),esc(compact(t.tokens))+' tokens · '+num(t.calls)+' model calls')+
+    stat('Conversations',num(t.conversations),num(t.active_7d)+' active in 7 days')+
+    stat('People',num(t.people),'used the agent · '+num(t.signed_up)+' signed up')+
+    stat('Running now',num(t.running),'live or working')+'</div>'+
+    '<div class="box"><div class="micro">Model spend · last 30 days · at API prices</div>'+stackChart(d.daily||[],GROUPS.map(g=>g[0]),money)+
+    legend(GROUPS.map(([k,l])=>[k,l,money((d.daily||[]).reduce((s,x)=>s+(+x[k]||0),0))]))+'</div>';
+  const draw=()=>{
+    let h=head+'<div class="tools"><div class="seg" id="aTabs">'+[['conv','Agents\' conversations',convs.length],['people','People',people.length],['done','What was done',done.length]]
+      .map(([k,l,n])=>'<button data-t="'+k+'" class="'+(actTab===k?'on':'')+'">'+esc(l)+'<i>'+num(n)+'</i></button>').join('')+'</div></div>';
+    const q=actQ.trim().toLowerCase(),hit=s=>!q||String(s).toLowerCase().includes(q);
+    if(actTab==='conv'){
+      const grp={all:()=>true,paying:c=>c.role==='subscriber',free:c=>c.role==='free',team:c=>c.role==='admin'||c.role==='plus given'};
+      const rows=convs.filter(c=>grp[actFilter](c)&&(!actPerson||c.email===actPerson)&&hit([c.name,c.email,c.title,c.app,c.asked].join(' ')));
+      h+='<div class="tools"><input id="aQ" class="input" style="max-width:280px" placeholder="Search person, app or message…" value="'+esc(actQ)+'">'+
+        '<div class="chips" id="aF">'+[['all','All'],['paying','Paying'],['free','Free'],['team','Team']].map(([k,l])=>'<button data-f="'+k+'" class="'+(actFilter===k?'on':'')+'">'+l+'</button>').join('')+'</div>'+
+        '<div style="width:220px"><select id="aP" class="input"><option value="">All people</option>'+people.filter(p=>p.conversations).map(p=>'<option value="'+esc(p.email)+'"'+(p.email===actPerson?' selected':'')+'>'+esc(p.name||p.email)+'</option>').join('')+'</select></div>'+
+        '<span class="fade">'+num(rows.length)+' conversation'+(rows.length===1?'':'s')+'</span></div>';
+      if(!rows.length)h+='<div class="empty">No conversations in the last 30 days.</div>';
+      else{
+        h+='<div class="tw"><table class="stack"><thead><tr><th>Person</th><th>Conversation</th><th>Status</th><th>App</th><th class="hn">Model</th><th class="n">Cost</th><th class="hn">Last</th></tr></thead><tbody>';
+        rows.forEach((c,i)=>{h+='<tr class="click" data-i="'+convs.indexOf(c)+'"><td class="em">'+who2(c.name,c.email)+'<br>'+pill(c.role)+'</td>'+
+          '<td class="mid"><b>'+esc(c.asked||'—')+'</b><div class="d">'+num(c.turns)+' turn'+(c.turns===1?'':'s')+' · '+num(c.steps)+' steps'+(c.failed?' · <span class="failed">'+num(c.failed)+' failed</span>':'')+(c.board?' · board '+esc(c.board):'')+'</div></td>'+
+          '<td>'+stateOf(c.status)+(c.status==='live'&&c.now?'<div class="fade" style="font-size:12.5px">'+esc(c.now)+'</div>':'')+'</td>'+
+          '<td>'+esc(c.title||c.app||'—')+'<div class="fade" style="font-size:12.5px">'+esc(c.agent)+'</div></td><td class="hn mono fade">'+esc(c.model||'—')+'</td>'+
+          '<td class="n">'+esc(money(c.usd))+'</td><td class="t hn">'+rel(c.last)+'</td></tr>';});
+        h+='</tbody></table></div><div id="aDetail"></div>';
+      }
+    }else if(actTab==='people'){
+      const rows=people.filter(p=>hit([p.name,p.email,p.role].join(' ')));
+      h+='<div class="tools"><input id="aQ" class="input" style="max-width:280px" placeholder="Search people…" value="'+esc(actQ)+'"></div>';
+      h+='<div class="tw"><table class="stack"><thead><tr><th>Person</th><th>Plan</th><th class="n">Conversations</th><th class="n hn">Turns</th><th class="n">Cost · 30 days</th><th class="hn">Last active</th></tr></thead><tbody>';
+      for(const p of rows)h+='<tr class="click" data-p="'+esc(p.email)+'"><td class="em">'+who2(p.name,p.email)+'</td><td>'+pill(p.role)+'</td><td class="n">'+num(p.conversations)+'</td><td class="n hn">'+num(p.turns)+'</td><td class="n">'+esc(money(p.usd))+'</td><td class="t hn">'+rel(p.last||null)+'</td></tr>';
+      h+='</tbody></table></div><div class="hint">Click a person for their conversations.</div>';
+    }else{
+      const kinds={all:()=>true,turn:r=>r.kind==='turn',people:r=>r.kind==='signup'||r.kind==='signin'||r.kind==='plan',built:r=>r.kind==='built',visitor:r=>r.kind==='visitor'};
+      const rows=done.filter(r=>kinds[actKind](r)&&hit([r.email,r.what,r.asked,r.where].join(' ')));
+      h+='<div class="tools"><input id="aQ" class="input" style="max-width:280px" placeholder="Search who / what / where…" value="'+esc(actQ)+'">'+
+        '<div class="chips" id="aK">'+[['all','All'],['turn','Agent turns'],['people','Sign-ups and sign-ins'],['built','Apps created'],['visitor','Visitors\' plans']].map(([k,l])=>'<button data-k="'+k+'" class="'+(actKind===k?'on':'')+'">'+l+'</button>').join('')+'</div></div>';
+      if(!rows.length)h+='<div class="empty">Nothing in the last 30 days.</div>';
+      else{
+        h+='<div class="tw"><table class="stack"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th><th class="n">Cost</th></tr></thead><tbody>';
+        rows.forEach(r=>{const i=done.indexOf(r);
+          const what=r.kind==='turn'?'<b>'+esc(r.asked||'Worked on its own')+'</b><div class="d">'+num(r.nsteps)+' step'+(r.nsteps===1?'':'s')+(r.status!=='idle'?' · '+stateOf(r.status):'')+(r.error?' · <span class="failed">'+esc(r.error)+'</span>':'')+'</div>'
+            :r.kind==='visitor'?'<b>'+esc(r.asked)+'</b><div class="d">'+esc(r.what)+'</div>':'<b>'+esc(r.what)+'</b>';
+          h+='<tr'+(r.kind==='turn'?' class="click" data-d="'+i+'"':'')+'><td class="t">'+rel(r.at)+'</td><td class="em">'+esc(r.email||'visitor')+'</td><td class="mid">'+what+'</td><td>'+esc(r.where||'—')+'</td><td class="n">'+(r.usd!=null?esc(money(r.usd)):'<span class="fade">—</span>')+'</td></tr>';});
+        h+='</tbody></table></div><div id="aDetail"></div><div class="hint">Click an agent turn for its steps and its answer.</div>';
+      }
+    }
+    vb.innerHTML=h;
+    vb.querySelectorAll('#aTabs button').forEach(b=>b.onclick=()=>{actTab=b.dataset.t;actQ='';draw();});
+    const qi=$('#aQ');if(qi)qi.oninput=()=>{actQ=qi.value;const p=qi.selectionStart;draw();const n=$('#aQ');n.focus();n.setSelectionRange(p,p);};
+    vb.querySelectorAll('#aF button').forEach(b=>b.onclick=()=>{actFilter=b.dataset.f;draw();});
+    vb.querySelectorAll('#aK button').forEach(b=>b.onclick=()=>{actKind=b.dataset.k;draw();});
+    const ps=$('#aP');if(ps)ps.onchange=()=>{actPerson=ps.value;draw();};
+    vb.querySelectorAll('tr[data-p]').forEach(tr=>tr.onclick=()=>{actPerson=tr.dataset.p;actTab='conv';actFilter='all';actQ='';draw();});
+    const turnHtml=r=>'<div class="turn"><div class="micro">'+esc(absDate(r.at,true))+' · '+esc(r.email||'')+' · '+esc(money(r.usd))+(r.model?' · <span class="mono">'+esc(r.model)+'</span>':'')+(r.end&&r.at?' · '+Math.max(1,Math.round(r.end-r.at))+' s':'')+'</div>'+
+      '<div class="q">'+esc(r.asked||'Worked on its own')+'</div>'+((r.steps||[]).length?'<ol class="steps">'+r.steps.map(s=>'<li'+(s.failed?' class="f"':'')+'>'+esc(s.what)+'</li>').join('')+'</ol>':'')+
+      (r.reply?'<div class="a">'+esc(r.reply)+'</div>':'')+(r.error?'<div class="failed">'+esc(r.error)+'</div>':'')+'</div>';
+    vb.querySelectorAll('tr[data-d]').forEach(tr=>tr.onclick=()=>{
+      vb.querySelectorAll('tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');
+      const r=done[+tr.dataset.d];$('#aDetail').innerHTML='<h2 style="margin-top:22px">'+esc(r.where||'Turn')+'</h2>'+turnHtml(r);
+      $('#aDetail').scrollIntoView({block:'nearest',behavior:'smooth'});});
+    vb.querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{
+      vb.querySelectorAll('tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');
+      const c=convs[+tr.dataset.i],ts=done.filter(r=>r.kind==='turn'&&r.app===c.app&&(r.email===c.email||!c.email||!r.email));
+      let x='<div class="tools" style="margin-top:26px;margin-bottom:8px"><h2 style="margin:0">'+esc(c.title||c.app||'Conversation')+'</h2><span class="fade">'+esc(c.name||c.email||'')+' · '+num(c.turns)+' turns · '+esc(money(c.usd))+'</span>'+
+        (c.who&&c.app?'<button class="btn sm" id="aChat">Open the chat</button>':'')+'</div>';
+      x+=ts.length?ts.map(turnHtml).join(''):'<div class="empty">No turns in the last 30 days.</div>';
+      $('#aDetail').innerHTML=x;
+      const oc=$('#aChat');if(oc)oc.onclick=()=>openChat({who:c.who,email:c.email,name:c.app,title:c.title},null);
+      $('#aDetail').scrollIntoView({block:'nearest',behavior:'smooth'});});
+  };
+  draw();
+}
+
+/* ---------- economics (Luís #hertz 59719, after Monte Lua's): money in through Stripe against what serving people cost ---------- */
+let econDays=30;
+async function vEcon(vb,my){
+  const d=await api('/api/console/economics?days='+econDays);if(!live(my))return;
+  const s=d.summary||{},c=s.cost_usd||{},rate=+d.rate||0.86;
+  const stat=(l,v,sub,cls)=>'<div class="stat"><div class="micro">'+esc(l)+'</div><div class="v'+(cls?' '+cls:'')+'">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';
+  let h='<div class="tools"><div style="width:170px"><select id="eDays" class="input">'+[7,30,90,365].map(n=>'<option value="'+n+'"'+(n===econDays?' selected':'')+'>Last '+n+' days</option>').join('')+'</select></div>'+
+    '<span class="mode '+esc(d.mode)+'">'+esc(d.mode)+'</span><span class="fade">'+esc(d.price_label||'')+' · '+num(s.charges)+' charge'+(s.charges===1?'':'s')+' · '+esc(eur(s.net_eur))+' in · '+esc(money(s.serving_usd))+' out</span></div>';
+  if(d.stripe_error)h+='<div class="warn" style="margin-bottom:12px">Stripe could not be read: '+esc(d.stripe_error)+'</div>';
+  h+='<div class="stats">'+stat('Margin',esc(eur(s.margin_eur)),'money in less serving people',s.margin_eur>0?'pos':s.margin_eur<0?'neg':'')+
+    stat('Money in',esc(eur(s.net_eur)),'after Stripe fees · '+esc(eur(s.gross_eur))+' paid, '+esc(eur(s.fees_eur))+' fees'+(s.refunds_eur?', '+esc(eur(s.refunds_eur))+' refunded':''))+
+    stat('Serving people',esc(money(s.serving_usd)),'model cost: subscribers, free users, visitors')+
+    stat('Paying',num(s.paying),s.per_paying_usd!=null?esc(money(s.per_paying_usd))+' model cost each':'nobody pays yet')+
+    stat('Free users',num(s.free_people),esc(money(c.free))+' model cost')+
+    stat('Team\'s own use',esc(money(c.admin)),'admins and Plus given; not in the margin')+'</div>';
+  const daily=(d.daily||[]).map(x=>({day:x.day,in:+x.in_eur||0,out:((+x.subscriber||0)+(+x.free||0)+(+x.visitors||0))*rate}));
+  const max=Math.max(1,...daily.map(x=>Math.max(x.in,x.out)));  // at least €1 tall, or a tenth of a cent fills the chart
+  h+='<div class="box"><div class="micro">Money in and out a day (€)</div><div class="chart">'+daily.map(x=>'<div class="two" title="'+esc(x.day+': in '+eur(x.in)+', out '+eur(x.out.toFixed(3)))+'"><i class="k-in" style="height:'+(x.in>0?Math.max(1.5,x.in/max*100):0).toFixed(2)+'%"></i><i class="k-out" style="height:'+(x.out>0?Math.max(1.5,x.out/max*100):0).toFixed(2)+'%"></i></div>').join('')+'</div>'+
+    '<div class="cx"><span>'+esc((daily[0]||{}).day||'')+'</span><span>Today</span></div>'+legend([['in','Money in, after fees',eur(s.net_eur)],['out','Serving people',eur((s.serving_usd*rate).toFixed(2))]])+'</div>';
+  h+='<div class="box"><div class="micro">Where the model cost went (USD, API prices)</div>'+stackChart(d.daily||[],GROUPS.map(g=>g[0]),money)+legend(GROUPS.map(([k,l])=>[k,l,money(c[k])]))+'</div>';
+  const ppl=d.people||[];
+  h+='<h2>Per person</h2>';
+  if(!ppl.length)h+='<div class="empty">No money and no use in this window.</div>';
+  else{h+='<div class="tw"><table class="stack"><thead><tr><th>Email</th><th>Plan</th><th class="n">Paid</th><th class="n">Model cost</th><th class="n">Margin</th></tr></thead><tbody>';
+    for(const p of ppl)h+='<tr><td class="em">'+esc(p.email)+'</td><td>'+pill(p.role)+'</td><td class="n">'+esc(eur(p.paid_eur))+'</td><td class="n">'+esc(money(p.cost_usd))+'</td><td class="n '+(p.role==='admin'||p.role==='plus given'?'fade':p.margin_eur>=0?'pos':'neg')+'">'+(p.role==='admin'||p.role==='plus given'?'team':esc(eur(p.margin_eur)))+'</td></tr>';
+    h+='</tbody></table></div>';}
+  const m=d.models||{};
+  h+='<div class="hint">Money in is Stripe\'s balance: what customers paid less Stripe\'s fees (Managed Payments, Stripe is the seller). Model cost is every model call priced at API prices; admins run on <span class="mono">'+esc(m.admins||'—')+'</span>, subscribers on <span class="mono">'+esc(m.subscribers||'—')+'</span>, so a login (a subscription) is paid monthly, not per call. Dollars turn into euros at '+rate+' (billing.json usd_eur). Server and subscriptions are not counted.</div>';
+  vb.innerHTML=h;
+  const sel=$('#eDays');if(sel)sel.onchange=()=>{econDays=+sel.value;run(vEcon,my,true);};
+}
+
+/* ---------- outreach (Luís #hertz 59719, after Monte Lua's): every post made to bring people, and what its link brought ---------- */
+let outEdit=null;
+async function vOutreach(vb,my){
+  const d=await api('/api/console/outreach?days=90');if(!live(my))return;
+  const posts=d.posts||[],sum=k=>posts.reduce((s,p)=>s+(+(p.results||{})[k]||0),0);
+  const stat=(l,v,sub)=>'<div class="stat"><div class="micro">'+esc(l)+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';
+  let h='<div class="stats">'+stat('Posts live',num(posts.filter(p=>p.status==='live').length),num(posts.filter(p=>p.status==='planned').length)+' planned')+
+    stat('Visitors from posts',num(sum('landed')),'last 90 days')+stat('Signed in',num(sum('signed_in')))+stat('Built an app',num(sum('built')))+stat('Subscribed',num(sum('subscribed')))+'</div>';
+  h+='<h2 style="margin-top:26px">Promotions</h2>';
+  if(!posts.length)h+='<div class="empty">No promotions recorded yet.</div>';
+  else{h+='<div class="tw"><table class="stack"><thead><tr><th>Status</th><th>Where</th><th class="hn">Posted</th><th class="n">Visits</th><th class="n">Signed in</th><th class="n hn">Built</th><th class="n">Subscribed</th><th></th></tr></thead><tbody>';
+    for(const p of posts){const r=p.results||{};
+      h+='<tr><td><span class="st '+(p.status==='live'?'active':p.status==='planned'?'past_due':'canceled')+'">'+esc(p.status)+'</span></td>'+
+        '<td class="mid"><b>'+esc(p.channel)+' · '+esc(p.place)+'</b><div class="d">'+(p.url?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener">'+esc(p.title||p.url)+'</a>':esc(p.title||'not posted yet'))+' · <span class="mono">'+esc(p.tag)+'</span></div></td>'+
+        '<td class="t hn">'+day(p.posted_at)+'</td><td class="n">'+num(r.landed)+'</td><td class="n">'+num(r.signed_in)+'</td><td class="n hn">'+num(r.built)+'</td><td class="n">'+num(r.subscribed)+'</td>'+
+        '<td class="n" style="white-space:nowrap"><button class="btn sm" data-copy="'+esc(p.link)+'">Copy link</button> '+(p.status==='planned'?'<button class="btn sm" data-live="'+esc(p.id)+'">Posted</button> ':'')+'<button class="btn sm" data-edit="'+esc(p.id)+'">Edit</button></td></tr>';}
+    h+='</tbody></table></div>';}
+  const e=outEdit?posts.find(p=>p.id===outEdit)||{}:{};
+  const f=(k,l,ph)=>'<label><span class="micro">'+l+'</span><input class="input" id="o_'+k+'" value="'+esc(e[k]||'')+'" placeholder="'+esc(ph||'')+'"></label>';
+  h+='<div class="box"><h2>'+(outEdit?'Edit '+esc(e.place||'post'):'Add a post')+'</h2><div class="ef2">'+f('channel','Channel','Reddit')+f('place','Where','r/esp32')+f('title','Title','')+f('url','Post URL','https://reddit.com/…')+f('tag','Link tag','r-esp32')+
+    '<label><span class="micro">Status</span><select class="input" id="o_status">'+(d.statuses||[]).map(s=>'<option'+((e.status||'planned')===s?' selected':'')+'>'+s+'</option>').join('')+'</select></label></div>'+
+    '<div class="tools" style="margin:12px 0 0"><button class="btn primary" id="oSave">'+(outEdit?'Save':'Add')+'</button>'+(outEdit?'<button class="btn" id="oCancel">Cancel</button><button class="btn" id="oDel">Remove</button>':'')+'<span id="oMsg"></span></div></div>';
+  const ch=d.channels||[];
+  if(ch.length){h+='<h2>By channel</h2><div class="tw"><table class="stack"><thead><tr><th>Channel</th><th class="n">Posts</th><th class="n">Live</th><th class="n">Visits</th><th class="n">Signed in</th><th class="n hn">Built</th><th class="n">Subscribed</th></tr></thead><tbody>'+
+    ch.map(c=>'<tr><td>'+esc(c.channel)+'</td><td class="n">'+num(c.posts)+'</td><td class="n">'+num(c.live)+'</td><td class="n">'+num(c.landed)+'</td><td class="n">'+num(c.signed_in)+'</td><td class="n hn">'+num(c.built)+'</td><td class="n">'+num(c.subscribed)+'</td></tr>').join('')+'</tbody></table></div>';}
+  const src=d.sources||[];
+  h+='<h2 style="margin-top:26px">Where every visitor came from · 90 days</h2>';
+  if(!src.length)h+='<div class="empty">No visits.</div>';
+  else h+='<div class="tw"><table class="stack"><thead><tr><th>Source</th><th class="hn">Tag</th><th class="n">Visits</th><th class="n">Signed in</th><th class="n hn">Built</th><th class="n">Subscribed</th></tr></thead><tbody>'+
+    src.map(s=>'<tr><td>'+esc(s.source)+'</td><td class="hn mono fade">'+esc(s.campaign||'—')+'</td><td class="n">'+num(s.landed)+'</td><td class="n">'+num(s.signed_in)+'</td><td class="n hn">'+num(s.built)+'</td><td class="n">'+num(s.subscribed)+'</td></tr>').join('')+'</tbody></table></div>';
+  h+='<div class="hint">Each post gets its own link (Copy link): emwaver.ai with utm_source and utm_campaign set to its channel and tag, so its visits, sign-ins, apps and subscriptions count here. Admins\' own visits are left out.</div>';
+  vb.innerHTML=h;
+  vb.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('Link copied: '+b.dataset.copy);}catch(err){toast(b.dataset.copy);}});
+  const send=async(body,ok)=>{try{await jpost('/api/console/outreach',body);outEdit=null;toast(ok);run(vOutreach,my,true);}catch(err){if(err instanceof Gate)return;const m=$('#oMsg');if(m){m.className='err';m.textContent=err.message;}else toast(err.message,true);}};
+  vb.querySelectorAll('[data-live]').forEach(b=>b.onclick=()=>send({id:b.dataset.live,status:'live'},'Marked as posted.'));
+  vb.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{outEdit=b.dataset.edit;run(vOutreach,my,false);});
+  const v=k=>($('#o_'+k)||{}).value||'';
+  $('#oSave').onclick=()=>send(Object.assign(outEdit?{id:outEdit}:{},{channel:v('channel'),place:v('place'),title:v('title'),url:v('url'),tag:v('tag'),status:v('status')}),outEdit?'Saved.':'Added.');
+  const cc=$('#oCancel');if(cc)cc.onclick=()=>{outEdit=null;run(vOutreach,my,false);};
+  const dl=$('#oDel');if(dl)dl.onclick=()=>{if(confirm('Remove this post from the list?'))send({id:outEdit,remove:true},'Removed.');};
 }
 
 /* ---------- boot ---------- */
