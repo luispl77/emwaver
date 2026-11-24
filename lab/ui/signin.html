@@ -62,6 +62,17 @@ let next = q.get('next') || '/';
 if (!next.startsWith('/') || next.startsWith('//')) next = '/';
 document.getElementById('email').href = '/login?next=' + encodeURIComponent(next);
 const btn = document.getElementById('google'), label = document.getElementById('gLabel'), err = document.getElementById('err');
+// where a visitor stops inside sign-in: the page, the Google button, the window's outcome, the email link (visits.py events)
+function mark(what) {
+  try {
+    const vid = localStorage.getItem('emw.vid'); if (!vid) return;
+    const body = JSON.stringify({step: 'click', vid, src: JSON.parse(localStorage.getItem('emw.src') || 'null') || {}, what: String(what).slice(0, 80)});
+    if (navigator.sendBeacon && navigator.sendBeacon('/api/visit', new Blob([body], {type: 'application/json'}))) return;
+    fetch('/api/visit', {method: 'POST', headers: {'content-type': 'application/json'}, body, keepalive: true}).catch(() => {});
+  } catch (e) {}
+}
+mark('signin page');
+document.getElementById('email').addEventListener('click', () => mark('signin email code'));
 // opened by the iPhone app's sign-in sheet (?native=ios): once signed in, hand the session to the app's web view by a one-time code
 const native = q.get('native') === 'ios';
 async function done() {
@@ -87,11 +98,11 @@ async function ready() {
 }
 ready().catch(() => {});  // load the SDK early so the popup opens on the click itself (popup blockers)
 btn.onclick = async () => {
-  err.textContent = ''; btn.disabled = true; label.textContent = 'Opening Google…';
+  err.textContent = ''; btn.disabled = true; label.textContent = 'Opening Google…'; mark('signin google');
   try {
     await ready();
     const cred = await mods.signInWithPopup(auth, provider);
-    label.textContent = 'Signing in…';
+    label.textContent = 'Signing in…'; mark('signin google ok');
     const r = await fetch('/api/auth/firebase', {method: 'POST', headers: {'content-type': 'application/json'},
       body: JSON.stringify({idToken: await cred.user.getIdToken()})});
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Sign-in failed. Try again.');
@@ -99,6 +110,7 @@ btn.onclick = async () => {
     await done();
   } catch (e) {
     const c = e && e.code || '';
+    mark('signin google fail ' + (c || (e && e.message) || '?'));
     err.textContent = c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? ''
       : c === 'auth/popup-blocked' ? 'Your browser blocked the Google window. Allow pop-ups for emwaver.ai and try again.'
       : (e && e.message || 'Sign-in failed. Try again.').replace(/^Firebase: /, '');
