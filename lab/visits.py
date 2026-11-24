@@ -11,6 +11,11 @@ Steps, in funnel order:
   built       an app was created (server-side, by email)
   subscribed  their plan is live now (read from users/<who>/plan.json when the report is made, not logged)
 
+And what each visitor did, outside the funnel (Luís #hertz 60457: "i need to know all of that"):
+  click       a button or link they pressed: {"what": its id, label or text}
+  text        what they typed in the request box, sent when they press sign in or leave: {"text": ...}
+  board       Connect board: {"board": the board it found, or why it failed}
+
 Attribution is the visit's source as the page saw it: utm_source / utm_medium / utm_campaign / utm_content, Reddit's
 click id (rdt_cid), else the referrer's host, else "direct". The first source a visitor id came with is the one it
 keeps (first touch), so a person who comes back by typing the address still counts for the ad that brought them.
@@ -25,7 +30,9 @@ import time
 from collections import defaultdict
 
 STEPS = ["landed", "typed", "plan", "signin", "signed_in", "built", "subscribed"]
-CLIENT = {"landed", "typed", "plan", "signin", "signed_in"}
+EVENTS = {"click", "text", "board"}
+CLIENT = {"landed", "typed", "plan", "signin", "signed_in"} | EVENTS
+DETAIL = {"what": 80, "text": 1000, "board": 120}  # the fields an event may carry, and their longest
 SRC_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "rdt_cid", "ref")
 PER_HOUR = 200  # lines one visitor id may add in an hour: a page sends a handful
 
@@ -36,8 +43,8 @@ class Visits:
     def __init__(self, state):
         self.path, self.lock, self.recent = os.path.join(state, "visits.jsonl"), threading.Lock(), {}
 
-    def record(self, step, vid=None, src=None, headers=None, email=None):
-        if step not in STEPS or (vid is not None and not re.fullmatch(r"[a-z0-9]{8,40}", vid or "")):
+    def record(self, step, vid=None, src=None, headers=None, email=None, detail=None):
+        if (step not in STEPS and step not in EVENTS) or (vid is not None and not re.fullmatch(r"[a-z0-9]{8,40}", vid or "")):
             return False
         now = time.time()
         with self.lock:
@@ -50,6 +57,10 @@ class Visits:
             ua = (headers.get("User-Agent") or "") if headers else ""
             line = {"ts": int(now), "step": step, **({"vid": vid} if vid else {}), **({"src": src} if src else {}),
                     **({"email": email} if email else {})}
+            for k, n in DETAIL.items():
+                v = (detail or {}).get(k)
+                if step in EVENTS and isinstance(v, str) and v.strip():
+                    line[k] = v.strip()[:n]
             if headers:
                 line["country"] = (headers.get("CF-IPCountry") or "")[:2]
                 line["mobile"] = bool(re.search(r"Mobi|Android|iPhone|iPad", ua))
@@ -89,7 +100,7 @@ class Visits:
             if step == "built" and email:
                 built_emails.add(email)
                 continue
-            if not vid:
+            if not vid or step not in STEPS:
                 continue
             if vid not in first_src:
                 first_src[vid], day_of[vid] = r.get("src") or {}, time.strftime("%Y-%m-%d", time.gmtime(r["ts"]))

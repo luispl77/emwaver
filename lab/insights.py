@@ -322,6 +322,8 @@ def activity(lab, days=30):
             done.append({"kind": "plan", "at": plan["granted_at"], "email": email, "what": "Plus given by " + str(plan.get("granted_by") or "an admin")})
         if plan.get("removed_at") and plan["removed_at"] >= since:
             done.append({"kind": "plan", "at": plan["removed_at"], "email": email, "what": "Plus removed"})
+    for row in visitor_sessions(lab, since):
+        done.append(row)
     seen = set()
     for r in lab.visits.lines(since):
         email, step = r.get("email"), r.get("step")
@@ -347,6 +349,48 @@ def activity(lab, days=30):
                       "running": sum(1 for c in conversations if c["status"] == "live")},
             "daily": daily, "conversations": conversations,
             "people": sorted(people.values(), key=lambda p: -(p["last"] or 0)), "done": done[:400]}
+
+
+VISIT_WORDS = {"landed": "opened the site", "typed": "started typing", "plan": "saw a plan", "signin": "pressed Sign in",
+               "signed_in": "signed in"}
+
+
+def visitor_sessions(lab, since):
+    """One Activity row per visitor id and day: what they typed, each click, Connect board, sign-in, in order, with the
+    time of each (Luís #hertz 60457). Admins' own visits are left out."""
+    groups = {}
+    for r in lab.visits.lines(since):
+        vid = r.get("vid")
+        if not vid or r.get("step") == "built":
+            continue
+        g = groups.setdefault((vid, day_of(r["ts"])), {"at": r["ts"], "rows": [], "email": None, "country": "", "mobile": False, "src": None})
+        g["rows"].append(r)
+        g["email"] = g["email"] or r.get("email")
+        g["country"] = g["country"] or r.get("country") or ""
+        g["mobile"] = g["mobile"] or bool(r.get("mobile"))
+        g["src"] = g["src"] or r.get("src")
+    out = []
+    for (vid, _), g in groups.items():
+        if g["email"] in lab.admins:
+            continue
+        texts = [r["text"] for r in g["rows"] if r.get("step") == "text" and r.get("text")]
+        events = []
+        for r in g["rows"]:
+            s, t = r.get("step"), time.strftime("%H:%M:%S", time.gmtime(r["ts"]))
+            if s == "click":
+                events.append(f"{t} pressed {r.get('what') or '?'}")
+            elif s == "board":
+                events.append(f"{t} Connect board: {r.get('board') or '?'}")
+            elif s == "text":
+                events.append(f"{t} typed the request")
+            elif s in VISIT_WORDS:
+                events.append(f"{t} {VISIT_WORDS[s]}")
+        src = lab.visits.source(g["src"])[0]
+        head = " · ".join(x for x in [g["country"], "phone" if g["mobile"] else "computer", "from " + src, "id " + vid[:6]] if x)
+        out.append({"kind": "visitor", "at": g["at"], "email": g["email"], "where": "Home",
+                    "asked": texts[-1][:400] if texts else "(typed nothing we saw)",
+                    "what": head + " — " + "; ".join(events[:60])})
+    return out
 
 
 # ---------- Economics ----------

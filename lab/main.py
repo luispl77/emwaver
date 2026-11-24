@@ -826,7 +826,7 @@ class Handler(BaseHTTPRequestHandler):
             b = self.body(4096) or {}
             step = str(b.get("step", ""))
             ok = step in lab.visits.CLIENT and lab.visits.record(step, str(b.get("vid", "")), b.get("src") if isinstance(b.get("src"), dict) else None,
-                                          self.headers, user["email"] if user else None)
+                                          self.headers, user["email"] if user else None, b)
             return self.send(204 if ok else 400, "")
         if path == "/api/billing/webhook" and method == "POST":
             size = int(self.headers.get("Content-Length") or 0)

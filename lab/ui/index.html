@@ -1031,7 +1031,16 @@ function showBanner(t,link,next){const b=$('#banner');b.textContent=t;
   if(link){b.append(' ');const a=document.createElement('a');a.href=loginURL(next);a.textContent=link;b.appendChild(a);}
   b.classList.add('on');}
 function loginURL(next){return '/signin?next='+encodeURIComponent(next||(location.pathname+location.search+location.hash));}
-function signIn(next){visit('signin');location.href=loginURL(next);}
+function signIn(next){sendWant();visit('signin');location.href=loginURL(next);}
+// what they typed, once per text: on sign in and when they leave (lab/visits.py "text", Luís #hertz 60457)
+let wantSent='';
+function sendWant(){const w=document.getElementById('want'),t=w&&w.value.trim();if(t&&t!==wantSent){wantSent=t;visit('text',{text:t});}}
+addEventListener('pagehide',sendWant);
+// every button or link pressed, by its id, label or text
+document.addEventListener('click',e=>{
+  const el=e.target&&e.target.closest&&e.target.closest('button,a,[role=button],summary,input[type=checkbox],input[type=radio]');if(!el)return;
+  const what=el.id||el.getAttribute('aria-label')||(el.textContent||'').replace(/\s+/g,' ').trim()||el.getAttribute('title')||el.getAttribute('href')||el.tagName;
+  visit('click',{what:String(what).slice(0,80)});},true);
 /* the visit funnel (lab/visits.py, the console's Ads page): a random visitor id in localStorage, no cookie; the first
    source it came with (utm tags, Reddit's rdt_cid, else the referrer) is the one it keeps. Each step once per visit. */
 var visit=(()=>{
@@ -1043,10 +1052,11 @@ var visit=(()=>{
     src=JSON.parse(localStorage.getItem('emw.src')||'null');
     if(!src&&Object.keys(now).length){src=now;localStorage.setItem('emw.src',JSON.stringify(now));}}catch(e){}
   const sent=new Set();
-  return step=>{
-    if(!vid||sent.has(step))return;sent.add(step);
+  return (step,extra)=>{
+    if(!vid)return;
+    if(!extra){if(sent.has(step))return;sent.add(step);}   // funnel steps once per visit; clicks, text, board every time
     if(step==='landed'||step==='signed_in'){try{if(sessionStorage.getItem('emw.v.'+step))return;sessionStorage.setItem('emw.v.'+step,'1');}catch(e){}}
-    const body=JSON.stringify({step,vid,src:src||now});
+    const body=JSON.stringify({step,vid,src:src||now,...(extra||{})});
     try{if(navigator.sendBeacon&&navigator.sendBeacon('/api/visit',new Blob([body],{type:'application/json'})))return;}catch(e){}
     fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true}).catch(()=>{});
   };
@@ -1750,7 +1760,9 @@ async function identify(kind){
       b=describe(d.vendorId,d.productId,'WebUSB',d.productName);
     }
     board=b;renderBoard();updateBuild();
+    visit('board',{board:(b.name||'unknown board')+(b.chip?' ('+b.chip+')':'')+' via '+(kind==='serial'?'serial':'USB')});
   }catch(err){
+    visit('board',{board:err&&err.name==='NotFoundError'?'closed the picker':'failed: '+String((err&&err.message)||err).slice(0,80)});
     // closing the browser's picker throws NotFoundError: that is not a failure
     if(err&&err.name==='NotFoundError')renderBoard();   // closing the picker is a choice, not news
     else{renderBoard('Couldn’t connect',true);$('#boardMsg').title=String((err&&err.message)||err);}
@@ -2379,7 +2391,9 @@ async function connectBoard(kind){
   try{
     if(kind==='usb')await nav.usb.requestDevice({filters:dev.usb||[]});
     else await nav.serial.requestPort(dev.serial&&dev.serial.length?{filters:dev.serial}:{});
-  }catch(e){if(e&&e.name==='NotFoundError')return;alert('Could not connect: '+(e.message||e));return;}
+  }catch(e){visit('board',{board:e&&e.name==='NotFoundError'?'closed the picker (in an app)':'failed in an app: '+String(e.message||e).slice(0,80)});
+    if(e&&e.name==='NotFoundError')return;alert('Could not connect: '+(e.message||e));return;}
+  visit('board',{board:'connected in an app via '+kind});
   $('#needDev').hidden=true;
   const fr=$('#frame');try{fr&&fr.contentWindow.postMessage({type:'emw-granted',kind},location.origin);}catch(e){}
   setTimeout(devCheck,100);
