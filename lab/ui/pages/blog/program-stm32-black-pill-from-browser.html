@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How to program an STM32 Black Pill from your browser, no STM32CubeIDE · EMWaver</title>
+<meta name="description" content="Program and flash an STM32 Black Pill from Chrome with no STM32CubeIDE and no toolchain: describe it, plug it in, and flash it over USB DFU.">
+<link rel="canonical" href="https://emwaver.ai/blog/program-stm32-black-pill-from-browser">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to program an STM32 Black Pill from your browser, no STM32CubeIDE">
+<meta property="og:description" content="Describe it, plug it in, flash it from Chrome. No STM32CubeIDE, no toolchain, no ST-Link.">
+<meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
+<link rel="icon" href="/ui/logo.png">
+<link rel="stylesheet" href="/ui/pages/page.css">
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/blog">Blog</a><a class="btn" href="/">Build something</a></header>
+<main>
+<article>
+<p class="updated">25 November 2026</p>
+<h1>How to program an STM32 Black Pill from your browser, no STM32CubeIDE</h1>
+<p class="lead">You can write, build and flash STM32 firmware from a Chrome tab. No STM32CubeIDE, no compiler, no ST-Link, nothing to install. Here is how, step by step.</p>
+
+<h2>What you need</h2>
+<ul>
+<li>A Black Pill with an STM32F411 (STM32F411CEU6).</li>
+<li>A USB cable that carries data, not only power.</li>
+<li>Chrome or Edge on a desktop computer (Windows, macOS, Linux or ChromeOS). The page flashes the board over WebUSB and talks to it over Web Serial. Safari, Firefox and phone browsers do not have them.</li>
+</ul>
+
+<h2>1. Describe what it should do</h2>
+<p>Open <a href="/">emwaver.ai</a> and write what you want in plain words, for example <em>"blink the LED when I press the KEY button"</em> or <em>"read an RFID card and show its ID"</em>. No account is needed to try.</p>
+<p>The agent writes the C firmware for your board. It has a dedicated skill for the STM32, so it knows the Black Pill's clock, its USB pins, its LED and button, and the flash layout, without you looking them up.</p>
+
+<h2>2. It builds on the server</h2>
+<p>The firmware is compiled with arm-none-eabi-gcc and make on our servers, using ST's own device headers, HAL and USB device library. Nothing is installed on your computer. If the build fails, the agent reads the error and fixes it.</p>
+
+<h2>3. Plug in the board and flash</h2>
+<p>The STM32 has a USB bootloader built into the chip (ROM DFU). The page talks to it directly over WebUSB, so no programmer is needed.</p>
+<p>The first time, put the board into DFU mode: hold <strong>BOOT0</strong>, tap <strong>NRST</strong>, release BOOT0. Then press <strong>Flash</strong>. Chrome asks which USB device to use; pick the STM32 bootloader. The page then:</p>
+<ul>
+<li>erases only the flash sectors the new firmware covers;</li>
+<li>writes the firmware and reads it back to check it;</li>
+<li>leaves DFU mode, and the board resets and runs your firmware.</li>
+</ul>
+<p>After that, you do not need the buttons. The firmware EMWaver builds can reboot itself into DFU on command, so when a new build is ready and the board is plugged in, the page sends the board into DFU, waits for the bootloader, and flashes it by itself.</p>
+
+<h2>4. Use the app that comes with it</h2>
+<p>This is the part an IDE does not give you. Every build comes with a small web app beside it that talks to the board over Web Serial, through the board's own USB serial port: buttons to send commands, live readouts, and charts. No Serial Monitor, no <code>printf</code> archaeology. That port opens with no driver on any OS. Open the app again any time, on any computer with Chrome.</p>
+
+<h2>Or skip the prompt</h2>
+<p>The <a href="/">Library</a> has a ready-made Black Pill app: an RFID reader for a Black Pill with an RC522 module, which reads MIFARE Classic 1K cards. Open it and flash it as is, or make your own copy and ask for changes in plain words.</p>
+
+<h2>Common problems</h2>
+<dl>
+<dt>Chrome does not list the bootloader.</dt>
+<dd>Try another cable (many are power-only) and another USB port, then do the BOOT0 and NRST steps again. If the board still does not show up in DFU mode, pin A10 may be floating: a 10k resistor from A10 to GND fixes it.</dd>
+<dt>On Windows, the bootloader shows up but will not open.</dt>
+<dd>Windows needs the WinUSB driver for the STM32 bootloader. Do this once: open Zadig, pick STM32 BOOTLOADER, and install WinUSB. macOS, Linux and ChromeOS need nothing.</dd>
+<dt>The page says "Press Flash once to allow the DFU device".</dt>
+<dd>The board rebooted into DFU, but this browser has not been allowed to use the bootloader yet. Press Flash once and pick it. After that, flashing is automatic.</dd>
+<dt>The port is busy.</dt>
+<dd>Close a serial monitor, or another tab that has the board's serial port open. Only one program can use it at a time.</dd>
+</dl>
+
+<h2>Other boards</h2>
+<p>The same flow works for <a href="/blog/program-esp32-from-browser">ESP32</a>, <a href="/blog/program-esp8266-from-browser">ESP8266</a>, <a href="/blog/program-raspberry-pi-pico-from-browser">Raspberry Pi Pico</a> and <a href="/blog/program-arduino-uno-from-browser">Arduino Uno/Nano</a>. See <a href="/blog/emwaver-vs-claude-code">EMWaver vs Claude Code</a> for why we built it this way.</p>
+
+<p style="margin-top:28px"><a class="cta" href="/">Program your Black Pill now</a></p>
+</article>
+</main>
+<footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
+</body>
+</html>
