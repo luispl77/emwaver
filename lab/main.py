@@ -749,6 +749,16 @@ class Lab:
         ThreadingHTTPServer(("0.0.0.0", self.port), H).serve_forever()
 
 
+# Basic hardening on every response; no full CSP, the pages use inline scripts.
+SECURITY_HEADERS = (
+    ("Strict-Transport-Security", "max-age=31536000"),
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "SAMEORIGIN"),
+    ("Content-Security-Policy", "frame-ancestors 'self'"),
+    ("Referrer-Policy", "strict-origin-when-cross-origin"),
+)
+
+
 class Handler(BaseHTTPRequestHandler):
     lab: Lab
     protocol_version = "HTTP/1.1"
@@ -768,7 +778,7 @@ class Handler(BaseHTTPRequestHandler):
         data = body if isinstance(body, bytes) else body.encode() if isinstance(body, str) else json.dumps(body).encode()
         self.send_response(status)
         for k, v in [("Content-Type", kind or ("application/json" if isinstance(body, (dict, list)) else "text/plain; charset=utf-8")),
-                     ("Content-Length", str(len(data))), ("Cache-Control", "no-store"), *headers]:
+                     ("Content-Length", str(len(data))), ("Cache-Control", "no-store"), *SECURITY_HEADERS, *headers]:
             self.send_header(k, v)
         self.end_headers()
         if self.command != "HEAD":
