@@ -811,9 +811,9 @@ class Handler(BaseHTTPRequestHandler):
         # Public: the page itself (it asks what to build before anyone signs in) and the templates.
         if path == "/" or path.startswith("/ui/"):
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
-        if path.rstrip("/") == "/device":  # the Device soon page is gone (Luís #gantt 52212)
-            return self.send(302, "", headers=[("Location", "/")])
-        if path.rstrip("/") in ("/pricing", "/terms", "/privacy"):  # the Lab's own text pages (the old static site's are retired)
+        if path.rstrip("/") == "/device":  # the old Device page is now the lineup at /hardware (Luís #62890)
+            return self.send(302, "", headers=[("Location", "/hardware")])
+        if path.rstrip("/") in ("/pricing", "/terms", "/privacy", "/hardware"):  # the Lab's own text pages (the old static site's are retired)
             return self.static(os.path.join(UI, "pages"), path.strip("/") + ".html")
         blog = re.fullmatch(r"/blog(?:/([a-z0-9][a-z0-9-]{0,79}))?/?", path)
         if blog:  # the blog: plain pages in ui/pages/blog (Luís #62712)
@@ -821,7 +821,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/robots.txt":
             return self.send(200, "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://emwaver.ai/sitemap.xml\n", "text/plain")
         if path == "/sitemap.xml":  # the public pages, the blog posts and the Library apps
-            pages = ["/", "/blog", "/pricing", "/terms", "/privacy"] + sorted(
+            pages = ["/", "/hardware", "/blog", "/pricing", "/terms", "/privacy"] + sorted(
                 "/blog/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "blog")) if f.endswith(".html") and f != "index.html")
             body = "".join(f"<url><loc>https://emwaver.ai{p}</loc></url>" for p in pages)
             return self.send(200, '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + body + "</urlset>", "application/xml")
