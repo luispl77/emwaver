@@ -361,6 +361,15 @@ a.amain:hover,button.amain:hover{background:rgba(255,255,255,.05)}
 .acard .sub2{display:flex;gap:6px;align-items:center;min-width:0}.acard .sub2 span{min-width:0}
 .gt .mcu{margin-top:-3px}
 #appTitle .mcu{margin-left:8px;font-size:10px}
+/* a Library app opened in place (Luís #hertz 62151): the app fills the page, its details sit behind the gear */
+#libBar{display:none;align-items:center;gap:8px;min-width:0}
+#libBarT{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:36vw}
+#libBarT .mcu{margin-left:8px;font-size:10px}
+#libBarInfo{padding:5px 7px}
+body[data-lib] #libBar{display:flex}
+body[data-lib] #appTitle,body[data-lib] #boardPane,body[data-lib] #grip,body[data-lib] #tabs,body[data-lib] #appBar,body[data-lib] #chatToggle,body[data-lib] #topApps{display:none!important}
+body[data-lib] #appPane{display:flex!important;padding:0}
+@media (max-width:560px){#libBarT{display:none}body[data-lib] #top .brand span{display:none}body[data-lib] #libBtn{font-size:0;gap:0;padding:5px 8px}}
 .lchip{font-size:12px;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--inkDim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lchip.cat{color:var(--sky);border-color:rgba(46,230,240,.32)}
 .lpstat{font-size:12.5px;color:var(--inkFade);margin-top:7px}
@@ -928,6 +937,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Your apps and ready-made ones"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Library</button>
   <nav id="topApps" aria-label="Recent apps" hidden></nav>
   <span id="appTitle"></span>
+  <span id="libBar"><span id="libBarT"></span><button type="button" class="btn sm primary" id="libBarCopy" title="Your own copy: plug in your board, and EMWaver builds and changes it for you">Make my copy</button><button type="button" class="btn sm" id="libBarInfo" title="About this app" aria-label="About this app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span>
   <div class="sp"></div>
   <div id="topLinks"><div id="topWorks" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"><img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico"></div><nav><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
   <button type="button" class="btn sm" id="chatToggle" aria-pressed="true" title="Hide chat" aria-label="Hide chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="pane" x="14.5" y="4" width="6.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/></svg></button>
@@ -1088,7 +1098,7 @@ function setAuth(v,msg){
     if(curApp){history.replaceState(null,'',location.pathname+location.search);route();}
     if(msg)showBanner(msg,'Sign in');
   }
-  applyAuthUI();
+  applyAuthUI();renderLibShelf();
 }
 function applyAuthUI(){
   const out=signedIn===false,a=agentName();
@@ -1472,8 +1482,6 @@ function renderLibPage(){
       '<div class="lpchips">'+(cat?'<span class="lchip cat">'+esc(cat)+'</span>':'')+(a.board?'<span class="lchip" title="'+esc(a.board)+'">'+esc(a.board)+'</span>':'')+'</div>'+
       (stat?'<div class="lpstat">'+esc(stat)+'</div>':'')+'</div></div>'+
     '<div class="lpact"></div>'+
-    (a.has_page?'<div class="lpprev"><iframe src="/lib/'+u+'/" title="'+esc(t)+', as published" loading="lazy" sandbox="allow-scripts allow-same-origin"></iframe>'+
-      '<p class="lpnote">The original, as published. Plugging a board in needs your own copy.</p></div>':'')+
     '<section class="lpsec"><h3>About</h3>'+(a.description?'<p class="lpdesc">'+esc(a.description)+'</p>':'')+
       (a.readme?'<div class="md lpread">'+md(a.readme)+'</div>':'')+
       (!ready?'<p class="lpwait">'+(d&&d.err?'Could not load the rest of its page.':'Loading…')+'</p>':!a.description&&!a.readme?'<p class="lpwait">No description yet.</p>':'')+'</section>'+
@@ -1506,7 +1514,7 @@ async function loadLib(){
   const first=!lib;
   try{lib=await api('/api/library');libFail=false;
     (lib.apps||[]).forEach(a=>a.pic_url=a.pic?'/lib/'+a.slug+'/icon.svg?v='+(a.updated||0):'');}catch(e){libFail=true;}
-  renderLib();renderLibShelf();
+  renderLib();renderLibShelf();renderLibBar();
   if(first&&lib&&libPage)renderLibPage();   // a link straight to a page, opened before the list came
 }
 loadLib();   // Home's "From the library" row, signed in or not
@@ -1538,17 +1546,47 @@ $('#libDlg').addEventListener('click',async e=>{
   if(more){const f=more.previousElementSibling,all=f.classList.toggle('all');more.setAttribute('aria-expanded',all);
     more.textContent=all?'Show fewer':'Show all '+f.querySelectorAll('li').length+' files';return;}
   const pg=t.closest('[data-lib-page]');
-  if(pg){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();showLibPage(pg.dataset.libPage);return;}
+  if(pg){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();openLibApp(pg.dataset.libPage);return;}
   if(t.closest('a,button,input,textarea,iframe'))return;
   const row=t.closest('#libList .lrow[data-slug]');
-  if(row&&!String(getSelection()||''))showLibPage(row.dataset.slug);
+  if(row&&!String(getSelection()||''))openLibApp(row.dataset.slug);
 });
 // a broken avatar picture falls back to the initial
 $('#libDlg').addEventListener('error',e=>{const i=e.target;if(i.tagName==='IMG'&&i.parentNode&&i.parentNode.classList.contains('lav')){const s=i.parentNode;i.remove();s.textContent=s.dataset.i;}},true);
 // Esc on a page goes back to the list first
 $('#libDlg').addEventListener('cancel',e=>{if(libPage){e.preventDefault();libBack();}});
 $('#libShelf').addEventListener('click',e=>{const b=e.target.closest('[data-lib-open]');if(!b)return;
-  libCat='all';openLibrary(b.dataset.libOpen);});
+  libCat='all';openLibApp(b.dataset.libOpen);});
+/* A Library app opens at once, full page, as published (#lib=<slug>, Luís #hertz 62151): no sheet, no preview.
+   "Make my copy" makes it theirs (and plugs a board in); the gear shows its details page. */
+let curLib='';
+function openLibApp(slug){
+  if(!LIB_SLUG.test(slug||''))return;
+  const t='#lib='+slug;
+  if(location.hash!==t)history.pushState(null,'',location.pathname+location.search+t);
+  route();
+}
+function showLibApp(slug){
+  ['#appsDlg','#libDlg'].forEach(q=>{const d=$(q);if(d&&d.open)d.close();});
+  setNotice('');curApp=null;curLib=slug;renderTopApps();
+  document.body.dataset.view='app';document.body.dataset.lib='1';
+  $('#homeBtn').classList.remove('on');
+  dropFrame();
+  const fr=document.createElement('iframe');
+  fr.id='frame';fr.title='App';fr.setAttribute('allow','usb; serial; bluetooth; hid; midi; clipboard-write');
+  fr.src='/lib/'+slug+'/';
+  $('#frameWrap').appendChild(fr);
+  renderLibBar();
+  if(!lib)loadLib();
+}
+function renderLibBar(){
+  if(!curLib)return;
+  const a=((lib&&lib.apps)||[]).find(x=>x.slug===curLib)||{},t=a.title||curLib;
+  $('#libBarT').innerHTML=esc(t)+(a.board?mcuHTML(a.board):'');$('#libBarT').title=t+(a.board?' · '+a.board:'');
+  document.title=t+' · EMWaver';
+}
+$('#libBarCopy').onclick=()=>{if(curLib)copyLib(curLib);};
+$('#libBarInfo').onclick=()=>{if(curLib){libCat='all';openLibrary(curLib);}};
 $('#libAll').onclick=()=>{libFocus='';openLibrary();};
 $('#libDlg').addEventListener('close',()=>{libFocus='';if(libPage)libBack();libFocus='';});
 /* Library apps are copied, never opened in place (Luís 31058): "Make my copy" clones the published app into the
@@ -1581,14 +1619,15 @@ async function copyLib(slug){
 }
 function renderLibShelf(){
   const sec=$('#homeLib'),list=((lib&&lib.apps)||[]).slice().sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
-  sec.hidden=true;   // the library opens from the top bar (Luís 31076), made to stand out (31079)
-  const n=list.length;$('#libLink').hidden=!n;return;
+  // signed in: the library opens from the top bar (Luís 31076, 31079); signed out: its apps sit under the box, one click shows one (62150)
+  const n=list.length;$('#libLink').hidden=!n||signedIn===false;sec.hidden=!(n&&signedIn===false);if(sec.hidden)return;
   $('#libShelf').innerHTML=list.slice(0,10).map(a=>'<button type="button" class="acard" data-lib-open="'+esc(a.slug)+'" title="'+esc(a.description||'')+'">'+
     iconHTML(Object.assign({},a,{name:a.slug}))+'<span class="txt"><b>'+esc(a.title||a.slug)+'</b><span class="sub2">'+(a.board?mcuHTML(a.board):'<span>Library</span>')+'</span></span></button>').join('');
 }
 // #library opens it from anywhere (a link, the way back from sign-in); #library/<slug> opens that app's page
 function libHash(){const m=/^#library(?:\/([a-z0-9][a-z0-9-]{0,39}))?$/.exec(location.hash);if(!m)return false;
-  history.replaceState(null,'',location.pathname+location.search);openLibrary(m[1]||'');return true;}
+  if(m[1]){history.replaceState(null,'',location.pathname+location.search+'#lib='+m[1]);route();return true;}   // an app's link opens the app itself
+  history.replaceState(null,'',location.pathname+location.search);openLibrary('');return true;}
 window.addEventListener('hashchange',libHash);
 $('#tplList').addEventListener('click',e=>{
   if(e.target.closest('[data-cancel]')){naming=null;renderApps();return;}
@@ -1666,6 +1705,9 @@ function goHome(replace){
   route();
 }
 function route(keepNotice){
+  const lm=/^#lib=([a-z0-9][a-z0-9-]{0,39})$/.exec(location.hash);
+  if(lm){if(!(curLib===lm[1]&&document.body.dataset.lib))showLibApp(lm[1]);return;}
+  if(document.body.dataset.lib){delete document.body.dataset.lib;curLib='';dropFrame();}
   const m=/^#app=([a-z0-9-]{1,40})$/.exec(location.hash);
   const name=m?m[1]:null;
   // signed out, a link into an app: Home first (consent, the film), with a banner to sign in and open it (Luís 29179)
