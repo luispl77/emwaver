@@ -1038,6 +1038,7 @@ function signIn(next){sendWant();visit('signin');location.href=loginURL(next);}
 async function guestStart(url){
   try{const r=await fetch('/api/auth/guest',{method:'POST',credentials:'same-origin'});if(!r.ok)return false;}catch(e){return false;}
   sendWant();visit('click',{what:'guest started'});
+  try{sessionStorage.setItem('emw.noIntro','1');}catch(e){}   // the reload carries on where they were, not at the intro
   location.replace(url||'/');return true;
 }
 // what they typed, once per text: on sign in and when they leave (lab/visits.py "text", Luís #hertz 60457)
@@ -3040,6 +3041,8 @@ function renderSettings(){
   // a link straight into an app is not an arrival, for someone who agreed before; a first visit still sees this first (29179)
   let agreed=false;try{agreed=!!localStorage.getItem('emw-consent');}catch(e){}
   if(/^#(app=|library(\/[a-z0-9-]+)?$)/.test(location.hash)&&agreed)return;
+  let cont=false;try{cont=!!sessionStorage.getItem('emw.noIntro');sessionStorage.removeItem('emw.noIntro');}catch(e){}
+  if(cont&&agreed)return;   // just became a guest (guestStart): the page reloaded mid-step
   const INK='#d6ecf8',L=[3,4,4,3],X0=150,X1=246;
   const cols=L.map((n,l)=>Array.from({length:n},(_,i)=>({x:X0+(X1-X0)*l/(L.length-1),y:28+(126-28)*(i+.5)/n})));
   let g='';
