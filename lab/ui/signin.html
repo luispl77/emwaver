@@ -83,7 +83,7 @@ async function done() {
   location.replace(next);
 }
 // already signed in: straight back
-fetch('/api/me', {credentials: 'same-origin'}).then(r => { if (r.ok) done(); }).catch(() => {});
+fetch('/api/me', {credentials: 'same-origin'}).then(r => r.ok ? r.json() : null).then(j => { if (j && !j.guest) done(); }).catch(() => {});  // a guest stays: this is where they sign in
 let auth = null, provider = null, mods = null;
 async function ready() {
   if (auth) return;

@@ -49,6 +49,7 @@ from visits import Visits  # noqa: E402  (lab/visits.py: the visit funnel the co
 import memory  # noqa: E402  (lab/memory.py: what a person's EMWaver knows about them)
 from library import Library, copy_app  # noqa: E402  (lab/library.py: the public app library, Luís 29798)
 import auth  # noqa: E402  (lab/auth.py: Firebase sign-in, the lab's own session cookie)
+import guests  # noqa: E402  (lab/guests.py: build and use apps with no account, Luís #hertz 61740)
 
 NAME = "EMWaver"  # the agent, as people and the agent itself see it (Luís 28308: "EMWaver", formerly "EMWaver SI")
 ENTITY = "EMWaver SI"  # its identity on the boards: kept, so existing chats keep their read cursor and authorship
@@ -274,7 +275,8 @@ class Billing:
         return float(self.config().get("free_usd") or 1.0)
 
     def lifetime(self, email):
-        return float(sum((m or {}).get("usd", 0) for m in self.read(email, "usage.json").values()))
+        carried = sum(float(v or 0) for v in (self.read(email, "person.json").get("carried") or {}).values())  # a guest's use, signed in later (guests.py)
+        return float(sum((m or {}).get("usd", 0) for m in self.read(email, "usage.json").values())) + carried
 
     def plan(self, email):
         return self.read(email, "plan.json")
@@ -524,6 +526,7 @@ class Lab:
         self.library = Library(state, self.models)
         self.library.author_of = self.author_of
         self.sessions_auth = auth.Sessions(state)
+        self.guests = guests.Guests(state, self.sessions_auth.key)
         self.handoffs = {}  # one-time codes: the iOS app's sign-in in Safari (ASWebAuthenticationSession) handed to its web view
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
@@ -843,8 +846,14 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(b64url(token.split(".")[1]))
             back = args.get("next", "/")
             back = back if back.startswith("/") and not back.startswith("//") else "/"
+            cur, extra = lab.sessions_auth.from_headers(self.headers), []
+            if cur and guests.is_guest(cur["email"]):  # a guest signing in with an email code: their apps come along, the guest cookie goes
+                real = lab.access.email(token)
+                if real:
+                    guests.merge(lab, cur["email"], real)
+                extra = [("Set-Cookie", lab.sessions_auth.clear())]
             return self.send(302, "", headers=[("Location", back), ("Set-Cookie", f"{SESSION}={token}; Path=/; Max-Age="
-                                                                f"{max(0, int(payload.get('exp', 0) - time.time()))}; HttpOnly; Secure; SameSite=Lax")])
+                                                                f"{max(0, int(payload.get('exp', 0) - time.time()))}; HttpOnly; Secure; SameSite=Lax"), *extra])
         if path == "/signin":  # the sign-in page (Luís 28775, Monte Lua's pattern): Google through Firebase, email code below
             return self.static(UI, "signin.html")
         if path == "/api/auth/config":
@@ -853,8 +862,20 @@ class Handler(BaseHTTPRequestHandler):
             who = auth.verify_firebase(str((self.body(16384) or {}).get("idToken", "")))
             if not who:
                 return self.send(401, {"error": "Google did not confirm that sign-in. Try again."})
+            cur = lab.sessions_auth.from_headers(self.headers)
+            moved = guests.merge(lab, cur["email"], who["email"]) if cur and guests.is_guest(cur["email"]) else []
             token = lab.sessions_auth.mint(who["email"], who["name"], who["picture"])
-            return self.send(200, {"ok": True, "email": who["email"]}, headers=[("Set-Cookie", lab.sessions_auth.cookie(token))])
+            return self.send(200, {"ok": True, "email": who["email"], "moved": moved}, headers=[("Set-Cookie", lab.sessions_auth.cookie(token))])
+        if path == "/api/auth/guest" and method == "POST":  # public: no account, a guest on the spot (guests.py)
+            if user:
+                return self.send(200, {"ok": True, "guest": guests.is_guest(user["email"])})
+            cfg = lab.billing.config()
+            email = lab.guests.new(self.headers, int(cfg.get("guest_per_ip") or guests.PER_IP), int(cfg.get("guest_per_day") or guests.PER_DAY))
+            if not email:
+                return self.send(429, {"error": "limit"})
+            lab.billing.write(email, "person.json", {"email": email, "since": int(time.time()), "name": "Guest", "picture": "", "via": "guest"})
+            token = lab.sessions_auth.mint(email, "Guest", "")
+            return self.send(200, {"ok": True, "guest": True}, headers=[("Set-Cookie", lab.sessions_auth.cookie(token))])
         if path == "/api/auth/handoff" and method == "POST":  # signed in inside the iOS app's sign-in sheet: a code for its web view (34878)
             if not user:
                 return self.send(401, {"error": "sign in first"})
@@ -899,7 +920,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/me":
             lg, plan = lab.logins, bill.plan(user["email"])
             me = {"email": user["email"], "name": user["name"] or user["email"], "picture": user.get("picture") or "",
-                  "title": TITLE, "agent": NAME, "signed_in": True,
+                  "title": TITLE, "agent": NAME, "signed_in": True, "guest": guests.is_guest(user["email"]),
                   "role": user["role"], "plan": None if admin else {
                       "open": bill.open(user["email"]), "price": bill.config().get("price_label"), "status": plan.get("status"),
                       "renews": plan.get("period_end"), "ending": plan.get("cancel_at_period_end", False),
@@ -925,6 +946,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, memory.read(home))
             return self.send(404, {"error": "not found"})
         if path in ("/api/billing/checkout", "/api/billing/portal") and method == "POST":
+            if guests.is_guest(user["email"]):
+                return self.send(400, {"error": "Sign in first, then upgrade.", "signin": True})
             if admin or not bill.open(user["email"]):
                 return self.send(400, {"error": "subscriptions are not open yet" if not admin else "admins do not subscribe"})
             base = os.environ.get("LAB_URL", "https://emwaver.ai").rstrip("/")

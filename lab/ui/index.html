@@ -66,7 +66,7 @@ body[data-view="home"] #homeBtn{display:none}
 #signInBtn{display:none;color:var(--inkDim);border-color:transparent;background:none}
 #signInBtn:hover{color:var(--ink);background:var(--card)}
 body:not([data-auth]) #main,body:not([data-auth]) #top>*:not(.brand){visibility:hidden}
-body[data-auth="out"] #signInBtn{display:inline-flex}
+body[data-auth="out"] #signInBtn,body[data-guest="1"] #signInBtn{display:inline-flex}
 body[data-auth="out"] #settingsBtn,body[data-auth="out"] #modelPill,body[data-auth="out"] #who,body[data-auth="out"] #homeBtn,body[data-auth="out"] #appTitle,
 body[data-auth="out"] #boardPane,body[data-auth="out"] #grip,body[data-auth="out"] #tabs,body[data-auth="out"] #appBar{display:none!important}
 body[data-auth="out"] #appPane{display:flex!important;padding:0}
@@ -1032,6 +1032,14 @@ function showBanner(t,link,next){const b=$('#banner');b.textContent=t;
   b.classList.add('on');}
 function loginURL(next){return '/signin?next='+encodeURIComponent(next||(location.pathname+location.search+location.hash));}
 function signIn(next){sendWant();visit('signin');location.href=loginURL(next);}
+// no account needed (Luís #hertz 61740): Build, a Library app or a template makes a guest on the spot (lab/guests.py),
+// then the page reloads as them and carries on from what was saved (emw.pendingBuild / emw.pendingLib). False when
+// guests are at today's cap: the caller falls back to signing in.
+async function guestStart(url){
+  try{const r=await fetch('/api/auth/guest',{method:'POST',credentials:'same-origin'});if(!r.ok)return false;}catch(e){return false;}
+  sendWant();visit('click',{what:'guest started'});
+  location.replace(url||'/');return true;
+}
 // what they typed, once per text: on sign in and when they leave (lab/visits.py "text", Luís #hertz 60457)
 let wantSent='';
 function sendWant(){const w=document.getElementById('want'),t=w&&w.value.trim();if(t&&t!==wantSent){wantSent=t;visit('text',{text:t});}}
@@ -1063,7 +1071,7 @@ var visit=(()=>{
 })();
 // signed in or out: the whole page changes shape (claude.ai-style landing vs. the bench)
 function setAuth(v,msg){
-  signedIn=v;document.body.dataset.auth=v?'in':'out';
+  signedIn=v;document.body.dataset.auth=v?'in':'out';document.body.dataset.guest=v&&me&&me.guest?'1':'';
   $('#signInBtn').href=loginURL();
   if(!v){
     if(modalOpen)closeSettings();
@@ -1077,9 +1085,8 @@ function applyAuthUI(){
   const out=signedIn===false,a=agentName();
   document.querySelectorAll('.agentName').forEach(e=>e.textContent=a);
   {const k=$('#kcomp');k.placeholder='Message '+a+'…';if(k.render)k.render();}
-  $('#buildBtn').textContent=out?(previewed&&previewed===previewKey()?'Sign in and build':'See the plan'):'Build';
-  $('#buildHint').textContent=out?'You will sign in with an email code, then your request goes to '+a+'. Connecting only identifies the board.'
-    :'Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.';
+  if($('#buildBtn').textContent!=='Starting…')$('#buildBtn').textContent='Build';
+  $('#buildHint').textContent=(out?'No account needed. ':'')+'Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.';
 }
 function hideBanner(){$('#banner').classList.remove('on');}
 
@@ -1540,7 +1547,12 @@ $('#libDlg').addEventListener('close',()=>{libFocus='';if(libPage)libBack();libF
 let copied=null;
 async function copyLib(slug){
   const back='/#library'+(libPage===slug?'/'+slug:'');
-  if(signedIn!==true){signIn(back);return;}
+  if(signedIn!==true){
+    try{localStorage.setItem('emw.pendingLib',JSON.stringify({slug,ts:Date.now()}));}catch(e){}
+    if(await guestStart('/'))return;
+    try{localStorage.removeItem('emw.pendingLib');}catch(e){}
+    signIn(back);return;
+  }
   if(libBusy[slug])return;
   libBusy[slug]=true;delete libErr[slug];renderLib();
   try{
@@ -1573,7 +1585,7 @@ $('#tplList').addEventListener('click',e=>{
   if(e.target.closest('[data-cancel]')){naming=null;renderApps();return;}
   const pill=e.target.closest('[data-use]');if(!pill)return;
   const t=templates.find(x=>x.name===pill.dataset.tpl);if(!t)return;
-  if(signedIn===false){signIn('/');return;}
+  if(signedIn===false){guestStart('/').then(ok=>{if(!ok)signIn('/');});return;}
   naming={tpl:t.name,value:freeName(t.name),err:'',busy:false,focus:true,force:true};renderApps();
 });
 $('#tplList').addEventListener('input',e=>{if(naming&&e.target.matches('.nameForm input')){naming.value=e.target.value;naming.err='';}});
@@ -1830,11 +1842,12 @@ $('#build').addEventListener('submit',async e=>{
   const t=want.value.trim();
   const text=[board&&board.text,noUsbNote(),t].filter(Boolean).join('\n');
   if(!text)return;
-  if(signedIn===false&&previewed!==previewKey()){seePlan();return;}
   if(signedIn===false){
-    // keep what they typed across the sign-in round trip; boot posts it once they are back
+    // keep what they typed across the reload as a guest (or the sign-in round trip); boot posts it once they are back
     try{localStorage.setItem('emw.pendingBuild',JSON.stringify({text:t,board:board?board.text:'',ts:Date.now()}));}catch(err){}
-    signIn('/');return;
+    building=true;$('#buildBtn').disabled=true;$('#buildBtn').textContent='Starting…';
+    if(await guestStart('/'))return;
+    building=false;signIn('/');return;
   }
   building=true;$('#buildBtn').disabled=true;
   try{
@@ -2900,7 +2913,7 @@ function renderAcct(){
   const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'});
   const pill=isAdmin()?['Admin','']:live?[p.status==='past_due'?'Plus · payment due':p.ending?'Plus · ending':'Plus','on']:['Free',''];
   let h='<div class="am-head"><span class="am-av" id="amAv"></span><div class="am-id"><div class="am-name">'+esc(me.name||me.email)+'</div>'+
-    '<div class="am-mail">'+esc(me.email||'')+'</div></div><span class="am-pill '+pill[1]+'">'+pill[0]+'</span></div>';
+    '<div class="am-mail">'+esc(me.guest?'No account yet':me.email||'')+'</div></div><span class="am-pill '+pill[1]+'">'+pill[0]+'</span></div>';
   // the bar shows what is LEFT (Luís 29789) and changes colour as it goes down (29790): aqua above half, amber to a fifth, red below
   const meter=(label,frac,note)=>{const left=Math.max(0,100-Math.round((frac||0)*100)),lv=left>50?'':left>20?' mid':' low';
     return '<div class="am-row am-meta"><span>'+label+'</span><span class="am-left'+lv+'">'+left+'% left</span></div>'+
@@ -2918,13 +2931,13 @@ function renderAcct(){
   if(!isAdmin()&&live)h+='<button type="button" class="am-item" data-a="sub">Your plan</button>';
   if(!isAdmin()&&p.manage)h+='<button type="button" class="am-item" data-a="man">Manage billing</button>';
   h+='<a class="am-item" href="/pricing">Pricing</a><a class="am-item" href="mailto:support@emwaver.ai">Support</a>'+
-    '<div class="am-sep"></div><a class="am-item out" href="/logout">Sign out</a>';
+    '<div class="am-sep"></div>'+(me.guest?'<a class="am-item" href="'+esc(loginURL())+'">Sign in to keep your apps</a>':'<a class="am-item out" href="/logout">Sign out</a>');
   m.innerHTML=h;
   const av=$('#amAv');
   if(me.picture){const i=new Image();i.referrerPolicy='no-referrer';i.alt='';i.onerror=()=>{i.remove();av.textContent=initial();};i.src=me.picture;av.appendChild(i);}
   else av.textContent=initial();
   const bill=async(path,b)=>{b.disabled=true;try{const r=await jpost(path,{});location.href=r.url;}catch(err){b.disabled=false;b.textContent=err.message;}};
-  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a==='sub'?openPlan():bill('/api/billing/portal',b));
+  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a==='sub'?(me.guest?signIn('/#subscribe'):openPlan()):bill('/api/billing/portal',b));
 }
 $('#modalBg').addEventListener('mousedown',e=>{if(e.target===$('#modalBg'))closePlan();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closePlan();});
@@ -2956,12 +2969,15 @@ function renderSettings(){
   let h='<div class="head"><h2>Your plan</h2><button class="btn sm" id="mClose">Close</button></div>';
   if(uiState.note)h+='<p class="note">'+esc(uiState.note)+'</p>';
   if(!isAdmin())h+=planSection();
-  h+='<div class="micro"'+(isAdmin()?'':' style="margin-top:14px"')+'>Account</div><div class="sec"><div class="top"><span class="state">Signed in as '+esc(me.email||me.name||'')+'</span><button class="btn sm" id="soBtn">Sign out</button></div></div>';
+  h+='<div class="micro"'+(isAdmin()?'':' style="margin-top:14px"')+'>Account</div><div class="sec"><div class="top">'+(me.guest
+    ?'<span class="state">No account yet. Sign in to keep your apps.</span><button class="btn sm" id="siBtn">Sign in</button>'
+    :'<span class="state">Signed in as '+esc(me.email||me.name||'')+'</span><button class="btn sm" id="soBtn">Sign out</button>')+'</div></div>';
   modal.innerHTML=h;
   const on=(id,fn)=>{const el=modal.querySelector('#'+id);if(el)el.onclick=fn;};
   on('mClose',closeSettings);
   on('soBtn',()=>{location.href='/logout';});
-  const billing=async(path,id)=>{e.plan='';const b=modal.querySelector('#'+id);if(b)b.disabled=true;
+  on('siBtn',()=>signIn(location.pathname+location.hash));
+  const billing=async(path,id)=>{if(me.guest){signIn('/#subscribe');return;}e.plan='';const b=modal.querySelector('#'+id);if(b)b.disabled=true;
     try{const r=await jpost(path,{});location.href=r.url;}catch(err){e.plan=err.message;renderSettings();}};
   on('subBtn',()=>billing('/api/billing/checkout','subBtn'));
   on('manBtn',()=>billing('/api/billing/portal','manBtn'));
@@ -2969,13 +2985,15 @@ function renderSettings(){
 
 /* ---------- boot ---------- */
 (async function(){
-  try{await loadMe();setAuth(true);visit('landed');visit('signed_in');}
+  try{await loadMe();setAuth(true);visit('landed');if(!me.guest)visit('signed_in');}
   catch(e){
     setAuth(false);visit('landed');
     route();loadApps();libHash();return;
   }
   route();loadApps();
   await sendPending();
+  {let pl=null;try{pl=JSON.parse(localStorage.getItem('emw.pendingLib')||'null');localStorage.removeItem('emw.pendingLib');}catch(e){}
+    if(pl&&pl.slug&&Date.now()-(pl.ts||0)<864e5)await copyLib(pl.slug);}   // a Library app picked before they were a guest
   const back=new URLSearchParams(location.search).get('billing');
   if(back){history.replaceState(null,'',location.pathname+location.hash);
     if(back==='done'){openPlan('Thank you. Your subscription is starting…');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}
