@@ -860,6 +860,13 @@ body.collapsed #appPane{padding-right:0}
    On every arrival (Luís 28320); the page under it is already loaded, so nothing waits on the click. */
 #consent{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:2rem;overflow-y:auto;background:#060809}
 #consent[hidden]{display:none}
+#eduNote{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:70;width:min(calc(100% - 24px),640px);display:flex;align-items:center;gap:12px;
+  padding:8px 10px 8px 14px;border:1px solid rgba(214,236,248,.16);border-radius:12px;background:rgba(6,8,9,.82);backdrop-filter:blur(8px);
+  color:var(--inkDim);font-size:12.5px;line-height:1.45}
+@media (min-width:1100px){#eduNote{left:auto;right:16px;top:auto;bottom:16px;transform:none;width:300px;align-items:flex-end;flex-direction:column}}
+#eduNote[hidden]{display:none}
+#eduNote span{flex:1}
+#eduNote button{flex:none;border:1px solid rgba(31,168,255,.55);border-radius:999px;padding:4px 14px;background:none;color:#eaf8ff;font:inherit;cursor:pointer}
 #consent .cbg{position:fixed;inset:-40px;background:url(/ui/bg-poster.jpg) center/cover;filter:blur(18px) saturate(.8) brightness(.45);pointer-events:none}
 #consent .cbg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 45%,rgba(6,8,9,.55),rgba(6,8,9,.9))}
 #consent .ccard{position:relative;width:min(100%,620px);display:flex;flex-direction:column;align-items:center;gap:1.3rem;text-align:center}
@@ -909,6 +916,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
     <button type="button" class="cagree" id="cAgree">I agree</button>
   </div>
 </section>
+<div id="eduNote" role="note" hidden><span>EMWaver is for educational purposes only. Use it on hardware, radios and cards you own or are authorised to test. What the AI writes can be wrong: check it before you rely on it.</span><button type="button" id="eduOk">OK</button></div>
 <div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="driveDlg" aria-label="Connect board"><h3 id="driveTitle">Connect your board</h3><ol><li>Unplug the board.</li><li>Hold the <b>BOOTSEL</b> button, plug it in, let go.</li><li>A drive called <b id="driveName">RPI-RP2</b> appears. Choose it in the next window and allow editing.</li></ol><div class="drow"><button class="btn primary" id="driveGo">Choose the drive</button><button class="btn" id="driveX">Cancel</button></div><p class="derr" id="driveErr" hidden></p><div class="dalt"><span>Already running this app’s firmware?</span><button class="btn sm" id="driveSerial">Connect it</button></div></dialog>
 <dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
@@ -3040,6 +3048,11 @@ function renderSettings(){
   if(q.has('replayintro')){q.delete('replayintro');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}
   // a link straight into an app is not an arrival, for someone who agreed before; a first visit still sees this first (29179)
   let agreed=false;try{agreed=!!localStorage.getItem('emw-consent');}catch(e){}
+  // least friction (Luís #61740): no gate before Home; 16 of 18 Show HN visitors left at it. The same words stay
+  // as a small note on Home until OK is pressed (remembered per browser). The gate below is kept, not shown.
+  const note=document.getElementById('eduNote');
+  if(note&&!agreed){note.hidden=false;document.getElementById('eduOk').onclick=()=>{note.hidden=true;try{localStorage.setItem('emw-consent','1');}catch(e){}};}
+  if(note)return;
   if(/^#(app=|library(\/[a-z0-9-]+)?$)/.test(location.hash)&&agreed)return;
   let cont=false;try{cont=!!sessionStorage.getItem('emw.noIntro');sessionStorage.removeItem('emw.noIntro');}catch(e){}
   if(cont&&agreed)return;   // just became a guest (guestStart): the page reloaded mid-step
