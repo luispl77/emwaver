@@ -42,3 +42,14 @@ dd{margin:0}
 footer{max-width:720px;margin:0 auto;padding:28px 22px 40px;border-top:1px solid rgba(232,238,246,.07);font-size:12.5px;color:var(--inkFade);display:flex;flex-wrap:wrap;gap:6px 16px}
 footer a{color:var(--inkFade);text-decoration:none}
 footer a:hover{color:var(--inkDim);text-decoration:underline}
+/* Blog */
+header .btn+.btn{margin-left:0}
+.posts{list-style:none;padding:0;margin:32px 0 0}
+.posts li{margin:0;border-top:1px solid var(--line)}
+.posts li:last-child{border-bottom:1px solid var(--line)}
+.posts a{display:block;padding:18px 0;text-decoration:none}
+.posts b{display:block;color:var(--ink);font-weight:500;font-size:18px;line-height:1.35}
+.posts span{display:block;margin-top:4px;color:var(--inkDim);font-size:15px}
+.posts a:hover b{color:var(--aquaBright)}
+article code{font-family:var(--mono);font-size:.9em;color:var(--ink)}
+article em{color:var(--ink)}

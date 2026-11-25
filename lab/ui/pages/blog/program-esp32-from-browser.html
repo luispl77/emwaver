@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How to program an ESP32 from your browser, without the Arduino IDE · EMWaver</title>
+<meta name="description" content="Program and flash an ESP32 from Chrome with no Arduino IDE, no toolchain and no drivers: describe what it should do, plug it in, and flash it over Web Serial.">
+<link rel="canonical" href="https://emwaver.ai/blog/program-esp32-from-browser">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to program an ESP32 from your browser, without the Arduino IDE">
+<meta property="og:description" content="Describe it, plug it in, flash it from Chrome. No IDE, no toolchain, no drivers.">
+<meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
+<link rel="icon" href="/ui/logo.png">
+<link rel="stylesheet" href="/ui/pages/page.css">
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/blog">Blog</a><a class="btn" href="/">Build something</a></header>
+<main>
+<article>
+<p class="updated">25 November 2026</p>
+<h1>How to program an ESP32 from your browser, without the Arduino IDE</h1>
+<p class="lead">You can write, build and flash ESP32 firmware from a Chrome tab. No Arduino IDE, no esptool, no Python, no drivers to hunt down. Here is how, step by step.</p>
+
+<h2>What you need</h2>
+<ul>
+<li>An ESP32 board. The classic ESP32-WROOM-32 DevKit is the easiest start; S3 and C3 boards work too.</li>
+<li>A USB cable that carries data, not only power.</li>
+<li>Chrome or Edge on a desktop computer (Windows, macOS, Linux or ChromeOS). Web Serial, the browser feature that talks to the board, is not in Safari, Firefox or phone browsers.</li>
+</ul>
+
+<h2>1. Describe what it should do</h2>
+<p>Open <a href="/">emwaver.ai</a> and write what you want in plain words, for example <em>"scan nearby Wi-Fi networks and chart their signal strength"</em> or <em>"blink the LED faster when I press the button"</em>. No account is needed to try.</p>
+<p>The agent writes the Arduino sketch for your board. It has a dedicated skill for the ESP32, so it uses the right core, board settings and pins without you choosing them.</p>
+
+<h2>2. It builds on the server</h2>
+<p>The firmware is compiled with arduino-cli and the official ESP32 core on our servers. Nothing is installed on your computer. If the build fails, the agent reads the error and fixes it.</p>
+
+<h2>3. Plug in the board and flash</h2>
+<p>Plug the ESP32 into USB and press <strong>Flash</strong>. Chrome asks which serial port to use; pick your board. The page then flashes it with esptool-js, the browser version of Espressif's own flashing tool:</p>
+<ul>
+<li>the bootloader, partition table and app go in at the right offsets for your chip (0x1000 for the bootloader on the classic ESP32, 0x0 on S3 and C3);</li>
+<li>each part is checked by MD5 on the chip after writing;</li>
+<li>the board resets and runs your firmware.</li>
+</ul>
+<p>If the board does not enter download mode by itself, hold <strong>BOOT</strong>, tap <strong>EN</strong> (or RST), release BOOT, and press Flash again.</p>
+
+<h2>4. Use the app that comes with it</h2>
+<p>This is the part an IDE does not give you. Every build comes with a small web app beside it that talks to the board over Web Serial: buttons to send commands, live readouts, and charts. No Serial Monitor, no <code>println</code> archaeology. Open it again any time, on any computer with Chrome.</p>
+
+<h2>Or skip the prompt</h2>
+<p>The <a href="/">Library</a> has ready-made ESP32 apps, like a Wi-Fi scanner with a channel congestion chart. Open one and flash it as is, or make your own copy and ask for changes in plain words.</p>
+
+<h2>Common problems</h2>
+<dl>
+<dt>Chrome does not list my board.</dt>
+<dd>Try another cable (many are power-only) and another USB port. On Windows, boards with a CP210x or CH340 chip are usually picked up automatically; if not, install the chip maker's driver once.</dd>
+<dt>The port is busy.</dt>
+<dd>Close the Arduino IDE, a serial monitor, or another tab that has the port open. Only one program can use it at a time.</dd>
+<dt>It flashed but does not boot.</dt>
+<dd>On some ESP32-S3 flash chips the 80 MHz bootloader reads garbage even though every MD5 matches. EMWaver writes the bootloader header at 40 MHz for this reason, so it boots on those boards too.</dd>
+</dl>
+
+<h2>Other boards</h2>
+<p>The same flow works for ESP8266, STM32 (Black Pill), Raspberry Pi Pico and Arduino Uno/Nano. See <a href="/blog/emwaver-vs-claude-code">EMWaver vs Claude Code</a> for why we built it this way.</p>
+
+<p style="margin-top:28px"><a class="cta" href="/">Program your ESP32 now</a></p>
+</article>
+</main>
+<footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
+</body>
+</html>

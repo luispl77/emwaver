@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EMWaver vs Claude Code for microcontroller projects · EMWaver</title>
+<meta name="description" content="Claude Code writes firmware. EMWaver also builds it with no installs, flashes the board from Chrome, gives every build an app that talks to the board, and has a library of ready-made apps.">
+<link rel="canonical" href="https://emwaver.ai/blog/emwaver-vs-claude-code">
+<meta property="og:type" content="article">
+<meta property="og:title" content="EMWaver vs Claude Code for microcontroller projects">
+<meta property="og:description" content="Claude gives you code. EMWaver gives you the board running, and an app to drive it, from just Chrome.">
+<meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
+<link rel="icon" href="/ui/logo.png">
+<link rel="stylesheet" href="/ui/pages/page.css">
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/blog">Blog</a><a class="btn" href="/">Build something</a></header>
+<main>
+<article>
+<p class="updated">25 November 2026</p>
+<h1>EMWaver vs Claude Code for microcontroller projects</h1>
+<p class="lead">"Why not just ask Claude?" is the first question people ask about EMWaver. It's a fair one. Here is the answer.</p>
+
+<h2>Claude gives you code</h2>
+<p>Claude Code, Codex and ChatGPT are very good at writing firmware. If you already live in a terminal, have a toolchain installed and know your electronics, they will get you far, and you may not need anything else.</p>
+<p>But code is only the first step. To get from code to a board that does something, you still need:</p>
+<ul>
+<li>a toolchain on your machine: Arduino IDE or arduino-cli, the board core, arm-none-eabi-gcc for STM32, the Pico SDK, Python and esptool;</li>
+<li>USB drivers and the right port, boot modes, and flash offsets for your exact chip;</li>
+<li>some way to talk to the board once it runs, usually a Serial Monitor and a lot of <code>println</code>;</li>
+<li>enough electronics to know what to ask for, and to tell when the answer is wrong.</li>
+</ul>
+<p>An AI agent on your laptop can help install all of that. You still own every piece of it, and you build the rest from scratch each time.</p>
+
+<h2>EMWaver has that figured out</h2>
+<p><strong>Nothing to install.</strong> No IDE, no CLI, no toolchain, no drivers. Open Chrome, plug in the board, describe what you want. The firmware is compiled on our servers and flashed from the page.</p>
+<p><strong>The connection is built in.</strong> Every build comes with an app beside it that talks to the board straight from the browser, over Web Serial or WebUSB: buttons, readouts and charts instead of a Serial Monitor. You can open it again any time, on any computer with Chrome.</p>
+<p><strong>Dedicated skills for each board.</strong> The agent doesn't work out the toolchain from scratch. It carries tested instructions for each board family: the right core and flags, the right offsets, the right way to flash. That saves time and tokens, and avoids the mistakes a general agent makes the first time.</p>
+<p><strong>A Library of ready-made apps.</strong> Wi-Fi scanners, a chip thermometer, an RFID reader, LED blinkers. Open one and flash it with no prompt at all, or make your own copy and change it in plain words.</p>
+
+<h2>Who it is for</h2>
+<p>If you know your electronics and like your terminal, Claude is fine. EMWaver is for everyone else: makers, students, and developers who want the board working and an app to drive it, without becoming a toolchain expert first.</p>
+
+<h2>What it works with</h2>
+<p>ESP32, ESP8266, STM32 (Black Pill), Raspberry Pi Pico and Arduino Uno/Nano. Desktop Chrome or Edge.</p>
+
+<p style="margin-top:28px"><a class="cta" href="/">Try it free, no account</a></p>
+</article>
+</main>
+<footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
+</body>
+</html>
