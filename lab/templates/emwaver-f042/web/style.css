@@ -1,0 +1,61 @@
+/* Phone first: everything works at 390 px wide. Same look as the EMWaver Library apps. */
+:root { color-scheme: dark; --bg:#0a0e16; --panel:#0f141d; --line:#232b38; --fg:#e4e8ee; --mut:#8c97a8; --acc:#4cc2ff;
+  --ok:#5ad19a; --bad:#ff6b6b; --warn:#ffd479; --field:#10151d; --btn:#1c2330; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin:0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg);
+  padding-bottom: env(safe-area-inset-bottom); }
+
+.top { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background:var(--bg); }
+.brand { font-weight:700; font-size:19px; letter-spacing:.2px; }
+.chip { display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:6px 14px; border-radius:999px;
+  border:1px solid var(--line); background:var(--panel); color:var(--mut); font:inherit; font-size:14px; max-width:62vw; }
+.chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chip i { width:9px; height:9px; border-radius:50%; background:#4a5263; flex:none; }
+.chip.ok { color:var(--fg); } .chip.ok i { background:var(--ok); box-shadow:0 0 0 3px #5ad19a22; }
+.chip.wait i { background:var(--warn); } .chip.bad i { background:var(--bad); }
+
+.banner { margin:0 16px 10px; padding:12px 14px; border:1px solid #5b4a1f; background:#1b170c; border-radius:12px; color:var(--warn); }
+.banner p { margin:0 0 4px; }
+.banner .big { margin-top:8px; }
+
+main { max-width:760px; margin:0 auto; padding:0 16px 32px; }
+.card { padding:18px 0; border-top:1px solid var(--line); }
+main > .card:first-child { border-top:0; }
+h2 { font-size:17px; margin:0 0 12px; }
+.note { color:var(--mut); font-size:14px; margin:8px 0; }
+small { color:var(--mut); font-weight:400; font-size:13px; }
+
+button { font:inherit; min-height:44px; padding:10px 16px; border-radius:10px; border:1px solid var(--line); background:var(--btn);
+  color:var(--fg); cursor:pointer; touch-action:manipulation; }
+button:active:not(:disabled) { filter:brightness(1.25); }
+button:disabled { opacity:.4; cursor:default; }
+button.primary { background:var(--acc); color:#001018; border-color:var(--acc); font-weight:650; }
+button.primary.stop { background:var(--bad); border-color:var(--bad); color:#1a0505; }
+button.big { width:100%; min-height:52px; font-size:17px; }
+button.small { min-height:36px; padding:6px 12px; font-size:14px; }
+.card > button + button, .card > button + progress { margin-top:10px; }
+
+.status { font-size:14px; color:var(--mut); margin:8px 0 0; min-height:1.2em; }
+.status.ok { color:var(--ok); } .status.bad { color:var(--bad); } .status.warn { color:var(--warn); }
+
+.kv { display:grid; grid-template-columns:max-content 1fr; gap:6px 16px; margin:0 0 12px; font-size:15px; }
+.kv dt { color:var(--mut); } .kv dd { margin:0; overflow-wrap:anywhere; }
+.hint { padding:10px 12px; border-radius:10px; background:#11202b; border:1px solid #1f4256; color:#bfe6ff; font-size:14px; margin:0 0 12px; }
+.hint.warn { background:#1b170c; border-color:#5b4a1f; color:var(--warn); }
+
+.meter { display:flex; align-items:baseline; gap:8px; margin:0 0 10px; color:var(--mut); }
+.meter b { font-size:40px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1; color:var(--fg); }
+.bar { height:10px; border-radius:999px; background:#0c1018; border:1px solid var(--line); overflow:hidden; margin:0 0 14px; }
+.bar i { display:block; height:100%; width:0; background:var(--acc); transition:width .12s linear; }
+
+progress { width:100%; height:8px; accent-color:var(--acc); margin:10px 0 0; }
+pre.log { margin:0; padding:10px; max-height:260px; overflow:auto; background:#0c1018; border:1px solid var(--line); border-radius:10px;
+  font:12px/1.4 ui-monospace,Menlo,Consolas,monospace; color:var(--mut); white-space:pre-wrap; word-break:break-all; }
+
+@media (min-width: 720px) {
+  .top { max-width:760px; margin:0 auto; }
+  .banner { max-width:728px; margin:0 auto 10px; }
+  button.big { width:auto; min-width:220px; }
+}

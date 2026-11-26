@@ -2439,8 +2439,9 @@ setInterval(()=>{if(curApp&&!document.hidden&&document.body.dataset.view==='app'
 function appDevice(){const a=apps.find(x=>x.name===curApp);return (a&&a.device)||{};}
 async function connectBoard(kind){
   const dev=appDevice(),nav=navigator;
-  // an app for a MIDI board and a serial/USB one (the Sub-GHz scanner): the kind asked for, else MIDI when that board is there or nothing else works
-  const useMidi=dev.midi&&(kind==='midi'||(!kind&&(!(dev.serial||dev.usb)||!(nav.serial||nav.usb)||(midiAcc&&midiBoards().length))));
+  // an app for a MIDI board and a serial one (the Sub-GHz scanner): the kind asked for, else MIDI when that board is there or nothing else works;
+  // a MIDI board's "usb" is only its DFU bootloader for updates (EMWaver template), asked for by kind, so MIDI stays the default
+  const useMidi=dev.midi&&(kind==='midi'||(!kind&&(!dev.serial||!(nav.serial||nav.usb)||(midiAcc&&midiBoards().length))));
   if(useMidi){   // USB-MIDI: no device picker, one MIDI permission (none in the iPhone app)
     if(!(await midiAccess(true))){alert('This board needs Web MIDI: Chrome on Android or a computer, or the EMWaver iPhone app. If Chrome asked, allow MIDI access.');return;}
     $('#needDev').hidden=true;

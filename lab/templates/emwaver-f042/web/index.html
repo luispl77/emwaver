@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e16">
+<title>EMWaver</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">EMWaver</div>
+  <button id="chip" class="chip" type="button" aria-live="polite"><i></i><span>No board</span></button>
+</header>
+
+<div id="banner" class="banner" hidden>
+  <p id="banner-text"></p>
+  <button id="btn-allow" class="primary big" type="button" hidden>Connect board</button>
+</div>
+
+<main>
+  <section class="card" id="board-card">
+    <h2>Board</h2>
+    <dl class="kv">
+      <dt>Status</dt><dd id="b-status">No board</dd>
+      <dt>Board</dt><dd id="b-board">—</dd>
+      <dt>Firmware</dt><dd id="b-fw">—</dd>
+      <dt>Name</dt><dd id="b-name">—</dd>
+      <dt>Chip ID</dt><dd id="b-uid">—</dd>
+    </dl>
+    <button id="btn-reconnect" class="small" type="button">Reconnect</button>
+  </section>
+
+  <!-- The one live control of the starter: the CC1101's signal level, receive only. Replace it with the app's own. -->
+  <section class="card" id="live-card">
+    <h2>Signal level <small>433.92 MHz, receive only</small></h2>
+    <div class="meter"><b id="rssi-now">—</b><span>dBm</span></div>
+    <div class="bar"><i id="rssi-bar"></i></div>
+    <button id="btn-live" class="primary big" type="button" disabled>Start</button>
+    <p class="note" id="live-note">Connect a board with a radio (EMWaver, ISM Waver, EMWaver Link).</p>
+  </section>
+
+  <section class="card" id="fw-card" hidden>
+    <h2>Firmware</h2>
+    <dl class="kv">
+      <dt>On the board</dt><dd id="u-running">—</dd>
+      <dt>In this app</dt><dd id="u-bundled">—</dd>
+    </dl>
+    <p class="hint" id="u-hint" hidden></p>
+    <button id="btn-update" class="primary big" type="button" hidden>Update firmware</button>
+    <button id="btn-pick" class="primary big" type="button" hidden>Select STM32 BOOTLOADER</button>
+    <button id="btn-find" class="small" type="button" hidden>Board stuck in update mode? Find it</button>
+    <progress id="u-prog" max="1" value="0" hidden></progress>
+    <div class="status" id="u-status"></div>
+  </section>
+
+  <section class="card">
+    <h2>Log</h2>
+    <pre id="log" class="log" aria-live="polite"></pre>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

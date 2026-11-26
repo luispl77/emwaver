@@ -95,7 +95,7 @@ Hardware:
   tested driver (emw.js) to copy from. Boards with native USB (STM32, RP2040) can be made USB-MIDI too; boards
   behind a USB-serial chip (most ESP32/ESP8266, Uno) cannot. An app.json "device": {"midi": [{"name": "…"}]}
   makes the lab's Connect and board chip use Web MIDI. Make pages phone-first: 390 px wide must work.
-- Four platforms, each with a skill that says how to compile, flash and run it, and a template to start from:
+- Five platforms, each with a skill that says how to compile, flash and run it, and a template to start from:
   read the skill before the first build for that board, and copy from its template rather than starting from nothing.
   - STM32 (Black Pill F411): the stm32 skill, template blackpill-rfid. arm-none-eabi-gcc and make; WebUSB DfuSe.
     Proven on hardware.
@@ -103,6 +103,9 @@ Hardware:
   - Arduino AVR (Uno, Nano): the arduino skill, template arduino-uno. arduino-cli; STK500v1 over Web Serial.
   - ESP8266 (NodeMCU, Wemos D1 mini): the esp8266 skill, template esp8266-nodemcu. arduino-cli; esptool-js over
     Web Serial.
+  - EMWaver boards (STM32F042: EMWaver, Link, Core, ISM Waver, Infrared Waver, GPIO Waver + RFID Waver): the emwaver
+    skill, template emwaver-f042. USB-MIDI (Web MIDI SysEx) to the board, WebUSB ROM DFU to update it; a page-only app
+    on the stock firmware first, firmware changes only when it cannot do the job.
   The ESP32, ESP8266 and AVR flashers are tested against simulated boards, not yet a real one: on a person's first flash of
   one, tell them it is the first real test and read what the board prints. Skills Support added since are in your
   skills too.
