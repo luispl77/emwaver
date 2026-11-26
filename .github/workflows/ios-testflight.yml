@@ -9,9 +9,8 @@ name: iOS TestFlight
 #          ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64
 # Build number: github.run_number + 10 (always above the live 1.0.2 build 4).
 
-# 2026-11-09 (Luís 36195): ios/ is the native EMWaver device app again, not the web shell; the device is frozen, so this
-# runs only by hand, and its shell-only steps (the MIDI bridge test, the WebKit delegate check) must go before it builds the
-# native app.
+# 2026-11-26 (Luís #hertz 62890): ios/ is the 1.1 web shell again (restored from 7333bb1a). Runs only by hand; it uploads to
+# TestFlight only, an App Store release waits for Luís's yes.
 on:
   workflow_dispatch:
 
