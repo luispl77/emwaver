@@ -56,6 +56,7 @@ ENTITY = "EMWaver SI"  # its identity on the boards: kept, so existing chats kee
 TITLE = "EMWaver"
 PLACEHOLDER = ("<!doctype html><meta charset=utf-8><title>Building</title><body style=\"background:#0a0f16;color:#8a96a8;"
                "font:15px system-ui;display:grid;place-items:center;height:100vh;margin:0\">EMWaver is building this app.</body>")
+BOARD_HOSTS = ("board.emwaver.ai",)  # the boards that sign people in through emwaver.ai (/auth/sign-in, Luís #hertz 64739)
 SESSION = "emw_session"  # the verified Access JWT, re-set by /login on path / so every route sees it
 TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
 AUD = os.environ.get("LAB_ACCESS_AUD", "")
@@ -528,6 +529,7 @@ class Lab:
         self.sessions_auth = auth.Sessions(state)
         self.guests = guests.Guests(state, self.sessions_auth.key)
         self.handoffs = {}  # one-time codes: the iOS app's sign-in in Safari (ASWebAuthenticationSession) handed to its web view
+        self.board_codes = {}  # one-time codes: an emwaver.ai sign-in handed to board.emwaver.ai (Luís #hertz 64739)
         self.access, self.sessions, self.lock = Access(TEAM, AUD), {}, threading.RLock()
 
     @staticmethod
@@ -917,6 +919,25 @@ class Handler(BaseHTTPRequestHandler):
             if not token or exp < time.time():
                 return self.send(302, "", headers=[("Location", "/signin")])
             return self.send(302, "", headers=[("Location", "/"), ("Set-Cookie", lab.sessions_auth.cookie(token))])
+        if path == "/auth/sign-in":  # board.emwaver.ai signs people in with their emwaver.ai account (Monte Lua's hand-off, Luís #hertz 64739)
+            back = urlsplit(str(args.get("return_to") or ""))
+            if back.scheme != "https" or back.hostname not in BOARD_HOSTS:
+                return self.send(400, "Unknown return address.")
+            if not user or guests.is_guest(user["email"]):  # sign in here first, then come back to this same address
+                return self.send(302, "", headers=[("Location", "/signin?next=" + quote(self.path, safe=""))])
+            now = time.time()
+            for k in [k for k, v in lab.board_codes.items() if v["exp"] < now]:
+                lab.board_codes.pop(k, None)
+            code = secrets.token_urlsafe(32)
+            lab.board_codes[code] = {"user": {"email": user["email"], "name": user.get("name") or ""}, "host": back.hostname,
+                                     "path": (back.path or "/") + ("?" + back.query if back.query else ""), "exp": now + 120}
+            return self.send(302, "", headers=[("Location", f"https://{back.hostname}/auth/complete?code={code}")])
+        if path == "/api/auth/handoff/exchange" and method == "POST":  # the board, server to server: the code for the email, once
+            got = lab.board_codes.pop(str((self.body(4096) or {}).get("code") or ""), None)
+            host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "").split(":")[0]
+            if not got or got["exp"] < time.time() or got["host"] != host:
+                return self.send(400, {"error": "bad or expired code"})
+            return self.send(200, {"user": got["user"], "targetPath": got["path"]})
         if path == "/logout":  # both doors: the Firebase session, and Access's (its own logout only when it was the door)
             via_access = not lab.sessions_auth.from_headers(self.headers) and lab.token(self.headers)
             return self.send(302, "", headers=[("Location", "/cdn-cgi/access/logout" if via_access else "/"),
