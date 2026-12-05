@@ -838,12 +838,16 @@ class Handler(BaseHTTPRequestHandler):
         blog = re.fullmatch(r"/blog(?:/([a-z0-9][a-z0-9-]{0,79}))?/?", path)
         if blog and blog[1] in RETIRED_POSTS:  # the other boards' posts, moved to lab/retired/blog (Luís, 5 Dec 2026)
             return self.send(301, "", headers=[("Location", "/blog")])
+        learn = re.fullmatch(r"/learn(?:/([a-z0-9][a-z0-9-]{0,79}))?/?", path)
+        if learn:  # the Link's lessons: plain pages in ui/pages/learn (Luís #68434, a learning platform around the Link)
+            return self.static(os.path.join(UI, "pages", "learn"), (learn[1] or "index") + ".html")
         if blog:  # the blog: plain pages in ui/pages/blog (Luís #62712)
             return self.static(os.path.join(UI, "pages", "blog"), (blog[1] or "index") + ".html")
         if path == "/robots.txt":
             return self.send(200, "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://emwaver.ai/sitemap.xml\n", "text/plain")
         if path == "/sitemap.xml":  # the public pages and the blog posts (the Device page is the Link's; no per-board pages)
-            pages = ["/", "/device", "/blog", "/pricing", "/terms", "/privacy"] + sorted(
+            pages = ["/", "/learn", "/device", "/blog", "/pricing", "/terms", "/privacy"] + sorted(
+                "/learn/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "learn")) if f.endswith(".html") and f != "index.html") + sorted(
                 "/blog/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "blog")) if f.endswith(".html") and f != "index.html")
             body = "".join(f"<url><loc>https://emwaver.ai{p}</loc></url>" for p in pages)
             return self.send(200, '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + body + "</urlset>", "application/xml")

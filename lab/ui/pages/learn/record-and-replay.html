@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Record and replay a remote · Learn · EMWaver</title>
+<meta name="description" content="On-off keying, fixed codes and rolling codes: why some 433 MHz remotes can be copied and others can't. Record one of your own with the EMWaver Link and play it back.">
+<link rel="canonical" href="https://emwaver.ai/learn/record-and-replay">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Record and replay a remote">
+<meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
+<link rel="icon" href="/ui/logo.png">
+<link rel="stylesheet" href="/ui/pages/page.css">
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/learn">Learn</a><a class="btn" href="/">Build something</a></header>
+<main>
+<article>
+<p class="updated">Lesson 4</p>
+<h1>Record and replay a remote</h1>
+<p class="lead">A simple 433 MHz remote sends the same pattern every time you press it. If you record the pattern, you can send it again.</p>
+
+<h2>On-off keying</h2>
+<p>Most cheap remotes use on-off keying (OOK): the transmitter is either sending the carrier or silent, much like the infrared remote in lesson 2, only with radio instead of light. The message is in how long each "on" and "off" lasts.</p>
+<p>The Link records this as a list of pulse lengths. Played back with the same timing on the same frequency, it looks to the receiver like the original remote.</p>
+
+<h2>Fixed codes and rolling codes</h2>
+<p>A <strong>fixed-code</strong> remote, like most remote power sockets, doorbells and older gates, always sends the same code. Replay works.</p>
+<p>A <strong>rolling-code</strong> remote, like car keys and most modern garage doors, sends a new code every press, worked out from a secret shared with the receiver. The receiver accepts each code once. A recording is already used, so replay does nothing. That is the whole point of rolling codes, and it is why you should not trust a fixed-code remote to guard anything important.</p>
+
+<h2>Try it</h2>
+<p>Use a remote and receiver that are yours, such as a remote power socket. Open the <strong>Sub-GHz scanner</strong>, connect your Link, and record while you press the remote's button. Then turn the socket off with the remote and play the recording from the app.</p>
+<p><a class="cta" href="/#lib=cc1101-sub-ghz">Open Sub-GHz scanner</a></p>
+<p>Only record and send signals for devices you own or are allowed to test, and keep within the radio rules where you live.</p>
+<p style="margin-top:28px"><a class="cta" href="/learn/build-your-own">Next: Build your own app</a></p>
+</article>
+</main>
+<footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
+</body>
+</html>

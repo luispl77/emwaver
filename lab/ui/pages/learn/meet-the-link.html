@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meet your Link · Learn · EMWaver</title>
+<meta name="description" content="What is on the EMWaver Link: an STM32F042 microcontroller, a 433 MHz radio, an infrared sender and receiver, and USB-C. How a web page talks to it.">
+<link rel="canonical" href="https://emwaver.ai/learn/meet-the-link">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Meet your Link">
+<meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
+<link rel="icon" href="/ui/logo.png">
+<link rel="stylesheet" href="/ui/pages/page.css">
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/learn">Learn</a><a class="btn" href="/">Build something</a></header>
+<main>
+<article>
+<p class="updated">Lesson 1</p>
+<h1>Meet your Link</h1>
+<p class="lead">The Link is a small computer with two ways to send and receive invisible signals: radio and infrared. Here is what each part does.</p>
+
+<h2>The parts</h2>
+<ul>
+<li><strong>The microcontroller</strong> (STM32F042). A tiny computer that runs one program, the firmware. It runs at 48 MHz and talks USB by itself, with no extra chip.</li>
+<li><strong>The radio</strong> (the silver module, a CC1101-class chip). It sends and receives around 433 MHz, the band used by garage remotes, weather sensors and doorbells. The small antenna stands at the corner.</li>
+<li><strong>The infrared receiver</strong>. It sees the flashes of light from a TV remote and turns them into on and off pulses the microcontroller can time.</li>
+<li><strong>The infrared LED</strong>. It flashes light you can't see, so the Link can act as a remote.</li>
+<li><strong>USB-C</strong>. One plug goes straight into your phone, one port takes a cable to a computer. USB also powers the board.</li>
+<li><strong>The boot switch</strong>. Held while you plug in, it starts the chip's built-in updater, so new firmware can always be written, even if a program goes wrong.</li>
+</ul>
+
+<h2>How a web page talks to it</h2>
+<p>The Link shows up as a USB-MIDI device, the same kind of device as a music keyboard. Phones and computers support that without drivers. A page asks the browser for the device with Web MIDI, then sends short messages: "start listening on 433.92 MHz", "send this infrared code". The Link answers the same way, with readings and captured signals.</p>
+<p>To change the firmware itself, the page uses WebUSB to talk to the chip's updater. That is how EMWaver can build a new program and put it on your Link from the browser.</p>
+
+<h2>Try it</h2>
+<p>Plug in your Link, open EMWaver and press <strong>Connect your Link</strong>. The Link's name appears next to the prompt.</p>
+<p style="margin-top:28px"><a class="cta" href="/learn/how-a-tv-remote-talks">Next: How a TV remote talks</a></p>
+</article>
+</main>
+<footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
+</body>
+</html>
