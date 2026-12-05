@@ -18,6 +18,23 @@ Remember: Blender can't see this box, so Blender work only happens on the rented
 
 34 s: ask how to wire an RC522 → the wiring table → seven Dupont wires go in on the breadboard as their rows tick → plug in → firmware, flash, wiring check → read card 83173580 → clone it onto the blank → "Cloned ✓".
 `rfid.json` is the timeline and copy. The screen is made with `screen.mjs frames --config rfid.json --page screen-rfid.html`; the textures with `python3 tex_rfid.py`; the 3D with `scene_rfid.py --tex DIR` (it execs `rfid_bench.py`); the encode with `encode.sh <aspect> 33.4 emwaver-rfid 31`.
+
+### The EMWaver cut (Luís, 2026-12-05)
+
+The same 34 s story, beats and camera with the EMWaver board (STM32F042, in its clear case) instead of the Black Pill. The RC522 stands in the half breadboard by its 8-pin header (row f, columns 13–20; the module lies over the front half and past the front edge, where the cards land); seven male-to-male jumpers go from row i to the board's 2x4 female GPIO header CN1; the board lies on the desk right of the breadboard, and a USB-C cable from the laptop plugs into its edge receptacle (USB2; the case has a cut-out there and a window over CN1).
+Wiring (rfid_emw.json `wires`, `pin` = CN1 pin): SDA→3 PB6 (yellow), SCK→5 PA5 (green), MOSI→6 PA7 (blue), MISO→7 PA6 (purple), RST→8 PB7 (white), 3.3V→2 (red), GND→1 (black); IRQ open. CN1's pin 1 is from the pick-and-place pad (14.8, 32.6) mm: odd pins on the row toward the USB end, pins 1/2 the column toward the antenna tab's side.
+- `rfid_emw.json`: the timeline (rfid.json's) and the copy: the board named "EMWaver", Home's current lead, "Connect your EMWaver", "Works with the EMWaver board". `screen-rfid.html` takes these optional keys (`lead`, `connect`, `dfuLink`, `works`, `appStatus`, a wire's `board`); without them (rfid.json) it draws the old film unchanged.
+- `tex_rfid_emw.py [OUT]`: the bench textures (a real half-size breadboard layout, the RC522, the cards) and runs `tex_link.py OUT` for the board → `.vidwork/blender-rfid-emw/tex/`.
+- `scene_rfid_emw.py` (the laptop, cable, lights and camera of scene_rfid.py) execs `rfid_emw_bench.py` (breadboard, RC522, the EMWaver board built like scene_ir.py's Link with CN1's sockets placed from the Gerber, jumpers, cards). Frames on disk are skipped, so a dead run restarts.
+- `.vidwork/blender-rfid-emw/dryrun.py`: a top and front view of the bench without Blender (jumper spans and heights, the reader, the case).
+```
+python3 scripts/media/blender/tex_rfid_emw.py
+node scripts/media/blender/screen.mjs frames --config rfid_emw.json --page screen-rfid.html     # -> .vidwork/blender-rfid-emw/screen/
+# on the box, in /opt/work/rfe: scene_rfid_emw.py rfid_emw_bench.py rfid_emw.json encode.sh; tex/ screen/
+/opt/blender/blender -b -P scene_rfid_emw.py -- --screen screen --tex tex --out out --aspect 16x9 --samples 96 --pct 100
+ln -sfn /opt/work/rfe/out /opt/work/out; bash encode.sh 16x9 33.4 emwaver-rfid-emw 31
+```
+On 2026-12-05 download.blender.org answered 403 to the rented box; `mirror.clarkson.edu/blender/release/` worked (`.vidwork/blender-rfid-emw/setup2.sh`).
 The cut is on R2 at `lab/blender-rfid1/` (masters, web cuts and posters). Blink's masters are in `lab/blender1/` too.
 
 ## Tesla charge-port film (Luís, 2026-11-08)

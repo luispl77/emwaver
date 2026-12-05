@@ -395,10 +395,12 @@ if A.aspect == "9x16":
     WIDE_AIM = CC + (SC - CC) * 0.38 + V((0, 0, -0.03))
     W0 = shot(CC + V((-0.10, -0.44, 0.32)), WIDE_AIM, 40.0, 30.0)
     W1 = shot(CC + V((-0.09, -0.41, 0.30)), WIDE_AIM, 40.0, 30.0)
-    WR = shot(WC + V((-0.05, -0.15, 0.15)), WC, 9.0, 40.0)
-    WR2 = shot(WC + V((-0.04, -0.14, 0.14)), WC, 9.0, 40.0)
-    PG = shot(SEAT + V((-0.05, -0.20, 0.095)), SEAT + V((0.006, 0.012, 0)), 11.0, 40.0)
-    PG2 = shot(SEAT + V((-0.045, -0.185, 0.088)), SEAT + V((0.006, 0.012, 0)), 11.0, 40.0)
+    WC9 = WC + V((-0.004, -0.012, -0.004))         # a little toward the reader: the jumpers and the RC522 fill the frame
+    WR = shot(WC9 + V((-0.05, -0.15, 0.15)), WC9, 9.0, 40.0)
+    WR2 = shot(WC9 + V((-0.04, -0.14, 0.14)), WC9, 9.0, 40.0)
+    # (the plug shots lean left of the seat so the status LED by the face plug is in frame when it lights)
+    PG = shot(SEAT + V((-0.05, -0.20, 0.095)), SEAT + V((-0.006, 0.012, 0)), 11.0, 40.0)
+    PG2 = shot(SEAT + V((-0.045, -0.185, 0.088)), SEAT + V((-0.006, 0.012, 0)), 11.0, 40.0)
     RD = shot(RCC + V((-0.06, -0.19, 0.19)), RCC, 11.0, 40.0)
     RD2 = shot(RCC + V((-0.055, -0.18, 0.18)), RCC, 11.0, 40.0)
     S1, S1b, S2, S2b, S3, S4 = SCc, SCc2, SCc, SCc2, SCa, SCa
@@ -410,8 +412,8 @@ else:
     W1 = shot(CC + V((-0.195, -0.40, 0.215)), WIDE_AIM, 40.0, 35.0)
     WR = shot(WC + V((-0.06, -0.13, 0.12)), WC, 9.0, 50.0)
     WR2 = shot(WC + V((-0.05, -0.12, 0.11)), WC, 9.0, 50.0)
-    PG = shot(SEAT + V((-0.075, -0.19, 0.068)), SEAT + V((0.022, 0.012, 0)), 11.0, 50.0)
-    PG2 = shot(SEAT + V((-0.068, -0.175, 0.062)), SEAT + V((0.022, 0.012, 0)), 11.0, 50.0)
+    PG = shot(SEAT + V((-0.075, -0.19, 0.068)), SEAT + V((0.004, 0.012, 0)), 11.0, 50.0)
+    PG2 = shot(SEAT + V((-0.068, -0.175, 0.062)), SEAT + V((0.004, 0.012, 0)), 11.0, 50.0)
     RD = shot(RCC + V((-0.08, -0.18, 0.15)), RCC, 11.0, 50.0)
     RD2 = shot(RCC + V((-0.072, -0.168, 0.14)), RCC, 11.0, 50.0)
     S1, S1b, S2, S2b, S3, S4 = SC1, SC2, SC1, SC2, SC1, SC2
