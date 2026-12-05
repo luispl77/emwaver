@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>EMWaver — describe it, plug it in, it builds the rest</title>
-<meta name="description" content="Plug in an Arduino, ESP32, STM32 or Raspberry Pi Pico and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
+<title>EMWaver Link — learn radio and infrared by building</title>
+<meta name="description" content="Plug the EMWaver Link into your computer or phone and say what you want to try: 433 MHz radio, infrared, GPIO. EMWaver writes the firmware and the app, flashes it, and explains how it works.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EMWaver">
-<meta property="og:title" content="EMWaver — describe it, plug it in, it builds the rest">
-<meta property="og:description" content="Plug in an Arduino, ESP32, STM32 or Raspberry Pi Pico and describe it. EMWaver writes the firmware and the app, and flashes it from this page.">
+<meta property="og:title" content="EMWaver Link — learn radio and infrared by building">
+<meta property="og:description" content="Plug the EMWaver Link into your computer or phone and say what you want to try: 433 MHz radio, infrared, GPIO. EMWaver writes the firmware and the app, flashes it, and explains how it works.">
 <meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/ui/logo.png">
@@ -178,6 +178,7 @@ body[data-auth="in"] #home .sub{display:none}
 .hint{font-size:12px;color:var(--inkFade);text-align:center;line-height:1.45}
 #works{display:inline-flex;align-items:center;gap:12px}
 #works img{height:14px;width:auto;opacity:.75}
+#works a,#topWorks a{color:inherit;font-weight:600;text-decoration:none}#works a:hover,#topWorks a:hover{text-decoration:underline}
 #tplList{display:flex;flex-direction:column;align-items:center}
 .pills{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
 .pills .from{font-size:13px;color:var(--inkFade);margin-right:2px}
@@ -919,8 +920,8 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <div class="cbg" aria-hidden="true"></div>
   <div class="ccard">
     <div class="clogo"><img src="/ui/logo.png" alt=""><span>EMWaver</span></div>
-    <svg class="cdiag" id="cdiag" viewBox="-2 0 474 166" role="img" aria-label="You plug an STM32, ESP32, Arduino or Raspberry Pi Pico board into your computer; a neural network writes the firmware, flashes it and runs it."></svg>
-    <p class="cbody">Plug a microcontroller into your computer and say what you want it to do. <span class="agentName">EMWaver</span>, an AI, writes the firmware and the app, flashes the board and runs it, all from this page.</p>
+    <svg class="cdiag" id="cdiag" viewBox="-2 0 474 166" role="img" aria-label="You plug the EMWaver Link into your computer or phone; a neural network writes the firmware, flashes it and runs it."></svg>
+    <p class="cbody">Plug the EMWaver Link into your computer or phone and say what you want to try. <span class="agentName">EMWaver</span>, an AI, writes the firmware and the app, flashes the Link, runs it, and explains how it works.</p>
     <p class="cnote">EMWaver is for educational purposes only. Use it on hardware, radios and cards you own or are authorised to test, and within the law where you are. What the AI writes can be wrong: check it before you rely on it.</p>
     <button type="button" class="cagree" id="cAgree">I agree</button>
   </div>
@@ -939,7 +940,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <span id="appTitle"></span>
   <span id="libBar"><span id="libBarT"></span><button type="button" class="btn sm primary" id="libBarCopy" title="Your own copy: plug in your board, and EMWaver builds and changes it for you">Make my copy</button><button type="button" class="btn sm" id="libBarInfo" title="About this app" aria-label="About this app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span>
   <div class="sp"></div>
-  <div id="topLinks"><div id="topWorks" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"><img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico"></div><nav><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
+  <div id="topLinks"><div id="topWorks"><span>Built for the</span><a href="/device">EMWaver Link</a></div><nav><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
   <button type="button" class="btn sm" id="chatToggle" aria-pressed="true" title="Hide chat" aria-label="Hide chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="pane" x="14.5" y="4" width="6.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/></svg></button>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
   <span id="modelPill" class="none">no model</span>
@@ -974,16 +975,16 @@ body.entering #top{animation:homeRise .7s ease .5s both}
         <div id="homeLib" hidden><div id="shelfHead"><span>From the library</span><span class="shr"><button type="button" id="libAll" aria-haspopup="dialog">See all ›</button></span></div><div id="libShelf"></div></div>
         <div id="lead">
           <h1>What do you want to build?</h1>
-          <p class="sub">Plug in an Arduino, ESP32, STM32 or Raspberry Pi Pico. <span class="agentName">EMWaver</span> writes it and flashes it.</p>
+          <p class="sub">Plug in your EMWaver Link: 433 MHz radio, infrared, GPIO. <span class="agentName">EMWaver</span> builds it, flashes it and explains how it works.</p>
           <div id="plan" hidden aria-live="polite"><div class="who"><span class="agentName">EMWaver</span>'s plan</div><div class="md" id="planBody"></div></div>
         </div>
         <div id="dock">
           <form id="build">
             <div class="panel">
-              <textarea id="want" rows="3" placeholder="e.g. Blink the LED on my board and show a button in the app to change the speed." autocomplete="off" aria-label="What do you want to build?"></textarea>
+              <textarea id="want" rows="3" placeholder="e.g. Read the codes from my TV remote and show them in the app." autocomplete="off" aria-label="What do you want to build?"></textarea>
               <div id="buildRow">
-                <button type="button" class="btn" id="connectBtn">Connect your board</button>
-                <button type="button" class="linkbtn" id="dfuBtn" title="STM32 in DFU, or a Raspberry Pi Pico held in BOOTSEL: pick it from the USB list">In DFU or BOOTSEL?</button>
+                <button type="button" class="btn" id="connectBtn">Connect your Link</button>
+                <button type="button" class="linkbtn" id="dfuBtn" title="A Link started with its boot switch held: pick it from the USB list">In DFU?</button>
                 <button type="button" class="linkbtn" id="libLink" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>or start from an app</button>
                 <span id="boardChip"></span>
                 <span id="boardMsg" role="status"></span>
@@ -995,7 +996,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
           </form>
           <div id="tplSec" hidden><div id="tplList"></div></div>
           <footer id="foot">
-            <div id="works" aria-label="Works with"><span>Works with</span><img src="/ui/logos/arduino.svg" alt="Arduino"><img src="/ui/logos/stmicroelectronics.svg" alt="STM32"><img src="/ui/logos/espressif.svg" alt="ESP32"><img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico"></div>
+            <div id="works"><span>Built for the</span><a href="/device">EMWaver Link</a></div>
             <nav><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
           </footer>
         </div>
@@ -1230,7 +1231,7 @@ function renderTopApps(){
 }
 /* which MCU an app is for, from its board line (app.json "board"): a short name and a family colour */
 const MCU=[[/rp2350|pico\s*2(?!\d)/i,'RP2350','rp'],[/rp2040|\bpico\b/i,'Pi Pico','rp'],[/esp32[-\s]?s3/i,'ESP32-S3','esp'],[/esp32[-\s]?c3/i,'ESP32-C3','esp'],
-  [/esp32[-\s]?c6/i,'ESP32-C6','esp'],[/esp32/i,'ESP32','esp'],[/esp8266|nodemcu|wemos|d1 mini/i,'ESP8266','esp'],[/emwaver/i,'EMWaver','emw'],
+  [/esp32[-\s]?c6/i,'ESP32-C6','esp'],[/esp32/i,'ESP32','esp'],[/esp8266|nodemcu|wemos|d1 mini/i,'ESP8266','esp'],[/emwaver/i,'Link','emw'],
   [/stm32|black\s?pill|blue\s?pill|nucleo/i,'STM32','stm'],[/\buno\b|\bnano\b|\bmega\b|arduino|atmega|avr/i,'Arduino','avr']];
 function mcuOf(board){const b=String(board||'');if(!b)return null;   // the family named first wins ("ESP32 / ESP32-S3" is ESP32)
   let m=null,at=1e9;for(const x of MCU){const r=x[0].exec(b);if(r&&r.index<at){m=x;at=r.index;}}
@@ -1772,7 +1773,7 @@ $('#saveTpl').onclick=async()=>{
 
 /* ---------- arrival: connect a board, build ---------- */
 const BOARD_IDS=[
-  ['0483:df11','STM32 in DFU bootloader'],['0483:5740','STM32 USB serial (lab firmware)'],
+  ['0483:5740','EMWaver Link'],['0483:df11','EMWaver Link in DFU'],
   ['0483:374b','ST-LINK'],['0483:3748','ST-LINK'],
   ['2341:0043','Arduino Uno'],['2341:0001','Arduino Uno'],
   ['2341:0042','Arduino Mega 2560'],['2341:0010','Arduino Mega 2560'],
@@ -1808,7 +1809,8 @@ function describe(vid,pid,api,productName){
   const known=hasIds&&!name.startsWith('Unknown USB device');
   const chip=[name].concat(known&&ids?[ids]:[]).concat([api]).join(' · ');
   const text='Board connected: '+name+' ('+(ids?ids+', ':'')+api+')';
-  return {name,ids,api,text,chip,title:productName?'Product name: '+productName:''};
+  const link=ids==='0483:5740'||ids==='0483:df11';   // EMWaver works with the Link only (Luís #68434)
+  return {name,ids,api,text,chip,link,title:productName?'Product name: '+productName:''};
 }
 async function identify(kind){
   renderBoard('',false);
@@ -1819,8 +1821,12 @@ async function identify(kind){
       const i=(port&&port.getInfo&&port.getInfo())||{};
       b=describe(i.usbVendorId,i.usbProductId,'Web Serial');
     }else{
-      const d=await navigator.usb.requestDevice({filters:[]});
+      const d=await navigator.usb.requestDevice({filters:[{vendorId:0x0483}]});
       b=describe(d.vendorId,d.productId,'WebUSB',d.productName);
+    }
+    if(!b.link){   // another board: EMWaver builds for the Link only (Luís #68434)
+      visit('board',{board:(b.name||'unknown board')+' (not a Link)'});
+      renderBoard('EMWaver works with the EMWaver Link only.',true);return;
     }
     board=b;renderBoard();updateBuild();
     visit('board',{board:(b.name||'unknown board')+(b.chip?' ('+b.chip+')':'')+' via '+(kind==='serial'?'serial':'USB')});
@@ -1836,18 +1842,18 @@ async function identify(kind){
   if(!hasS&&!hasU){   // a phone, or Safari/Firefox: build the same; the board is plugged in later, on a computer (Luís 27479)
     $('#connectBtn').hidden=true;$('#dfuBtn').hidden=true;
     const midi=!!(window.emwNative||navigator.requestMIDIAccess);   // the iPhone app (Core MIDI bridge), or a MIDI-only browser
-    const m=$('#boardMsg');m.textContent=midi?'USB-MIDI boards (like the EMWaver) plug straight into this phone; others on a computer with Chrome.':'Plug in the board later, on a computer with Chrome or Edge.';m.style.whiteSpace='normal';
+    const m=$('#boardMsg');m.textContent=midi?'Your Link plugs straight into this phone.':'Plug in your Link later, on a computer with Chrome or Edge.';m.style.whiteSpace='normal';
     return;
   }
   if(!hasU)$('#dfuBtn').hidden=true;
-  $('#connectBtn').onclick=()=>identify(hasS?'serial':'usb');
+  $('#connectBtn').onclick=()=>identify(hasU?'usb':'serial');   // the Link is USB-MIDI: WebUSB lists it, Web Serial does not
   $('#dfuBtn').onclick=()=>identify('usb');
 })();
 // Tells EMWaver the request came from a browser that cannot reach a board, so it builds anyway and says where to flash.
 function noUsbNote(){
   if(navigator.usb||navigator.serial)return '';
   const ua=navigator.userAgent,kind=/iPhone|iPod/.test(ua)?'an iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'an iPad':/Android/.test(ua)?'an Android phone':'a browser';
-  if(window.emwNative)return 'Sent from the EMWaver iPhone app: only USB-MIDI boards connect here (iOS allows nothing else). If the board can do class-compliant USB-MIDI (STM32 with USB, RP2040, the EMWaver), make the firmware speak MIDI SysEx and the page use Web MIDI; otherwise build anyway and say to flash and use it from a computer or Android with Chrome.';
+  if(window.emwNative)return 'Sent from the EMWaver iPhone app: only USB-MIDI boards connect here (iOS allows nothing else). The EMWaver Link is USB-MIDI: its page uses Web MIDI, which works here; otherwise build anyway and say to flash and use it from a computer or Android with Chrome.';
   return 'Sent from '+kind+' without WebUSB or Web Serial: no board can be connected here.';
 }
 const want=$('#want');
@@ -2916,7 +2922,7 @@ function openPlan(note){
     '<button class="pl-x" id="plX" aria-label="Close">'+X_SVG+'</button></div>';
   if(note)h+='<p class="pl-msg" style="margin:0 0 12px">'+esc(note)+'</p>';
   h+='<div class="pl-price"><b>'+esc(price[0].trim())+'</b><span>/ '+esc((price[1]||'month').trim())+'</span></div><div class="pl-vat">VAT included where it applies</div>'+
-    '<ul class="pl-list"><li>'+esc(agentName())+' writes your firmware and the web app that drives it</li><li>Arduino, ESP32, STM32 and Raspberry Pi Pico builds, compiled on our servers</li>'+
+    '<ul class="pl-list"><li>'+esc(agentName())+' writes your firmware and the web app that drives it</li><li>Apps for your EMWaver Link: 433 MHz radio, infrared and GPIO, compiled on our servers</li><li>Every app explained: what the signal is and how it works</li>'+
     '<li>Flash and talk to your board from the browser, nothing to install</li><li>Unlimited apps, each with its own chat and history</li><li>A monthly allowance that covers regular building, renewed every month</li></ul>'+
     '<div class="pl-facts"><span>Billed monthly</span><span>Cancel any time</span><span>14-day refund</span></div>';
   const why=isAdmin()?'You are an admin: you build without a plan.':live?'':!p.open?'Subscriptions open soon. Early access is by invitation.':'';
@@ -3109,7 +3115,7 @@ function renderSettings(){
   g+='<rect x="45" y="68" width="16" height="16" fill="none" stroke="'+INK+'" stroke-width="1"/><circle cx="76" cy="70" r="1.8" fill="#ff5c6e"/>';
   g+='<rect x="84" y="71" width="9" height="10" fill="none" stroke="'+INK+'" stroke-width="1"/>';
   g+='<path d="M93 76 C110 76 112 76 131 76" fill="none" stroke="'+INK+'" stroke-width="1.6" stroke-opacity=".8"/>';
-  g+='<text x="64" y="108" text-anchor="middle" font-size="8.5" fill-opacity=".8">STM32 · ESP32 · ARDUINO</text>';
+  g+='<text x="64" y="108" text-anchor="middle" font-size="8.5" fill-opacity=".8">EMWAVER LINK</text>';
   g+='<text x="64" y="158" text-anchor="middle" font-size="11" class="cap">YOU PLUG IN</text>';
   g+='<line x1="131" y1="76" x2="144" y2="76" stroke="'+INK+'" stroke-opacity=".5"/>';
   cols.slice(0,-1).forEach((c,l)=>c.forEach(a=>cols[l+1].forEach(b=>{g+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="rgba(214,236,248,.2)" stroke-width=".8"/>';})));

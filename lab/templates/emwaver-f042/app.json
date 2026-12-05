@@ -1,6 +1,6 @@
 {
-  "title": "EMWaver (STM32F042)",
-  "description": "Starter for the EMWaver boards (EMWaver, Link, Core, ISM Waver, Infrared Waver, GPIO Waver + RFID Waver): connect over USB-MIDI, board and firmware info, live 433.92 MHz signal level on radio boards, firmware update over WebUSB ROM DFU.",
-  "board": "EMWaver (STM32F042)",
+  "title": "EMWaver Link starter",
+  "description": "Connect your Link over USB-MIDI, see its board and firmware, watch the 433.92 MHz signal level live, and update its firmware from the page.",
+  "board": "EMWaver Link (STM32F042)",
   "device": { "midi": [{ "name": "EMWaver" }], "usb": [{ "vendorId": 1155, "productId": 57105 }] }
 }

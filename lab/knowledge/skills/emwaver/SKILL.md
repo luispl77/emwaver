@@ -1,9 +1,16 @@
 ---
 name: emwaver
-description: The EMWaver boards (STM32F042G6U6: EMWaver, EMWaver Link, EMWaver Core, ISM Waver, Infrared Waver, GPIO Waver + RFID Waver) — a page-only app over USB-MIDI on the stock firmware first; firmware changes compiled here with arm-none-eabi-gcc and make, flashed from the page over WebUSB ROM DFU. Read before any work on an EMWaver board.
+description: The EMWaver Link (STM32F042G6U6 + E07-400M10S CC1101-class 433 MHz radio + IR, USB-C), the one board EMWaver builds for (the older F042 boards it shares its firmware with are covered too) — a page-only app over USB-MIDI on the stock firmware first; firmware changes compiled here with arm-none-eabi-gcc and make, flashed from the page over WebUSB ROM DFU. Read before any work on an EMWaver board.
 ---
 
-# EMWaver boards in the lab
+# The EMWaver Link in the lab
+
+The EMWaver Link is the board EMWaver builds for: STM32F042G6U6 (48 MHz, native USB on USB-C), an EBYTE
+E07-400M10S CC1101-class 433 MHz radio with its antenna (PA2 GDO0, PA3 GDO2, PA4 NSS, PA5 SCK, PA6 MISO, PA7 MOSI),
+an IR receiver on PA0 (`IR_RX`) and an IR LED driver on PA1 (`IR_TX`), PB6/PB7 exposed where routed, and an onboard
+boot/DFU switch (BOOT0). It talks USB-MIDI and is updated over WebUSB ROM DFU. Its README, schematic and pinout are in
+`/src/emwaver/hardware/emwaver-link/`. The older F042 boards (EMWaver Core, ISM Waver, Infrared Waver, GPIO Waver +
+RFID Waver) run the same firmware and are in the table at the end, for people who already have one.
 
 **Start from the template:** `/src/emwaver/lab/templates/emwaver-f042/`. A working starter: connects over Web MIDI,
 shows board, firmware and chip ID, one live control (433.92 MHz signal level on radio boards, receive only), a log, and
@@ -130,9 +137,9 @@ Waver and Infrared Waver are power, GDO0 and IR indicators).
 
 | Board (`BOARD_GET`) | What is wired | Notes |
 | --- | --- | --- |
+| **EMWaver Link** (should read as `ism-waver`) | E07 / CC1101-class module: PA2 GDO0, PA3 GDO2, PA4 NSS, PA5-PA7 SPI; IR: PA0 IR_RX, PA1 IR_TX (README and schematic agree); PB6, PB7 exposed where routed | Its PA0 is the IR receiver's output, which idles high, so by the firmware's probe it is `ism-waver` (not seen on hardware) and the stock apps send no IR. IR on the stock firmware: capture with the sampler on pin 0, send with TRANSMIT on pin 1 (unconfirmed on hardware). |
 | **EMWaver** merged board (`emwaver`) | PA0 IR_TX (TIM2 CH1), PA1 IR_RX, PA2 GDO0, PA3 GDO2, PA4 NSS, PA5 SCK, PA6 MISO, PA7 MOSI (CC1101, 433 MHz) | In design, not ordered. On the 2026-10-09 layout IR is **not wired to the MCU**; until it is, it answers `ism-waver` and has no IR. |
 | **ISM Waver** (`ism-waver`) | CC1101: PA2 GDO0, PA3 GDO2, PA4 NSS, PA5 SCK, PA6 MISO (GDO1), PA7 MOSI; PB0 VCTL | 315 and 433 MHz paths; the firmware drives VCTL low = 433 MHz and has no opcode to change it, so 315 MHz needs a firmware change (VCTL high = 315 is unconfirmed). PA2 is GDO0: never send IR there. |
-| **EMWaver Link** (should read as `ism-waver`) | E07 / CC1101-class module: PA2 GDO0, PA3 GDO2, PA4 NSS, PA5-PA7 SPI; IR: PA0 IR_RX, PA1 IR_TX (README and schematic agree); PB6, PB7 exposed where routed | Its PA0 is the IR receiver's output, which idles high, so by the firmware's probe it is `ism-waver` (not seen on hardware) and the stock apps send no IR. IR on the stock firmware: capture with the sampler on pin 0, send with TRANSMIT on pin 1 (unconfirmed on hardware). |
 | **EMWaver Core** (should read as `infrared-waver`; with a CC1101 module on CN1, `ism-waver`) | IR receiver + IR LED driver; CN1 2x4 (VCC, GND, NSS, SCK, MOSI, MISO, GDO0, GDO2-style) and U4 1x8 (VCC, PB6, BOOT0, MISO, MOSI, NSS, SCL, PB7) headers; PA4 NSS, PA5-PA7 SPI, PB6/PB7 | **IR pins unconfirmed:** its README says PA1 IR_RX / PA2 IR_TX, its schematic labels PA0 IR_RX / PA1 IR_TX. The firmware sends IR on PA2 for `infrared-waver`. Check the schematic with the person before IR work; header pin order is not confirmed either. |
 | **Infrared Waver** (`infrared-waver`) | PA1 IR_RX (receiver, active low, sampled with no pull), PA2 IR_TX (TIM2 CH3, AO3400A LED driver); onboard DFU switch | README, schematic and firmware agree. Transmit at low duty first. |
 | **GPIO Waver** (`infrared-waver` alone, `rfid-waver` with the RFID Waver) | U4 1x7: 1 PA7 MOSI, 2 PA6 MISO, 3 PA5 SCK, 4 PA4 NSS, 5 PA3, 6 GND, 7 +5V. U2 1x8: 1 PA2, 2 VCC 3.3 V, 3 BOOT0, 4 PB7, 5 PB6, 6 PA14 SWCLK, 7 PA13 SWDIO, 8 GND. Pin 1 is the dotted end. | From `docs/rfid-gpio-waver.md` (schematic). Stock outputs: PA2, PA4, PB6, PB7 via PWM 0/4095 (PA3 input only, through the sampler). UART/I2C/ADC on these pins need firmware. 3.3 V logic. |

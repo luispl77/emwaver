@@ -82,6 +82,11 @@ OPENROUTER = "https://openrouter.ai/api/v1"
 LIVE = ("active", "trialing", "past_due")  # past_due: Stripe is still retrying the card
 UI = os.path.join(LAB, "ui")
 TEMPLATES = os.path.join(LAB, "templates")
+LINK_TEMPLATES = {"emwaver-f042"}  # the site is Link-only (Luís #68434); the other templates stay for the flasher tests
+# Blog posts about the boards EMWaver no longer covers (it is the EMWaver Link only, Luís 5 Dec 2026): moved to
+# lab/retired/blog, their URLs answer 301 to /blog.
+RETIRED_POSTS = {"program-arduino-uno-from-browser", "program-esp32-from-browser", "program-esp8266-from-browser",
+                 "program-raspberry-pi-pico-from-browser", "program-stm32-black-pill-from-browser"}
 # Firmware builds at once on this machine, everyone together (Luís 29719; lab/bin/lab-build): a core left for the Lab
 # and the agents. LAB_BUILD_SLOTS overrides.
 BUILD_SLOTS = int(os.environ.get("LAB_BUILD_SLOTS") or max(1, (os.cpu_count() or 2) - 1))
@@ -812,30 +817,38 @@ class Handler(BaseHTTPRequestHandler):
             return console.route(self, path, args, method, user)
         # Public: the page itself (it asks what to build before anyone signs in) and the templates.
         if path == "/" or path.startswith("/ui/"):
+            rel = os.path.normpath(unquote(path[4:])) if path.startswith("/ui/") else ""
+            if (rel == "pages" or rel.startswith("pages/")) and not rel.endswith((".css", ".js", ".woff2")):
+                return self.send(404, "not found")  # the pages have their own routes; the retired board pages stay unreachable
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
         dev = re.fullmatch(r"/device(?:/([A-Za-z0-9_-]{1,40}))?/?", path)
-        if dev:  # the old website's Device pages, back as static pages: the lineup and one page per board (Luís: "pull the old website")
-            return self.static(os.path.join(UI, "pages", "device"), (dev[1] or "index") + ".html")
+        if dev:  # one board, the EMWaver Link: /device is its page; every old /device/<board> goes there (Luís, 5 Dec 2026)
+            if dev[1]:  # the other boards' pages stay on disk in ui/pages/device but are not served
+                return self.send(301, "", headers=[("Location", "/device")])
+            return self.static(os.path.join(UI, "pages", "device"), "emwaver.html")
         if path.rstrip("/") == "/hardware":  # the short-lived /hardware lineup is the Device page again
             return self.send(302, "", headers=[("Location", "/device")])
         if path.rstrip("/") in ("/pricing", "/terms", "/privacy"):  # the Lab's own text pages (the old static site's are retired)
             return self.static(os.path.join(UI, "pages"), path.strip("/") + ".html")
         hwf = re.fullmatch(r"/hardware/files/([a-z0-9-]{1,40})/([A-Za-z0-9_.-]{1,120}\.(?:pdf|zip|csv|stl))", path)
-        if hwf:  # each board's build files (Gerbers, BOM, pick and place, schematic, PCB, case) from the repo's hardware/ (Luís #62960)
+        if hwf:  # the Link's build files (Gerbers, BOM, pick and place, schematic, PCB, case) from the repo's hardware/ (Luís #62960)
+            if hwf[1] != "emwaver-link":  # the other boards' files are not served (Luís, 5 Dec 2026)
+                return self.send(404, "not found")
             return self.static(os.path.join(os.path.dirname(LAB), "hardware", hwf[1]), hwf[2])
         blog = re.fullmatch(r"/blog(?:/([a-z0-9][a-z0-9-]{0,79}))?/?", path)
+        if blog and blog[1] in RETIRED_POSTS:  # the other boards' posts, moved to lab/retired/blog (Luís, 5 Dec 2026)
+            return self.send(301, "", headers=[("Location", "/blog")])
         if blog:  # the blog: plain pages in ui/pages/blog (Luís #62712)
             return self.static(os.path.join(UI, "pages", "blog"), (blog[1] or "index") + ".html")
         if path == "/robots.txt":
             return self.send(200, "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://emwaver.ai/sitemap.xml\n", "text/plain")
-        if path == "/sitemap.xml":  # the public pages, the blog posts and the Library apps
+        if path == "/sitemap.xml":  # the public pages and the blog posts (the Device page is the Link's; no per-board pages)
             pages = ["/", "/device", "/blog", "/pricing", "/terms", "/privacy"] + sorted(
-                "/device/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "device")) if f.endswith(".html") and f != "index.html") + sorted(
                 "/blog/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "blog")) if f.endswith(".html") and f != "index.html")
             body = "".join(f"<url><loc>https://emwaver.ai{p}</loc></url>" for p in pages)
             return self.send(200, '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + body + "</urlset>", "application/xml")
         if path == "/api/apps" and not user:
-            return self.send(200, {"apps": [], "templates": lab.listed(TEMPLATES)})
+            return self.send(200, {"apps": [], "templates": [t for t in lab.listed(TEMPLATES) if t.get("name") in LINK_TEMPLATES]})
         if path == "/api/library":  # public: the app library (Luís 29798)
             return self.send(200, lab.library.public())
         libd = re.fullmatch(r"/api/library/app/([a-z0-9][a-z0-9-]{0,39})", path)
@@ -963,7 +976,7 @@ class Handler(BaseHTTPRequestHandler):
                    if (e.get("from") or {}).get("who") == who}
             for a in apps:
                 a["lib"] = a["lib"] or src.get(a["name"], "")
-            return self.send(200, {"apps": apps, "templates": lab.listed(TEMPLATES)})
+            return self.send(200, {"apps": apps, "templates": [t for t in lab.listed(TEMPLATES) if t.get("name") in LINK_TEMPLATES]})
         admin, bill = user["role"] == "admin", lab.billing
         if path == "/api/me":
             lg, plan = lab.logins, bill.plan(user["email"])
