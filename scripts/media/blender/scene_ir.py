@@ -702,7 +702,7 @@ if LINK:      # the Link's parts take their colour from the photo straight above
         m.node_tree.links.new(mp.outputs["Vector"], im.inputs["Vector"])
         m.node_tree.links.new(im.outputs["Color"], bsdf(m).inputs["Base Color"])
         return m
-    KIND.update({"e07pcb": photo_mat("link_e07pcb", 0.45), "e07": photo_mat("link_can", 0.3, metal=0.55),
+    KIND.update({"e07pcb": photo_mat("link_e07pcb", 0.45), "e07": photo_mat("link_can", 0.3, metal=0.3),
                  "ant": photo_mat("link_ant", 0.4, coat=0.3), "hdr": photo_mat("link_hdr", 0.55), "hdrh": photo_mat("link_hdrh", 0.55),
                  "usbc": photo_mat("link_usbc", 0.28, metal=0.8), "sw": photo_mat("link_sw", 0.3, metal=0.7),
                  "irrx": photo_mat("link_irrx", 0.35), "irled": photo_mat("link_irled", 0.2, coat=0.6),

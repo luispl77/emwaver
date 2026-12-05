@@ -1,0 +1,69 @@
+{
+  "note": "The RFID film's EMWaver cut (Luís, 2026-12-05): rfid.json's story and timeline with the EMWaver board (STM32F042, in its clear case) instead of the Black Pill. The RC522's header stands in the breadboard (row f); seven male-to-male jumpers run from row i to the board's 2x4 GPIO header CN1 (pin = CN1 pin number: 1 GND, 2 3.3V, 3 PB6, 4 PA14, 5 SCK PA5, 6 MOSI PA7, 7 MISO PA6, 8 PB7); the board lies on the desk beside the breadboard, a USB-C cable to the laptop. screen-rfid.html draws the laptop from it (?config=rfid_emw.json), scene_rfid_emw.py the 3D. Seconds.",
+  "fps": 30,
+  "duration": 34.0,
+  "work": ".vidwork/blender-rfid-emw",
+  "screen": { "css": [1280, 800], "scale": 1.5, "frames": "screen/%05d.jpg" },
+  "t": {
+    "fadeIn": 0.4,
+    "typeFrom": 1.0,
+    "cps": 34,
+    "send": 3.0,
+    "appView": 3.4,
+    "wiresFrom": 8.4,
+    "wireStep": 0.62,
+    "plugStart": 14.0,
+    "plugSeated": 15.3,
+    "power": 15.4,
+    "card1On": [22.6, 23.4],
+    "card1Off": [26.4, 27.0],
+    "card2On": [27.2, 28.0],
+    "fadeOut": 33.4
+  },
+  "wires": [
+    { "rc522": "SDA",  "pin": 3, "board": "3 · PB6",       "color": [0.95, 0.80, 0.10] },
+    { "rc522": "SCK",  "pin": 5, "board": "5 · SCK (PA5)",  "color": [0.15, 0.70, 0.25] },
+    { "rc522": "MOSI", "pin": 6, "board": "6 · MOSI (PA7)", "color": [0.15, 0.40, 0.95] },
+    { "rc522": "MISO", "pin": 7, "board": "7 · MISO (PA6)", "color": [0.55, 0.25, 0.85] },
+    { "rc522": "RST",  "pin": 8, "board": "8 · PB7",       "color": [0.92, 0.92, 0.92] },
+    { "rc522": "3.3V", "pin": 2, "board": "2 · 3.3V",      "color": [0.90, 0.12, 0.10] },
+    { "rc522": "GND",  "pin": 1, "board": "1 · GND",       "color": [0.06, 0.06, 0.06] }
+  ],
+  "wireRule": "wire i (0-based, in this order) appears at wiresFrom + i*wireStep and takes 0.45 s to draw in. The screen highlights table row i from the same moment.",
+  "cards": {
+    "original": { "uid": "83173580", "kind": "MIFARE Classic 1K" },
+    "blank": { "uidBefore": "00000000" }
+  },
+  "story": {
+    "prompt": "I have an RC522 reader. How do I wire it to my EMWaver?",
+    "placeholder": "e.g. Blink the LED on my board and show a button in the app to change the speed.",
+    "lead": "Plug in your EMWaver board: 433 MHz radio, infrared, GPIO. EMWaver builds it, flashes it and explains how it works.",
+    "connect": "Connect your EMWaver",
+    "dfuLink": false,
+    "works": ["Works with the", "EMWaver board"],
+    "appStatus": "EMWaver · RC522 v2 · connected over USB serial",
+    "appTitle": "RFID",
+    "chat": [
+      { "at": 3.6, "kind": "human", "text": "@prompt" },
+      { "at": 4.3, "kind": "agent", "text": "Seven wires to the 2x4 header on your EMWaver. 3.3 V only, and keep it unplugged while you wire it." },
+      { "at": 4.8, "kind": "table", "head": ["RC522", "EMWaver header pin"], "step": 0.15, "rows": "@wires" },
+      { "at": 13.4, "kind": "human", "text": "done, wired" },
+      { "at": 15.6, "kind": "status", "text": "EMWaver connected: STM32F042 in DFU bootloader" },
+      { "at": 16.1, "kind": "agent", "text": "Writing the RFID firmware: the RC522 on SPI1 (PA5–PA7) beside the radio, chip select on PB6, reset on PB7." },
+      { "at": 16.7, "kind": "working", "text": "make rfid.bin" },
+      { "at": 17.5, "kind": "agent", "dim": true, "text": "Compiled: rfid.bin, 14 KB." },
+      { "at": 17.9, "kind": "progress", "text": "Flashing over USB (DFU)", "until": 19.7 },
+      { "at": 19.9, "kind": "log", "text": "rfid: ready, SPI 6 MHz" },
+      { "at": 20.3, "kind": "working", "text": "checking the wiring" },
+      { "at": 20.8, "kind": "log", "text": "rc522: VersionReg=0x92 (MFRC522 v2)" },
+      { "at": 21.3, "kind": "agent", "text": "All seven wires check out. Put a card on the reader." },
+      { "at": 23.7, "kind": "log", "text": "rfid: scan uid=83173580 sak=08", "note": "MIFARE Classic 1K" },
+      { "at": 24.4, "kind": "agent", "text": "Read 83173580. Now put the blank card on the reader and I'll clone it." },
+      { "at": 28.3, "kind": "log", "text": "rfid: scan uid=00000000 sak=08", "note": "blank, writable block 0" },
+      { "at": 28.8, "kind": "agent", "dim": true, "text": "Writing UID 83173580 to block 0." },
+      { "at": 29.5, "kind": "log", "text": "rfid: write block 0 verified" },
+      { "at": 30.1, "kind": "log", "text": "rfid: scan uid=83173580 sak=08" },
+      { "at": 30.7, "kind": "agent", "text": "Cloned ✓ The blank card now reads 83173580." }
+    ]
+  }
+}

@@ -63,6 +63,8 @@ svg.tick{display:inline-block;flex:none}
 #foot{display:flex;justify-content:center;align-items:center;margin-top:2px;font-size:12.5px;color:var(--inkDim)}
 #works{display:inline-flex;align-items:center;gap:12px}
 #works img{height:14px;width:auto;opacity:.75}
+#works.txt{gap:5px}
+#works .wb{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(232,238,246,.25)}
 
 /* app view: the app edge to edge on the left, one hairline, the chat as a plain column on the right */
 #appMain{flex:1;min-height:0;display:flex}
@@ -282,6 +284,13 @@ for (const el of document.querySelectorAll(".cc .top2")) el.innerHTML = el.inner
   R.scan3 = scans[2].at;                                                                // 30.1 the clone
 
   /* ---- static text ---- */
+  // the EMWaver cut (rfid_emw.json) names its board and the current Home copy; rfid.json leaves the old film as it was
+  if (S.appStatus) $("#rfid .st span").textContent = S.appStatus;
+  if (S.lead) $("#lead .sub").textContent = S.lead;
+  if (S.connect) $("#connectBtn").textContent = S.connect;
+  if (S.dfuLink === false) $("#dfuBtn").style.display = "none";
+  if (S.works) $("#works").classList.add("txt");
+  if (S.works) $("#works").innerHTML = `<span>${esc(S.works[0])}</span><span class="wb">${esc(S.works[1])}</span>`;
   $("#appTitle").textContent = S.appTitle;
   $("#appLabel").textContent = S.appTitle;
   $("#rTitle").textContent = S.appTitle;
@@ -308,7 +317,7 @@ for (const el of document.querySelectorAll(".cc .top2")) el.innerHTML = el.inner
     else if (c.kind === "progress") d.innerHTML = `<div class="prog"><div class="lab"><span>${esc(text)}</span><span class="pct">0%</span></div><div class="bar"><i></i></div></div>`;
     else if (c.kind === "status") d.innerHTML = `<div class="status"><i></i><span>${esc(text)}</span></div>`;
     else if (c.kind === "table") {
-      const rows = c.rows === "@wires" ? W.map((w) => [w.rc522, w.pill]) : c.rows;
+      const rows = c.rows === "@wires" ? W.map((w) => [w.rc522, w.board ?? w.pill]) : c.rows;
       d.innerHTML = `<div class="tbl"><div class="tr th"><span>${esc(c.head[0])}</span><span>${esc(c.head[1])}</span><span></span></div>` +
         rows.map((r) => `<div class="tr"><i class="bar"></i><span class="p">${esc(r[0])}</span><span class="p to">${esc(r[1])}</span><span class="ok">${TICK}</span></div>`).join("") + `</div>`;
     }
