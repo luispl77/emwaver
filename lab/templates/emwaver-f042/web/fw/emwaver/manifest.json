@@ -1,9 +1,9 @@
 {
   "file": "emwaver.bin",
   "address": "0x08000000",
-  "size": 29508,
-  "sha256": "1c5fc8a19484c383a5cf39782fd79af624cb4b8ac1981d34bfc027d7513a1948",
-  "version": "1.0.4",
-  "versionFrom": "lab/templates/emwaver-f042/fw/emwaver/Core/Src/main.c:47-49 (EMWAVER_FIRMWARE_VERSION_*)",
-  "note": "Built 2026-12-05 (1.0.4): RFID INIT takes the RC522's NSS/RST pins (header PB6/PB7 on the EMWaver), TRANSMIT replays on header pins (flat anywhere, carrier on PB6/PB7), SELECT wakes halted cards (WUPA). Bump the version in main.c with every build that changes behaviour."
+  "size": 30500,
+  "sha256": "5ffaae8d6743234258fc853fcf214504dd5253d7bf7998fd6cbe0e09197c8e59",
+  "version": "1.0.5",
+  "versionFrom": "lab/templates/emwaver-f042/fw/emwaver/Core/Src/main.c:48-50 (EMWAVER_FIRMWARE_VERSION_*)",
+  "note": "Built 2026-12-05 (1.0.5): nRF24L01+ on the CN1 header (op 0xA0: INIT, XFER, CE, SCAN of channels 0-125 by RPD); PA14 pulled up at boot so a header module stays deselected; RFID INIT releases the old pins (the EMWaver RFID module is 90 00 0E 16). Bump the version in main.c with every build that changes behaviour."
 }

@@ -1,0 +1,8 @@
+{
+  "title": "EMWaver 2.4 GHz",
+  "description": "An nRF24L01+ module plugged onto the EMWaver's CN1 header: scan the 2.4 GHz band (channels 0 to 125, live, with peak hold and the Wi-Fi channels marked), read and write the radio's registers, send and receive packets between two EMWavers. Needs firmware 1.0.5, which this app can install.",
+  "board": "EMWaver (STM32F042)",
+  "icon": "antenna",
+  "color": "amber",
+  "device": { "midi": [{ "name": "EMWaver" }] }
+}

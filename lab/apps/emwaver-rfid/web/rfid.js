@@ -2,8 +2,9 @@
 // EMW_OP_RFID 0x90; Core/Src/emw_mfrc522.c). Firmware 1.0.4 or newer: INIT takes the reader's NSS and RST pins.
 //
 //   INIT   90 00 cs rst          -> OK version (0x91 / 0x92 / 0xB2), ERR when nothing answers. cs, rst encoded
-//                                   PA0-15 = 0-15, PB0-15 = 16-31: here 22 23 (hex 16 17; PB6 = CN1 pin 3, PB7 = CN1 pin 8).
-//                                   INIT switches the antenna field on.
+//                                   PA0-15 = 0-15, PB0-15 = 16-31 (WIRING below): the EMWaver RFID module on CN1
+//                                   is 90 00 0E 16 (NSS PA14 = pin 4, RST PB6 = pin 3); a module wired by jumpers
+//                                   90 00 16 17 (NSS PB6 = pin 3, RST PB7 = pin 8). INIT switches the antenna field on.
 //   FIELD  90 01 on              -> OK
 //   SELECT 90 02                 -> OK atqa[2] uid[4] sak       (wakes the card, anticollision, select)
 //   READ   90 03 block kt key[6] -> OK data[16]                 (select, authenticate, read, halt: self-contained)
@@ -14,8 +15,14 @@
 import { OP, STATUS_OK, STATUS_ERR, EmwError } from './emw.js';
 
 export const SUB = { INIT: 0x00, FIELD: 0x01, SELECT: 0x02, READ: 0x03, STAGE: 0x04, WRITE: 0x05 };
-export const PINS = { cs: 22, rst: 23 };   // PB6, PB7
-export const FW_RFID = '1.0.4';
+// The two ways an RC522 sits on CN1 (Settings > Reader wiring). The header module needs 1.0.5: from 1.0.5 the firmware
+// pulls PA14 up at boot, so the module's NSS is not low (selected) while the CC1101 is probed on the same bus.
+export const WIRING = {
+  header: { cs: 14, rst: 22, fw: '1.0.5', title: 'EMWaver RFID module on CN1', pins: 'NSS PA14 (pin 4), RST PB6 (pin 3)' },
+  jumpers: { cs: 22, rst: 23, fw: '1.0.4', title: 'Wired by jumpers (CS PB6, RST PB7)', pins: 'NSS PB6 (pin 3), RST PB7 (pin 8)' },
+};
+export const wiringOf = (id) => WIRING[id] || WIRING.header;
+export const FW_RFID = '1.0.4';   // the oldest firmware with pin-select INIT (the jumper wiring)
 export const KEY_A = 0x60, KEY_B = 0x61;
 // mfrc522_status_t (emw_mfrc522.h)
 export const STATUS = { 1: 'No card answered', 2: 'Protocol or collision error (one card at a time)', 3: 'The UID check byte did not match',
@@ -35,9 +42,10 @@ export class RfidError extends Error {
 }
 
 export class Rfid extends EventTarget {
-  constructor(emw) {
+  constructor(emw, wiring = () => 'header') {
     super();
     this.emw = emw;
+    this.wiring = wiring;   // () -> a WIRING id, read at every INIT
     this.version = null;   // VersionReg after a good INIT, 0 after a failed one, null before any
     this.field = false;
     emw.addEventListener('change', () => { if (!emw.ready && this.version !== null) { this.version = null; this.field = false; this._emit(); } });
@@ -54,7 +62,8 @@ export class Rfid extends EventTarget {
 
   async init() {
     try {
-      const p = await this.req(SUB.INIT, PINS.cs, PINS.rst);
+      const w = wiringOf(this.wiring());
+      const p = await this.req(SUB.INIT, w.cs, w.rst);
       this.version = p[0]; this.field = true;
       return p[0];
     } catch (e) {
@@ -64,6 +73,8 @@ export class Rfid extends EventTarget {
   }
   // INIT once per connection, before the first card command.
   async ensure() { if (!this.found) await this.init(); }
+  // The wiring changed: the next command INITs again on the new pins.
+  forget() { if (this.version !== null) { this.version = null; this.field = false; this._emit(); } }
 
   async setField(on) { await this.ensure(); await this.req(SUB.FIELD, on ? 1 : 0); this.field = !!on; this._emit(); }
 

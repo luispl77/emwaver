@@ -127,3 +127,30 @@
 #define EMW_RFID_WRITE  0x05u // (block, keyType, key[6]) writes the staged block
 
 // ERR responses carry one payload byte: an mfrc522_status_t.
+// The EMWaver RFID module (1.0.5) plugs into CN1 with NSS on pin 4 (PA14) and RST on pin 3 (PB6): 90 00 0E 16.
+// PA14 leaves SWCLK when INIT makes it an output (SWD is back after a reset); from boot it is pulled up so a header
+// module stays deselected while the CC1101 talks.
+
+// ---------------------------------------------------------------------------
+// nRF24L01+ — a 2.4 GHz module on the EMWaver's CN1 header (fw 1.0.5)
+//
+// CN1 is the nRF24 module pinout: CE = PB6 (pin 3), CSN = PA14 (pin 4), SPI1 shared with the CC1101 (PA4 stays high;
+// both chips run SPI mode 0 at 750 kHz), IRQ = PB7 (pin 8) unused (poll STATUS). Register access is built host-side
+// from XFER; the firmware does what needs microsecond timing: the CE pulse and the RPD sweep.
+// ---------------------------------------------------------------------------
+
+#define EMW_OP_NRF24 0xA0u
+
+#define EMW_NRF24_INIT 0x00u // [csn, ce] -> STATUS. A0 00 = CSN PA14, CE PB6 (same as A0 00 0E 16). Probes by
+                             // writing SETUP_AW 1 then 3 and reading each back; ERR when nothing answers (pins
+                             // released) or on cs == ce, a pin past PB15, PA2-PA7 with a CC1101. Leaves CONFIG 0x0C
+                             // (powered down, CRC 2 bytes), STATUS flags cleared, FIFOs flushed, CE low.
+#define EMW_NRF24_XFER 0x01u // (n 1..16, bytes[n]) -> rx[n]: one CSN-low transaction, bytes[0] the command
+                             // (R_REGISTER 0x00|reg, W_REGISTER 0x20|reg, W_TX_PAYLOAD 0xA0, R_RX_PAYLOAD 0x61,
+                             // FLUSH 0xE1/0xE2, NOP 0xFF), rx[0] = STATUS. Payloads are at most 15 bytes here.
+#define EMW_NRF24_CE   0x02u // (0 low | 1 high | 2 a 20 us pulse) -> OK. Only this op leaves CE high.
+#define EMW_NRF24_SCAN 0x03u // (passes 0..32, 0 = 1) -> OK {126, 8}, then 8 stream frames tagged
+                             // EMW_STREAM_TAG_NRF24_SCAN, [tag, index, 16 counts] (the last 14): counts[ch] for
+                             // RF_CH 0..125 = passes with RPD set (carrier >= -64 dBm). About 30 ms per pass. CONFIG
+                             // and RF_CH are put back, CE ends low. Other subs ERR until an INIT answered.
+#define EMW_STREAM_TAG_NRF24_SCAN 0xC2u

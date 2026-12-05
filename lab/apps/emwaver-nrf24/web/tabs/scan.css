@@ -1,0 +1,25 @@
+/* Scan tab (tabs/scan.js). Everything scoped under .sc (the tab's section). The canvas reads its colours from the
+   theme tokens (scan.js palette()). */
+.sc .sc-ctl { margin-top: 0; }
+.sc .sc-passes { margin-left: auto; }
+.sc .sc-passes select { min-width: 64px; }
+.sc .sc-plotwrap { position: relative; max-width: 960px; }
+.sc .sc-plot { height: 280px; touch-action: pan-y; cursor: crosshair; }
+.sc .sc-tip { position: absolute; top: 14px; pointer-events: none; padding: 6px 8px; border: 1px solid var(--line2); border-radius: var(--r);
+  background: var(--plot-tip); box-shadow: 0 4px 16px var(--shadow); font: 12px/1.4 var(--mono); font-variant-numeric: tabular-nums;
+  color: var(--fg); white-space: nowrap; }
+.sc .sc-tip b { font-weight: 600; }
+.sc .sc-legend { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; color: var(--mut); margin: 4px 0 0; }
+.sc .sc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sc .sw { display: inline-block; width: 12px; height: 10px; border-radius: 2px; }
+.sc .sw.now { background: var(--acc); }
+.sc .sw.peak { height: 3px; background: var(--warn); }
+.sc .sw.wifi { background: var(--acc-soft); border: 1px solid var(--line3); }
+.sc .sc-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 960px; }
+.sc .sc-fields dd { font-size: 14px; }
+
+@media (max-width: 760px) {
+  .sc .sc-plot { height: 220px; }
+  .sc .sc-passes { margin-left: 0; }
+  .sc .sc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -1,0 +1,38 @@
+/* Radio tab (tabs/radio.js). Everything scoped under .ra (the tab's section). */
+.ra .ra-pins { grid-template-columns: max-content 1fr; max-width: 460px; }
+.ra .ra-pins dt { font-family: var(--mono); font-size: 12.5px; color: var(--fg); }
+.ra .ra-pins .dim { color: var(--dim); }
+.ra .grid2 select { width: 100%; }
+.ra #ra-addr, .ra #ra-val { font-family: var(--mono); }
+.ra .row > #ra-msg { max-width: 360px; }
+
+/* ---- received packets, newest first ---- */
+.ra .ra-rx { max-width: 620px; max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ra .ra-rx .note { margin: 0; padding: 10px; }
+.ra .ra-pkt { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 120px); gap: 8px; align-items: center; padding: 4px 10px;
+  border-top: 1px solid var(--line); font: 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.ra .ra-pkt:first-child { border-top: 0; }
+.ra .ra-pkt .t { color: var(--dim); }
+.ra .ra-pkt code { background: none; border: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ra .ra-pkt .as { color: var(--mut); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- the register table: a row puts the register into the write line ---- */
+.ra .ra-regs { max-width: 760px; overflow-x: auto; }
+.ra .ra-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ra .ra-tab th { text-align: left; font: 600 11px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--mut);
+  background: var(--raise); padding: 6px 10px; }
+.ra .ra-tab td { padding: 4px 10px; border-top: 1px solid var(--line); font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ra .ra-tab td.n { color: var(--dim); }
+.ra .ra-tab td.v { color: var(--acc); }
+.ra .ra-tab td.what { font-family: var(--sans); color: var(--mut); white-space: normal; }
+.ra .ra-tab tr[data-a] { cursor: pointer; }
+.ra .ra-tab tbody tr:hover { background: var(--hover); }
+.ra .ra-wr select { min-width: 200px; }
+.ra .ra-wr input { width: 180px; }
+
+@media (max-width: 760px) {
+  .ra .ra-tab .what { display: none; }
+  .ra .ra-wr select, .ra .ra-wr input { flex: 1 1 140px; min-width: 0; width: auto; }
+  .ra .ra-pkt { grid-template-columns: 58px minmax(0, 1fr); }
+  .ra .ra-pkt .as { grid-column: 2; }
+}

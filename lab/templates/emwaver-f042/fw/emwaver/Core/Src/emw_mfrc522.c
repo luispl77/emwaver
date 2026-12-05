@@ -60,6 +60,18 @@ static uint16_t s_rst_pin = GPIO_PIN_3;
 
 void mfrc522_set_pins(GPIO_TypeDef *cs_port, uint16_t cs_pin, GPIO_TypeDef *rst_port, uint16_t rst_pin)
 {
+    // Let go of the pins in use before (1.0.5): after a wiring change, e.g. from jumpers (NSS PB6, RST PB7) to the
+    // header module (NSS PA14, RST PB6), the old RST would otherwise keep driving what may be the new IRQ line.
+    // PA4 stays as it is (the CC1101's CS, or the RFID Waver's own NSS); mfrc522_init then takes the new pins.
+    GPIO_InitTypeDef gpio = {0};
+    gpio.Mode = GPIO_MODE_INPUT;
+    gpio.Pin = s_rst_pin;
+    HAL_GPIO_Init(s_rst_port, &gpio);
+    if (s_cs_port != GPIOA || s_cs_pin != GPIO_PIN_4) {
+        gpio.Pin = s_cs_pin;
+        gpio.Pull = GPIO_PULLUP;
+        HAL_GPIO_Init(s_cs_port, &gpio);
+    }
     s_cs_port = cs_port;
     s_cs_pin = cs_pin;
     s_rst_port = rst_port;
@@ -150,9 +162,11 @@ bool mfrc522_init(uint8_t *out_version)
         // Nothing answered: give the pin back so a different board is not driven.
         gpio.Mode = GPIO_MODE_INPUT;
         HAL_GPIO_Init(s_rst_port, &gpio);
-        // A header NSS goes back too; PA4 stays high (it is the CC1101's CS).
+        // A header NSS goes back too, pulled up so a module there stays deselected (PA14 boots that way, 1.0.5);
+        // PA4 stays high (it is the CC1101's CS).
         if (s_cs_port != GPIOA || s_cs_pin != GPIO_PIN_4) {
             gpio.Pin = s_cs_pin;
+            gpio.Pull = GPIO_PULLUP;
             HAL_GPIO_Init(s_cs_port, &gpio);
         }
         return false;

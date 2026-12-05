@@ -1,7 +1,8 @@
-// Settings: the theme, auto-read pace, the board's firmware and its update (update.js, the EMWaver app's DFU flow), and
-// erasing what this app keeps in the browser (key, last card, last dump, settings: localStorage only).
+// Settings: the theme, how the reader is wired, auto-read pace, the board's firmware and its update (update.js, the
+// EMWaver app's DFU flow), and erasing what this app keeps in the browser (key, last card, last dump, settings:
+// localStorage only).
 import { mountUpdate } from '../update.js';
-import { FW_RFID } from '../rfid.js';
+import { WIRING, wiringOf } from '../rfid.js';
 
 const THEME = [['system', 'Match system'], ['time', 'By time of day (light 07–19)'], ['light', 'Light'], ['dark', 'Dark']];
 const POLL = [[250, 'Fast (4 a second)'], [400, 'Normal (2–3 a second)'], [1000, 'Slow (once a second)']];
@@ -20,6 +21,13 @@ export default {
         </div>
       </div>
       <div class="block">
+        <h2>Reader</h2>
+        <div class="set">
+          <div title="Which pins the RC522 is on. The EMWaver RFID module plugs straight onto CN1; a loose RC522 module on a breadboard is wired by jumpers."><b>Reader wiring</b><p id="st-wpins">—</p></div>
+          <select id="st-wiring" aria-label="Reader wiring">${Object.entries(WIRING).map(([v, w]) => `<option value="${v}">${w.title}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="block">
         <h2>Card</h2>
         <div class="set">
           <div title="How often Auto-read asks for a card"><b>Auto-read pace</b></div>
@@ -31,7 +39,7 @@ export default {
         <dl class="kv">
           <dt>On the board</dt><dd id="st-fw">—</dd>
           <dt>Bundled</dt><dd id="st-bundled">—</dd>
-          <dt title="RFID INIT with the reader's pins came in ${FW_RFID}">RFID needs</dt><dd>${FW_RFID} or newer</dd>
+          <dt title="RFID INIT with the reader's pins came in 1.0.4; the header module's NSS on PA14 needs 1.0.5">RFID needs</dt><dd id="st-need">—</dd>
         </dl>
         <div id="st-upd"></div>
       </div>
@@ -61,10 +69,15 @@ export default {
     function render() {
       $('st-theme').value = THEME.some(([v]) => v === s.theme) ? s.theme : 'system';
       $('st-poll').value = String(POLL.some(([v]) => v === Number(s.pollMs)) ? s.pollMs : 400);
+      const w = wiringOf(s.wiring);
+      $('st-wiring').value = WIRING[s.wiring] ? s.wiring : 'header';
+      $('st-wpins').textContent = w.pins;
+      $('st-need').textContent = `${w.fw} or newer`;
       size(); fw();
     }
     $('st-theme').onchange = () => ctx.setSetting('theme', $('st-theme').value);
     $('st-poll').onchange = () => ctx.setSetting('pollMs', Number($('st-poll').value));
+    $('st-wiring').onchange = () => ctx.setSetting('wiring', $('st-wiring').value);
     $('st-wipe').onclick = async () => {
       const ok = await ctx.ask({ title: 'Erase app data?', text: 'Deletes the key, the last card and dump, and the settings of this app in this browser. Export a dump you want to keep first.', ok: 'Erase', danger: true });
       if (!ok) return;

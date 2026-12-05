@@ -35,6 +35,7 @@ C_SOURCES := \
   Core/Src/emw_cc1101.c \
   Core/Src/emw_cc1101_math.c \
   Core/Src/emw_mfrc522.c \
+  Core/Src/emw_nrf24.c \
   Core/Src/stm32f0xx_hal_msp.c \
   Core/Src/stm32f0xx_it.c \
   Core/Src/syscalls.c \

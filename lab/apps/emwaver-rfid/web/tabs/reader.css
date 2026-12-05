@@ -26,3 +26,4 @@
   .rd .rd-wiring text { font-size: 13px; }
   .rd .rd-fields { max-width: none; }
 }
+.rd .rd-wiring .wire.aux path:not(.halo) { stroke: var(--line3); stroke-dasharray: 2 3; }

@@ -34,6 +34,7 @@
 #include "emw_proto.h"
 #include "emw_cc1101.h"
 #include "emw_mfrc522.h"
+#include "emw_nrf24.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -46,7 +47,7 @@
 #define USB_TIMEOUT 100
 #define EMWAVER_FIRMWARE_VERSION_MAJOR 1u
 #define EMWAVER_FIRMWARE_VERSION_MINOR 0u
-#define EMWAVER_FIRMWARE_VERSION_PATCH 4u
+#define EMWAVER_FIRMWARE_VERSION_PATCH 5u
 
 // Internal dev toggle: force ROM DFU on boot by erasing the initial flash pages.
 // Keep disabled in normal firmware builds.
@@ -268,31 +269,35 @@ static void command_send_err(const char *msg)
 //   stream[0] = EMW_STREAM_TAG_CC1101_SNAPSHOT
 //   stream[1] = chunk index
 //   stream[2..17] = up to 16 payload bytes
-#define CC1101_SNAPSHOT_CHUNK 16u
+// The nRF24 SCAN (126 counts, fw 1.0.5) goes out the same way under its own tag.
+#define STREAM_CHUNK 16u
+
+static void send_stream_chunks(uint8_t tag, const uint8_t *data, uint8_t total)
+{
+    const uint8_t chunks = (uint8_t)((total + STREAM_CHUNK - 1u) / STREAM_CHUNK);
+
+    uint8_t header[2] = {total, chunks};
+    command_send_ok(header, sizeof(header));
+
+    for (uint8_t i = 0; i < chunks; i++) {
+        uint8_t offset = (uint8_t)(i * STREAM_CHUNK);
+        uint8_t remaining = (uint8_t)(total - offset);
+        uint8_t len = (remaining < STREAM_CHUNK) ? remaining : (uint8_t)STREAM_CHUNK;
+
+        uint8_t frame[EMW_SUPERFRAME_SIZE] = {0};
+        uint8_t *stream = &frame[EMW_LANE_SIZE];
+        stream[0] = tag;
+        stream[1] = i;
+        memcpy(&stream[2], &data[offset], len);
+        (void)EMW_USB_SendResponsePkt_FS(frame, (uint16_t)sizeof(frame), USB_TIMEOUT);
+    }
+}
 
 static void cc1101_send_snapshot(void)
 {
     uint8_t snapshot[CC1101_SNAPSHOT_SIZE];
     cc1101_read_all(snapshot);
-
-    const uint8_t chunks =
-        (uint8_t)((CC1101_SNAPSHOT_SIZE + CC1101_SNAPSHOT_CHUNK - 1u) / CC1101_SNAPSHOT_CHUNK);
-
-    uint8_t header[2] = {(uint8_t)CC1101_SNAPSHOT_SIZE, chunks};
-    command_send_ok(header, sizeof(header));
-
-    for (uint8_t i = 0; i < chunks; i++) {
-        uint8_t offset = (uint8_t)(i * CC1101_SNAPSHOT_CHUNK);
-        uint8_t remaining = (uint8_t)(CC1101_SNAPSHOT_SIZE - offset);
-        uint8_t len = (remaining < CC1101_SNAPSHOT_CHUNK) ? remaining : (uint8_t)CC1101_SNAPSHOT_CHUNK;
-
-        uint8_t frame[EMW_SUPERFRAME_SIZE] = {0};
-        uint8_t *stream = &frame[EMW_LANE_SIZE];
-        stream[0] = EMW_STREAM_TAG_CC1101_SNAPSHOT;
-        stream[1] = i;
-        memcpy(&stream[2], &snapshot[offset], len);
-        (void)EMW_USB_SendResponsePkt_FS(frame, (uint16_t)sizeof(frame), USB_TIMEOUT);
-    }
+    send_stream_chunks(EMW_STREAM_TAG_CC1101_SNAPSHOT, snapshot, (uint8_t)CC1101_SNAPSHOT_SIZE);
 }
 
 static void ISR_Sampler_raw(void)
@@ -1412,6 +1417,52 @@ int main(void)
               break;
           }
 
+          case EMW_OP_NRF24: {
+              // nRF24L01+ on CN1 (fw 1.0.5): see emw_proto.h for the byte formats, emw_nrf24.c for the timing.
+              uint8_t sub = midi_packet[1];
+              if (sub == EMW_NRF24_INIT) {
+                  uint8_t csn = midi_packet[2], ce = midi_packet[3], status = 0;
+                  if ((csn | ce) == 0u) {
+                      csn = 14u;   // PA14 = CN1-4
+                      ce = 22u;    // PB6  = CN1-3
+                  }
+                  GPIO_TypeDef *csn_port, *ce_port;
+                  uint16_t csn_mask, ce_mask;
+                  bool radio = cc1101_present() && ((csn >= 2u && csn <= 7u) || (ce >= 2u && ce <= 7u));
+                  if (csn == ce || radio || !decode_encoded_pin(csn, &csn_port, &csn_mask)
+                      || !decode_encoded_pin(ce, &ce_port, &ce_mask)
+                      || !nrf24_init(csn_port, csn_mask, ce_port, ce_mask, &status)) {
+                      command_send_err(NULL);
+                  } else {
+                      command_send_ok(&status, 1u);
+                  }
+                  break;
+              }
+              if (!nrf24_present()) {
+                  command_send_err(NULL);
+                  break;
+              }
+              if (sub == EMW_NRF24_XFER) {
+                  uint8_t n = midi_packet[2], rx[NRF24_XFER_MAX];
+                  if (n == 0u || n > NRF24_XFER_MAX) {
+                      command_send_err(NULL);
+                      break;
+                  }
+                  nrf24_xfer(&midi_packet[3], rx, n);
+                  command_send_ok(rx, n);
+              } else if (sub == EMW_NRF24_CE && midi_packet[2] <= 2u) {
+                  nrf24_ce(midi_packet[2]);
+                  command_send_ok(NULL, 0);
+              } else if (sub == EMW_NRF24_SCAN && midi_packet[2] <= NRF24_SCAN_MAX_PASSES) {
+                  uint8_t counts[NRF24_CHANNELS];
+                  nrf24_scan(midi_packet[2] ? midi_packet[2] : 1u, counts);
+                  send_stream_chunks(EMW_STREAM_TAG_NRF24_SCAN, counts, (uint8_t)NRF24_CHANNELS);
+              } else {
+                  command_send_err(NULL);
+              }
+              break;
+          }
+
           case EMW_OP_SAMPLE: {
               uint8_t sub = midi_packet[1];
               if (sub == EMW_SAMPLE_START) {
@@ -2000,6 +2051,10 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  // PA14 is SWCLK after reset, with a pull-down: that would select a CN1 header module (an nRF24's CSN or an RC522's
+  // NSS on CN1-4) and let it drive MISO under the CC1101. A pull-up instead keeps it deselected; SWD still works.
+  GPIOA->PUPDR = (GPIOA->PUPDR & ~GPIO_PUPDR_PUPDR14) | GPIO_PUPDR_PUPDR14_0;
 /* USER CODE END MX_GPIO_Init_2 */
 }
 
