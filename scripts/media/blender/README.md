@@ -29,3 +29,22 @@ The cut is on R2 at `lab/blender-rfid1/` (masters, web cuts and posters). Blink'
 - `scene_tesla.py --screen DIR --tex DIR --out DIR [--aspect 9x16] [--still s…]`: renders frame by frame (the state is set in Python, no keyframes), skips frames already on disk, so a run that dies just restarts.
 - The encode is `encode.sh <aspect> 23.4 emwaver-tesla 20`; publish with `publish.sh blender-tesla1 emwaver-tesla <dir>`.
 The 2026-11-08 run used an RTX 4090 at $0.43/h. It took 1.7 s a frame at 96 samples, so both aspects took about 41 min. The cut is in `lab/blender-tesla1/`.
+
+## Link film (Home, Luís 2026-12-05)
+
+The IR film (`scene_ir.py`, `ir.json`: the remote's Power key learned, then the TV driven from the app) with the EMWaver (the Link board, in its clear case) instead of the old board. Its face plug goes into the phone's port, so the board stands on the phone's bottom edge, perpendicular to the screen, 43 mm out in front of the glass and 0.8 mm past the back. Same timeline, screen frames, app states and TV frames as the IR film. The device is called "EMWaver" (the app already says so, and no caption names it); "link" is only the file and switch name.
+- `tex_link.py [OUT]`: the outline from the Gerber zip (36.0 x 49.2 mm with the antenna's tab), the top texture from `IMG_0164.webp` corrected by a homography (`board_color.png`, `board_metal.png`), `board.json` in the film's board frame, `link.json` in mm (parts, glow points, case), and `case.stl` (the 38.6 x 51.85 x 5.1 mm case, a copy). It also writes `.vidwork/blender-link/preview-parts.png` (the texture, a 5 mm grid, the part boxes).
+- `link.json` is `ir.json` with `"device": "link"`, `work`, and the Save tap moved up and right (`fx`, `fy`) so the thumb clears the wider case. With it `scene_ir.py` checks that `--tex` holds the Link (`--device ism|link` overrides the config). `rig_ir.use_board` takes the plug's place and the case's plate from `board.json`. With `ir.json` and the old `tex` nothing changes.
+- Check with no Blender: `python3 .vidwork/blender-link/dryrun_link.py` (where the plug and the board sit on the phone, the framing of every phone shot, how close the hands and remote come, for both boards).
+
+```
+python3 scripts/media/blender/tex_link.py                       # -> .vidwork/blender-link/tex/
+# on the box, in /opt/work/link: scene_ir.py rig_ir.py link.json encode.sh; tex/ <- .vidwork/blender-link/tex/;
+# screen/ tv/ states.json <- .vidwork/blender-ir/ (the IR film's, unchanged)
+/opt/blender/blender -b -P scene_ir.py -- --config link.json --screen screen --tex tex --tv tv --states states.json \
+  --out stills --aspect 9x16 --samples 32 --pct 50 --still 8                      # still: stills/still-9x16-08.00.png
+for A in 16x9 9x16; do /opt/blender/blender -b -P scene_ir.py -- --config link.json --screen screen --tex tex --tv tv \
+  --states states.json --out out --aspect $A --samples 96 --pct 100; done           # resumable
+ln -sfn /opt/work/link/out /opt/work/out; for A in 16x9 9x16; do bash encode.sh $A 27.4 emwaver-link 24; done
+```
+Publish with `publish.sh blender-link1 emwaver-link <dir>`.

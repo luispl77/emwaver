@@ -134,6 +134,7 @@ PLUG_W, PLUG_T = 0.00825, 0.0024    # the tongue that goes into the port (wide x
 PLUG_COLLAR = 0.0016                # the plug's shell between the board's top face and the phone when seated
 PLUG_IN = 0.0066                    # the tongue's length into the port
 GAP = 0.0002                        # the collar's top to the phone's bottom face when seated
+PLUG_BODY = PLUG_COLLAR             # the plug's wide shell on the top face (the Link's stops under its case's plate)
 BOARD_X = (1.0, 0.0, 0.0)           # seated board axes in the phone frame
 BOARD_Y = (0.0, 0.0, -1.0)
 BOARD_Z = (0.0, 1.0, 0.0)
@@ -329,6 +330,17 @@ def board_point(p):
 BOARD_LED = board_point((-0.0091, -0.0433, 0.0023))     # the IR LED's lens (board.json U2), phone frame
 
 
+def use_board(rig):
+    """the EMWaver Link (tex_link.py's board.json "rig"): the same pose D, with its face plug's place on the board, the
+    case's 2.7 mm plate between its top face and the phone (collar), its IR LED. The old board's board.json has no "rig"
+    and keeps the values above."""
+    global PLUG_X, PLUG_Y, PLUG_COLLAR, PLUG_BODY, BOARD_LED, S4_DY
+    PLUG_X, PLUG_Y = rig["plug"]
+    PLUG_COLLAR, PLUG_BODY = rig["collar"], rig["body"]
+    BOARD_LED = board_point(tuple(rig["irled"]))
+    S4_DY = -0.005      # its case reaches 2.5 mm further below the phone: the S4 close aims 5 mm lower to keep it whole
+
+
 # ---------------------------------------------------------------- the right hand: holds the phone, its thumb taps
 RH_WRIST = (0.068, -0.064, -0.028)      # phone frame
 RH_KNUCKLE = (-0.002, -0.008, -0.0165)  # where the middle knuckle points from the wrist
@@ -484,6 +496,7 @@ def left_hand(t, T, rf):
 # plane, toward the phone's top (negative elevation): the screen reads upright and the board standing out of its
 # bottom edge shows its parts face, the IR LED at the prong end
 CAM_AZ, CAM_EL = math.radians(16), math.radians(-20)
+S4_DY = 0.0         # S4's aim moved down the phone (use_board: the Link)
 UP_PHONE = 0.7      # how far a phone shot's roll reference leans from world up to the phone's long axis
 
 
@@ -528,7 +541,7 @@ def shots(aspect, pf, T, taps, rx, fps=30):
     s3a = ph(c3, a3, 8.0, 40.0, rx)
     s3b = ph(add(c3, (-0.015, -0.012, -0.012)), a3, 8.0, 40.0, rx)
     # S4: the screen close: decoded, Power, Save key, the Remote tab, Power
-    a4 = (0.0, -0.025, 0.006)
+    a4 = (0.0, -0.025 + S4_DY, 0.006)
     d4 = 0.30 if tall else 0.36
     s4a = ph(phone_cam(a4, d4, -0.006, math.radians(16), math.radians(-14)), a4, 5.6, 50.0)
     s4b = ph(phone_cam(a4, d4 - 0.025, 0.004, math.radians(14), math.radians(-14)), a4, 5.6, 50.0)

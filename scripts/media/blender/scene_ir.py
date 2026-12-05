@@ -6,7 +6,8 @@ pulse at the board's IR LED each time.
 
 Built in code, no assets. Plain geometry (phone placement, the seated board, the remote and both hands posed by IK,
 the camera plan) is in rig_ir.py; the board's outline and parts come from the EasyEDA source via tex_tesla.py
-(--tex DIR: board.json + textures); the phone screen is the image sequence screen-ir.html renders from the app states
+(--tex DIR: board.json + textures), or for the EMWaver Link from tex_link.py (--config link.json --tex its DIR: the
+photo-textured board, its parts, its clear case); the phone screen is the image sequence screen-ir.html renders from the app states
 captured from the real app (--screen DIR; --states states.json gives the tapped buttons' rects); the TV picture is the
 image sequence .vidwork/blender-ir/tv.py paints (--tv DIR, with tv.json beside it: the picture's mean colour per frame
 for the TV's light on the room). Timeline: ir.json. Derived from scene_tesla.py.
@@ -41,6 +42,7 @@ ap.add_argument("--cpu", action="store_true")
 ap.add_argument("--config", default="ir.json")
 ap.add_argument("--tv", required=True)
 ap.add_argument("--states", required=True)
+ap.add_argument("--device", choices=("ism", "link"), help="the board (default: the config's \"device\", else ism); --tex must hold it")
 ap.add_argument("--debugcam", default="", help="checks only: 'cx,cy,cz,ax,ay,az,lens' camera and aim in the phone frame")
 A = ap.parse_args(argv)
 
@@ -49,17 +51,23 @@ FPS = CFG["fps"]
 NF = int(round(CFG["duration"] * FPS))
 T = CFG["t"]
 BOARD = json.load(open(os.path.join(A.tex, "board.json")))
+DEVICE = A.device or CFG.get("device", "ism")
+if BOARD.get("device", "ism") != DEVICE:
+    raise SystemExit(f"--device {DEVICE} but {A.tex}/board.json is the {BOARD.get('device', 'ism')} board (tex_link.py makes the link's)")
+LINK = DEVICE == "link"
+if LINK:
+    R.use_board(BOARD["rig"])          # its plug's place, the case's plate between the board and the phone, its IR LED
 CW, CH = CFG["screen"]["css"]
 STATES = json.load(open(A.states))
 TVM = {int(k): v for k, v in json.load(open(os.path.join(A.tv, "tv.json"))).items()}    # the picture's mean colour per frame
 
 
 def tap_list():
-    """[(t, (x, y))]: each tap's point on the glass (the button's centre, or fx of its width) (phone frame), from the captured app's rects"""
+    """[(t, (x, y))]: each tap's point on the glass (the button's centre, or fx of its width, fy of its height) (phone frame), from the captured app's rects"""
     out = []
     for tp in CFG["taps"]:
         x, y, w, h = STATES["rects"][tp["at"]]
-        out.append((tp["t"], R.css_to_phone(x + w * tp.get("fx", 0.5), CFG["screen"]["statusbar"] + y + h / 2, (CW, CH))))
+        out.append((tp["t"], R.css_to_phone(x + w * tp.get("fx", 0.5), CFG["screen"]["statusbar"] + y + h * tp.get("fy", 0.5), (CW, CH))))
     return out
 
 
@@ -678,6 +686,27 @@ prism("pcb", [tuple(p) for p in BOARD["outline"]], -TH, 0.0, pcb, M["pcb_edge"],
 led_mats = {}
 KIND = {"cap": M["cap"], "res": M["chip"], "ind": M["ind"], "sot": M["chip"], "qfn": M["chip"], "xtal": M["steel"],
         "sw": M["steel"], "ant": M["ant"], "irrx": M["steel"], "irled": M["white"], "led": None}
+if LINK:      # the Link's parts take their colour from the photo straight above them (tex_link.py), their finish by kind
+    def photo_mat(name, rough, metal=0.0, coat=0.0):
+        m = mat(name, (0.5, 0.5, 0.5), rough=rough, metal=metal, coat=coat)
+        tc = m.node_tree.nodes.new("ShaderNodeTexCoord")
+        tc.object = board                                   # board-frame metres -> the colour map's uv (U, linear)
+        mp = m.node_tree.nodes.new("ShaderNodeMapping")
+        RX_, RY_ = U["MAXX"] - U["MINX"], U["MAXY"] - U["MINY"]
+        mp.inputs["Scale"].default_value = (-1 / (U["K"] * RX_), -1 / (U["K"] * RY_), 0.0)
+        mp.inputs["Location"].default_value = ((U["CX"] - U["MINX"]) / RX_, (U["MAXY"] - U["YE"]) / RY_, 0.0)
+        im = m.node_tree.nodes.new("ShaderNodeTexImage")
+        im.image = ct.image
+        im.extension = "EXTEND"
+        m.node_tree.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+        m.node_tree.links.new(mp.outputs["Vector"], im.inputs["Vector"])
+        m.node_tree.links.new(im.outputs["Color"], bsdf(m).inputs["Base Color"])
+        return m
+    KIND.update({"e07pcb": photo_mat("link_e07pcb", 0.45), "e07": photo_mat("link_can", 0.3, metal=0.55),
+                 "ant": photo_mat("link_ant", 0.4, coat=0.3), "hdr": photo_mat("link_hdr", 0.55), "hdrh": photo_mat("link_hdrh", 0.55),
+                 "usbc": photo_mat("link_usbc", 0.28, metal=0.8), "sw": photo_mat("link_sw", 0.3, metal=0.7),
+                 "irrx": photo_mat("link_irrx", 0.35), "irled": photo_mat("link_irled", 0.2, coat=0.6),
+                 "sot": photo_mat("link_sot", 0.5), "qfn": photo_mat("link_qfn", 0.5), "res": photo_mat("link_res", 0.5)})
 for p in BOARD["parts"]:
     k = p["kind"]
     c = (p["x"], p["y"], p["h"] / 2)
@@ -701,7 +730,8 @@ for p in BOARD["parts"]:
         IRLED_P = (p["x"], p["y"], p["h"] + 0.0013)
     if k == "irrx":        # the receiver's window
         IRRX_P = (p["x"], p["y"], p["h"])
-        cyl("irrx_win", (p["x"], p["y"], p["h"]), 0.0011, 0.0001, M["irdome"], board, seg=24)
+        if not LINK:       # (the Link's lens dome is built below)
+            cyl("irrx_win", (p["x"], p["y"], p["h"]), 0.0011, 0.0001, M["irdome"], board, seg=24)
     if k == "sw":          # the slide's knob at the board edge
         box("sw_knob", (p["x"] - 0.0022, p["y"], p["h"] * 0.55), (0.0014, 0.0016, 0.0011), M["knob"], board, bev=0.0002)
     if k == "ant":         # silver terminations at both ends of its long axis
@@ -732,9 +762,32 @@ def stadium_prism(name, w, h, z0, z1, material, parent, cx=R.PLUG_X, cy=R.PLUG_Y
 
 PLUG_TIP = R.PLUG_COLLAR + R.GAP + R.PLUG_IN
 box("plug_flange", (R.PLUG_X, R.PLUG_Y, 0.0002), (0.0108, 0.0044, 0.0004), M["steel"], board, bev=0.0001)
-stadium_prism("plug_body", 0.0092, 0.0032, 0.0, R.PLUG_COLLAR, M["steel"], board)
-stadium_prism("plug_tongue", R.PLUG_W, R.PLUG_T, R.PLUG_COLLAR - 0.0002, PLUG_TIP, M["steel"], board)
+stadium_prism("plug_body", 0.0092, 0.0032, 0.0, R.PLUG_BODY, M["steel"], board)
+stadium_prism("plug_tongue", R.PLUG_W, R.PLUG_T, R.PLUG_BODY - 0.0002, PLUG_TIP, M["steel"], board)
 stadium_prism("plug_mouth", 0.0066, 0.0011, PLUG_TIP - 0.0002, PLUG_TIP + 0.00005, M["port_hole"], board)
+
+if LINK:      # the receiver's black lens dome, the white power LED lit (the Link has power all film), the clear case
+    import struct
+    dx_, dy_, dz_, dr_ = BOARD["rig"]["irrx_dome"]
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=dr_, matrix=Matrix.Translation((dx_, dy_, dz_)))
+    make("irrx_dome", bm, mat("irrx_lens", (0.012, 0.012, 0.014), rough=0.08, coat=1.0, spec=0.8), board, smooth=True)
+    IRRX_P = tuple(BOARD["rig"]["irrx"])                    # the remote is aimed at the dome's top
+    if BOARD["rig"]["status"] in led_mats:
+        bsdf(led_mats[BOARD["rig"]["status"]]).inputs["Emission Strength"].default_value = 2.5
+    # the case (tex_link.py copies EMWAVER_LINK_CASE.stl, mm, and gives the matrix into the board frame): clear resin
+    raw = open(os.path.join(A.tex, BOARD["case"]["stl"]), "rb").read()
+    CM = Matrix(BOARD["case"]["matrix"])
+    bm = bmesh.new()
+    for i in range(struct.unpack("<I", raw[80:84])[0]):
+        v = struct.unpack("<9f", raw[96 + 50 * i:132 + 50 * i])
+        bm.faces.new([bm.verts.new(CM @ V(v[k:k + 3])) for k in (0, 3, 6)])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.000002)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    case_m = mat("case", (0.97, 0.98, 1.0), rough=0.05, trans=1.0, spec=0.5)
+    bsdf(case_m).inputs["IOR"].default_value = 1.5
+    case = make("case", bm, case_m, board, smooth=True)
+    case.modifiers.new("edges", "EDGE_SPLIT").split_angle = math.radians(35)
 
 
 # ---------------------------------------------------------------- IR made visible: a soft violet halo and ring at an emitter
