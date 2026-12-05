@@ -1,0 +1,223 @@
+/* The landing page on / (5 Dec 2026, Luís: "only support the EMWaver board, as an educational platform").
+   It is Home of lab/ui/index.html: the app shell around it (top bar, dialogs, the app view and its chat) keeps its own
+   styles. Colours come only from the two theme blocks below, which follow the system (prefers-color-scheme); every
+   rule after them uses the role-named tokens. Quiet on purpose: one type family, hairlines, no gradients or glows. */
+
+@media (prefers-color-scheme: light){
+  :root{
+    --lp-scheme:light;
+    --lp-bg:#FAFAF8;
+    --lp-bg-sunken:#F0F0EC;
+    --lp-field:#FFFFFF;
+    --lp-text:#15181D;
+    --lp-text-muted:#4E545E;
+    --lp-text-faint:#7D828B;
+    --lp-rule:#E3E3DE;
+    --lp-rule-strong:#C8C9C3;
+    --lp-accent:#0A66C2;
+    --lp-accent-hover:#0956A4;
+    --lp-on-accent:#FFFFFF;
+    --lp-link:#0A5FB4;
+    --lp-media:#101317;
+    --lp-ok:#1C7A45;
+    --lp-danger:#C2304A;
+  }
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --lp-scheme:dark;
+    --lp-bg:#0B0E13;
+    --lp-bg-sunken:#12161D;
+    --lp-field:#12161D;
+    --lp-text:#E8ECF1;
+    --lp-text-muted:#A2A9B4;
+    --lp-text-faint:#6E7681;
+    --lp-rule:#1E242D;
+    --lp-rule-strong:#2F3743;
+    --lp-accent:#2E9BEF;
+    --lp-accent-hover:#58B0F3;
+    --lp-on-accent:#06121E;
+    --lp-link:#7CC2F7;
+    --lp-media:#000000;
+    --lp-ok:#3DBE78;
+    --lp-danger:#F0647A;
+  }
+}
+
+/* ---------- the page scrolls as a document while Home shows (an app keeps the fixed shell) ---------- */
+body[data-view="home"]{height:auto;min-height:100%;overflow:visible;display:block;background:var(--lp-bg);color:var(--lp-text);color-scheme:var(--lp-scheme)}
+html:has(body[data-view="home"]){height:auto;background:var(--lp-bg)}
+body[data-view="home"] #main,body[data-view="home"] #appPane{display:block!important;position:static;padding:0;min-height:0}
+body[data-view="home"] #home{display:block;overflow:visible;padding:0;flex:none}
+body.lp-now[data-view="home"]:not([data-auth]) #main{visibility:visible}
+#homeIn{max-width:none;margin:0;display:block;min-height:0}
+#homeLib{display:none!important}   /* the landing shows the apps itself */
+
+/* top bar on Home */
+body[data-view="home"] #top{position:sticky;top:0;background:var(--lp-bg);border-bottom:1px solid var(--lp-rule)}
+body[data-view="home"] #top .brand{color:var(--lp-text)}
+body[data-view="home"] #libBtn{background:none;border:1px solid var(--lp-rule-strong);color:var(--lp-text);box-shadow:none;font-weight:500;padding:4px 12px 4px 10px}
+body[data-view="home"] #libBtn:hover{border-color:var(--lp-text-faint);background:none}
+body[data-view="home"] #libBtn svg{color:currentColor;stroke-width:1.8}
+body[data-view="home"] #topLinks{font-size:14px}
+body[data-view="home"] #topLinks nav{gap:22px}
+body[data-view="home"] #topLinks a{color:var(--lp-text-muted)}
+body[data-view="home"] #topLinks a:hover{color:var(--lp-text)}
+body[data-view="home"] #signInBtn{color:var(--lp-text);border:1px solid var(--lp-rule-strong);background:none;margin-left:8px}
+body[data-view="home"] #signInBtn:hover{border-color:var(--lp-text-faint);background:none}
+body[data-view="home"] #acctBtn{color:var(--lp-text)}
+body[data-view="home"] #acctBtn:hover,body[data-view="home"] #acctBtn[aria-expanded="true"]{background:var(--lp-bg-sunken)}
+body[data-view="home"] #who{color:var(--lp-text)}
+body[data-view="home"] #eduNote{background:var(--lp-bg);border-color:var(--lp-rule-strong);color:var(--lp-text-muted);backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-view="home"] #eduNote button{border-color:var(--lp-rule-strong);color:var(--lp-text)}
+body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
+@media (max-width:1099px){body[data-view="home"] #eduNote{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}}   /* below, not over the top bar and the headline */
+
+/* ---------- layout and type ---------- */
+#home{font-size:16px;line-height:1.6}
+#home a{color:var(--lp-link);text-decoration:none}
+#home a:hover{text-decoration:underline;text-underline-offset:3px}
+.lp-wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+.lp-narrow{max-width:860px}
+#home h1{margin:0;max-width:17ch;font-weight:400;font-size:clamp(36px,5.4vw,64px);line-height:1.04;letter-spacing:-.035em;color:var(--lp-text)}
+#home h2{margin:0;font-weight:400;font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.025em;color:var(--lp-text)}
+#home h3{margin:0;font-weight:500;font-size:17px;line-height:1.35;color:var(--lp-text)}
+#home p{margin:0}
+.lp-lede{margin-top:22px!important;max-width:56ch;font-size:clamp(17px,1.5vw,19px);line-height:1.55;color:var(--lp-text-muted)}
+.lp-head p{margin-top:14px!important;max-width:58ch;font-size:17px;line-height:1.55;color:var(--lp-text-muted)}
+.lp-sec{padding:clamp(64px,9vw,120px) 0;border-top:1px solid var(--lp-rule)}
+.lp-head{margin-bottom:clamp(32px,4vw,52px)}
+.lp-more{margin-top:28px!important;font-size:15px}
+.lp-split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,96px);align-items:start}
+.lp-split>.lp-head{margin-bottom:0}
+
+/* ---------- hero ---------- */
+.lp-hero{padding:clamp(48px,8vw,104px) 0 clamp(56px,8vw,104px)}
+.lp-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:34px}
+.lp-btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:10px;background:var(--lp-accent);color:var(--lp-on-accent)!important;font-weight:500;font-size:16px;text-decoration:none!important}
+.lp-btn:hover{background:var(--lp-accent-hover)}
+.lp-btn:focus-visible,.lp-store:focus-visible,#home a:focus-visible{outline:2px solid var(--lp-accent);outline-offset:3px}
+.lp-store{display:inline-block;height:46px;border-radius:9px;line-height:0}
+.lp-store img{height:46px;width:auto;display:block}
+.lp-note{margin-top:16px!important;font-size:14px;color:var(--lp-text-faint)}
+.lp-film{position:relative;margin-top:clamp(40px,6vw,72px);aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--lp-media)}
+.lp-film img,.lp-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.lp-film video{opacity:0;transition:opacity .5s}
+.lp-film.on video{opacity:1}
+
+/* ---------- the app ---------- */
+.lp-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,4vw,56px) clamp(24px,3vw,40px);margin:0}
+.lp-shots figure{margin:0;min-width:0}
+.lp-shots picture{display:block;border:1px solid var(--lp-rule);border-radius:10px;overflow:hidden;background:var(--lp-bg-sunken)}
+.lp-shots img{display:block;width:100%;height:auto}
+.lp-shots figcaption{margin-top:14px;font-size:15px;line-height:1.5;color:var(--lp-text-muted)}
+.lp-shots figcaption b{font-weight:500;color:var(--lp-text);margin-right:6px}
+
+/* ---------- header apps ---------- */
+.lp-pins{margin:36px 0 0;max-width:380px}
+.lp-pins svg{display:block;width:100%;height:auto}
+.lp-pins .hd-body{fill:var(--lp-bg-sunken);stroke:var(--lp-rule-strong);stroke-width:1.5}
+.lp-pins .hd-pin{fill:var(--lp-bg);stroke:var(--lp-text-faint);stroke-width:1.5}
+.lp-pins .hd-pin.io{fill:var(--lp-accent);stroke:var(--lp-accent)}
+.lp-pins .hd-lab text{fill:var(--lp-text-muted);font:500 13px/1 var(--mono);text-anchor:middle;letter-spacing:.02em}
+.lp-pins figcaption{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:var(--lp-text-faint)}
+.lp-dot{width:10px;height:10px;border-radius:50%;background:var(--lp-accent);flex:none}
+.lp-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--lp-rule)}
+.lp-list li{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:26px 0;border-bottom:1px solid var(--lp-rule)}
+.lp-list p{margin-top:6px!important;color:var(--lp-text-muted);font-size:15.5px;max-width:46ch}
+.lp-link{flex:none;font-size:15px;font-weight:500;padding-top:1px}
+.lp-soon{flex:none;font-size:13px;color:var(--lp-text-faint);border:1px solid var(--lp-rule-strong);border-radius:999px;padding:2px 10px;margin-top:1px}
+
+/* ---------- learn ---------- */
+.lp-lessons{list-style:none;margin:0;padding:0;border-top:1px solid var(--lp-rule)}
+.lp-lessons li{border-bottom:1px solid var(--lp-rule)}
+.lp-lessons a{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 14px;padding:20px 0;color:var(--lp-text)!important;text-decoration:none!important}
+.lp-lessons .n{grid-row:span 2;font:13px/1.9 var(--mono);color:var(--lp-text-faint)}
+.lp-lessons .t{font-size:17px;font-weight:500;line-height:1.4}
+.lp-lessons .d{font-size:15px;color:var(--lp-text-muted);line-height:1.5}
+.lp-lessons a:hover .t{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--lp-text-faint)}
+
+/* ---------- open hardware ---------- */
+.lp-hw{display:grid;grid-template-columns:minmax(0,1.79fr) minmax(0,1fr);gap:clamp(16px,2vw,24px);align-items:stretch}
+.lp-hw figure{margin:0;min-width:0}
+.lp-photo img{display:block;width:100%;height:100%;object-fit:cover;aspect-ratio:4/3;border-radius:10px;background:var(--lp-bg-sunken)}
+.lp-pcb{display:flex;flex-direction:column;border:1px solid var(--lp-rule);border-radius:10px;background:var(--lp-bg-sunken);padding:clamp(16px,2vw,28px) clamp(16px,2vw,28px) 14px}
+.lp-pcb-art{flex:1;min-height:200px;background:var(--lp-text-muted);-webkit-mask:url(/ui/landing/pcb-layout.png) center/contain no-repeat;mask:url(/ui/landing/pcb-layout.png) center/contain no-repeat}
+.lp-pcb figcaption{margin-top:12px;font-size:13.5px;color:var(--lp-text-faint);text-align:center}
+.lp-hwinfo{display:grid;grid-template-columns:minmax(0,1.79fr) minmax(0,1fr);gap:clamp(16px,2vw,24px);margin-top:clamp(32px,4vw,48px)}
+.lp-specs{margin:0;border-top:1px solid var(--lp-rule)}
+.lp-specs div{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2.2fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--lp-rule);font-size:15px}
+.lp-specs dt{color:var(--lp-text-faint)}
+.lp-specs dd{margin:0;color:var(--lp-text)}
+.lp-files{list-style:none;margin:0;padding:0;border-top:1px solid var(--lp-rule)}
+.lp-files li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--lp-rule);font-size:15px}
+.lp-files span{font:12px/1 var(--mono);color:var(--lp-text-faint);letter-spacing:.04em}
+
+/* ---------- build with AI: the shell's prompt, in the page's colours ---------- */
+#home #plan{max-width:none;max-height:none;margin:0 0 18px;padding:0;color:var(--lp-text);text-shadow:none;font-size:15.5px}
+#home #plan .who{color:var(--lp-text-faint)}
+#home #plan.wait .md{color:var(--lp-text-faint)}
+#home #plan .md code,#home #plan .md pre{background:var(--lp-bg-sunken);border:0}
+#home #build{gap:10px}
+#home .panel{background:var(--lp-field);border:1px solid var(--lp-rule-strong);border-radius:14px;padding:14px 14px 12px 18px;backdrop-filter:none;-webkit-backdrop-filter:none}
+#home .panel:focus-within{background:var(--lp-field);border-color:var(--lp-text-faint)}
+#home #want{color:var(--lp-text);min-height:84px}
+#home #want::placeholder{color:var(--lp-text-faint)}
+#home #connectBtn{background:none;border:1px solid var(--lp-rule-strong);color:var(--lp-text-muted);border-radius:10px}
+#home #connectBtn:hover{color:var(--lp-text);border-color:var(--lp-text-faint);background:none}
+#home .linkbtn{color:var(--lp-text-faint);text-decoration-color:var(--lp-rule-strong)}
+#home .linkbtn:hover{color:var(--lp-text-muted);text-decoration-color:var(--lp-text-muted)}
+#home #buildBtn{background:var(--lp-accent);border-color:var(--lp-accent);color:var(--lp-on-accent);border-radius:10px;font-weight:500}
+#home #buildBtn:hover{background:var(--lp-accent-hover);border-color:var(--lp-accent-hover)}
+#home .bchip{background:var(--lp-bg-sunken);border-color:var(--lp-rule-strong);color:var(--lp-text)}
+#home .bchip i{background:var(--lp-ok);box-shadow:none}
+#home .bchip button{color:var(--lp-text-faint)}
+#home .bchip button:hover{color:var(--lp-danger)}
+#home #boardMsg{color:var(--lp-text-faint)}
+#home #boardMsg.err{color:var(--lp-danger)}
+#home .hint{color:var(--lp-text-faint);text-align:left}
+
+/* a signed-in person's recent apps, above the hero */
+#shelfSec{max-width:1160px;margin:0 auto;padding:22px clamp(20px,4vw,48px) 0}
+#home #shelfHead{color:var(--lp-text-muted);text-shadow:none;padding:0 0 10px}
+#home #allBtn,#home #shelfLib{color:var(--lp-text-muted)}
+#home #shelf{mask-image:none;-webkit-mask-image:none}
+#home .acard{background:var(--lp-field);border:1px solid var(--lp-rule);color:var(--lp-text);backdrop-filter:none;-webkit-backdrop-filter:none}
+#home .acard:hover{background:var(--lp-bg-sunken);border-color:var(--lp-rule-strong)}
+#home .acard span{color:var(--lp-text-faint)}
+
+/* ---------- footer ---------- */
+.lp-foot{border-top:1px solid var(--lp-rule);padding:28px 0 max(40px,env(safe-area-inset-bottom));font-size:13.5px;color:var(--lp-text-faint)}
+.lp-foot .lp-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px}
+.lp-foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+#home .lp-foot a{color:var(--lp-text-faint)}
+#home .lp-foot a:hover{color:var(--lp-text-muted)}
+
+/* ---------- narrower screens ---------- */
+@media (max-width:899px){
+  .lp-split{grid-template-columns:minmax(0,1fr)}
+  .lp-split>.lp-head{margin-bottom:8px}
+  .lp-hw,.lp-hwinfo{grid-template-columns:minmax(0,1fr)}
+  .lp-hwinfo{gap:28px}
+  .lp-specs div:last-child{border-bottom:0}   /* one rule between the specs and the files, not two */
+  .lp-pcb{display:none}   /* phones: the photo carries it; the files are listed below */
+}
+@media (max-width:640px){
+  .lp-hero{padding-top:36px}
+  .lp-cta{gap:10px}
+  .lp-cta .lp-btn{flex:1 0 100%}
+  .lp-store{height:44px}
+  .lp-store img{height:44px}
+  .lp-film{aspect-ratio:4/5;margin-left:calc(-1 * clamp(20px,4vw,48px));margin-right:calc(-1 * clamp(20px,4vw,48px));border-radius:0}
+  /* the app: one phone screenshot after another, swiped sideways */
+  .lp-shots{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:76%;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+    margin:0 calc(-1 * clamp(20px,4vw,48px));padding:0 clamp(20px,4vw,48px);scroll-padding-inline:clamp(20px,4vw,48px)}
+  .lp-shots::-webkit-scrollbar{display:none}
+  .lp-shots figure{scroll-snap-align:start}
+  .lp-shots figcaption{font-size:14.5px}
+  .lp-list li{padding:22px 0}
+  .lp-specs div{grid-template-columns:minmax(0,1fr);gap:2px}
+  #home .panel{padding:12px 12px 10px 14px}
+  .lp-foot .lp-wrap{flex-direction:column;align-items:flex-start}
+}
+@media (prefers-reduced-motion: reduce){.lp-film video{transition:none}}

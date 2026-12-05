@@ -12,7 +12,8 @@
 <meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/ui/logo.png">
-<link rel="manifest" href="/ui/manifest.webmanifest"><meta name="theme-color" content="#0A0E16"><link rel="apple-touch-icon" href="/ui/icon-maskable.png">
+<link rel="manifest" href="/ui/manifest.webmanifest"><meta name="theme-color" content="#0A0E16" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#FAFAF8" media="(prefers-color-scheme: light)"><link rel="apple-touch-icon" href="/ui/icon-maskable.png">
+<link rel="preconnect" href="https://media.emwaver.ai">
 <style>
 :root{
   --paper:#0A0E16;--paper2:#0E1422;--ink:#E8EEF6;--inkDim:rgba(232,238,246,.70);--inkFade:rgba(232,238,246,.42);
@@ -142,14 +143,7 @@ body[data-view="app"] #frameWrap{display:block}
 /* Home is a title screen, Monte Lua's layout (Luís 27745/27746): the film fills the screen and keeps playing, the
    question sits in the open middle, and every control docks at the bottom. Nothing to scroll past. */
 #home{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 clamp(16px,4vw,48px) max(12px,env(safe-area-inset-bottom))}
-#homeIn{min-height:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
-#lead{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(16px,5vh,56px) 0}
-#dock{width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center;gap:12px}
-/* no headline over the film (Luís 28014): kept for screen readers and search, not shown; the line under it sits just above the prompt */
-#home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-#lead{justify-content:flex-end!important;padding-bottom:14px!important}
-#home .sub{margin:0;color:var(--ink);font-size:16px;line-height:1.5}
-body[data-auth="in"] #home .sub{display:none}
+/* Home is the landing page (5 Dec 2026): its layout and both themes are in /ui/landing/landing.css */
 #build{width:100%;margin:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left}
 .panel{background:rgba(255,255,255,.035);border:1px solid rgba(232,238,246,.08);border-radius:22px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:8px;transition:background .15s,border-color .15s}
 .panel:focus-within{background:rgba(255,255,255,.05);border-color:rgba(232,238,246,.2)}
@@ -198,8 +192,6 @@ body[data-auth="in"] #home .sub{display:none}
 .aic.pic{overflow:hidden;background:none}
 .aic.pic img{width:100%;height:100%;display:block}
 .aic.new{background:rgba(255,255,255,.07);border:1.5px dashed rgba(232,238,246,.4);box-shadow:none}
-#shelfSec{width:100%;max-width:680px;padding-top:clamp(12px,3vh,28px)}
-#homeLib{width:100%;max-width:680px;padding-top:clamp(12px,3vh,28px)}
 #libShelf .acard{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .lrow.focus{outline:1px solid var(--aqua);border-radius:12px}
 #libShelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px;margin:-2px}
@@ -402,27 +394,14 @@ body[data-lib] #appPane{display:flex!important;padding:0}
   .lpact .btn{flex:1}
   .lpprev iframe{height:260px}}
 @media (max-width:560px){.lrow{grid-template-columns:auto minmax(0,1fr);align-items:start}.lrow .lact{grid-column:2;flex-direction:row;align-items:center;gap:14px;margin-top:6px}.lrow .lerr{grid-column:2}}
-/* the film behind Home: the real footage, muted and looping; shaded only at the top bar and under the dock */
-#bgv{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--paper)}
-#bgv video,#bgv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-#bgv::after{content:"";position:absolute;inset:0;background:
-  radial-gradient(ellipse 50% 30% at 50% 38%,rgba(10,14,22,.42),rgba(10,14,22,0) 80%),
-  linear-gradient(180deg,rgba(10,14,22,.82) 0,rgba(10,14,22,.5) 7%,rgba(10,14,22,.14) 16%,rgba(10,14,22,.08) 42%,rgba(10,14,22,.5) 68%,rgba(10,14,22,.88) 100%)}
-#home h1,#home .sub{text-shadow:0 2px 24px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)}
-body[data-view="home"] .panel{background:rgba(10,14,22,.26);border-color:rgba(232,238,246,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-body[data-view="home"] .panel:focus-within{background:rgba(10,14,22,.7);border-color:rgba(232,238,246,.26)}
 #tplSec{width:100%}
-body[data-view="app"] #bgv{display:none}
 /* a visitor's plan before sign-in (lab/preview.py): flat text over the film, which dims behind it; no box */
 #plan{width:100%;max-width:640px;text-align:left;color:var(--ink);font-size:15px;line-height:1.55;max-height:min(46vh,420px);overflow-y:auto;
   text-shadow:0 1px 3px rgba(0,0,0,.6);padding:4px 2px;margin-bottom:6px}
 #plan .who{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim,#8a96a8);margin-bottom:8px}
 #plan.wait .md{color:var(--ink-dim,#8a96a8)}
 #plan .md code,#plan .md pre{background:rgba(10,14,22,.6)}
-#bgv video,#bgv img{transition:opacity .4s}
-body.planOn #bgv video,body.planOn #bgv img{opacity:.1}
 @media (max-width:640px){#plan{max-height:58vh;font-size:14.5px}}
-body.planOn #home .sub{display:none}
 #top,#banner,#tabs,#main{position:relative;z-index:1}
 #top{z-index:20}  /* above #main, or Home covers the account dropdown (Luís 29691) */
 /* the Works with / Pricing / Terms / Privacy line lives in the top bar on Home (Luís 36200: more room for the composer);
@@ -430,17 +409,8 @@ body.planOn #home .sub{display:none}
 #topLinks{display:flex;align-items:center;gap:18px;font-size:12.5px;color:var(--inkDim)}
 #topLinks nav{display:flex;gap:14px}
 #topLinks a{color:var(--inkDim);text-decoration:none}#topLinks a:hover{color:var(--ink)}
-#topWorks{display:inline-flex;align-items:center;gap:10px}#topWorks img{height:13px;width:auto;opacity:.7}
 body:not([data-view="home"]) #topLinks{display:none}
-@media (min-width:760px){#foot{display:none!important}}
-@media (max-width:759px){#topLinks{display:none!important}#foot #works{display:none!important}}
-@media (min-width:760px) and (max-width:1023px){#topWorks{display:none}}
-#foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 22px;margin-top:2px;font-size:12.5px;color:var(--inkDim);text-shadow:0 1px 8px rgba(0,0,0,.6)}
-#foot p,#foot nav{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px}
-#foot a{color:var(--inkDim);text-decoration:none}
-#foot a:hover{color:var(--ink);text-decoration:underline}
-#foot .sep{margin:0 8px;opacity:.5}
-@media (max-width:899px){#foot{gap:6px 14px}#foot .sep{margin:0 6px}}
+@media (max-width:759px){#topLinks{display:none!important}}
 #grip{width:10px;flex:none;cursor:col-resize;position:relative}
 #grip::after{content:"";position:absolute;left:4px;top:50%;height:44px;width:2px;margin-top:-22px;border-radius:2px;background:var(--line)}
 #grip:hover::after{background:var(--aqua)}
@@ -905,8 +875,7 @@ body.collapsed #appPane{padding-right:0}
 #consent.leaving .cbg{filter:blur(0) saturate(1) brightness(.85);transform:scale(1.03)}
 @keyframes homeRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes filmSettle{from{transform:scale(1.06)}to{transform:none}}
-body.entering #bgv video,body.entering #bgv img{animation:filmSettle 1.8s cubic-bezier(.2,.7,.2,1) both}
-body.entering #lead{animation:homeRise .8s cubic-bezier(.2,.7,.2,1) .55s both}
+body.entering .lp-hero{animation:homeRise .8s cubic-bezier(.2,.7,.2,1) .55s both}
 body.entering #build{animation:homeRise .8s cubic-bezier(.2,.7,.2,1) .7s both}
 body.entering #tplSec,body.entering #shelfSec{animation:homeRise .8s cubic-bezier(.2,.7,.2,1) .82s both}
 body.entering #foot{animation:homeRise .8s cubic-bezier(.2,.7,.2,1) .92s both}
@@ -914,8 +883,10 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 @media (prefers-reduced-motion:reduce){#consent,#consent .ccard,#consent .cbg{transition:opacity .3s ease}
   #consent.leaving .ccard,#consent.leaving .cbg{transform:none;filter:none}body.entering *{animation:none!important}}
 </style>
+<link rel="stylesheet" href="/ui/landing/landing.css">
 </head>
 <body data-tab="app" data-view="home">
+<script>if(!location.hash)document.body.classList.add('lp-now');  /* the landing shows before /api/me answers; a link into an app waits for it */</script>
 <section id="consent" hidden aria-label="EMWaver is for educational use">
   <div class="cbg" aria-hidden="true"></div>
   <div class="ccard">
@@ -927,7 +898,6 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   </div>
 </section>
 <div id="eduNote" role="note" hidden><span>EMWaver is for educational purposes only. Use it on hardware, radios and cards you own or are authorised to test. What the AI writes can be wrong: check it before you rely on it.</span><button type="button" id="eduOk">OK</button></div>
-<div id="bgv" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="/ui/bg-poster.jpg" alt=""></picture><video muted loop playsinline preload="none"></video></div>
 <dialog id="driveDlg" aria-label="Connect board"><h3 id="driveTitle">Connect your board</h3><ol><li>Unplug the board.</li><li>Hold the <b>BOOTSEL</b> button, plug it in, let go.</li><li>A drive called <b id="driveName">RPI-RP2</b> appears. Choose it in the next window and allow editing.</li></ol><div class="drow"><button class="btn primary" id="driveGo">Choose the drive</button><button class="btn" id="driveX">Cancel</button></div><p class="derr" id="driveErr" hidden></p><div class="dalt"><span>Already running this app’s firmware?</span><button class="btn sm" id="driveSerial">Connect it</button></div></dialog>
 <dialog id="appsDlg" aria-label="My apps"><div id="appsSec"><div class="shead"><span id="appsHead">My apps</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="appsList"></div></div></dialog>
 <dialog id="libDlg" aria-label="Library"><div id="libSec" tabindex="-1" autofocus><div class="shead"><span id="libHead">Library</span><form method="dialog"><button aria-label="Close">×</button></form></div><div id="libHome"><section id="mineSec" hidden><div class="gsh"><span>Your apps</span><button type="button" id="mineManage" title="Rename, share or delete your apps">Manage</button></div><div id="mineGrid" class="agrid"></div></section><section id="storeSec"><div class="gsh"><span>Ready-made</span></div><div id="libCats" role="tablist" aria-label="Categories" hidden></div><div id="libList" class="agrid"></div></section></div><div id="libPage" hidden></div></div></dialog>
@@ -940,7 +910,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <span id="appTitle"></span>
   <span id="libBar"><span id="libBarT"></span><button type="button" class="btn sm primary" id="libBarCopy" title="Your own copy: plug in your board, and EMWaver builds and changes it for you">Make my copy</button><button type="button" class="btn sm" id="libBarInfo" title="About this app" aria-label="About this app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span>
   <div class="sp"></div>
-  <div id="topLinks"><div id="topWorks"><span>Works with the</span><a href="/device">EMWaver board</a></div><nav><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div>
+  <div id="topLinks"><nav><a href="/lib/emwaver/">App</a><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a></nav></div>
   <button type="button" class="btn sm" id="chatToggle" aria-pressed="true" title="Hide chat" aria-label="Hide chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="pane" x="14.5" y="4" width="6.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/></svg></button>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
   <span id="modelPill" class="none">no model</span>
@@ -969,37 +939,196 @@ body.entering #top{animation:homeRise .7s ease .5s both}
     <div id="notice"><span id="noticeText"></span><button type="button" class="btn sm" id="noticeBoard">Show board</button><button type="button" class="x" id="noticeX" aria-label="Dismiss">×</button></div>
     <div id="frameWrap">
     </div>
-    <section id="home" aria-label="Start">
+    <section id="home" aria-label="EMWaver">
       <div id="homeIn">
         <div id="shelfSec" hidden><div id="shelfHead"><span>Recent apps</span><span class="shr"><button type="button" id="shelfLib" aria-haspopup="dialog">Library ›</button></span></div><div id="shelf"></div></div>
         <div id="homeLib" hidden><div id="shelfHead"><span>From the library</span><span class="shr"><button type="button" id="libAll" aria-haspopup="dialog">See all ›</button></span></div><div id="libShelf"></div></div>
-        <div id="lead">
-          <h1>What do you want to build?</h1>
-          <p class="sub">Plug in your EMWaver board: 433 MHz radio, infrared, GPIO. <span class="agentName">EMWaver</span> builds it, flashes it and explains how it works.</p>
-          <div id="plan" hidden aria-live="polite"><div class="who"><span class="agentName">EMWaver</span>'s plan</div><div class="md" id="planBody"></div></div>
-        </div>
-        <div id="dock">
-          <form id="build">
-            <div class="panel">
-              <textarea id="want" rows="3" placeholder="e.g. Read the codes from my TV remote and show them in the app." autocomplete="off" aria-label="What do you want to build?"></textarea>
-              <div id="buildRow">
-                <button type="button" class="btn" id="connectBtn">Connect your EMWaver</button>
-                <button type="button" class="linkbtn" id="dfuBtn" title="An EMWaver board started with its boot switch held: pick it from the USB list">In DFU?</button>
-                <button type="button" class="linkbtn" id="libLink" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>or start from an app</button>
-                <span id="boardChip"></span>
-                <span id="boardMsg" role="status"></span>
-                <span class="sp"></span>
-                <button type="submit" class="btn primary" id="buildBtn">Sign in and build</button>
-              </div>
+
+        <section class="lp-hero" aria-labelledby="lpTitle">
+          <div class="lp-wrap">
+            <h1 id="lpTitle">Learn radio and infrared with a board you can hold.</h1>
+            <p class="lp-lede">The EMWaver board is a small USB-C board with a 433&nbsp;MHz radio, an infrared LED and an infrared receiver. Plug it into a computer or a phone and see, record and send real signals.</p>
+            <div class="lp-cta">
+              <a class="lp-btn" href="/lib/emwaver/">Open the app</a>
+              <a class="lp-store" href="https://apps.apple.com/app/id6747035939" data-store="apple" rel="noopener"><img src="/ui/landing/badge-app-store.png" width="404" height="120" alt="Download on the App Store"></a>
+              <a class="lp-store" href="/lib/emwaver/" data-store="play" rel="noopener"><img src="/ui/landing/badge-google-play.png" width="405" height="120" alt="Get it on Google Play"></a>
             </div>
-            <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
-          </form>
-          <div id="tplSec" hidden><div id="tplList"></div></div>
-          <footer id="foot">
-            <div id="works"><span>Works with the</span><a href="/device">EMWaver board</a></div>
-            <nav><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
-          </footer>
-        </div>
+            <p class="lp-note">The app runs in Chrome on a computer or an Android phone, with nothing to install.</p>
+          </div>
+          <div class="lp-wrap">
+            <div class="lp-film" id="lpFilmBox">
+              <picture><source media="(max-width: 640px)" srcset="https://media.emwaver.ai/lab/blender-link1/emwaver-link-9x16-poster.jpg"><img src="https://media.emwaver.ai/lab/blender-link1/emwaver-link-16x9-poster.jpg" alt="" width="1920" height="1080"></picture>
+              <video id="lpFilm" muted loop playsinline preload="none" aria-label="The EMWaver board on a phone, sending a TV remote's keys by infrared"></video>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-sec" id="the-app" aria-labelledby="lpAppT">
+          <div class="lp-wrap">
+            <div class="lp-head">
+              <h2 id="lpAppT">The EMWaver app</h2>
+              <p>Everything the board does, in one app: Remotes, Sampler, Sub-GHz, Packet and a terminal. It talks to the board over Web MIDI.</p>
+            </div>
+            <div class="lp-shots">
+              <figure>
+                <picture>
+                  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="/ui/landing/app/remotes-dark-m.webp" width="640" height="1280">
+                  <source media="(max-width: 640px)" srcset="/ui/landing/app/remotes-light-m.webp" width="640" height="1280">
+                  <source media="(prefers-color-scheme: dark)" srcset="/ui/landing/app/remotes-dark-d.webp" width="1200" height="750">
+                  <img src="/ui/landing/app/remotes-light-d.webp" width="1200" height="750" loading="lazy" alt="The Remotes tab: a Samsung TV remote's keys in a grid">
+                </picture>
+                <figcaption><b>Remotes</b> Learn the keys of your own remote, or pick one of 14,847 ready-made ones.</figcaption>
+              </figure>
+              <figure>
+                <picture>
+                  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="/ui/landing/app/sampler-dark-m.webp" width="640" height="1280">
+                  <source media="(max-width: 640px)" srcset="/ui/landing/app/sampler-light-m.webp" width="640" height="1280">
+                  <source media="(prefers-color-scheme: dark)" srcset="/ui/landing/app/sampler-dark-d.webp" width="1200" height="750">
+                  <img src="/ui/landing/app/sampler-light-d.webp" width="1200" height="750" loading="lazy" alt="The Sampler tab: a recorded 433 MHz remote, its pulses over 1.4 seconds">
+                </picture>
+                <figcaption><b>Sampler</b> Record any pin raw, zoom into the signal and send it back.</figcaption>
+              </figure>
+              <figure>
+                <picture>
+                  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="/ui/landing/app/subghz-dark-m.webp" width="640" height="1280">
+                  <source media="(max-width: 640px)" srcset="/ui/landing/app/subghz-light-m.webp" width="640" height="1280">
+                  <source media="(prefers-color-scheme: dark)" srcset="/ui/landing/app/subghz-dark-d.webp" width="1200" height="750">
+                  <img src="/ui/landing/app/subghz-light-d.webp" width="1200" height="750" loading="lazy" alt="The Sub-GHz tab: a scan from 433 to 434.8 MHz with one transmitter at 433.92 MHz">
+                </picture>
+                <figcaption><b>Sub-GHz</b> Every CC1101 setting, and a scan that shows what is sending.</figcaption>
+              </figure>
+              <figure>
+                <picture>
+                  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="/ui/landing/app/packet-dark-m.webp" width="640" height="1280">
+                  <source media="(max-width: 640px)" srcset="/ui/landing/app/packet-light-m.webp" width="640" height="1280">
+                  <source media="(prefers-color-scheme: dark)" srcset="/ui/landing/app/packet-dark-d.webp" width="1200" height="750">
+                  <img src="/ui/landing/app/packet-light-d.webp" width="1200" height="750" loading="lazy" alt="The Packet tab: frequency, modem settings, receive and transmit">
+                </picture>
+                <figcaption><b>Packet</b> Receive and send radio packets with your own modem settings.</figcaption>
+              </figure>
+            </div>
+            <p class="lp-more"><a href="/lib/emwaver/">Open the app</a></p>
+          </div>
+        </section>
+
+        <section class="lp-sec" id="header-apps" aria-labelledby="lpHdrT">
+          <div class="lp-wrap lp-split">
+            <div class="lp-head">
+              <h2 id="lpHdrT">Apps for the header</h2>
+              <p>A 2&times;4 header on the board takes modules and wires. Each module gets its own app.</p>
+              <figure class="lp-pins">
+                <svg viewBox="0 0 360 176" role="img" aria-labelledby="lpPinsT">
+                  <title id="lpPinsT">The 2 by 4 header. Top row, pins 1, 3, 5, 7: GND, PB6, SCK, MISO. Bottom row, pins 2, 4, 6, 8: 3.3 V, PA14, MOSI, PB7.</title>
+                  <rect class="hd-body" x="28" y="50" width="304" height="76" rx="6"/>
+                  <g class="hd-lab">
+                    <text x="66" y="36">GND</text><text x="142" y="36">PB6</text><text x="218" y="36">SCK</text><text x="294" y="36">MISO</text>
+                    <text x="66" y="154">3.3V</text><text x="142" y="154">PA14</text><text x="218" y="154">MOSI</text><text x="294" y="154">PB7</text>
+                  </g>
+                  <rect class="hd-pin" x="56" y="62" width="20" height="20" rx="2"/>
+                  <circle class="hd-pin io" cx="142" cy="72" r="10"/>
+                  <circle class="hd-pin" cx="218" cy="72" r="10"/>
+                  <circle class="hd-pin" cx="294" cy="72" r="10"/>
+                  <circle class="hd-pin" cx="66" cy="104" r="10"/>
+                  <circle class="hd-pin io" cx="142" cy="104" r="10"/>
+                  <circle class="hd-pin" cx="218" cy="104" r="10"/>
+                  <circle class="hd-pin io" cx="294" cy="104" r="10"/>
+                </svg>
+                <figcaption><i class="lp-dot" aria-hidden="true"></i>The pins EMWaver GPIO drives</figcaption>
+              </figure>
+            </div>
+            <ul class="lp-list">
+              <li>
+                <div><h3>EMWaver GPIO</h3><p>Probe a pin, set it high or low, or run PWM on PB6, PA14 and PB7.</p></div>
+                <a class="lp-link" href="/lib/emwaver-gpio/">Open</a>
+              </li>
+              <li>
+                <div><h3>EMWaver RFID</h3><p>Read 13.56&nbsp;MHz cards and tags with an RC522 module on the header.</p></div>
+                <span class="lp-soon">Coming</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="lp-sec" id="learn" aria-labelledby="lpLearnT">
+          <div class="lp-wrap lp-split">
+            <div class="lp-head">
+              <h2 id="lpLearnT">Learn</h2>
+              <p>Five short lessons. Each one opens an app that runs on your board.</p>
+              <p class="lp-more"><a href="/learn">All lessons</a></p>
+            </div>
+            <ol class="lp-lessons">
+              <li><a href="/learn/meet-the-link"><span class="n">1</span><span class="t">Meet your EMWaver board</span><span class="d">What is on the board, and how a web page talks to it.</span></a></li>
+              <li><a href="/learn/how-a-tv-remote-talks"><span class="n">2</span><span class="t">How a TV remote talks</span><span class="d">Infrared light, the 38&nbsp;kHz carrier and the code inside a key press.</span></a></li>
+              <li><a href="/learn/see-433-mhz"><span class="n">3</span><span class="t">See the signals at 433&nbsp;MHz</span><span class="d">Who uses the band, and how a radio measures signal strength.</span></a></li>
+              <li><a href="/learn/record-and-replay"><span class="n">4</span><span class="t">Record and replay a remote</span><span class="d">On-off keying, and why fixed codes can be copied and rolling codes can't.</span></a></li>
+              <li><a href="/learn/build-your-own"><span class="n">5</span><span class="t">Build your own app</span><span class="d">Describe a tool in plain words and EMWaver writes it.</span></a></li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="lp-sec" id="hardware" aria-labelledby="lpHwT">
+          <div class="lp-wrap">
+            <div class="lp-head">
+              <h2 id="lpHwT">Open hardware</h2>
+              <p>The whole design is open: schematic, PCB, bill of materials, Gerbers and a printable case. Study how it is built, or have one made.</p>
+            </div>
+            <div class="lp-hw">
+              <figure class="lp-photo"><img src="/ui/landing/board-top.webp" width="1400" height="1050" loading="lazy" alt="The EMWaver board in its clear case: the radio module and antenna, the 2x4 header, the IR parts and USB-C"></figure>
+              <figure class="lp-pcb"><div class="lp-pcb-art" role="img" aria-label="The EMWaver board's PCB layout"></div><figcaption>The PCB layout</figcaption></figure>
+            </div>
+            <div class="lp-hwinfo">
+              <dl class="lp-specs">
+                <div><dt>Microcontroller</dt><dd>STM32F042, 48&nbsp;MHz, native USB</dd></div>
+                <div><dt>Radio</dt><dd>433&nbsp;MHz CC1101 (EBYTE E07-400M10S)</dd></div>
+                <div><dt>Infrared</dt><dd>IRM-H638T receiver and an IR LED</dd></div>
+                <div><dt>Header</dt><dd>2&times;4: GND, 3.3&nbsp;V, PB6, PA14, SPI, PB7</dd></div>
+                <div><dt>Connector</dt><dd>USB-C, to a computer or a phone</dd></div>
+              </dl>
+              <ul class="lp-files">
+                <li><a href="/hardware/files/emwaver-link/Schematic_EMWAVER_LINK_2026-03-26.pdf">Schematic</a><span>PDF</span></li>
+                <li><a href="/hardware/files/emwaver-link/PCB_PCB_EMWAVER_LINK_2026-03-26.pdf">PCB layout</a><span>PDF</span></li>
+                <li><a href="/hardware/files/emwaver-link/Gerber_EMWAVER_LINK_PCB_EMWAVER_LINK_2026-03-26.zip">Gerbers</a><span>ZIP</span></li>
+                <li><a href="/hardware/files/emwaver-link/BOM_EMWAVER_LINK_2026-03-26.csv">Bill of materials</a><span>CSV</span></li>
+                <li><a href="/hardware/files/emwaver-link/PickAndPlace_PCB_EMWAVER_LINK_2026-03-26.csv">Pick and place</a><span>CSV</span></li>
+                <li><a href="/hardware/files/emwaver-link/EMWAVER_LINK_CASE.stl">Case</a><span>STL</span></li>
+              </ul>
+            </div>
+            <p class="lp-more"><a href="/device">The board page</a></p>
+          </div>
+        </section>
+
+        <section class="lp-sec" id="build-with-ai" aria-labelledby="lpAiT">
+          <div class="lp-wrap lp-narrow">
+            <div class="lp-head">
+              <h2 id="lpAiT">Build your own with AI</h2>
+              <p>Describe a tool in plain words. <span class="agentName">EMWaver</span> writes the firmware and the app for your board, flashes it from the browser and explains how it works.</p>
+            </div>
+            <div id="plan" hidden aria-live="polite"><div class="who"><span class="agentName">EMWaver</span>'s plan</div><div class="md" id="planBody"></div></div>
+            <form id="build">
+              <div class="panel">
+                <textarea id="want" rows="3" placeholder="e.g. Read the codes from my TV remote and show them in the app." autocomplete="off" aria-label="What do you want to build?"></textarea>
+                <div id="buildRow">
+                  <button type="button" class="btn" id="connectBtn">Connect your EMWaver</button>
+                  <button type="button" class="linkbtn" id="dfuBtn" title="An EMWaver board started with its boot switch held: pick it from the USB list">In DFU?</button>
+                  <button type="button" class="linkbtn" id="libLink" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>or start from an app</button>
+                  <span id="boardChip"></span>
+                  <span id="boardMsg" role="status"></span>
+                  <span class="sp"></span>
+                  <button type="submit" class="btn primary" id="buildBtn">Sign in and build</button>
+                </div>
+              </div>
+              <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
+            </form>
+            <div id="tplSec" hidden><div id="tplList"></div></div>
+          </div>
+        </section>
+
+        <footer id="foot" class="lp-foot">
+          <div class="lp-wrap">
+            <span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span>
+            <nav><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></nav>
+          </div>
+        </footer>
       </div>
     </section>
   </section>
@@ -1026,6 +1155,10 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 <script src="/ui/kit/kernel-ui.js"></script>
 <script src="/ui/kit/kernel-composer.js"></script>
 <script>
+// Google Play: there is no listing yet (5 Dec 2026), and Chrome on Android runs the web app, so the Play button opens it.
+// Put the listing's URL here when there is one.
+const PLAY_STORE_URL='/lib/emwaver/';
+document.querySelectorAll('a[data-store="play"]').forEach(a=>{a.href=PLAY_STORE_URL;});
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -1738,7 +1871,7 @@ function route(keepNotice){
 }
 window.addEventListener('hashchange',()=>route());
 window.addEventListener('popstate',()=>route());
-$('#homeBtn').onclick=()=>{setTab('app');if(document.body.dataset.view!=='home')goHome();else{loadApps();$('#home').scrollTop=0;}};
+$('#homeBtn').onclick=()=>{setTab('app');if(document.body.dataset.view!=='home')goHome();else{loadApps();scrollTo(0,0);}};
 // the logo is the way Home (Luís #hertz 59006: the Home button only repeated it); signed in it goes without a reload
 $('#top .brand').addEventListener('click',e=>{if(signedIn&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();$('#homeBtn').click();}});
 $('#reload').onclick=()=>{if(curApp)showFrame(curApp);};
@@ -3062,28 +3195,28 @@ function renderSettings(){
 })();
 })();
 
-// background film: real footage behind Home. Muted, looped, never on reduced motion or Save-Data; paused off Home.
+// the landing's film (5 Dec 2026): the EMWaver board on a phone, sending a TV's keys by infrared. Muted, looped, never
+// on reduced motion or Save-Data; it plays only while Home shows and the film is on screen. Films live on R2
+// (media.emwaver.ai, scripts/media/README.md), one new prefix per cut; narrow screens get the 9:16 cut.
 (()=>{
-  const bg=document.getElementById('bgv'),v=bg.querySelector('video');
-  // phones held upright get the 9:16 cut with the action in the top half, above the controls (Luís 27782, like Monte Lua)
-  const tall=matchMedia('(orientation: portrait)'),M='https://media.emwaver.ai/lab/';
-  // two Blender films back to back, Blink then RFID, round and round (Luís 29677, 29749 "next to the first one")
-  const FILMS=['blender1/emwaver-blender-','blender-rfid1/emwaver-rfid-'];let fi=0;
-  const pick=()=>M+FILMS[fi]+(tall.matches?'9x16':'16x9')+'-web.mp4';
-  v.loop=false;v.removeAttribute('loop');
-  v.addEventListener('ended',()=>{fi=(fi+1)%FILMS.length;v.src=pick();v.play().catch(()=>{});});
+  const box=document.getElementById('lpFilmBox'),v=document.getElementById('lpFilm');if(!box||!v)return;
+  const narrow=matchMedia('(max-width: 640px)'),M='https://media.emwaver.ai/lab/';
+  const FILMS=['blender-link1/emwaver-link-'];
+  const pick=()=>M+FILMS[0]+(narrow.matches?'9x16':'16x9')+'-web.mp4';
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
+  let seen=true;
   const sync=()=>{
-    const on=!still&&document.body.dataset.view==='home'&&!document.hidden;
-    if(on){if(!v.src){v.src=pick();v.addEventListener('playing',()=>{const p=bg.querySelector('picture');if(p)p.remove();},{once:true});}v.play().catch(()=>{});}
-    else if(v.src)v.pause();
+    const on=!still&&seen&&document.body.dataset.view==='home'&&!document.hidden;
+    if(on){if(!v.src)v.src=pick();v.play().catch(()=>{});}
+    else if(v.src&&!v.paused)v.pause();
   };
-  tall.addEventListener('change',()=>{if(v.src&&v.src!==pick()){v.src=pick();sync();}});  // turning the phone swaps the cut
+  v.addEventListener('playing',()=>box.classList.add('on'));
+  narrow.addEventListener('change',()=>{if(v.src&&v.src!==pick()){box.classList.remove('on');v.src=pick();sync();}});
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view']});
   document.addEventListener('visibilitychange',sync);
-  // a browser that refused autoplay (iOS Low Power Mode) gets another go on the first touch; a stall resumes
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;sync();}).observe(box);
+  // a browser that refused autoplay (iOS Low Power Mode) gets another go on the first touch
   ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{if(v.paused)sync();},{passive:true}));
-  v.addEventListener('pause',()=>setTimeout(()=>{if(v.paused)sync();},400));
   sync();
 })();
 
@@ -3136,7 +3269,7 @@ function renderSettings(){
   btn.onclick=()=>{
     if(el.classList.contains('leaving'))return;
     try{localStorage.setItem('emw-consent','1');}catch(e){}
-    const v=document.querySelector('#bgv video');if(v&&v.src){try{v.currentTime=0;}catch(e){}}  // the film opens on its first shot
+    const v=document.getElementById('lpFilm');if(v&&v.src){try{v.currentTime=0;}catch(e){}}  // the film opens on its first shot
     el.classList.add('leaving');document.body.classList.add('entering');
     setTimeout(()=>{el.hidden=true;el.classList.remove('leaving');
       const w=document.getElementById('want');if(w&&matchMedia('(pointer:fine)').matches)w.focus({preventScroll:true});},1200);
