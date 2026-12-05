@@ -39,9 +39,31 @@ emw.addEventListener('log', (e) => log(e.detail));
 emw.addEventListener('text', (e) => log('board: ' + e.detail));
 
 // ---------------------------------------------------------------- settings (the Android app's Settings screen)
-const DEFAULTS = { invertCapture: false, refreshMs: 50, bufferLimit: 393216 };
+const DEFAULTS = { invertCapture: false, refreshMs: 50, bufferLimit: 393216, theme: 'system' };
 const settings = { ...DEFAULTS, ...saved('settings', {}) };
 function setSetting(k, v) { settings[k] = v; save('settings', settings); emit('settings', { ...settings }); }
+
+// ---------------------------------------------------------------- theme: 'system' | 'time' (light 07:00–19:00) | 'light' | 'dark'
+// html[data-theme] picks the palette in style.css (index.html's head script sets it before the first paint, by the same
+// rule); the canvases re-read the palette on the window's 'emw-theme' event.
+const lightScheme = matchMedia('(prefers-color-scheme: light)');
+function themeNow() {
+  const t = settings.theme;
+  if (t === 'light' || t === 'dark') return t;
+  if (t === 'time') { const h = new Date().getHours(); return h >= 7 && h < 19 ? 'light' : 'dark'; }
+  return lightScheme.matches ? 'light' : 'dark';
+}
+function applyTheme() {
+  const root = document.documentElement, t = themeNow(), changed = root.dataset.theme !== t;
+  root.dataset.theme = t;
+  const meta = document.querySelector('meta[name="theme-color"]'), panel = getComputedStyle(root).getPropertyValue('--panel').trim();
+  if (meta && panel && meta.content !== panel) meta.content = panel;
+  if (changed) window.dispatchEvent(new Event('emw-theme'));
+}
+lightScheme.addEventListener('change', applyTheme);
+setInterval(applyTheme, 60000);   // 'time' turns at 07:00 and 19:00
+on('settings', applyTheme);
+applyTheme();
 
 // ---------------------------------------------------------------- the board lock: one streaming job at a time
 let lockHolder = null;

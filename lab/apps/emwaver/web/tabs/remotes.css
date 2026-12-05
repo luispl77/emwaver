@@ -1,7 +1,7 @@
 /* Remotes tab (tabs/remotes.js). Everything is scoped to #view-remotes; the shared look is style.css.
    Key cards follow RemoteKeyAdapter.paint(): square, 13 px corners, a hairline; a coloured key is a 12 % wash of its
    hue, a 30 % hairline of the same hue and the hue as its label (docs/ir-key-colors.md). */
-#view-remotes { --keyline: rgba(232, 238, 246, .12); --keysurf: rgba(255, 255, 255, .05); --keyink: #e8eef6; --w: 720px; }
+#view-remotes { --w: 720px; }   /* --keyline, --keysurf, --keyink: the theme blocks in style.css */
 
 /* ---- the remote picker and its list (the collapsible "Available remotes") ---- */
 #view-remotes .rm-pick { width: 100%; max-width: var(--w); display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 14px;
@@ -62,12 +62,12 @@
 @keyframes rm-sent { from { background: var(--fire); border-color: var(--acc); } }
 #view-remotes .rm-raw { position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 #view-remotes .rm-grid.editing .rm-key::before { content: ""; position: absolute; top: 7px; left: 7px; width: 13px; height: 13px; opacity: .7;
-  background: currentColor; -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="black" stroke-width="2.4" stroke-linejoin="round"/></svg>') center/contain no-repeat;
-  mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="black" stroke-width="2.4" stroke-linejoin="round"/></svg>') center/contain no-repeat; }
+  background: currentColor; -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>') center/contain no-repeat;
+  mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>') center/contain no-repeat; }
 #view-remotes .rm-grid.reorder .rm-key { touch-action: none; cursor: grab; border-style: dashed; }
 #view-remotes .rm-grid.reorder .rm-key:active { transform: none; }
 #view-remotes .rm-grid.dragging .rm-key:not(.lift) { opacity: .75; }
-#view-remotes .rm-key.lift { z-index: 2; transform: scale(1.08); box-shadow: 0 8px 24px rgba(0,0,0,.6); border-color: var(--acc); border-style: solid; cursor: grabbing; opacity: 1; }
+#view-remotes .rm-key.lift { z-index: 2; transform: scale(1.08); box-shadow: 0 8px 24px var(--shadow); border-color: var(--acc); border-style: solid; cursor: grabbing; opacity: 1; }
 #view-remotes .rm-pad { max-width: 460px; }
 #view-remotes .rm-pad .k { user-select: none; -webkit-touch-callout: none; }
 #view-remotes .rm-pad.editing .rocker button, #view-remotes .rm-pad.editing .dpad button { outline: 1px dashed var(--acc-soft); outline-offset: -4px; }
@@ -91,7 +91,7 @@
 #view-remotes .rm-row:hover:not(:disabled) { background: var(--raise); border-color: var(--line); }
 #view-remotes .rm-none { text-align: center; color: var(--mut); padding: 28px 0; }
 #view-remotes .rm-preview { margin-top: 4px; }
-#view-remotes .rm-cat-add { position: sticky; bottom: 0; z-index: 3; padding: 18px 0 calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgba(11, 12, 14, 0), var(--bg) 40%); }
+#view-remotes .rm-cat-add { position: sticky; bottom: 0; z-index: 3; padding: 18px 0 calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--bg) 40%); }
 #view-remotes .rm-cat-add button { width: 100%; min-height: 48px; font-size: 16px; }
 #view-remotes .rm-load { display: flex; align-items: center; gap: 12px; padding: 28px 4px; color: var(--mut); }
 #view-remotes .rm-spin { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--acc); animation: rm-spin .8s linear infinite; }
@@ -133,7 +133,7 @@
 #view-remotes #rm-ld-go { flex: 1; }
 #view-remotes .rm-proto { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 #view-remotes .rm-proto b { font-size: 22px; }
-#view-remotes .rm-tag { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ok); background: rgba(69, 192, 138, .12); border-radius: 4px; padding: 2px 6px; }
+#view-remotes .rm-tag { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ok); background: var(--ok-soft); border-radius: 4px; padding: 2px 6px; }
 #view-remotes .rm-tag.raw { color: var(--warn); background: var(--warn-soft); }
 #view-remotes .rm-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 12px 0 4px; }
 #view-remotes .rm-fields div { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }

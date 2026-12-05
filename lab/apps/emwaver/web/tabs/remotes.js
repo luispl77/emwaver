@@ -23,11 +23,13 @@ const SEARCH_LIMIT = 300;        // IrBrowseActivity.SEARCH_LIMIT
 const OWNER = 'remotes';
 
 // ---------------------------------------------------------------- key colour (KeyColor.java + RemoteKeyAdapter.paint)
+// The hues are style.css tokens (one per role, a light and a dark value); the key's CSS mixes its wash and hairline from them.
 const HUE = {
-  POWER: '#FF5C6E', RECORD: '#FF5C6E', MUTE: '#FFB020', VOLUME: '#1FA8FF', CHANNEL: '#2EE6F0', CONFIRM: '#6EE7B7',
-  TELETEXT_RED: '#FF6B7A', TELETEXT_GREEN: '#4ADE80', TELETEXT_YELLOW: '#FACC15', TELETEXT_BLUE: '#5AB8FF',
+  POWER: 'var(--key-power)', RECORD: 'var(--key-record)', MUTE: 'var(--key-mute)', VOLUME: 'var(--key-volume)', CHANNEL: 'var(--key-channel)',
+  CONFIRM: 'var(--key-confirm)', TELETEXT_RED: 'var(--key-tt-red)', TELETEXT_GREEN: 'var(--key-tt-green)', TELETEXT_YELLOW: 'var(--key-tt-yellow)',
+  TELETEXT_BLUE: 'var(--key-tt-blue)',
 };
-const EXPLICIT = { red: '#FF5C6E', green: '#6EE7B7' };   // keyPower / keyConfirm: the two the key dialog sets
+const EXPLICIT = { red: 'var(--key-power)', green: 'var(--key-confirm)' };   // keyPower / keyConfirm: the two the key dialog sets
 const isAny = (n, ...o) => o.includes(n);
 const startsAny = (n, ...o) => o.some((p) => n.startsWith(p));
 export function keyToken(name) {
@@ -815,7 +817,10 @@ export default {
       $('rm-ld-names').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     };
     $('rm-ld-name').oninput = () => $('rm-ld-names').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.textContent === $('rm-ld-name').value));
+    let lastWave = null;
+    addEventListener('emw-theme', () => { if (ld.open && learned && lastWave) drawWave($('rm-ld-wave'), lastWave); });   // the palette, again
     function drawWave(cv, pulses) {
+      lastWave = pulses;
       const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
       if (!w || !h) return;
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -823,11 +828,11 @@ export default {
       const total = pulses.reduce((s, x) => s + Math.abs(x), 0); if (!total) return;
       const pad = 10, hi = 14, lo = h - 14, sx = (w - 2 * pad) / total;
       const cs = getComputedStyle(document.documentElement);
-      g.strokeStyle = cs.getPropertyValue('--acc').trim() || '#4cc2ff'; g.lineWidth = 1.5; g.lineJoin = 'round'; g.beginPath();
+      g.strokeStyle = cs.getPropertyValue('--acc').trim(); g.lineWidth = 1.5; g.lineJoin = 'round'; g.beginPath();
       let x = pad; g.moveTo(x, lo);
       for (const p of pulses) { const y = p > 0 ? hi : lo; g.lineTo(x, y); x += Math.abs(p) * sx; g.lineTo(x, y); }
       g.lineTo(x, lo); g.stroke();
-      g.fillStyle = cs.getPropertyValue('--mut').trim() || '#8c97a8'; g.font = '11px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textAlign = 'right';
+      g.fillStyle = cs.getPropertyValue('--mut').trim(); g.font = '11px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textAlign = 'right';
       g.fillText(`${(total / 1000).toFixed(1)} ms`, w - pad, h - 2);
     }
     $('rm-ld-form').onsubmit = (e) => {

@@ -20,7 +20,7 @@
 .sm .sm-transport button { min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .sm .sm-ico { width: 14px; height: 14px; }
 .sm #sm-record .sm-ico.rec { color: var(--bad); }
-.sm #sm-record.primary .sm-ico.rec { color: #fff; }
+.sm #sm-record.primary .sm-ico.rec { color: var(--on-acc); }
 .sm #sm-record.on .sm-ico.rec { animation: sm-blink 1s infinite; }
 @keyframes sm-blink { 50% { opacity: .2; } }
 .sm #sm-prog { max-width: 320px; display: block; }
@@ -52,7 +52,7 @@
 
 .sm .sm-tsheet { width: min(640px, 100vw); }
 .sm .sm-tsheet pre { max-height: 52vh; min-height: 120px; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere;
-  user-select: text; -webkit-user-select: text; color: #c9d1dc; }
+  user-select: text; -webkit-user-select: text; color: var(--term-fg); }
 .sm .sm-tsheet #sm-tsum { font-family: var(--mono); font-size: 12px; }
 .sm .sm-tsheet .row { justify-content: flex-end; }
 

@@ -1,14 +1,38 @@
 /* EMWaver app: the shared look (shell + every tab). Tab-only rules live in tabs/<tab>.css.
-   Instrument style: neutral near-black surfaces, hairline borders, 6 px radius at most, one accent (active state and the
-   single main action), system UI type, monospace tabular numbers for every value. 4 px spacing grid. */
+   Instrument style: neutral surfaces in calm steps, hairline borders, 6 px radius at most, one accent (active state and the
+   single main action), system UI type, monospace tabular numbers for every value. 4 px spacing grid.
+   Two palettes, dark (the default) and light (html[data-theme="light"], set by app.js and index.html's head script).
+   Token names say a role, never a colour; these two blocks are the only place a literal colour may appear.
+   Canvases read the palette and read it again on the window's 'emw-theme' event. */
 :root { color-scheme: dark;
   --bg: #0b0c0e; --panel: #131417; --raise: #1a1b1f; --hover: #202227; --field: #0f1012; --canvas: #0d0e10;
   --line: #24262b; --line2: #303238; --line3: #3c3f46;
-  --fg: #e8e9ec; --mut: #8d9199; --dim: #61656d;
-  --acc: #6ea8fe; --acc-fill: #2f6bd8; --acc-fill2: #3a78e6; --acc-soft: rgba(110, 168, 254, .14); --ring: rgba(110, 168, 254, .55);
-  --ok: #45c08a; --bad: #f06b63; --warn: #e3b55a; --bad-soft: rgba(240, 107, 99, .12); --warn-soft: rgba(227, 181, 90, .10);
+  --fg: #e8e9ec; --mut: #8d9199; --dim: #61656d; --term-fg: #c9d1dc;
+  --acc: #6ea8fe; --acc-fill: #2f6bd8; --acc-fill2: #3a78e6; --acc-soft: rgba(110, 168, 254, .14); --ring: rgba(110, 168, 254, .55); --on-acc: #fff;
+  --ok: #45c08a; --bad: #f06b63; --warn: #e3b55a; --bad-soft: rgba(240, 107, 99, .12); --warn-soft: rgba(227, 181, 90, .10); --ok-soft: rgba(69, 192, 138, .12);
+  --bad-line: rgba(240, 107, 99, .35); --warn-line: rgba(227, 181, 90, .28); --bad-fg: #ffd6d3;
   --btn: #1c1d21; --btn2: #24262b; --fire: rgba(110, 168, 254, .18);
-  --plot-grid: #16171a; --plot-major: #222428; --plot-band: rgba(110, 168, 254, .38); --plot-tip: rgba(13, 14, 16, .94);   /* canvases read these once */
+  --shadow: rgba(0, 0, 0, .55); --backdrop: rgba(0, 0, 0, .6);
+  --select-arrow: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="%238d9199" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  --plot-grid: #16171a; --plot-major: #222428; --plot-band: rgba(110, 168, 254, .38); --plot-tip: rgba(13, 14, 16, .94);
+  --keyline: rgba(232, 238, 246, .12); --keysurf: rgba(255, 255, 255, .05); --keyink: #e8eef6;   /* the Remotes pad */
+  --key-power: #ff5c6e; --key-record: #ff5c6e; --key-mute: #ffb020; --key-volume: #1fa8ff; --key-channel: #2ee6f0; --key-confirm: #6ee7b7;
+  --key-tt-red: #ff6b7a; --key-tt-green: #4ade80; --key-tt-yellow: #facc15; --key-tt-blue: #5ab8ff; }
+:root[data-theme="light"] { color-scheme: light;
+  --bg: #f7f7f8; --panel: #ffffff; --raise: #f0f1f3; --hover: #e6e7ea; --field: #ffffff; --canvas: #fcfcfd;
+  --line: #e3e4e8; --line2: #d4d6db; --line3: #c3c6cc;
+  --fg: #16171a; --mut: #5d626b; --dim: #8a8f98; --term-fg: #2a2e35;
+  --acc: #2f6bd8; --acc-fill: #2f6bd8; --acc-fill2: #2860c6; --acc-soft: rgba(47, 107, 216, .10); --ring: rgba(47, 107, 216, .45); --on-acc: #fff;
+  --ok: #16855a; --bad: #d03b33; --warn: #996908; --bad-soft: rgba(208, 59, 51, .08); --warn-soft: rgba(153, 105, 8, .08); --ok-soft: rgba(22, 133, 90, .10);
+  --bad-line: rgba(208, 59, 51, .35); --warn-line: rgba(153, 105, 8, .30); --bad-fg: #a8271f;
+  --btn: #ffffff; --btn2: #f3f4f6; --fire: rgba(47, 107, 216, .14);
+  --shadow: rgba(20, 22, 28, .16); --backdrop: rgba(16, 18, 24, .32);
+  --select-arrow: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="%235d626b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  --plot-grid: #eff0f3; --plot-major: #dfe1e6; --plot-band: rgba(47, 107, 216, .26); --plot-tip: rgba(255, 255, 255, .96);
+  --keyline: #d4d6db; --keysurf: #ffffff; --keyink: #16171a;
+  --key-power: #d42f45; --key-record: #d42f45; --key-mute: #a35f00; --key-volume: #0a6fc2; --key-channel: #08798a; --key-confirm: #12805a;
+  --key-tt-red: #cc3346; --key-tt-green: #167a37; --key-tt-yellow: #8a6a00; --key-tt-blue: #1f68cc; }
+:root {
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --r: 6px; --h: 32px; }
@@ -32,13 +56,13 @@ button:hover:not(:disabled) { background: var(--btn2); border-color: var(--line3
 button:active:not(:disabled) { background: var(--hover); }
 button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 button:disabled { opacity: .38; cursor: not-allowed; }
-button.primary { background: var(--acc-fill); border-color: var(--acc-fill); color: #fff; }
+button.primary { background: var(--acc-fill); border-color: var(--acc-fill); color: var(--on-acc); }
 button.primary:hover:not(:disabled) { background: var(--acc-fill2); border-color: var(--acc-fill2); }
-button.stop, button.primary.stop { background: var(--bad-soft); border-color: rgba(240, 107, 99, .5); color: var(--bad); }
-button.stop:hover:not(:disabled), button.primary.stop:hover:not(:disabled) { background: rgba(240, 107, 99, .2); border-color: var(--bad); }
+button.stop, button.primary.stop { background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 50%, transparent); color: var(--bad); }
+button.stop:hover:not(:disabled), button.primary.stop:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 20%, transparent); border-color: var(--bad); }
 button.small { min-height: 26px; padding: 0 9px; font-size: 12px; }
 button.danger { color: var(--bad); }
-button.danger:hover:not(:disabled) { border-color: rgba(240, 107, 99, .6); background: var(--bad-soft); }
+button.danger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--bad) 60%, transparent); background: var(--bad-soft); }
 
 /* ---- fields: same height, border and radius as the buttons ---- */
 input, select, textarea { font: 13px/1.3 var(--sans); min-height: var(--h); padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--field); color: var(--fg); }
@@ -46,7 +70,7 @@ textarea { padding: 8px 10px; }
 input { flex: 1; min-width: 140px; }
 input::placeholder, textarea::placeholder { color: var(--dim); }
 select { -webkit-appearance: none; appearance: none; padding-right: 28px; cursor: pointer;
-  background: var(--field) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="%238d9199" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>') right 8px center / 12px no-repeat; }
+  background: var(--field) var(--select-arrow) right 8px center / 12px no-repeat; }
 select:hover:not(:disabled), input:hover:not(:disabled), textarea:hover:not(:disabled) { border-color: var(--line3); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
 input:disabled, select:disabled, textarea:disabled { opacity: .45; cursor: not-allowed; }
@@ -107,12 +131,12 @@ main { padding: 20px 32px 48px; max-width: 980px; width: 100%; }
 .block > h2, .block h2.sec2 { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--mut); margin: 0 0 12px;
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 20px; }
 .block > h2 > * { text-transform: none; letter-spacing: 0; }
-.needcon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; margin: 8px 0 4px; border: 1px solid rgba(227, 181, 90, .28);
+.needcon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; margin: 8px 0 4px; border: 1px solid var(--warn-line);
   border-radius: var(--r); color: var(--warn); font-size: 12.5px; background: var(--warn-soft); }
 .needcon span { flex: 1; min-width: 180px; }
 .needcon[hidden] { display: none; }
 #main:has(> .banner:not([hidden])) .needcon { display: none !important; }   /* the shell banner already says it: one strip, not two */
-.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid rgba(227, 181, 90, .28);
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--warn-line);
   background: var(--warn-soft); border-radius: var(--r); color: var(--warn); font-size: 13px; }
 .banner p { margin: 0; flex: 1; min-width: 200px; }
 canvas { width: 100%; display: block; background: var(--canvas); border: 1px solid var(--line); border-radius: var(--r); margin: 8px 0; }
@@ -124,7 +148,7 @@ canvas { width: 100%; display: block; background: var(--canvas); border: 1px sol
 .kv dt, .kv dd { padding: 6px 0; border-bottom: 1px solid var(--line); min-height: 32px; display: flex; align-items: center; }
 .kv dt { color: var(--mut); padding-right: 24px; } .kv dd { margin: 0; overflow-wrap: anywhere; gap: 8px; flex-wrap: wrap; }
 .hint { padding: 8px 12px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line2); color: var(--fg); font-size: 12.5px; margin: 0 0 12px; max-width: 620px; }
-.hint.warn { background: var(--warn-soft); border-color: rgba(227, 181, 90, .28); color: var(--warn); }
+.hint.warn { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn); }
 label.f { display: flex; flex-direction: column; gap: 6px; color: var(--mut); font-size: 12px; font-weight: 500; margin: 0 0 12px; min-width: 0; max-width: 620px; }
 label.f input, label.f select, label.f textarea { width: 100%; min-width: 0; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; max-width: 620px; }
@@ -157,7 +181,7 @@ textarea { font: 12px/1.5 var(--mono); resize: vertical; }
 .k { position: relative; min-height: 52px; padding: 8px 6px; border-radius: var(--r); font-weight: 600; line-height: 1.15; font-size: 13px;
   overflow: hidden; text-overflow: ellipsis; word-break: break-word; display: flex; align-items: center; justify-content: center; gap: 6px; user-select: none; -webkit-user-select: none; }
 .k svg { width: 20px; height: 20px; flex: none; }
-.k.power { color: #ffd6d3; background: rgba(240, 107, 99, .12); border-color: rgba(240, 107, 99, .35); }
+.k.power { color: var(--bad-fg); background: var(--bad-soft); border-color: var(--bad-line); }
 .k.power svg { color: var(--bad); width: 22px; height: 22px; }
 .k.firing, .rocker button.firing, .dpad button.firing { border-color: var(--acc); background: var(--fire); }
 .k.sent { animation: sent .4s ease-out; }
@@ -199,7 +223,7 @@ textarea { font: 12px/1.5 var(--mono); resize: vertical; }
 #btn-learn { min-width: 200px; }
 .proto { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .proto b { font-size: 20px; }
-.tag { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ok); background: rgba(69, 192, 138, .12); border-radius: 4px; padding: 2px 6px; }
+.tag { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ok); background: var(--ok-soft); border-radius: 4px; padding: 2px 6px; }
 .tag.raw { color: var(--warn); background: var(--warn-soft); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 12px 0 4px; max-width: 620px; }
 .fields div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; }
@@ -215,8 +239,8 @@ textarea { font: 12px/1.5 var(--mono); resize: vertical; }
 
 /* sheets (no prompt()/confirm(): the iPhone app's WKWebView has none) */
 dialog.sheet { width: min(440px, 100vw); max-width: 100vw; margin: auto; border: 1px solid var(--line2); border-radius: 8px;
-  background: var(--panel); color: var(--fg); padding: 16px; max-height: 88vh; overflow: auto; box-shadow: 0 16px 48px rgba(0, 0, 0, .55); }
-dialog.sheet::backdrop { background: rgba(0, 0, 0, .6); }
+  background: var(--panel); color: var(--fg); padding: 16px; max-height: 88vh; overflow: auto; box-shadow: 0 16px 48px var(--shadow); }
+dialog.sheet::backdrop { background: var(--backdrop); }
 dialog.sheet h2 { margin: 0 0 8px; font-size: 15px; }
 dialog.sheet .note { font-size: 13px; color: var(--mut); margin: 0 0 12px; line-height: 1.5; }
 dialog.sheet .row { justify-content: flex-end; margin-bottom: 0; }
@@ -226,7 +250,7 @@ dialog.sheet form > .row:last-child { margin-top: 16px; }
 #nav em.busy { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); animation: blink 1s infinite; }
 .term { display: flex; flex-direction: column; gap: 8px; }
 .term > h2 { margin-bottom: 4px; }
-.term pre { min-height: 180px; max-height: 340px; margin: 0; color: #c9d1dc; }
+.term pre { min-height: 180px; max-height: 340px; margin: 0; color: var(--term-fg); }
 .term form { display: flex; gap: 8px; margin: 0; }
 .term input { font-family: var(--mono); }
 .chips { display: flex; gap: 4px; flex-wrap: wrap; margin: 0; }
@@ -245,7 +269,7 @@ dialog.sheet form > .row:last-child { margin-top: 16px; }
 .switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--btn2); border: 1px solid var(--line3); transition: background .12s; }
 .switch span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--mut); transition: transform .12s, background .12s; }
 .switch input:checked + span { background: var(--acc-fill); border-color: var(--acc-fill); }
-.switch input:checked + span::after { transform: translateX(14px); background: #fff; }
+.switch input:checked + span::after { transform: translateX(14px); background: var(--on-acc); }
 .switch input:focus-visible + span { outline: 2px solid var(--ring); outline-offset: 2px; }
 .welcome { padding: 16px; margin: 8px 0 16px; border: 1px solid var(--line2); background: var(--panel); border-radius: var(--r); max-width: 620px; }
 .welcome h2 { margin: 0 0 4px; font-size: 14px; } .welcome .note { margin: 0; }
@@ -293,7 +317,7 @@ input[type=checkbox], input[type=radio] { flex: none; min-width: 0; width: 16px;
   #lib-list .row > span { flex: 1 1 100% !important; }
   #lib-list .row > button { flex: 1 1 20%; padding-left: 4px; padding-right: 4px; }
   .k { min-height: 56px; }
-  .k:hover:not(:disabled) { border-color: var(--line2); } .k.power:hover:not(:disabled) { border-color: rgba(240, 107, 99, .35); }   /* no sticky hover after a tap */
+  .k:hover:not(:disabled) { border-color: var(--line2); } .k.power:hover:not(:disabled) { border-color: var(--bad-line); }   /* no sticky hover after a tap */
   .dpad button, .rocker button { min-height: 0; }
   .rocker button { min-height: 68px; }
   .chips button { min-height: 32px; padding: 0 10px; font-size: 12.5px; }

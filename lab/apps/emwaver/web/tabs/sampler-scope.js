@@ -94,21 +94,24 @@ function niceStep(raw) {
 
 // ---------------------------------------------------------------- scope
 
-const C = { grid: '#18202b', gridMajor: '#222c3a', axis: '#2b3340', text: '#6b7686', trace: '#4cc2ff',
-  band: 'rgba(76,194,255,0.42)', label: '#9aa6b8', cursor: '#ffd479', empty: '#5d6878', tip: 'rgba(12,15,19,0.92)' };
+// The palette, from style.css custom properties: read at the first Scope and again on every theme change ('emw-theme'),
+// when every live Scope redraws.
+const C = {};
+const scopes = new Set();
 let themed = false;
-function theme() {   // the palette from style.css custom properties, read once (the fallbacks above stay if one is missing)
+function theme() {
   if (themed) return; themed = true;
-  const s = getComputedStyle(document.documentElement), v = (n, d) => s.getPropertyValue(n).trim() || d;
-  Object.assign(C, { grid: v('--plot-grid', C.grid), gridMajor: v('--plot-major', C.gridMajor), axis: v('--line2', C.axis), text: v('--dim', C.text),
-    trace: v('--acc', C.trace), band: v('--plot-band', C.band), label: v('--mut', C.label), cursor: v('--warn', C.cursor), empty: v('--dim', C.empty), tip: v('--plot-tip', C.tip) });
+  const s = getComputedStyle(document.documentElement), v = (n) => s.getPropertyValue(n).trim();
+  Object.assign(C, { grid: v('--plot-grid'), gridMajor: v('--plot-major'), axis: v('--line2'), text: v('--dim'),
+    trace: v('--acc'), band: v('--plot-band'), label: v('--mut'), cursor: v('--warn'), empty: v('--dim'), tip: v('--plot-tip') });
 }
+addEventListener('emw-theme', () => { themed = false; theme(); for (const sc of scopes) sc.redraw(); });
 const MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 
 export class Scope {
   // opts: { tickUs, onView(view) }  view = { v0, v1 } in samples
   constructor(canvas, buf, opts = {}) {
-    theme();
+    theme(); scopes.add(this);
     this.cv = canvas; this.buf = buf; this.tickUs = opts.tickUs || 5; this.onView = opts.onView || (() => {});
     this.onDraw = opts.onDraw || (() => {});
     this.v0 = 0; this.v1 = 0; this.fit = true; this.follow = true;

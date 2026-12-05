@@ -232,9 +232,13 @@ export default {
 
     // ---- spectrum (tune + RSSI per step) and watch (RSSI in a loop), as the Sub-GHz scanner app
     let pts = [], wpts = [], stop = false;
-    const cs = getComputedStyle(document.documentElement), cv = (n, d) => cs.getPropertyValue(n).trim() || d;   // the palette, read once
-    const PC = { label: cv('--dim', '#8c97a8'), grid: cv('--plot-major', '#2b3340'), trace: cv('--acc', '#4cc2ff'), watch: cv('--ok', '#5ad19a'),
-      font: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace' };
+    const PC = { font: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace' };
+    function palette() {   // the plots' colours from style.css; read again on every theme change
+      const cs = getComputedStyle(document.documentElement), cv = (n) => cs.getPropertyValue(n).trim();
+      Object.assign(PC, { label: cv('--dim'), grid: cv('--plot-major'), trace: cv('--acc'), watch: cv('--ok') });
+    }
+    palette();
+    addEventListener('emw-theme', () => { palette(); plotScan(); plotWatch(); });
     function plotScan() {
       if (pts.length) { const pk = pts.reduce((a, b) => (b[1] > a[1] ? b : a)); $('sg-peak').textContent = `${pts.length} points. Strongest: ${pk[0].toFixed(3)} MHz at ${pk[1]} dBm.`; }
       const c = $('sg-plot'), k = fit(c); if (!k) return;

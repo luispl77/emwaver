@@ -1,7 +1,8 @@
 // Settings: the Android app's SettingsActivity (res/xml/root_preferences.xml): the Sampler's invert-capture, refresh
-// time and buffer limit, then Support & Information. Values live in ctx.settings (app.js) and reach the tabs by the
+// time and buffer limit, then Support & Information; above them the web app's own Appearance (theme). Values live in ctx.settings (app.js) and reach the tabs by the
 // 'settings' event.
 const REFRESH = [10, 50, 100, 150, 200, 300, 400, 500];
+const THEME = [['system', 'Match system'], ['time', 'By time of day (light 07–19)'], ['light', 'Light'], ['dark', 'Dark']];
 const BUFFER = [[1048576, '1 MB (~80 seconds)'], [786432, '768 KB (~60 seconds)'], [524288, '512 KB (~40 seconds)'],
   [393216, '384 KB (~30 seconds)'], [262144, '256 KB (~20 seconds)'], [131072, '128 KB (~10 seconds)'], [0, 'No limit']];
 
@@ -11,6 +12,13 @@ export default {
     const s = ctx.settings;
     section.innerHTML = `
       <header class="vh"><h1>Settings</h1></header>
+      <div class="block">
+        <h2>Appearance</h2>
+        <div class="set">
+          <div><b>Theme</b></div>
+          <select id="st-theme" aria-label="Theme">${THEME.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
+        </div>
+      </div>
       <div class="block">
         <h2>Sampler</h2>
         <div class="set">
@@ -35,6 +43,7 @@ export default {
       </div>`;
     const $ = (id) => section.querySelector('#' + id);
     function render() {
+      $('st-theme').value = THEME.some(([v]) => v === s.theme) ? s.theme : 'system';
       $('st-invert').checked = !!s.invertCapture;
       $('st-refresh').value = String(s.refreshMs);
       $('st-buffer').value = String(s.bufferLimit);
@@ -42,10 +51,11 @@ export default {
       try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('emw.')) n += (localStorage.getItem(k) || '').length; } } catch {}
       $('st-size').textContent = n ? `About ${n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1000)) + ' KB'} of remotes, signals and settings.` : 'Nothing yet.';
     }
+    $('st-theme').onchange = () => ctx.setSetting('theme', $('st-theme').value);
     $('st-invert').onchange = () => ctx.setSetting('invertCapture', $('st-invert').checked);
     $('st-refresh').onchange = () => ctx.setSetting('refreshMs', Number($('st-refresh').value));
     $('st-buffer').onchange = () => ctx.setSetting('bufferLimit', Number($('st-buffer').value));
-    $('st-defaults').onclick = () => { ctx.setSetting('invertCapture', false); ctx.setSetting('refreshMs', 50); ctx.setSetting('bufferLimit', 393216); render(); };
+    $('st-defaults').onclick = () => { ctx.setSetting('invertCapture', false); ctx.setSetting('refreshMs', 50); ctx.setSetting('bufferLimit', 393216); ctx.setSetting('theme', 'system'); render(); };
     $('st-wipe').onclick = async () => {
       const ok = await ctx.ask({ title: 'Erase app data?', text: 'Deletes every saved remote, signal and setting of this app in this browser. Export what you want to keep first.', ok: 'Erase', danger: true });
       if (!ok) return;
