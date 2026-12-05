@@ -95,11 +95,20 @@ function niceStep(raw) {
 // ---------------------------------------------------------------- scope
 
 const C = { grid: '#18202b', gridMajor: '#222c3a', axis: '#2b3340', text: '#6b7686', trace: '#4cc2ff',
-  band: 'rgba(76,194,255,0.42)', label: '#9aa6b8', cursor: '#ffd479', empty: '#5d6878' };
+  band: 'rgba(76,194,255,0.42)', label: '#9aa6b8', cursor: '#ffd479', empty: '#5d6878', tip: 'rgba(12,15,19,0.92)' };
+let themed = false;
+function theme() {   // the palette from style.css custom properties, read once (the fallbacks above stay if one is missing)
+  if (themed) return; themed = true;
+  const s = getComputedStyle(document.documentElement), v = (n, d) => s.getPropertyValue(n).trim() || d;
+  Object.assign(C, { grid: v('--plot-grid', C.grid), gridMajor: v('--plot-major', C.gridMajor), axis: v('--line2', C.axis), text: v('--dim', C.text),
+    trace: v('--acc', C.trace), band: v('--plot-band', C.band), label: v('--mut', C.label), cursor: v('--warn', C.cursor), empty: v('--dim', C.empty), tip: v('--plot-tip', C.tip) });
+}
+const MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 
 export class Scope {
   // opts: { tickUs, onView(view) }  view = { v0, v1 } in samples
   constructor(canvas, buf, opts = {}) {
+    theme();
     this.cv = canvas; this.buf = buf; this.tickUs = opts.tickUs || 5; this.onView = opts.onView || (() => {});
     this.onDraw = opts.onDraw || (() => {});
     this.v0 = 0; this.v1 = 0; this.fit = true; this.follow = true;
@@ -234,7 +243,7 @@ export class Scope {
       }
     }
     // Widths over the wide pulses (µs), and Android's legend when exactly one pulse is in view.
-    x.font = '11px system-ui,sans-serif'; x.textAlign = 'center'; x.fillStyle = C.label;
+    x.font = '11px ' + MONO; x.textAlign = 'center'; x.fillStyle = C.label;
     for (const [a, b, lv] of runs) {
       if (a <= s0 && s0 > 0 || b >= s1 && s1 < T) continue;   // cut by the view edge: the width shown would be wrong
       const xa = this._xOf(a, g), xb = this._xOf(b, g);
@@ -256,7 +265,7 @@ export class Scope {
     x.strokeStyle = C.grid; x.beginPath();
     for (let i = 1; i < 4; i++) { const y = Math.round(g.T + (g.B - g.T) * i / 4) + 0.5; x.moveTo(g.L, y); x.lineTo(g.R, y); }
     x.stroke();
-    x.fillStyle = C.text; x.font = '10px system-ui,sans-serif';
+    x.fillStyle = C.text; x.font = '10px ' + MONO;
     if (data) {
       const t0 = this.v0 * this.tickUs, first = Math.ceil(t0 / step) * step;
       x.strokeStyle = C.gridMajor; x.beginPath();
@@ -283,9 +292,9 @@ export class Scope {
     x.strokeStyle = C.cursor; x.globalAlpha = 0.7; x.beginPath(); x.moveTo(px, g.T); x.lineTo(px, g.B); x.stroke(); x.globalAlpha = 1;
     const a = this.buf.runStart(s), b = this.buf.nextChange(s), lv = this.buf.bit(s);
     const txt = `${lv ? 'high' : 'low'} ${fmtUs((b - a) * this.tickUs)} · at ${fmtUs(s * this.tickUs)} · sample ${s}`;
-    x.font = '11px system-ui,sans-serif';
+    x.font = '11px ' + MONO;
     const w = x.measureText(txt).width + 12, bx = Math.min(Math.max(g.L + 2, px - w / 2), g.R - w);
-    x.fillStyle = 'rgba(12,15,19,0.92)'; x.fillRect(bx, g.T, w, 18);
+    x.fillStyle = C.tip; x.fillRect(bx, g.T, w, 18);
     x.strokeStyle = C.axis; x.strokeRect(bx + 0.5, g.T + 0.5, w - 1, 17);
     x.fillStyle = C.cursor; x.fillText(txt, bx + 6, g.T + 13);
   }

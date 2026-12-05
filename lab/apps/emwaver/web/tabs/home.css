@@ -1,0 +1,6 @@
+/* Home tab: values in the device table are monospace, tabular. */
+#view-home #hm-fw, #view-home #hm-bundled, #view-home #hm-uid, #view-home #hm-radio, #view-home #hm-tx, #view-home #hm-rx {
+  font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#view-home .block > h2 select { margin-left: auto; min-height: 26px; font-size: 12px; text-transform: none; letter-spacing: 0; }
+#view-home #hm-chips { margin-top: 0; }
+#view-home .term form button { min-width: 64px; }

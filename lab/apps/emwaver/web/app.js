@@ -3,6 +3,7 @@
 // the board lock. Each tab is a module in tabs/ (contract in ../AGENTS.md).
 import { Emw, EmwError } from './emw.js';
 import { logLine, save, saved, ts } from './log.js';
+import { icon } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -12,12 +13,12 @@ const inFrame = window.parent !== window;
 const native = !!window.emwNative;   // the EMWaver iPhone app: Core MIDI behind a requestMIDIAccess polyfill
 
 const TABS = [
-  { id: 'home', title: 'Home', icon: '⌂' },
-  { id: 'remotes', title: 'Remotes', icon: '⊞' },
-  { id: 'sampler', title: 'Sampler', icon: '∿' },
-  { id: 'subghz', title: 'Sub-GHz', icon: '◉' },
-  { id: 'packet', title: 'Packet', icon: '▦' },
-  { id: 'settings', title: 'Settings', icon: '⚙' },
+  { id: 'home', title: 'Home' },
+  { id: 'remotes', title: 'Remotes' },
+  { id: 'sampler', title: 'Sampler' },
+  { id: 'subghz', title: 'Sub-GHz' },
+  { id: 'packet', title: 'Packet' },
+  { id: 'settings', title: 'Settings' },
 ];
 
 // ---------------------------------------------------------------- events, log
@@ -115,7 +116,7 @@ let currentTab = '';
 for (const t of TABS) {
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.view = t.id;
-  b.innerHTML = `<i>${t.icon}</i><span>${esc(t.title)}</span><em hidden></em>`;
+  b.innerHTML = `<i>${icon(t.id)}</i><span>${esc(t.title)}</span><em hidden></em>`;
   b.onclick = () => go(t.id);
   nav.appendChild(b);
   const s = document.createElement('section');
@@ -197,6 +198,7 @@ function connUi() {
     : s === 'silent' ? 'Not answering' : 'No board';
   $('conn-sub').textContent = s === 'ready' ? 'Connected over USB' : s === 'silent' ? 'Unplug it and plug it in again'
     : !Emw.supported() ? 'This browser has no Web MIDI' : emw.access ? 'Plug in your EMWaver' : 'Connect it on Home';
+  $('conn').title = $('conn-sub').textContent;
 }
 
 let lastState = '', noBoardTimer = 0;

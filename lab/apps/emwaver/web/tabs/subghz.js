@@ -32,7 +32,7 @@ export default {
     const { emw, esc } = ctx;
     const sp = { from: '433.0', to: '434.8', step: '100', watch: '433.920', ...ctx.saved('sg.spectrum', {}) };
     section.innerHTML = `
-      <header class="vh"><h1>Sub-GHz</h1><p>The CC1101 radio: its settings, every register, and what is on the air around you.</p></header>
+      <header class="vh"><h1>Sub-GHz</h1></header>
 
       <div class="block">
         <h2>Radio <span class="state" id="sg-marc"></span></h2>
@@ -44,9 +44,8 @@ export default {
         </div>
         <div class="grid2">
           <label class="f">Modulation<select id="sg-mod">${MODS.map(([n, v]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
-          <label class="f">TX power<select id="sg-pow">${POWER_DBM.map((d, i) => `<option value="${i}">${d > 0 ? '+' : ''}${d} dBm</option>`).join('')}</select></label>
+          <label class="f" title="TX power updates the PA table: PATABLE[0], and PATABLE[1] for ASK/OOK.">TX power<select id="sg-pow">${POWER_DBM.map((d, i) => `<option value="${i}">${d > 0 ? '+' : ''}${d} dBm</option>`).join('')}</select></label>
         </div>
-        <p class="note">TX power updates the PA table: PATABLE[0], and PATABLE[1] for ASK/OOK. Tap a value above to change it.</p>
         <h3 class="sg-sub">Preset · 433.92 ASK/OOK</h3>
         <div class="row">
           <button type="button" id="sg-rx">Init RX</button>
@@ -57,26 +56,25 @@ export default {
       </div>
 
       <div class="block">
-        <h2>GDO0 · PA2 — manual keying</h2>
-        <div class="row"><button type="button" id="sg-low">Low</button><button type="button" id="sg-high">High</button><span class="state" id="sg-gdo"></span></div>
-        <p class="note">High transmits the carrier, low is off. Available after Init TX. Transmit only where you are allowed to.</p>
+        <h2>Manual keying <span class="sg-pin">GDO0 · PA2</span></h2>
+        <div class="row"><button type="button" id="sg-low" title="Carrier off">Low</button><button type="button" id="sg-high" title="Transmits the carrier. Available after Init TX.">High</button><span class="state" id="sg-gdo"></span></div>
+        <p class="note">High transmits the carrier (after Init TX). Transmit only where you are allowed to.</p>
       </div>
 
       <div class="block">
         <h2>Spectrum</h2>
-        <p class="note">Signal strength across a band, listening only. A remote, sensor or beacon shows as a peak while it sends.</p>
         <div class="grid2 three">
           <label class="f">From<span class="unit"><input id="sg-from" inputmode="decimal" value="${esc(sp.from)}"><em>MHz</em></span></label>
           <label class="f">To<span class="unit"><input id="sg-to" inputmode="decimal" value="${esc(sp.to)}"><em>MHz</em></span></label>
           <label class="f">Step<select id="sg-step">${[25, 50, 100, 200, 500].map((s) => `<option value="${s}">${s} kHz</option>`).join('')}</select></label>
         </div>
-        <div class="row"><button type="button" class="primary" id="sg-scan">Scan</button><label class="inline"><input type="checkbox" id="sg-loop"> Repeat</label></div>
+        <div class="row"><button type="button" class="primary" id="sg-scan" title="Signal strength across the band, listening only. A remote, sensor or beacon shows as a peak while it sends.">Scan</button><label class="inline"><input type="checkbox" id="sg-loop"> Repeat</label></div>
         <canvas id="sg-plot" class="sg-plot" aria-label="Signal strength by frequency"></canvas>
         <div class="note" id="sg-peak">No scan yet.</div>
         <h3 class="sg-sub">Watch one frequency</h3>
         <div class="row">
           <label class="f sg-inline">Frequency<span class="unit"><input id="sg-wf" inputmode="decimal" value="${esc(sp.watch)}"><em>MHz</em></span></label>
-          <button type="button" class="primary" id="sg-watch">Watch</button>
+          <button type="button" id="sg-watch">Watch</button>
           <span class="sg-now" id="sg-now"></span>
         </div>
         <canvas id="sg-wplot" class="sg-plot" aria-label="Signal strength over time"></canvas>
@@ -85,10 +83,9 @@ export default {
 
       <div class="block">
         <h2>Registers</h2>
-        <p class="note">Tap a configuration value to write it (hex). Status registers are read-only. Values are what the radio holds now; press Read all registers to refresh.</p>
-        <div class="row"><button type="button" class="small" id="sg-load2">Read all registers</button><button type="button" class="small" id="sg-export" disabled>Export</button><span class="state" id="sg-rtime"></span></div>
-        <h3 class="sg-sub">Configuration</h3><div class="sg-regs" id="sg-cfg"></div>
-        <h3 class="sg-sub">Status</h3><div class="sg-regs" id="sg-stat"></div>
+        <div class="row"><button type="button" class="small" id="sg-load2" title="Values are what the radio holds now. Tap a configuration value to write it (hex); status registers are read-only.">Read all registers</button><button type="button" class="small" id="sg-export" disabled>Export</button><span class="state" id="sg-rtime"></span></div>
+        <h3 class="sg-sub" title="Tap a value to write it (hex)">Configuration · tap to write</h3><div class="sg-regs" id="sg-cfg"></div>
+        <h3 class="sg-sub">Status · read-only</h3><div class="sg-regs" id="sg-stat"></div>
         <h3 class="sg-sub">PA table</h3><div class="sg-regs" id="sg-pa"></div>
         <div class="status" id="sg-rstatus"></div>
       </div>`;
@@ -235,30 +232,33 @@ export default {
 
     // ---- spectrum (tune + RSSI per step) and watch (RSSI in a loop), as the Sub-GHz scanner app
     let pts = [], wpts = [], stop = false;
+    const cs = getComputedStyle(document.documentElement), cv = (n, d) => cs.getPropertyValue(n).trim() || d;   // the palette, read once
+    const PC = { label: cv('--dim', '#8c97a8'), grid: cv('--plot-major', '#2b3340'), trace: cv('--acc', '#4cc2ff'), watch: cv('--ok', '#5ad19a'),
+      font: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace' };
     function plotScan() {
       if (pts.length) { const pk = pts.reduce((a, b) => (b[1] > a[1] ? b : a)); $('sg-peak').textContent = `${pts.length} points. Strongest: ${pk[0].toFixed(3)} MHz at ${pk[1]} dBm.`; }
       const c = $('sg-plot'), k = fit(c); if (!k) return;
       const g = c.getContext('2d'), W = c.width, H = c.height;
       g.clearRect(0, 0, W, H);
       const L = 34 * k, lo = -120, hi = -20, y = (d) => H - 20 * k - (Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo) * (H - 30 * k);
-      g.font = `${11 * k}px system-ui`; g.fillStyle = '#8c97a8'; g.strokeStyle = '#2b3340'; g.lineWidth = 1;
+      g.font = `${11 * k}px ${PC.font}`; g.fillStyle = PC.label; g.strokeStyle = PC.grid; g.lineWidth = 1;
       for (let d = lo; d <= hi; d += 20) { g.beginPath(); g.moveTo(L, y(d)); g.lineTo(W, y(d)); g.stroke(); g.fillText(d, 2 * k, y(d) + 4 * k); }
       if (!pts.length) return;
       const f0 = Number($('sg-from').value), f1 = Number($('sg-to').value), span = Math.max(f1 - f0, 0.001);
       const x = (f) => L + (f - f0) / span * (W - L - 6 * k);
-      g.strokeStyle = '#4cc2ff'; g.lineWidth = 1.5 * k; g.beginPath();
+      g.strokeStyle = PC.trace; g.lineWidth = 1.5 * k; g.beginPath();
       pts.forEach(([f, d], i) => { i ? g.lineTo(x(f), y(d)) : g.moveTo(x(f), y(d)); }); g.stroke();
-      g.fillStyle = '#8c97a8'; g.fillText(f0.toFixed(3) + ' MHz', L, H - 4 * k); g.textAlign = 'right'; g.fillText(f1.toFixed(3), W - 4 * k, H - 4 * k); g.textAlign = 'left';
+      g.fillStyle = PC.label; g.fillText(f0.toFixed(3) + ' MHz', L, H - 4 * k); g.textAlign = 'right'; g.fillText(f1.toFixed(3), W - 4 * k, H - 4 * k); g.textAlign = 'left';
     }
     function plotWatch() {
       const c = $('sg-wplot'), k = fit(c); if (!k) return;
       const g = c.getContext('2d'), W = c.width, H = c.height;
       g.clearRect(0, 0, W, H);
       const L = 34 * k, lo = -120, hi = -20, y = (d) => H - 8 * k - (Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo) * (H - 16 * k);
-      g.font = `${11 * k}px system-ui`; g.fillStyle = '#8c97a8'; g.strokeStyle = '#2b3340'; g.lineWidth = 1;
+      g.font = `${11 * k}px ${PC.font}`; g.fillStyle = PC.label; g.strokeStyle = PC.grid; g.lineWidth = 1;
       for (let d = lo; d <= hi; d += 20) { g.beginPath(); g.moveTo(L, y(d)); g.lineTo(W, y(d)); g.stroke(); g.fillText(d, 2 * k, y(d) + 4 * k); }
       if (!wpts.length) return;
-      g.strokeStyle = '#5ad19a'; g.lineWidth = 1.5 * k; g.beginPath();
+      g.strokeStyle = PC.watch; g.lineWidth = 1.5 * k; g.beginPath();
       wpts.forEach((d, i) => { const xx = L + i / 400 * (W - L - 6 * k); i ? g.lineTo(xx, y(d)) : g.moveTo(xx, y(d)); }); g.stroke();
     }
     const keepSp = () => { sp.from = $('sg-from').value; sp.to = $('sg-to').value; sp.step = $('sg-step').value; sp.watch = $('sg-wf').value; ctx.save('sg.spectrum', sp); };

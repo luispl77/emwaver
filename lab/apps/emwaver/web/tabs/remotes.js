@@ -142,7 +142,7 @@ export default {
     const { esc } = ctx;
     const $ = (id) => section.querySelector('#' + id);
     section.innerHTML = `
-<header class="vh"><h1>Remotes</h1><p>Your remotes. Tap a key to send it from the board's IR LED; hold a key to edit it.</p></header>
+<header class="vh"><h1>Remotes</h1></header>
 
 <div id="rm-main">
   <div class="block rm-top" id="rm-keys-block">
@@ -166,7 +166,7 @@ export default {
       </div>
     </div>
     <p class="note" id="rm-mode-note" hidden></p>
-    <div id="rm-grid" class="rm-grid" aria-live="off"></div>
+    <div id="rm-grid" class="rm-grid" aria-live="off" title="Tap a key to send it from the board's IR LED; hold a key to edit it."></div>
     <div id="rm-empty" class="rm-empty" hidden>
       <h2 id="rm-empty-h">No keys on this remote yet</h2>
       <p class="note" id="rm-empty-p">Teach it from the remote you have, or type a code.</p>
@@ -181,19 +181,18 @@ export default {
 
   <div class="block">
     <h2>Add a remote</h2>
-    <p class="note" id="rm-add-note">The catalogue holds 14,847 remotes and works offline. Or start an empty remote and learn its keys.</p>
+    <p class="note" id="rm-add-note">14,847 remotes in the catalogue, offline.</p>
     <div class="row rm-acts" id="rm-add-acts">
       <button type="button" id="rm-browse" class="primary">Browse the catalogue</button>
       <button type="button" id="rm-new">New remote</button>
     </div>
-    <p class="note">Ready-made: the most common code for each key across the brand's TV remotes in the catalogue.</p>
-    <div class="row" id="rm-builtins"></div>
+    <div class="rm-lbl" title="The most common code for each key across the brand's TV remotes in the catalogue.">Ready-made TV remotes</div>
+    <div class="row rm-builtins" id="rm-builtins"></div>
   </div>
 
   <div class="block">
     <h2>Backup</h2>
-    <p class="note">Remotes live in this browser. Export a JSON file to keep a copy or move them; the Infrared remote app reads the same file.</p>
-    <div class="row">
+    <div class="row" title="Remotes live in this browser. Export a JSON file to keep a copy or move them; the Infrared remote app reads the same file.">
       <button type="button" id="rm-export">Export all</button>
       <button type="button" id="rm-export1">Export this remote</button>
       <button type="button" id="rm-import">Import JSON…</button>
@@ -729,7 +728,7 @@ export default {
       let r = current();
       if (!r) { r = await newRemote(); if (!r) return; }
       learnTo = r.id;
-      $('rm-ld-to').textContent = '→ ' + r.name;
+      $('rm-ld-to').textContent = 'to ' + r.name;
       learned = null; learnView('ask'); say('rm-ld-status', '');
       ld.showModal();
       const why = cannot('learn');
@@ -823,11 +822,12 @@ export default {
       const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
       const total = pulses.reduce((s, x) => s + Math.abs(x), 0); if (!total) return;
       const pad = 10, hi = 14, lo = h - 14, sx = (w - 2 * pad) / total;
-      g.strokeStyle = '#4cc2ff'; g.lineWidth = 1.6; g.lineJoin = 'round'; g.beginPath();
+      const cs = getComputedStyle(document.documentElement);
+      g.strokeStyle = cs.getPropertyValue('--acc').trim() || '#4cc2ff'; g.lineWidth = 1.5; g.lineJoin = 'round'; g.beginPath();
       let x = pad; g.moveTo(x, lo);
       for (const p of pulses) { const y = p > 0 ? hi : lo; g.lineTo(x, y); x += Math.abs(p) * sx; g.lineTo(x, y); }
       g.lineTo(x, lo); g.stroke();
-      g.fillStyle = '#8c97a8'; g.font = '11px system-ui, sans-serif'; g.textAlign = 'right';
+      g.fillStyle = cs.getPropertyValue('--mut').trim() || '#8c97a8'; g.font = '11px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textAlign = 'right';
       g.fillText(`${(total / 1000).toFixed(1)} ms`, w - pad, h - 2);
     }
     $('rm-ld-form').onsubmit = (e) => {

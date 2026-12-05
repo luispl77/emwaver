@@ -30,7 +30,8 @@ export const STROBE = { SRES: 0x30, SCAL: 0x33, SRX: 0x34, STX: 0x35, SIDLE: 0x3
 export const REG = { SYNC1: 0x04, SYNC0: 0x05, PKTLEN: 0x06, MDMCFG2: 0x12, LQI: 0x33, RSSI: 0x34, MARCSTATE: 0x35 };
 export const SNAPSHOT_TAG = 0xc1, SNAPSHOT_SIZE = 69;           // 47 config + 14 status + 8 PATABLE (bytes 61..68)
 // Pins are encoded 0..15 = PA0..PA15, 16..31 = PB0..PB15 (main.c decode_encoded_pin).
-export const PIN = { GDO0: 2, IR_TX_EMWAVER: 0, IR_TX_INFRARED: 2 };
+// EMWaver board: IR LED on PA1, IR receiver on PA0 (measured board to board, 5 Dec 2026).
+export const PIN = { GDO0: 2, IR_TX_EMWAVER: 1, IR_TX_INFRARED: 2, IR_RX_EMWAVER: 0, IR_RX_INFRARED: 1 };
 export const BOARDS = { emwaver: 'EMWaver', 'ism-waver': 'ISM Waver', 'infrared-waver': 'Infrared Waver', 'rfid-waver': 'RFID Waver' };
 
 // ---------------------------------------------------------------- codec
@@ -300,6 +301,7 @@ export class Emw extends EventTarget {
   hasRadio() { const b = this.info?.board; return b === 'ism-waver' || b === 'emwaver'; }
   // README 6.2: IR goes out on PA0 on the merged board, PA2 on the Infrared Waver; on an ISM Waver PA2 is GDO0, so none.
   irTxPin() { const b = this.info?.board; return b === 'emwaver' ? PIN.IR_TX_EMWAVER : b === 'infrared-waver' ? PIN.IR_TX_INFRARED : -1; }
+  irRxPin() { return this.info?.board === 'infrared-waver' ? PIN.IR_RX_INFRARED : PIN.IR_RX_EMWAVER; }
   // Destructive: erases the first flash pages and resets into the ROM DFU bootloader (emw_proto.h).
   async enterDfu() { return this.call([OP.ENTER_DFU], { timeout: 800 }); }
 
@@ -442,7 +444,7 @@ export class Emw extends EventTarget {
   }
 
   // IR / any carrier-gated replay from a signed-us pulse list; quantised exactly as the apps do (Timings.toBytes).
-  async sendPulses(pulsesUs, { pin, carrierHz = 38000, dutyPercent = 50, tickUs = 5, toBytes, signal } = {}) {
+  async sendPulses(pulsesUs, { pin, carrierHz = 38000, dutyPercent = 50, tickUs = 10, toBytes, signal } = {}) {   // 10 µs: 5 µs garbles (measured)
     const bytes = toBytes(pulsesUs, tickUs, 64 * 1024);
     return this.replay(bytes, { pin, dutyPercent, carrierHz, tickUs, signal });
   }

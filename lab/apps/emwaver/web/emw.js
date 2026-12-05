@@ -460,7 +460,15 @@ export class Emw extends EventTarget {
         }
         if (deadline < t - 20 * laneMs) deadline = t - 20 * laneMs;   // after a stalled timer, catch up but not unbounded
         if (onProgress && t - lastTick > 100) { lastTick = t; onProgress(i / lanes, this.bufferLevel); }
-        await sleep(Math.max(1, Math.min(4, deadline - now())));
+        // Each buffer-status report from the board also wakes the loop: a tab in the background has its timers held to
+        // about once a second, MIDI input is not, so the board's own reports keep the stream fed (measured: a 13 s IR
+        // replay from a background tab ran dry at lane 5009 of 9098 on timers alone).
+        await new Promise((res) => {
+          let t = 0;
+          const wake = () => { clearTimeout(t); this.removeEventListener('bs', wake); res(); };
+          this.addEventListener('bs', wake);
+          t = setTimeout(wake, Math.max(1, Math.min(4, deadline - now())));
+        });
       }
       onProgress?.(i / lanes, this.bufferLevel);
       const left = Math.max(0, estimate());
@@ -476,7 +484,7 @@ export class Emw extends EventTarget {
   }
 
   // IR / any carrier-gated replay from a signed-us pulse list; quantised exactly as the apps do (Timings.toBytes).
-  async sendPulses(pulsesUs, { pin, carrierHz = 38000, dutyPercent = 50, tickUs = 5, toBytes, signal } = {}) {
+  async sendPulses(pulsesUs, { pin, carrierHz = 38000, dutyPercent = 50, tickUs = 10, toBytes, signal } = {}) {   // 10 µs: 5 µs garbles (measured)
     const bytes = toBytes(pulsesUs, tickUs, 64 * 1024);
     return this.replay(bytes, { pin, dutyPercent, carrierHz, tickUs, signal });
   }

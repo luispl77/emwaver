@@ -10,27 +10,27 @@ export default {
   mount(section, ctx) {
     const s = ctx.settings;
     section.innerHTML = `
-      <header class="vh"><h1>Settings</h1><p>How the Sampler records, and where things are kept.</p></header>
+      <header class="vh"><h1>Settings</h1></header>
       <div class="block">
         <h2>Sampler</h2>
         <div class="set">
-          <div><b>Invert capture during recording</b><p>Only affects the Sampler while recording (0 ↔ 1).</p></div>
+          <div><b>Invert capture during recording</b><p>Swaps 0 and 1 while the Sampler records.</p></div>
           <label class="switch"><input type="checkbox" id="st-invert" aria-label="Invert capture during recording"><span></span></label>
         </div>
         <div class="set">
-          <div><b>Refresh time</b><p>How often the Sampler redraws while it records.</p></div>
+          <div title="How often the Sampler redraws while it records."><b>Refresh time</b></div>
           <select id="st-refresh" aria-label="Refresh time">${REFRESH.map((v) => `<option value="${v}">${v} ms</option>`).join('')}</select>
         </div>
         <div class="set">
-          <div><b>Buffer size limit</b><p>Recording stops by itself at this size.</p></div>
+          <div><b>Buffer size limit</b><p>Recording stops at this size.</p></div>
           <select id="st-buffer" aria-label="Buffer size limit">${BUFFER.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
         </div>
         <div class="row"><button type="button" class="small" id="st-defaults">Reset to defaults</button></div>
       </div>
       <div class="block">
-        <h2>Support &amp; information</h2>
-        <div class="set"><div><b>Help &amp; documentation</b><p>Lessons and setup on emwaver.ai.</p></div><a href="/learn" target="_top"><button type="button" class="small">Open</button></a></div>
-        <div class="set"><div><b>Privacy</b><p>Everything stays in this browser. Remotes, captured signals and device settings are kept on this device and never sent anywhere.</p></div></div>
+        <h2>Support &amp; data</h2>
+        <div class="set"><div><b>Help &amp; documentation</b><p>Lessons and setup on emwaver.ai</p></div><a href="/learn" target="_top"><button type="button" class="small">Open</button></a></div>
+        <div class="set"><div><b>Privacy</b><p>Remotes, signals and settings stay in this browser and are never sent anywhere.</p></div></div>
         <div class="set"><div><b>Stored on this device</b><p id="st-size">—</p></div><button type="button" class="small danger" id="st-wipe">Erase app data</button></div>
       </div>`;
     const $ = (id) => section.querySelector('#' + id);

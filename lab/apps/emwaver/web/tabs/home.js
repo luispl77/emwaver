@@ -66,11 +66,10 @@ export default {
   mount(section, ctx) {
     const { emw, esc } = ctx;
     section.innerHTML = `
-      <header class="vh"><h1>Home</h1><p>Your EMWaver: what is plugged in, its firmware, and a terminal to talk to it.</p></header>
+      <header class="vh"><h1>Home</h1></header>
       <div class="welcome" id="hm-welcome" hidden>
         <h2>Welcome to EMWaver</h2>
-        <p class="note">You'll need an EMWaver board: a pocket-sized device that plugs straight into your phone's or computer's USB-C port. No pairing, no drivers, no accounts.</p>
-        <p class="note">It does two things well: 433 MHz sub-GHz radio, and infrared receive and transmit.</p>
+        <p class="note">A pocket USB-C board for 433 MHz radio and infrared, receive and transmit. No pairing, drivers or accounts.</p>
         <ol><li>Plug the EMWaver in.</li><li>Chrome asks once for MIDI access: allow it.</li><li>Pick a tab: Remotes for infrared, Sampler and Sub-GHz for 433 MHz, Packet for radio packets.</li></ol>
         <div class="row"><button type="button" class="primary" id="hm-start">Get started</button><a class="note" href="/learn" target="_top">Documentation and setup</a></div>
       </div>
@@ -89,19 +88,17 @@ export default {
         </dl>
         <div class="hint" id="hm-hint" hidden></div>
         <div class="row">
-          <button type="button" id="hm-connect">Connect EMWaver</button>
+          <button type="button" id="hm-connect" title="Plug the EMWaver into this phone or computer; it is found by itself (Chrome asks once for MIDI access; none in the EMWaver iPhone app).">Connect EMWaver</button>
           <button type="button" id="hm-probe" disabled>Probe radio</button>
           <button type="button" id="hm-reset" disabled>Restart board</button>
         </div>
         <div class="status" id="hm-status"></div>
-        <p class="note">Plug the EMWaver into this phone or computer; it is found by itself (Chrome asks once for MIDI access; none in the EMWaver iPhone app).</p>
       </div>
 
       <div class="block" id="hm-upd">
-        <h2>Update firmware</h2>
-        <p class="note">Writes the firmware bundled with this app. The board restarts into update mode, Chrome asks you to pick <em>STM32 BOOTLOADER</em> the first time, and the new firmware is written. Keep it plugged in until it says done. Also recovers a board stuck in update mode.</p>
+        <h2>Firmware update</h2>
         <div class="row">
-          <button type="button" id="hm-update">Update firmware</button>
+          <button type="button" id="hm-update" title="Writes the firmware bundled with this app. The board restarts into update mode, Chrome asks you to pick STM32 BOOTLOADER the first time, and the new firmware is written. Keep it plugged in until it says done. Also recovers a board stuck in update mode.">Update firmware</button>
           <button type="button" class="primary" id="hm-pick" hidden>Select STM32 BOOTLOADER</button>
         </div>
         <progress id="hm-prog" max="1" value="0" hidden></progress>

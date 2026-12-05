@@ -48,7 +48,10 @@ dispatched in the `switch (opcode)` of `fw/emwaver/Core/Src/main.c`). What the s
   BOOT0. There is no `emw.js` wrapper: `emw.call([0x70, 1, pin, d & 255, d >> 8, ...u32le(hz)])`.
 - **Transmit, 0x80:** `START (pin 0..3 = PA0..PA3, duty %, u32 carrier Hz, tickUs)` replays a captured bit
   stream, credit-paced, gating a TIM2 carrier: raw OOK replay and IR. `emw.replay(bytes, …)`;
-  IR from a signed-µs pulse list: `emw.sendPulses(pulses, { pin, carrierHz: 38000, toBytes: Timings.toBytes })`.
+  IR from a signed-µs pulse list: `emw.sendPulses(pulses, { pin, carrierHz: 38000, tickUs: 10, toBytes: Timings.toBytes })`.
+  **Send at tickUs 10, not 5** (measured board to board, 5 Dec 2026): at 5 µs the stream cannot keep up and marks come
+  out split or stretched (IR stops decoding, 433 frames break); at 10 µs every frame decodes. Sample at 5 µs if you
+  like, but resample to 10 µs before replaying (`Timings.toBytes(Timings.fromBytes(bytes, 5), 10, n)`).
 - **RFID, 0x90** (`rfid-waver`; ERR elsewhere): `INIT` (MFRC522 version), `FIELD`, `SELECT` (ATQA, 4-byte UID, SAK),
   `READ (block, keyType 0x60|0x61, key[6])` -> 16 bytes, `STAGE (data[16])` then `WRITE (block, keyType, key[6])`.
   MIFARE Classic, 4-byte UIDs. ERR carries a code in payload byte 0 (1 no card, 2 protocol, 3 UID check,
@@ -137,7 +140,7 @@ Waver and Infrared Waver are power, GDO0 and IR indicators).
 
 | Board (`BOARD_GET`) | What is wired | Notes |
 | --- | --- | --- |
-| **EMWaver board** (hardware/emwaver-link; should read as `ism-waver`) | E07 / CC1101-class module: PA2 GDO0, PA3 GDO2, PA4 NSS, PA5-PA7 SPI; IR: PA0 IR_RX, PA1 IR_TX (README and schematic agree); PB6, PB7 exposed where routed | Its PA0 is the IR receiver's output, which idles high, so by the firmware's probe it is `ism-waver` (not seen on hardware) and the stock apps send no IR. IR on the stock firmware: capture with the sampler on pin 0, send with TRANSMIT on pin 1 (unconfirmed on hardware). |
+| **EMWaver board** (hardware/emwaver-link; should read as `ism-waver`) | E07 / CC1101-class module: PA2 GDO0, PA3 GDO2, PA4 NSS, PA5-PA7 SPI; IR: PA0 IR_RX, PA1 IR_TX (README and schematic agree); PB6, PB7 exposed where routed | Its PA0 is the IR receiver's output, which idles high, so by the firmware's probe it is `ism-waver` (not seen on hardware) and the stock apps send no IR. IR on the stock firmware: capture with the sampler on pin 0, send with TRANSMIT on pin 1, carrier 38 kHz, duty 50, tick 10 µs: **confirmed on hardware 5 Dec 2026** (two boards facing each other decode NEC both ways; the other pin pairings read nothing). |
 | **EMWaver** merged board (`emwaver`) | PA0 IR_TX (TIM2 CH1), PA1 IR_RX, PA2 GDO0, PA3 GDO2, PA4 NSS, PA5 SCK, PA6 MISO, PA7 MOSI (CC1101, 433 MHz) | In design, not ordered. On the 2026-10-09 layout IR is **not wired to the MCU**; until it is, it answers `ism-waver` and has no IR. |
 | **ISM Waver** (`ism-waver`) | CC1101: PA2 GDO0, PA3 GDO2, PA4 NSS, PA5 SCK, PA6 MISO (GDO1), PA7 MOSI; PB0 VCTL | 315 and 433 MHz paths; the firmware drives VCTL low = 433 MHz and has no opcode to change it, so 315 MHz needs a firmware change (VCTL high = 315 is unconfirmed). PA2 is GDO0: never send IR there. |
 | **EMWaver Core** (should read as `infrared-waver`; with a CC1101 module on CN1, `ism-waver`) | IR receiver + IR LED driver; CN1 2x4 (VCC, GND, NSS, SCK, MOSI, MISO, GDO0, GDO2-style) and U4 1x8 (VCC, PB6, BOOT0, MISO, MOSI, NSS, SCL, PB7) headers; PA4 NSS, PA5-PA7 SPI, PB6/PB7 | **IR pins unconfirmed:** its README says PA1 IR_RX / PA2 IR_TX, its schematic labels PA0 IR_RX / PA1 IR_TX. The firmware sends IR on PA2 for `infrared-waver`. Check the schematic with the person before IR work; header pin order is not confirmed either. |

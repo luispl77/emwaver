@@ -33,7 +33,7 @@ export default {
     let rxList = ctx.saved('pk.rx', []);
 
     section.innerHTML = `
-      <header class="vh"><h1>Packet</h1><p>Send and receive whole packets with the radio's packet engine: preamble, sync word, payload.</p></header>
+      <header class="vh"><h1>Packet</h1></header>
       <div class="block">
         <h2>Mode</h2>
         <div class="grid2">
@@ -58,7 +58,7 @@ export default {
           <label class="f">Data rate<span class="unit"><input id="pk-drate" inputmode="numeric" value="${esc(f.drate)}"><em>bps</em></span></label>
           <label class="f">Deviation<span class="unit"><input id="pk-dev" inputmode="numeric" placeholder="unchanged" value="${esc(f.dev)}"><em>Hz</em></span></label>
         </div>
-        <div class="set"><div><b>Manchester encoding</b><p>Each bit sent as a transition; halves the useful data rate.</p></div>
+        <div class="set" title="Each bit sent as a transition; halves the useful data rate."><div><b>Manchester encoding</b></div>
           <label class="switch"><input type="checkbox" id="pk-man" aria-label="Manchester encoding"><span></span></label></div>
         <div class="status" id="pk-dstatus"></div>
       </div>
@@ -69,7 +69,7 @@ export default {
         <div class="row">
           <button type="button" id="pk-recv">Receive</button>
           <button type="button" class="primary" id="pk-listen">Listen</button>
-          <button type="button" id="pk-copy">Copy → TX</button>
+          <button type="button" id="pk-copy">Copy to TX</button>
         </div>
         <div class="status" id="pk-rstatus"></div>
         <div id="pk-list" class="pk-list"></div>
@@ -78,13 +78,12 @@ export default {
 
       <div class="block">
         <h2>Transmit</h2>
-        <label class="f">TX payload · hex, no preamble or sync <small id="pk-len"></small><textarea id="pk-tx" rows="3" spellcheck="false" placeholder="A9 3C 00 1F …"></textarea></label>
+        <label class="f">TX payload · hex, no preamble or sync <small id="pk-len"></small><textarea id="pk-tx" rows="3" spellcheck="false" placeholder="A9 3C 00 1F …" title="A pasted full capture (AA AA AA, sync word, payload) is split: its sync word is used and the rest is sent."></textarea></label>
         <div class="row">
-          <button type="button" class="primary" id="pk-send">Send</button>
-          <button type="button" id="pk-tesla">Send Tesla frame</button>
+          <button type="button" class="primary" id="pk-send" title="Uses the modem settings above">Send</button>
+          <button type="button" id="pk-tesla" title="First sets ASK, 3 preamble bytes, 16/16 sync and no Manchester, as the original app does.">Send Tesla frame</button>
           <button type="button" class="small" id="pk-txreset">Tesla payload</button>
         </div>
-        <p class="note">Send uses the modem settings above. Send Tesla frame first sets ASK, 3 preamble bytes, 16/16 sync and no Manchester, as the original app does. A pasted full capture (AA AA AA, sync word, payload) is split: its sync word is used and the rest is sent.</p>
         <div class="status" id="pk-tstatus"></div>
       </div>`;
     const $ = (id) => section.querySelector('#' + id);

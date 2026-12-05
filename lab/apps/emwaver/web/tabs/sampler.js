@@ -16,6 +16,7 @@ import { PRESET, STROBE, LANE } from '../emw.js';
 import * as Timings from '../timings.js';
 import { BitBuf, Scope, fmtUs } from './sampler-scope.js';
 import { SignalStore } from './sampler-store.js';
+import { icon } from '../icons.js';
 
 const TICK = 5;          // µs per sample (SamplerFragment: final int tickUs = 5)
 const TX_TICK = 10;      // µs per sample on retransmit (emw.js TX_TICK_US)
@@ -44,7 +45,7 @@ export default {
     const emw = ctx.emw;
     section.classList.add('sm');
     section.innerHTML = `
-<header class="vh"><h1>Sampler</h1><p>Capture edges on a pin, look at them, send them back.</p></header>
+<header class="vh"><h1>Sampler</h1></header>
 
 <div class="block sm-trace">
   <div class="sm-head">
@@ -52,18 +53,17 @@ export default {
     <span class="sm-name" id="sm-name">No signal</span>
     <span class="sm-dev" id="sm-device">Device: —</span>
   </div>
-  <canvas id="sm-chart" aria-label="Captured signal. Pinch or use the wheel to zoom, drag to pan, double-tap to fit."></canvas>
+  <canvas id="sm-chart" aria-label="Captured signal. Pinch or use the wheel to zoom, drag to pan, double-tap to fit." title="Pinch or wheel to zoom · drag to pan · tap to measure · double-tap to fit"></canvas>
   <div class="sm-zoom">
     <button type="button" class="small" id="sm-zout" aria-label="Zoom out" title="Zoom out">−</button>
     <button type="button" class="small" id="sm-zin" aria-label="Zoom in" title="Zoom in">+</button>
     <button type="button" class="small" id="sm-zfit" title="Show the whole capture">Fit</button>
-    <span class="sm-hint">Pinch or wheel to zoom · drag to pan · tap to measure · double-tap to fit</span>
   </div>
-  <p class="sm-metrics" id="sm-metrics">bytes=0  samples=0  view=0..0  bins=0  bits/bin=0.0</p>
+  <p class="sm-metrics" id="sm-metrics" hidden>bytes=0  samples=0  view=0..0  bins=0  bits/bin=0.0</p>
   <p class="sm-metrics2" id="sm-metrics2"></p>
   <div class="sm-transport">
-    <button type="button" class="primary" id="sm-record"><i class="sm-ico rec"></i>Record</button>
-    <button type="button" id="sm-stop" disabled><i class="sm-ico stp"></i>Stop</button>
+    <button type="button" class="primary" id="sm-record">${icon('record', 'sm-ico rec')}Record</button>
+    <button type="button" id="sm-stop" disabled>${icon('stop', 'sm-ico stp')}Stop</button>
   </div>
   <progress id="sm-prog" max="1" value="0" hidden></progress>
   <p class="status" id="sm-status"></p>
@@ -83,10 +83,9 @@ export default {
 
   <div class="block">
     <h2 id="sm-pwm-label">Carrier</h2>
-    <p class="note">PWM carrier (IR): at 50% the marks are sent as a carrier at Freq; at 100% they are sent flat (radio, logic).</p>
-    <div class="grid2">
+    <div class="grid2" title="PWM carrier (IR): at 50% the marks are sent as a carrier at Freq; at 100% they are sent flat (radio, logic).">
       <label class="f" id="sm-freq-f">Freq · Hz <input id="sm-freq" inputmode="numeric" placeholder="38000" autocomplete="off"></label>
-      <label class="f">Duty · % <select id="sm-duty"><option value="100">100%</option><option value="50">50%</option></select></label>
+      <label class="f">Duty · % <select id="sm-duty"><option value="100">100% · flat</option><option value="50">50% · IR carrier</option></select></label>
     </div>
   </div>
 </div>
