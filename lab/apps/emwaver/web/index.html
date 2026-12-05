@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e16">
+<title>EMWaver</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">EMWaver</div>
+    <nav id="nav" aria-label="Sections"></nav>
+    <button type="button" class="conn" id="conn" title="Board">
+      <span class="dot" id="conn-dot"></span>
+      <span class="ct"><b id="conn-title">No board</b><span id="conn-sub">Plug in your EMWaver</span></span>
+    </button>
+    <p class="note legal">Send only to devices you own.</p>
+  </aside>
+
+  <main id="main">
+    <div id="banner" class="banner" hidden>
+      <p id="banner-text"></p>
+      <button id="btn-allow" class="primary" type="button" hidden>Connect EMWaver</button>
+    </div>
+  </main>
+</div>
+
+<dialog id="ask" class="sheet">
+  <form method="dialog">
+    <h2 id="ask-title"></h2>
+    <p id="ask-text" class="note"></p>
+    <input id="ask-input" autocomplete="off" hidden>
+    <div class="row">
+      <button type="button" id="ask-cancel">Cancel</button>
+      <button type="submit" id="ask-ok" class="primary" value="ok">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

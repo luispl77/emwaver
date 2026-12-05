@@ -1,0 +1,8 @@
+{
+  "title": "EMWaver",
+  "description": "Everything the original EMWaver phone app does, in the browser: TV remotes (learn, send, 14,847 ready-made remotes), the Sampler scope (record any pin, zoom, retransmit), the Sub-GHz radio (settings, every register, spectrum), radio packets, and a terminal. Chrome on Android or desktop, and the EMWaver iPhone app.",
+  "board": "EMWaver (STM32F042)",
+  "icon": "radio",
+  "color": "blue",
+  "device": { "midi": [{ "name": "EMWaver" }] }
+}
