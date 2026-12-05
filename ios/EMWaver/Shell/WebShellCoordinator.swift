@@ -103,7 +103,7 @@ final class WebShellCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, W
             startSignIn(next: signInNext(from: url))
             return
         }
-        if isMainFrame, !ShellConfig.isAppHost(url.host) {
+        if isMainFrame, !ShellConfig.isAppHost(url.host) || !ShellConfig.isInAppPath(url.path) {
             decisionHandler(.cancel)
             openExternally(url)
             return
@@ -158,7 +158,7 @@ final class WebShellCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, W
         if scheme == "http" || scheme == "https" {
             if isSignInURL(url) {
                 startSignIn(next: signInNext(from: url))
-            } else if ShellConfig.isAppHost(url.host) {
+            } else if ShellConfig.isAppHost(url.host), ShellConfig.isInAppPath(url.path) {
                 webView.load(navigationAction.request)
             } else {
                 openExternally(url)
@@ -271,7 +271,7 @@ final class WebShellCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, W
             return
         }
         let safari = SFSafariViewController(url: url)
-        safari.preferredControlTintColor = .white
+        safari.preferredControlTintColor = .label
         safari.preferredBarTintColor = ShellConfig.backgroundColor
         safari.dismissButtonStyle = .close
         presenter.present(safari, animated: true)

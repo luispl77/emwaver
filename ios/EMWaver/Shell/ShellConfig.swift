@@ -8,8 +8,17 @@ import UIKit
 
 /// Everything the shell needs to know about the web app it wraps.
 enum ShellConfig {
-    /// The page the app opens on.
-    static let startURL = URL(string: "https://emwaver.ai/")!
+    /// The page the app opens on: the EMWaver web app (Remotes, Sampler, Sub-GHz, Packet) over the Core MIDI bridge.
+    /// Since 1.2 (Luís #hertz 68547) the app wraps this web app, not the Lab's home.
+    static let startURL = URL(string: "https://emwaver.ai/lib/emwaver/")!
+
+    /// Paths on the app domain that open inside the app: the Library's apps and the lessons.
+    /// Every other page of emwaver.ai (home, pricing, blog, sign-in pages) opens in the Safari sheet.
+    static let inAppPathPrefixes = ["/lib/", "/learn", "/app/", "/api/", "/fw/"]
+
+    static func isInAppPath(_ path: String) -> Bool {
+        inAppPathPrefixes.contains { path.hasPrefix($0) }
+    }
 
     /// Hosts that stay inside the app (this domain and its subdomains).
     /// Anything else opens in Safari (SFSafariViewController).
@@ -22,8 +31,12 @@ enum ShellConfig {
     static let callbackHost = "signed-in"
     static let redeemBaseURL = URL(string: "https://emwaver.ai/api/auth/redeem")!
 
-    /// Matches the Lab's --paper (#0A0E16) so nothing flashes white.
-    static let backgroundColor = UIColor(red: 10.0 / 255.0, green: 14.0 / 255.0, blue: 22.0 / 255.0, alpha: 1)
+    /// Matches the web app's --bg in each theme (dark #0b0c0e, light #f7f7f8) so nothing flashes.
+    static let backgroundColor = UIColor { traits in
+        traits.userInterfaceStyle == .light
+            ? UIColor(red: 247.0 / 255.0, green: 247.0 / 255.0, blue: 248.0 / 255.0, alpha: 1)
+            : UIColor(red: 11.0 / 255.0, green: 12.0 / 255.0, blue: 14.0 / 255.0, alpha: 1)
+    }
 
     /// Script message handler names (window.webkit.messageHandlers.<name>).
     static let midiHandlerName = "emwmidi"

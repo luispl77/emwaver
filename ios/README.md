@@ -1,4 +1,10 @@
-# EMWaver for iOS (1.1)
+# EMWaver for iOS (1.2)
+
+**1.2 (Luís #hertz 68547, 5 Dec 2026):** the app opens the **EMWaver web app** (https://emwaver.ai/lib/emwaver/:
+Remotes, Sampler, Sub-GHz, Packet) over the Core MIDI bridge. Only `/lib/`, `/learn`, `/app/` (and the API/firmware
+paths they load) stay in the app; the rest of emwaver.ai (home, pricing, blog) opens in the Safari sheet, so no
+purchase flow lives inside the app. Light and dark follow the system (no forced dark). Firmware update is hidden in
+the app (no WebUSB on iOS); it runs from Chrome on a computer.
 
 Since 1.1 the iOS app is a thin native shell around **EMWaver Lab**
 (https://emwaver.ai), plus a native **Web MIDI bridge**: iPhone Safari has no

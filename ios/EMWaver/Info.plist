@@ -18,8 +18,6 @@
 	<key>NSCameraUsageDescription</key>
 	<string>EMWaver Lab uses the camera when you take a photo of your board or circuit to show the agent.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>EMWaver Lab uses the microphone when you dictate a message to the agent.</string>
-	<key>UIUserInterfaceStyle</key>
-	<string>Dark</string>
+	<string>EMWaver uses the microphone only when a page you open asks to record sound.</string>
 </dict>
 </plist>

@@ -15,7 +15,6 @@ struct ContentView: View {
         ShellWebView()
             .background(Color(uiColor: ShellConfig.backgroundColor))
             .ignoresSafeArea()
-            .preferredColorScheme(.dark)
             .onOpenURL { url in
                 // emwaver://signed-in?code=… arriving outside the sign-in sheet
                 NotificationCenter.default.post(name: .emwaverOpenURL, object: url)
