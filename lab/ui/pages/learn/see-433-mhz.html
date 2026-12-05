@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>See the signals at 433 MHz · Learn · EMWaver</title>
-<meta name="description" content="What the 433 MHz band is, who uses it, and how a radio measures signal strength. Watch the band live with the EMWaver Link.">
+<meta name="description" content="What the 433 MHz band is, who uses it, and how a radio measures signal strength. Watch the band live with the EMWaver board.">
 <link rel="canonical" href="https://emwaver.ai/learn/see-433-mhz">
 <meta property="og:type" content="article">
 <meta property="og:title" content="See the signals at 433 MHz">
@@ -22,14 +22,14 @@
 
 <h2>A band anyone may use</h2>
 <p>Radio is shared out by frequency. Most of it needs a licence. A few bands, the ISM bands, are open to low-power devices without one. In Europe one of them runs from 433.05 to 434.79 MHz. Garage and gate remotes, wireless doorbells, weather station sensors and remote power sockets use it, because the parts are cheap and the signal goes through walls.</p>
-<p>433.92 MHz, the middle of the band, is the most common. That is where the Link listens first.</p>
+<p>433.92 MHz, the middle of the band, is the most common. That is where the EMWaver board listens first.</p>
 
 <h2>Signal strength</h2>
-<p>The radio on the Link can tell how much energy arrives on the frequency it is tuned to. This is the RSSI, given in dBm: a negative number where closer to zero is stronger. A quiet band reads about −100 dBm. A remote a metre away may read −40 dBm.</p>
+<p>The radio on the board can tell how much energy arrives on the frequency it is tuned to. This is the RSSI, given in dBm: a negative number where closer to zero is stronger. A quiet band reads about −100 dBm. A remote a metre away may read −40 dBm.</p>
 <p>Most of the time the band is quiet. A device only transmits for a moment, when a key is pressed or a sensor sends its reading, so you see short spikes.</p>
 
 <h2>Try it</h2>
-<p>Open the <strong>Sub-GHz scanner</strong> app and connect your Link. Watch the level at 433.92 MHz, then press a 433 MHz remote you own near the Link. You'll see the spike, and how it drops as you move the remote away.</p>
+<p>Open the <strong>Sub-GHz scanner</strong> app and connect your EMWaver board. Watch the level at 433.92 MHz, then press a 433 MHz remote you own near the board. You'll see the spike, and how it drops as you move the remote away.</p>
 <p><a class="cta" href="/#lib=cc1101-sub-ghz">Open Sub-GHz scanner</a></p>
 <p>Not every remote is on 433 MHz. Some use 315 MHz (common in the US) or 868 MHz. If you see nothing, that may be why.</p>
 <p style="margin-top:28px"><a class="cta" href="/learn/record-and-replay">Next: Record and replay a remote</a></p>

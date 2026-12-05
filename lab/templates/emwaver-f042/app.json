@@ -1,6 +1,6 @@
 {
-  "title": "EMWaver Link starter",
-  "description": "Connect your Link over USB-MIDI, see its board and firmware, watch the 433.92 MHz signal level live, and update its firmware from the page.",
-  "board": "EMWaver Link (STM32F042)",
+  "title": "EMWaver starter",
+  "description": "Connect your EMWaver board over USB-MIDI, see its board and firmware, watch the 433.92 MHz signal level live, and update its firmware from the page.",
+  "board": "EMWaver (STM32F042)",
   "device": { "midi": [{ "name": "EMWaver" }], "usb": [{ "vendorId": 1155, "productId": 57105 }] }
 }

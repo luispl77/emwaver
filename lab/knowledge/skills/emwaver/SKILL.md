@@ -1,11 +1,11 @@
 ---
 name: emwaver
-description: The EMWaver Link (STM32F042G6U6 + E07-400M10S CC1101-class 433 MHz radio + IR, USB-C), the one board EMWaver builds for (the older F042 boards it shares its firmware with are covered too) — a page-only app over USB-MIDI on the stock firmware first; firmware changes compiled here with arm-none-eabi-gcc and make, flashed from the page over WebUSB ROM DFU. Read before any work on an EMWaver board.
+description: The EMWaver board (STM32F042G6U6 + E07-400M10S CC1101-class 433 MHz radio + IR, USB-C), the one board EMWaver builds for (the older F042 boards it shares its firmware with are covered too) — a page-only app over USB-MIDI on the stock firmware first; firmware changes compiled here with arm-none-eabi-gcc and make, flashed from the page over WebUSB ROM DFU. Read before any work on an EMWaver board.
 ---
 
-# The EMWaver Link in the lab
+# The EMWaver board in the lab
 
-The EMWaver Link is the board EMWaver builds for: STM32F042G6U6 (48 MHz, native USB on USB-C), an EBYTE
+The EMWaver board is the one EMWaver builds for: STM32F042G6U6 (48 MHz, native USB on USB-C), an EBYTE
 E07-400M10S CC1101-class 433 MHz radio with its antenna (PA2 GDO0, PA3 GDO2, PA4 NSS, PA5 SCK, PA6 MISO, PA7 MOSI),
 an IR receiver on PA0 (`IR_RX`) and an IR LED driver on PA1 (`IR_TX`), PB6/PB7 exposed where routed, and an onboard
 boot/DFU switch (BOOT0). It talks USB-MIDI and is updated over WebUSB ROM DFU. Its README, schematic and pinout are in
@@ -110,7 +110,7 @@ Edge on a computer or Chrome on Android with the board plugged in there.
 - **A board stuck in update mode** (an interrupted update, or a blank chip, which the F042 also boots into DFU) has no
   MIDI port: the template's "Board stuck in update mode? Find it" picks the bootloader and writes the image.
 - **The first time**, if the board has no working firmware and does not show up as STM32 BOOTLOADER: hold the
-  board's BOOT/DFU switch (BOOT0 high) while plugging it in. Link, ISM Waver, Infrared Waver and GPIO Waver have an
+  board's BOOT/DFU switch (BOOT0 high) while plugging it in. The EMWaver board, ISM Waver, Infrared Waver and GPIO Waver have an
   onboard boot switch (GPIO Waver: BOOT0 is also U2 pin 3); on the EMWaver Core, BOOT0 is on the 1x8 header (U4); the
   merged board's is unconfirmed. Ask the person to do exactly that.
 - `web/fw/emwaver/emwaver.bin` is what gets written; the Lab reloads the page when it changes.
@@ -132,12 +132,12 @@ Edge on a computer or Chrome on Android with the board plugged in there.
 
 From the board READMEs and schematics in `/src/emwaver/hardware/`; "unconfirmed" means the sources disagree or say
 nothing, so check the schematic PDF or ask the person before building on it. MCU on every board: STM32F042G6U6,
-48 MHz, USB on PA11/PA12. No board has a user LED on an MCU pin that the sources confirm (the LEDs on Link, ISM
+48 MHz, USB on PA11/PA12. No board has a user LED on an MCU pin that the sources confirm (the LEDs on the EMWaver board, ISM
 Waver and Infrared Waver are power, GDO0 and IR indicators).
 
 | Board (`BOARD_GET`) | What is wired | Notes |
 | --- | --- | --- |
-| **EMWaver Link** (should read as `ism-waver`) | E07 / CC1101-class module: PA2 GDO0, PA3 GDO2, PA4 NSS, PA5-PA7 SPI; IR: PA0 IR_RX, PA1 IR_TX (README and schematic agree); PB6, PB7 exposed where routed | Its PA0 is the IR receiver's output, which idles high, so by the firmware's probe it is `ism-waver` (not seen on hardware) and the stock apps send no IR. IR on the stock firmware: capture with the sampler on pin 0, send with TRANSMIT on pin 1 (unconfirmed on hardware). |
+| **EMWaver board** (hardware/emwaver-link; should read as `ism-waver`) | E07 / CC1101-class module: PA2 GDO0, PA3 GDO2, PA4 NSS, PA5-PA7 SPI; IR: PA0 IR_RX, PA1 IR_TX (README and schematic agree); PB6, PB7 exposed where routed | Its PA0 is the IR receiver's output, which idles high, so by the firmware's probe it is `ism-waver` (not seen on hardware) and the stock apps send no IR. IR on the stock firmware: capture with the sampler on pin 0, send with TRANSMIT on pin 1 (unconfirmed on hardware). |
 | **EMWaver** merged board (`emwaver`) | PA0 IR_TX (TIM2 CH1), PA1 IR_RX, PA2 GDO0, PA3 GDO2, PA4 NSS, PA5 SCK, PA6 MISO, PA7 MOSI (CC1101, 433 MHz) | In design, not ordered. On the 2026-10-09 layout IR is **not wired to the MCU**; until it is, it answers `ism-waver` and has no IR. |
 | **ISM Waver** (`ism-waver`) | CC1101: PA2 GDO0, PA3 GDO2, PA4 NSS, PA5 SCK, PA6 MISO (GDO1), PA7 MOSI; PB0 VCTL | 315 and 433 MHz paths; the firmware drives VCTL low = 433 MHz and has no opcode to change it, so 315 MHz needs a firmware change (VCTL high = 315 is unconfirmed). PA2 is GDO0: never send IR there. |
 | **EMWaver Core** (should read as `infrared-waver`; with a CC1101 module on CN1, `ism-waver`) | IR receiver + IR LED driver; CN1 2x4 (VCC, GND, NSS, SCK, MOSI, MISO, GDO0, GDO2-style) and U4 1x8 (VCC, PB6, BOOT0, MISO, MOSI, NSS, SCL, PB7) headers; PA4 NSS, PA5-PA7 SPI, PB6/PB7 | **IR pins unconfirmed:** its README says PA1 IR_RX / PA2 IR_TX, its schematic labels PA0 IR_RX / PA1 IR_TX. The firmware sends IR on PA2 for `infrared-waver`. Check the schematic with the person before IR work; header pin order is not confirmed either. |
@@ -145,7 +145,7 @@ Waver and Infrared Waver are power, GDO0 and IR indicators).
 | **GPIO Waver** (`infrared-waver` alone, `rfid-waver` with the RFID Waver) | U4 1x7: 1 PA7 MOSI, 2 PA6 MISO, 3 PA5 SCK, 4 PA4 NSS, 5 PA3, 6 GND, 7 +5V. U2 1x8: 1 PA2, 2 VCC 3.3 V, 3 BOOT0, 4 PB7, 5 PB6, 6 PA14 SWCLK, 7 PA13 SWDIO, 8 GND. Pin 1 is the dotted end. | From `docs/rfid-gpio-waver.md` (schematic). Stock outputs: PA2, PA4, PB6, PB7 via PWM 0/4095 (PA3 input only, through the sampler). UART/I2C/ADC on these pins need firmware. 3.3 V logic. |
 | **RFID Waver** on GPIO Waver (`rfid-waver`) | MFRC522: H1 mates U4 — PA7 MOSI, PA6 MISO, PA5 SCK, PA4 SDA/NSS, PA3 RST (low = power-down), GND, +5V; H2-1 IRQ on PA2 (not used) | Firmware drives RST high on PA3 (unconfirmed on hardware); H1 pins 6/7 unconfirmed in the render. Don't drive PA2 as an output on this pair. |
 
-**Known label mismatch, left as it is:** the native apps' Sampler lists "A0 (IR_RX)" and "A1 (IR_TX)" (the Link and
+**Known label mismatch, left as it is:** the native apps' Sampler lists "A0 (IR_RX)" and "A1 (IR_TX)" (the EMWaver board and
 Core schematics' naming), while the firmware receives IR on PA1 (`main.h` `IR_RX_Pin`) and sends on PA0 (`emwaver`)
 or PA2 (`infrared-waver`). The labels are frozen on purpose: don't "fix" them, and in your page name pins by PAx and
 by what the person's board slug and its schematic say.
