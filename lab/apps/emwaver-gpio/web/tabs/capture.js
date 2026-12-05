@@ -2,9 +2,8 @@
 // there, itself the Android SamplerFragment) on the three free pins of CN1, without the radio.
 //
 // Board side (fw main.c): SAMPLE 0x60 START (pin, tickUs) streams 1 bit per tick, LSB first, 18 bytes per frame, the pin
-// an input with pull-down. TRANSMIT 0x80 START takes pins 0..3 only (PA0-PA3 through TIM2, main.c:1557), so on
-// firmware 1.0.3 no header pin can replay: Retransmit stays off (pins.js TX_PINS) and never sends a command the
-// firmware refuses. The replay path is kept whole (10 µs tick, emw.replay) for a firmware that routes a header pin.
+// an input with pull-down. TRANSMIT 0x80 START takes header pins from firmware 1.0.4 (flat, 100% duty); 1.0.3 takes
+// PA0-PA3 only, so there Retransmit stays off (pins.js canReplay) and never sends a command the firmware refuses.
 
 import { LANE } from '../emw.js';
 import * as Timings from '../timings.js';
@@ -121,11 +120,11 @@ export default {
       el.stop.disabled = !rec || rec.stopping;
       el.stop.classList.toggle('primary', !!rec); el.stop.classList.toggle('stop', !!rec);
       el.record.classList.toggle('on', !!rec);
-      const tx = canReplay(pin);
+      const tx = canReplay(pin, emw.info);
       el.send.textContent = send ? 'Stop sending' : 'Retransmit';
       el.send.classList.toggle('primary', !!send); el.send.classList.toggle('stop', !!send);
       el.send.disabled = send ? false : (!ready || !!rec || !!other || !buf.len || !tx);
-      el.sendw.title = send ? '' : !tx ? 'Firmware 1.0.3 replays on PA0–PA3 only: no header pin can send a capture back.'
+      el.sendw.title = send ? '' : !tx ? 'Sending a capture back on a header pin needs firmware 1.0.4: update it in the EMWaver app.'
         : !buf.len ? 'Record or load a signal first.' : `Sends it on ${pinLabel(pin)} at ${TX_TICK} µs per sample. Only to devices you own.`;
       const busy = !!rec;
       for (const b of [el.save, el.new, el.rename, el.delete, el.import, el.export, el.clear, el.timings]) b.disabled = busy;
@@ -212,7 +211,7 @@ export default {
     // ---------------------------------------------------------------- retransmit (only on a pin TRANSMIT accepts)
     async function retransmit() {
       if (send) { send.abort.abort(); return; }
-      if (rec || !emw.ready || !buf.len || !canReplay(pin)) return;
+      if (rec || !emw.ready || !buf.len || !canReplay(pin, emw.info)) return;
       if (!ctx.lock('capture', 'Sending')) { status(`The board is busy: ${ctx.locked()?.label || 'another job'}.`, 'warn'); ui(); return; }
       const bytes = buf.copy(), n = bytes.length * 8;
       send = { abort: new AbortController() }; ui();

@@ -256,7 +256,7 @@ export default {
         const m = b.dataset.mode, on = m === s.mode;
         b.setAttribute('aria-checked', String(on));
         b.disabled = m !== 'probe' && !routed;
-        b.title = m !== 'probe' && !routed ? `${pinName(sel)} has no timer route in firmware 1.0.3: probe and capture only` : '';
+        b.title = m !== 'probe' && !routed ? `${pinName(sel)} has no timer route in the firmware: probe and capture only` : '';
       }
       $('gp-probe').hidden = s.mode !== 'probe'; $('gp-output').hidden = s.mode !== 'output'; $('gp-pwm').hidden = s.mode !== 'pwm';
       // probe

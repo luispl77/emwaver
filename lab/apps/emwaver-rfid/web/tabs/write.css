@@ -1,0 +1,12 @@
+/* Write tab (tabs/write.js). Everything scoped under .wr (the tab's section). */
+.wr .wr-one { margin-top: 0; }
+.wr .wr-num { flex: 0 0 72px; min-width: 0; width: 72px; font-family: var(--mono); text-align: center; }
+.wr textarea#wr-data { font: 13px/1.5 var(--mono); letter-spacing: .02em; resize: none; }
+.wr .wr-allow { margin: 8px 0 0; color: var(--fg); font-size: 13px; gap: 8px; }
+.wr .state { margin: -6px 0 8px; }
+
+@media (max-width: 760px) {
+  .wr .wr-one { flex-wrap: wrap; }
+  .wr .wr-one > button { flex: 1 1 100%; }
+  .wr textarea#wr-data { font-size: 15px; }
+}

@@ -1,0 +1,28 @@
+/* Reader tab (tabs/reader.js). Everything scoped under .rd (the tab's section). */
+
+/* ---- the wiring drawing: CN1 on top, the RC522's pin strip below, one wire per connection ---- */
+.rd .rd-wiring { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 0 12px; padding: 8px; box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.rd .rd-wiring text { font: 11px/1 var(--mono); fill: var(--fg); stroke: none; }
+.rd .rd-wiring .tag { font-weight: 600; letter-spacing: .08em; fill: var(--dim); }
+.rd .rd-wiring .body { fill: var(--raise); stroke: var(--line2); stroke-width: 1; }
+.rd .rd-wiring .cn circle, .rd .rd-wiring .cn rect, .rd .rd-wiring .rc circle { fill: var(--bg); stroke: var(--mut); stroke-width: 3; }
+.rd .rd-wiring .idle circle, .rd .rd-wiring .idle rect { stroke: var(--line3); }
+.rd .rd-wiring .idle text { fill: var(--dim); }
+.rd .rd-wiring .wire path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rd .rd-wiring .wire path.halo { stroke: var(--panel); stroke-width: 6; }
+.rd .rd-wiring .wire.sig path:not(.halo) { stroke: var(--acc); }
+.rd .rd-wiring .wire.pwr path:not(.halo) { stroke: var(--mut); stroke-dasharray: 5 3; }
+.rd .rd-wiring .wire:hover path:not(.halo) { stroke-width: 3; }
+
+.rd .rd-list { grid-template-columns: max-content 1fr; }
+.rd .rd-list dt { font-family: var(--mono); font-size: 12.5px; color: var(--fg); }
+.rd .rd-list .dim { color: var(--dim); }
+.rd .rd-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 460px; }
+.rd .rd-sw { gap: 10px; color: var(--fg); font-size: 13px; }
+
+@media (max-width: 760px) {
+  .rd .rd-wiring { max-width: none; padding: 4px; }
+  .rd .rd-wiring text { font-size: 13px; }
+  .rd .rd-fields { max-width: none; }
+}

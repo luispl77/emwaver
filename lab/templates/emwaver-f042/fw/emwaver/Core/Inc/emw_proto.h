@@ -61,6 +61,9 @@
 // Transmit: credit-paced replay of a captured bitstream.
 #define EMW_OP_TRANSMIT 0x80u
 #define EMW_TRANSMIT_START 0x00u // (pin, duty%, u32 freqHz, tickUs)
+// pin 0-3: PA0-PA3 through TIM2, as always. Since fw 1.0.4 any other encoded pin except the SPI bus (PA4-PA7):
+// duty 100 = flat (the pin itself follows the bits), duty 1-99 = carrier, only where the pin has a timer route
+// (pwm_route_from_pin: PB6 TIM16 CH1N, PB7 TIM17 CH1N, PB8 TIM16 CH1).
 #define EMW_TRANSMIT_STOP  0x01u
 
 // ---------------------------------------------------------------------------
@@ -101,7 +104,7 @@
 #define EMW_STREAM_TAG_CC1101_SNAPSHOT 0xC1u
 
 // ---------------------------------------------------------------------------
-// RFID — RFID Waver only (MFRC522, 13.56 MHz, MIFARE Classic)
+// RFID — RFID Waver, or an RC522 module on the EMWaver's header (1.0.4) (MFRC522, 13.56 MHz, MIFARE Classic)
 //
 // Every block transaction is self-contained on the device (REQA, anticollision,
 // select, authenticate, transfer, halt), so the host never holds card state and
@@ -112,7 +115,11 @@
 
 #define EMW_OP_RFID 0x90u
 
-#define EMW_RFID_INIT   0x00u // -> version (0x91/0x92/0xB2)
+#define EMW_RFID_INIT   0x00u // [cs, rst] -> version (0x91/0x92/0xB2)
+// INIT's optional pins (fw 1.0.4) are encoded like every pin (PA0-15 = 0-15, PB0-15 = 16-31): 90 00 16 17 is an
+// RC522 on the EMWaver's CN1 header (NSS PB6, RST PB7). No pins (both 0, i.e. 90 00) re-inits on the pins in use,
+// PA4/PA3 from boot, and errs unless a reader answered before. cs == rst, a pin past PB15, or PA2-PA7 on a board
+// with a CC1101 answer ERR without touching a pin.
 #define EMW_RFID_FIELD  0x01u // (0|1) antenna off/on
 #define EMW_RFID_SELECT 0x02u // -> atqa[2], uid[4], sak
 #define EMW_RFID_READ   0x03u // (block, keyType 0x60|0x61, key[6]) -> data[16]

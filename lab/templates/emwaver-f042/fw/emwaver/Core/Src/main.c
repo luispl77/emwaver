@@ -46,7 +46,7 @@
 #define USB_TIMEOUT 100
 #define EMWAVER_FIRMWARE_VERSION_MAJOR 1u
 #define EMWAVER_FIRMWARE_VERSION_MINOR 0u
-#define EMWAVER_FIRMWARE_VERSION_PATCH 3u
+#define EMWAVER_FIRMWARE_VERSION_PATCH 4u
 
 // Internal dev toggle: force ROM DFU on boot by erasing the initial flash pages.
 // Keep disabled in normal firmware builds.
@@ -96,6 +96,9 @@ static volatile uint8_t sampler_current_byte = 0;
 static volatile uint8_t tx_bit_index = 0;
 static volatile uint8_t tx_current_byte = 0;
 static volatile uint8_t tx_out_enabled = 0;
+// What the replay ISR gates: TIM2->CCER for PA0-PA3 (as always), another timer's CCER for a carrier on a header
+// pin, or the pin's ODR for flat replay. selectedChannelMask is the bit in it.
+static __IO uint32_t *tx_gate_reg = &TIM2->CCER;
 
 volatile EMW_Buffer_Type emw_buf_type = EMW_BUFFER_PACKET;
 /* USER CODE END PV */
@@ -396,12 +399,12 @@ static void ISR_Sampler_writing(void)
         uint8_t bit = (uint8_t)((tx_current_byte >> tx_bit_index) & 1u);
         if (bit != 0u) {
             if (!tx_out_enabled) {
-                TIM2->CCER |= selectedChannelMask;
+                *tx_gate_reg |= selectedChannelMask;
                 tx_out_enabled = 1u;
             }
         } else {
             if (tx_out_enabled) {
-                TIM2->CCER &= (uint16_t)~selectedChannelMask;
+                *tx_gate_reg &= (uint16_t)~selectedChannelMask;
                 tx_out_enabled = 0u;
             }
         }
@@ -412,7 +415,7 @@ static void ISR_Sampler_writing(void)
         }
     } else {
         if (tx_out_enabled) {
-            TIM2->CCER &= (uint16_t)~selectedChannelMask;
+            *tx_gate_reg &= (uint16_t)~selectedChannelMask;
             tx_out_enabled = 0u;
         }
         tx_bit_index = 0u;
@@ -1319,15 +1322,29 @@ int main(void)
           }
 
           case EMW_OP_RFID: {
-              if (!mfrc522_present()) {
-                  command_send_err(NULL);
-                  break;
-              }
-
               static uint8_t staged[16];
               uint8_t sub = midi_packet[1];
               uint8_t st = MFRC522_OK;
               mfrc522_card_t card;
+              // INIT (cs, rst): an RC522 on other pins (the EMWaver's header) — probe it on any board. Never on
+              // the radio's PA2-PA7 when a CC1101 is fitted. Without pins (both 0) INIT keeps the current pins
+              // and, like every other RFID op, needs a reader that already answered (boot probe or INIT).
+              uint8_t cs = midi_packet[2], rst = midi_packet[3];
+              bool pick = (sub == EMW_RFID_INIT) && (cs | rst) != 0u;
+              GPIO_TypeDef *cs_port, *rst_port;
+              uint16_t cs_mask, rst_mask;
+              if (pick) {
+                  bool radio = cc1101_present() && ((cs >= 2u && cs <= 7u) || (rst >= 2u && rst <= 7u));
+                  if (cs == rst || radio || !decode_encoded_pin(cs, &cs_port, &cs_mask)
+                      || !decode_encoded_pin(rst, &rst_port, &rst_mask)) {
+                      command_send_err(NULL);
+                      break;
+                  }
+                  mfrc522_set_pins(cs_port, cs_mask, rst_port, rst_mask);
+              } else if (!mfrc522_present()) {
+                  command_send_err(NULL);
+                  break;
+              }
 
               switch (sub) {
                   case EMW_RFID_INIT: {
@@ -1554,7 +1571,7 @@ int main(void)
                   command_send_ok(NULL, 0);
                   break;
               }
-              if (sub != EMW_TRANSMIT_START || pin > 3u) {
+              if (sub != EMW_TRANSMIT_START) {
                   command_send_err(NULL);
                   break;
               }
@@ -1575,25 +1592,61 @@ int main(void)
 
               uint32_t tim_channel = 0;
               uint16_t gpio_pin = 0;
-              switch (pin) {
-                  case 0: tim_channel = TIM_CHANNEL_1; gpio_pin = GPIO_PIN_0; break;
-                  case 1: tim_channel = TIM_CHANNEL_2; gpio_pin = GPIO_PIN_1; break;
-                  case 2: tim_channel = TIM_CHANNEL_3; gpio_pin = GPIO_PIN_2; break;
-                  case 3: tim_channel = TIM_CHANNEL_4; gpio_pin = GPIO_PIN_3; break;
-              }
+              if (pin > 3u) {
+                  // Any other pin but the SPI bus (PA4-PA7): flat at 100% duty (the pin follows the bits), a
+                  // carrier only where the pin has a TIM16/TIM17 route (PB6, PB7, PB8). Pacing as below, unchanged.
+                  GPIO_TypeDef *port;
+                  uint8_t idx;
+                  pwm_route_t r = {0};
+                  if ((pin >= 4u && pin <= 7u) || !decode_encoded_pin(pin, &port, &gpio_pin)
+                      || !pin_mask_to_index(gpio_pin, &idx)
+                      || (duty_percent < 100u && !pwm_route_from_pin(port, idx, &r))) {
+                      command_send_err(NULL);
+                      break;
+                  }
+                  tx_bit_index = 0u;
+                  tx_current_byte = 0u;
+                  tx_out_enabled = 0u;
+                  if (r.timer_id == PWM_TIMER_NONE) {
+                      gpio_force_push_pull_output(port, gpio_pin);
+                      port->BRR = gpio_pin;
+                      tx_gate_reg = &port->ODR;
+                      selectedChannelMask = gpio_pin;
+                  } else {
+                      TIM_TypeDef *tim = (r.timer_id == PWM_TIMER_TIM16) ? TIM16 : TIM17;
+                      configurePin(port, gpio_pin, GPIO_MODE_AF_PP, GPIO_PULLDOWN, r.af);
+                      pwm_timer_enable_once(r.timer_id);
+                      if (pwm_hz != 0u) {
+                          (void)tim16_17_set_pwm_hz(tim, pwm_hz);
+                      }
+                      tim14_16_17_set_ccr_from_u12(tim, (uint16_t)((uint32_t)duty_percent * 4095u / 100u));
+                      tim->CR1 |= TIM_CR1_CEN;
+                      tx_gate_reg = &tim->CCER;
+                      selectedChannelMask = r.is_complement ? TIM_CCER_CC1NE : TIM_CCER_CC1E;
+                      tim->CCER &= (uint16_t)~selectedChannelMask; // gated off until the first 1 bit
+                  }
+              } else {
+                  switch (pin) {
+                      case 0: tim_channel = TIM_CHANNEL_1; gpio_pin = GPIO_PIN_0; break;
+                      case 1: tim_channel = TIM_CHANNEL_2; gpio_pin = GPIO_PIN_1; break;
+                      case 2: tim_channel = TIM_CHANNEL_3; gpio_pin = GPIO_PIN_2; break;
+                      case 3: tim_channel = TIM_CHANNEL_4; gpio_pin = GPIO_PIN_3; break;
+                  }
 
-              configurePin(GPIOA, gpio_pin, GPIO_MODE_AF_PP, GPIO_PULLDOWN, GPIO_AF2_TIM2);
+                  configurePin(GPIOA, gpio_pin, GPIO_MODE_AF_PP, GPIO_PULLDOWN, GPIO_AF2_TIM2);
 
-              if (pwm_hz != 0u) {
-                  (void)tim2_set_pwm_hz(pwm_hz);
+                  if (pwm_hz != 0u) {
+                      (void)tim2_set_pwm_hz(pwm_hz);
+                  }
+                  setDutyCycle_TIM2(tim_channel, duty_percent);
+                  selectedChannel = tim_channel;
+                  selectedChannelMask = tim2_ccer_mask_from_channel(tim_channel);
+                  tx_gate_reg = &TIM2->CCER;
+                  tx_bit_index = 0u;
+                  tx_current_byte = 0u;
+                  tx_out_enabled = 0u;
+                  (void)HAL_TIM_PWM_Start(&htim2, tim_channel);
               }
-              setDutyCycle_TIM2(tim_channel, duty_percent);
-              selectedChannel = tim_channel;
-              selectedChannelMask = tim2_ccer_mask_from_channel(tim_channel);
-              tx_bit_index = 0u;
-              tx_current_byte = 0u;
-              tx_out_enabled = 0u;
-              (void)HAL_TIM_PWM_Start(&htim2, tim_channel);
 
               if (tick_us != 0u) {
                   tim3_set_tick_us(tick_us);
@@ -1627,7 +1680,11 @@ int main(void)
 
               HAL_TIM_Base_Stop_IT(&htim3);
               EMW_USB_SetBufferType_FS(EMW_BUFFER_PACKET);
-              stopPWM_TIM2(tim_channel);
+              if (pin > 3u) {
+                  *tx_gate_reg &= (uint16_t)~selectedChannelMask; // flat: low; carrier: output off (pull-down)
+              } else {
+                  stopPWM_TIM2(tim_channel);
+              }
               EMW_USB_FlushRxBuffer_FS();
               EMW_USB_FreeRxBuffer_FS();
               command_send_ok(NULL, 0);

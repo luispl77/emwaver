@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="">
+<title>EMWaver RFID</title>
+<link rel="icon" href="data:,">
+<script>/* the theme before the first paint: app.js's rule, the settings key of log.js */
+try { var n = location.pathname.split('/')[2] || 'app', s = JSON.parse(localStorage.getItem('emw.' + n + '.settings') || '{}') || {}, t = s.theme, h = new Date().getHours();
+  document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : t === 'time' ? (h >= 7 && h < 19 ? 'light' : 'dark')
+    : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch (e) {}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">EMWaver RFID</div>
+    <nav id="nav" aria-label="Sections"></nav>
+    <div class="board">
+      <select id="board-pick" aria-label="Board" title="Which EMWaver to use" hidden></select>
+      <button type="button" class="conn" id="conn" title="Board">
+        <span class="dot" id="conn-dot"></span>
+        <span class="ct"><b id="conn-title">No board</b><span id="conn-sub">Plug in your EMWaver</span></span>
+      </button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="banner" class="banner" hidden>
+      <p id="banner-text"></p>
+      <button id="btn-allow" class="primary" type="button" hidden>Connect EMWaver</button>
+    </div>
+    <div id="fwline" class="banner fwline" hidden>
+      <p id="fwline-text"></p>
+      <div id="fwline-upd" class="fwline-upd"></div>
+    </div>
+  </main>
+</div>
+
+<dialog id="ask" class="sheet">
+  <form method="dialog">
+    <h2 id="ask-title"></h2>
+    <p id="ask-text" class="note"></p>
+    <input id="ask-input" autocomplete="off" hidden>
+    <div class="row">
+      <button type="button" id="ask-cancel">Cancel</button>
+      <button type="submit" id="ask-ok" class="primary" value="ok">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

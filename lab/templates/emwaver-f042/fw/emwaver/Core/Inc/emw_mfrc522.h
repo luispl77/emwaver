@@ -12,18 +12,26 @@
 // ISO14443A cascade level 1 only (4-byte UIDs), which is every MIFARE Classic
 // 1K/4K card. 7- and 10-byte UIDs are reported as unsupported, not misread.
 //
-// The chip shares SPI1 and PA4 (NSS) with the CC1101 footprint; the two are
-// never fitted on the same board.
+// On the RFID Waver the chip sits on SPI1 with NSS on PA4 (the CC1101
+// footprint's CS; the two are never fitted together). On the EMWaver board an
+// RC522 module plugs into the CN1 header and shares SPI1 with the CC1101, with
+// its own NSS/RST on header pins (PB6/PB7): mfrc522_set_pins() picks them. The
+// CC1101's CS (PA4) stays high throughout and its SO is 3-state then (IOCFG1
+// 0x2E), so the bus is the RC522's. Both chips run SPI mode 0; SPI1 is fixed
+// at 48 MHz / 64 = 750 kHz (RC522 max 10 MHz), so nothing is reconfigured.
 
 #include <stdbool.h>
 #include <stdint.h>
 
-// RFID Waver signal map (STM32F042G6U6, GPIO Waver U4/U2 headers):
+#include "stm32f0xx_hal.h"
+
+// Default pins (RFID Waver, STM32F042G6U6, GPIO Waver U4/U2 headers):
 //   PA4 SDA (NSS)   PA5 SCK   PA6 MISO   PA7 MOSI   — SPI1, mode 0
 //   PA3 RST         — MFRC522 NRSTPD, low = power-down
 //   PA2 IRQ         — not used by this driver (polled)
-#define MFRC522_RST_PORT GPIOA
-#define MFRC522_RST_PIN  GPIO_PIN_3
+
+// Select NSS and RST for the next mfrc522_init(); kept until changed.
+void mfrc522_set_pins(GPIO_TypeDef *cs_port, uint16_t cs_pin, GPIO_TypeDef *rst_port, uint16_t rst_pin);
 
 typedef enum {
     MFRC522_OK = 0,

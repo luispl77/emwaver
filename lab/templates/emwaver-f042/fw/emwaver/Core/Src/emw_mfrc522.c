@@ -41,7 +41,7 @@ extern SPI_HandleTypeDef hspi1;
 #define CMD_SOFT_RESET  0x0Fu
 
 // ISO14443A / MIFARE Classic.
-#define PICC_REQA       0x26u
+#define PICC_WUPA       0x52u
 #define PICC_SEL_CL1    0x93u
 #define PICC_HALT       0x50u
 #define PICC_READ       0x30u
@@ -52,13 +52,27 @@ extern SPI_HandleTypeDef hspi1;
 
 static bool s_present = false;
 
+// NSS and RST: PA4/PA3 on the RFID Waver (the boot probe), header pins when set.
+static GPIO_TypeDef *s_cs_port = GPIOA;
+static uint16_t s_cs_pin = GPIO_PIN_4;
+static GPIO_TypeDef *s_rst_port = GPIOA;
+static uint16_t s_rst_pin = GPIO_PIN_3;
+
+void mfrc522_set_pins(GPIO_TypeDef *cs_port, uint16_t cs_pin, GPIO_TypeDef *rst_port, uint16_t rst_pin)
+{
+    s_cs_port = cs_port;
+    s_cs_pin = cs_pin;
+    s_rst_port = rst_port;
+    s_rst_pin = rst_pin;
+}
+
 // ---------------------------------------------------------------------------
 // SPI plumbing
 // ---------------------------------------------------------------------------
 
 static void nss(bool low)
 {
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, low ? GPIO_PIN_RESET : GPIO_PIN_SET);
+    HAL_GPIO_WritePin(s_cs_port, s_cs_pin, low ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
 // Address byte: bit7 = read, bits6..1 = address, bit0 = 0.
@@ -112,19 +126,20 @@ bool mfrc522_init(uint8_t *out_version)
 {
     GPIO_InitTypeDef gpio = {0};
     __HAL_RCC_GPIOA_CLK_ENABLE();
+    __HAL_RCC_GPIOB_CLK_ENABLE();
 
     // NSS idles high.
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_SET);
-    gpio.Pin = GPIO_PIN_4;
+    HAL_GPIO_WritePin(s_cs_port, s_cs_pin, GPIO_PIN_SET);
+    gpio.Pin = s_cs_pin;
     gpio.Mode = GPIO_MODE_OUTPUT_PP;
     gpio.Pull = GPIO_NOPULL;
     gpio.Speed = GPIO_SPEED_FREQ_HIGH;
-    HAL_GPIO_Init(GPIOA, &gpio);
+    HAL_GPIO_Init(s_cs_port, &gpio);
 
     // Release the chip from power-down. The oscillator needs ~40 ms to settle.
-    HAL_GPIO_WritePin(MFRC522_RST_PORT, MFRC522_RST_PIN, GPIO_PIN_SET);
-    gpio.Pin = MFRC522_RST_PIN;
-    HAL_GPIO_Init(MFRC522_RST_PORT, &gpio);
+    HAL_GPIO_WritePin(s_rst_port, s_rst_pin, GPIO_PIN_SET);
+    gpio.Pin = s_rst_pin;
+    HAL_GPIO_Init(s_rst_port, &gpio);
     HAL_Delay(50);
 
     uint8_t version = reg_read(REG_VERSION);
@@ -134,7 +149,12 @@ bool mfrc522_init(uint8_t *out_version)
     if (!s_present) {
         // Nothing answered: give the pin back so a different board is not driven.
         gpio.Mode = GPIO_MODE_INPUT;
-        HAL_GPIO_Init(MFRC522_RST_PORT, &gpio);
+        HAL_GPIO_Init(s_rst_port, &gpio);
+        // A header NSS goes back too; PA4 stays high (it is the CC1101's CS).
+        if (s_cs_port != GPIOA || s_cs_pin != GPIO_PIN_4) {
+            gpio.Pin = s_cs_pin;
+            HAL_GPIO_Init(s_cs_port, &gpio);
+        }
         return false;
     }
 
@@ -250,9 +270,13 @@ mfrc522_status_t mfrc522_select(mfrc522_card_t *card)
     uint8_t buf[9];
     uint16_t bits = 0;
 
-    // REQA — 7-bit frame.
-    buf[0] = PICC_REQA;
-    mfrc522_status_t st = transceive(CMD_TRANSCEIVE, buf, 1u, buf, 2u, &bits, 7u);
+    // WUPA — 7-bit frame. Not REQA: every READ/WRITE ends in HLTA, and a halted card answers WUPA only. Twice
+    // when unanswered: a card still ACTIVE from the last SELECT drops back to IDLE/HALT on the first, silently.
+    mfrc522_status_t st = MFRC522_ERR_NOTAG;
+    for (uint8_t i = 0; i < 2u && st == MFRC522_ERR_NOTAG; i++) {
+        buf[0] = PICC_WUPA;
+        st = transceive(CMD_TRANSCEIVE, buf, 1u, buf, 2u, &bits, 7u);
+    }
     if (st != MFRC522_OK) return st;
     if (bits != 16u) return MFRC522_ERR_PROTOCOL;
     card->atqa[0] = buf[0];

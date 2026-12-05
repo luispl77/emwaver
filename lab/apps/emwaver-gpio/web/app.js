@@ -5,7 +5,7 @@
 import { Emw, EmwError, BOARDS } from './emw.js';
 import { logLine, save, saved, ts } from './log.js';
 import { icon } from './icons.js';
-import { FW_OK } from './pins.js';
+import { FW_MIN, fwAtLeast } from './pins.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -223,7 +223,7 @@ function connUi() {
   const info = s === 'ready' ? emw.info : null, line = $('fwline');
   let html = '';
   if (info && info.board !== 'emwaver') html = `This is ${esc(BOARDS[info.board] ? 'a ' + BOARDS[info.board] : info.board || 'another board')}, not an EMWaver: its pins differ from the header shown here.`;
-  else if (info && info.versionText !== FW_OK) html = `Firmware ${esc(info.versionText)} on this board; this app is made for ${FW_OK}. Update it in the <a href="../emwaver/" target="_top">EMWaver app</a>.`;
+  else if (info && !fwAtLeast(info, FW_MIN)) html = `Firmware ${esc(info.versionText)} on this board; this app needs ${FW_MIN} or newer. Update it in the <a href="../emwaver/" target="_top">EMWaver app</a>.`;
   line.hidden = !html; line.innerHTML = html;
 }
 

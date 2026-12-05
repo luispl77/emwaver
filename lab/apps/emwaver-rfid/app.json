@@ -1,0 +1,8 @@
+{
+  "title": "EMWaver RFID",
+  "description": "An RC522 reader module on the EMWaver's expansion header: read MIFARE Classic cards (UID, a block, the whole 1K), export the dump, write a block. Needs firmware 1.0.4, which this app can install.",
+  "board": "EMWaver (STM32F042)",
+  "icon": "nfc",
+  "color": "violet",
+  "device": { "midi": [{ "name": "EMWaver" }] }
+}
