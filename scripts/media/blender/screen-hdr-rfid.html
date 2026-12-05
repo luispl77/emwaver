@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EMWaver header film · RFID phone screen</title>
+<!--
+  The phone screen for the RFID header film (hdr_rfid.json): the EMWaver RFID app's Card tab on a phone, in the app's
+  own look (lab/apps/emwaver-rfid/web/style.css tokens, dark; tabs/card.css's fields and dump grid; its mobile top bar
+  and bottom tab bar), with the iPhone status bar of screen-ir.html. The module is pressed onto CN1 (no reader -> reader
+  ready), a card comes to the antenna (UID, ATQA, SAK, type), the thumb taps Dump 1K and the sector rows fill in while
+  the page scrolls to them. A pure function of t: window.screen_.seek(t); beats from the config's "beats".
+  390x830 CSS @2.5 -> 975x2075 JPEG via screen.mjs frames --config hdr_rfid.json --page screen-hdr-rfid.html.
+-->
+<style>
+:root { color-scheme: dark;
+  --bg: #0b0c0e; --panel: #131417; --raise: #1a1b1f; --hover: #202227; --field: #0f1012; --canvas: #0d0e10;
+  --line: #24262b; --line2: #303238; --line3: #3c3f46;
+  --fg: #e8e9ec; --mut: #8d9199; --dim: #61656d;
+  --acc: #6ea8fe; --acc-fill: #2f6bd8; --acc-soft: rgba(110, 168, 254, .14); --on-acc: #fff;
+  --ok: #45c08a; --bad: #f06b63; --warn: #e3b55a; --ok-soft: rgba(69, 192, 138, .12); --warn-soft: rgba(227, 181, 90, .10);
+  --warn-line: rgba(227, 181, 90, .28); --btn: #1c1d21;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --r: 6px; --h: 40px; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; width: 390px; height: 830px; overflow: hidden; background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); }
+#bar { position: absolute; left: 0; top: 0; width: 390px; height: 54px; background: var(--panel); color: #fff; z-index: 9; }
+#clock { position: absolute; left: 34px; top: 17px; font-weight: 600; font-size: 16.5px; letter-spacing: .2px; }
+#island { position: absolute; left: 136px; top: 11px; width: 118px; height: 34px; border-radius: 20px; background: #000; }
+#sig { position: absolute; right: 68px; top: 20px; display: flex; gap: 2px; align-items: flex-end; }
+#sig i { display: block; width: 3px; background: #fff; border-radius: 1px; }
+#bat { position: absolute; right: 28px; top: 19px; width: 24px; height: 12px; border: 1.5px solid #ffffffaa; border-radius: 4px; }
+#bat:before { content: ""; position: absolute; left: 1.5px; top: 1.5px; bottom: 1.5px; width: 15px; border-radius: 2px; background: #fff; }
+#home { position: absolute; left: 131px; bottom: 8px; width: 128px; height: 5px; border-radius: 3px; background: #ffffffd0; z-index: 9; }
+/* the app: top bar, scrolling main, bottom tabs (style.css @media max-width 760px) */
+#app { position: absolute; left: 0; top: 54px; width: 390px; height: 776px; overflow: hidden; }
+.side { position: absolute; left: 0; top: 0; right: 0; z-index: 5; height: 52px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.conn { display: flex; gap: 8px; align-items: center; padding: 0 10px; min-height: 30px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--raise);
+  font: 500 12.5px/1.3 var(--sans); color: var(--fg); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
+.dot.live { background: var(--ok); }
+#scroll { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; overflow: hidden; }
+main { padding: 12px 16px 120px; will-change: transform; }
+h1 { font-size: 20px; font-weight: 600; margin: 4px 0 8px; letter-spacing: -.01em; }
+.block { padding: 14px 0 16px; border-top: 1px solid var(--line); }
+.block.first { border-top: 0; padding-top: 6px; }
+h2 { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--mut); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; background: var(--raise); color: var(--mut);
+  font: 500 12px/1.4 var(--sans); letter-spacing: 0; text-transform: none; }
+.badge .dot { width: 6px; height: 6px; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); } .badge.ok .dot { background: var(--ok); }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.fields div { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: 8px 10px 9px; min-height: 52px; }
+.fields .wide { grid-column: 1 / -1; }
+.fields dt { font: 600 10.5px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mut); }
+.fields dd { margin: 4px 0 0; font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; }
+.fields dd.none { color: var(--dim); }
+.fields .wide dd { font: 500 15px/1.3 var(--sans); }
+.fields dd.flash { animation: none; }
+.row { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; }
+button { font: 500 14px/1.2 var(--sans); min-height: var(--h); padding: 0 14px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--btn); color: var(--fg); }
+button.primary { background: var(--acc-fill); border-color: var(--acc-fill); color: var(--on-acc); }
+button.grow { flex: 1; }
+button.press { filter: brightness(1.25); }
+.sw { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--fg); margin-left: 6px; }
+.tog { width: 40px; height: 24px; border-radius: 12px; background: var(--acc-fill); position: relative; }
+.tog:after { content: ""; position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+.status { font-size: 13.5px; margin: 10px 0 0; color: var(--mut); min-height: 20px; }
+.status.ok { color: var(--ok); } .status.warn { color: var(--warn); }
+.meta { font: 12px/1.45 var(--mono); color: var(--mut); margin: 10px 0 8px; }
+progress { display: block; width: 100%; height: 4px; -webkit-appearance: none; appearance: none; border: 0; border-radius: 2px; background: var(--raise); overflow: hidden; margin: 10px 0 0; }
+progress::-webkit-progress-bar { background: var(--raise); } progress::-webkit-progress-value { background: var(--acc); }
+/* tabs/card.css: the dump grid, mobile */
+.grid { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden; }
+.sec { padding: 6px 10px 4px; font: 600 11px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); background: var(--raise); border-top: 1px solid var(--line); }
+.sec:first-child { border-top: 0; }
+.rw { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 34px; padding: 2px 8px; border-top: 1px solid var(--line);
+  font: 12.5px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.rw .n { color: var(--dim); text-align: right; }
+.rw code { white-space: nowrap; }
+.rw .ka { color: var(--dim); } .rw .ac { color: var(--acc); } .rw .kb { color: var(--mut); } .rw.mf code { color: var(--mut); }
+.rw .miss { color: var(--dim); font-family: var(--sans); }
+.rw.new { background: var(--acc-soft); }
+#nav { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border-top: 1px solid var(--line);
+  padding: 0 2px 22px; }
+#nav div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 54px; font-size: 10.5px; font-weight: 500; color: var(--mut); }
+#nav div.on { color: var(--acc); }
+svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; width: 22px; height: 22px; }
+</style>
+</head>
+<body>
+<div id="bar"><span id="clock">20:47</span><div id="island"></div>
+  <div id="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></div>
+  <div id="bat"></div></div>
+<div id="app">
+  <div class="side"><div class="brand">EMWaver RFID</div><div class="conn"><span class="dot live"></span><span>EMWaver · fw 1.0.4</span></div></div>
+  <div id="scroll"><main id="main">
+    <h1>Card</h1>
+    <div class="block first">
+      <h2>On the reader <span class="badge" id="badge"><span class="dot"></span><span id="badge-t">No reader</span></span></h2>
+      <dl class="fields">
+        <div><dt>UID</dt><dd id="f-uid" class="none">–</dd></div>
+        <div><dt>ATQA</dt><dd id="f-atqa" class="none">–</dd></div>
+        <div><dt>SAK</dt><dd id="f-sak" class="none">–</dd></div>
+        <div class="wide"><dt>Type</dt><dd id="f-type" class="none">–</dd></div>
+      </dl>
+      <div class="row"><button class="primary grow" id="read">Read card</button><div class="sw"><div class="tog"></div>Auto-read</div></div>
+      <div class="status warn" id="st">No RFID module on CN1.</div>
+    </div>
+    <div class="block">
+      <h2>Blocks</h2>
+      <div class="row" style="margin-top:0"><button id="dump" style="flex:1">Dump 1K</button><button style="flex:1;opacity:.38">Export JSON</button><button style="flex:1;opacity:.38">Export .mfd</button></div>
+      <progress id="prog" max="64" value="0" hidden></progress>
+      <div class="status" id="dst"></div>
+      <div class="meta" id="meta" hidden></div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </main></div>
+  <div id="nav">
+    <div><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="7.5" y="7" width="9" height="9" rx="1"/><rect x="10" y="9.5" width="4" height="4" rx=".5"/><path d="M8 21v-2M11 21v-2M14 21v-2M17 21v-2"/></svg>Reader</div>
+    <div class="on"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M6.5 15h4"/><path d="M14.5 9.5a3 3 0 0 1 0 4M17 8a5.5 5.5 0 0 1 0 7"/></svg>Card</div>
+    <div><svg viewBox="0 0 24 24"><path d="M4 20h4.5L19 9.5 14.5 5 4 15.5z"/><path d="M12.5 7l4.5 4.5"/></svg>Write</div>
+    <div><svg viewBox="0 0 24 24"><path d="M4 6h8.5M16.5 6H20M4 12h2.5M10.5 12H20M4 18h10.5M18.5 18H20"/><circle cx="14.5" cy="6" r="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="16.5" cy="18" r="2"/></svg>Settings</div>
+  </div>
+</div>
+<div id="home"></div>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const cfg = await (await fetch(q.get('config') || 'hdr_rfid.json', { cache: 'no-store' })).json();
+  const B = cfg.beats, C = cfg.card;
+  document.getElementById('clock').textContent = cfg.screen.clock || '20:47';
+  const $ = (id) => document.getElementById(id);
+  // the dump: 16 sectors x 4 blocks; block 0 the manufacturer block, the trailers' keys and access bits
+  const uid = C.uid, bcc = (uid.match(/../g).map((h) => parseInt(h, 16)).reduce((a, b) => a ^ b)).toString(16).toUpperCase().padStart(2, '0');
+  const blocks = [];
+  for (let b = 0; b < 64; b++) {
+    let v;
+    if (b === 0) v = `${uid} ${bcc}${C.sak}${C.atqa} ${C.mfr}`;
+    else if (b % 4 === 3) v = 'T';
+    else v = (C.data[b] || '00000000 00000000 00000000 00000000');
+    blocks.push(v);
+  }
+  const grid = $('grid');
+  const rows = [];
+  for (let s = 0; s < 16; s++) {
+    const h = document.createElement('div'); h.className = 'sec'; h.textContent = `Sector ${s} · key A`; h.hidden = true; grid.appendChild(h);
+    for (let k = 0; k < 4; k++) {
+      const b = s * 4 + k, r = document.createElement('div');
+      r.className = 'rw' + (b === 0 ? ' mf' : '');
+      r.innerHTML = `<span class="n">${b}</span>` + (blocks[b] === 'T'
+        ? '<code><span class="ka">00000000 0000</span> <span class="ac">FF078069</span> <span class="kb">FFFFFFFFFFFF</span></code>'
+        : `<code>${blocks[b]}</code>`);
+      r.hidden = true; grid.appendChild(r); rows.push({ r, h: k === 0 ? h : null });
+    }
+  }
+  const lin = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * x);
+  function seek(t) {
+    const ready = t >= B.ready, card = t >= B.read;
+    $('badge').className = 'badge' + (ready ? ' ok' : '');
+    $('badge-t').textContent = card ? 'Card present' : ready ? 'MFRC522 v2.0' : 'No reader';
+    const f = (id, v) => { $(id).textContent = card ? v : '–'; $(id).className = card ? '' : 'none'; };
+    f('f-uid', uid); f('f-atqa', C.atqa); f('f-sak', C.sak); f('f-type', C.type);
+    const st = $('st');
+    if (card) { st.className = 'status ok'; st.textContent = `${C.type}, UID ${uid}.`; }
+    else if (ready) { st.className = 'status'; st.textContent = 'Reader ready. Hold a card flat on it.'; }
+    else { st.className = 'status warn'; st.textContent = 'No RFID module on CN1.'; }
+    $('read').classList.toggle('press', t >= B.read - 0.15 && t < B.read + 0.1);
+    $('dump').classList.toggle('press', t >= B.dumpTap && t < B.dumpTap + 0.25);
+    // the dump: rows arrive from dumpFrom to dumpTo, the page scrolls down to them
+    const n = t < B.dumpFrom ? 0 : Math.min(64, Math.floor(64 * lin(t, B.dumpFrom, B.dumpTo)) + 1);
+    const dumping = t >= B.dumpTap;
+    $('prog').hidden = !dumping || n >= 64;
+    $('prog').value = n;
+    $('dst').className = 'status' + (n >= 64 ? ' ok' : '');
+    $('dst').textContent = !dumping ? '' : n >= 64 ? 'Dump done: 64 of 64 blocks, key A.' : `Reading block ${Math.min(n, 63)} of 64…`;
+    $('meta').hidden = n < 64;
+    $('meta').textContent = `UID ${uid} · ${C.type} · key A FFFFFFFFFFFF · ${C.date}`;
+    rows.forEach((o, i) => { o.r.hidden = i >= n; o.r.classList.toggle('new', i === n - 1 && n < 64); if (o.h) o.h.hidden = i >= n; });
+    const y = B.scroll * ease(lin(t, B.scrollFrom, B.scrollTo));
+    $('main').style.transform = `translateY(${-y}px)`;
+  }
+  window.screen_ = { seek };
+  seek(0);
+  document.body.dataset.ready = '1';
+})().catch((e) => { console.error(e.message); document.body.dataset.ready = '0'; });
+</script>
+</body>
+</html>

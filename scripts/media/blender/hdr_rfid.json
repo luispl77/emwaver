@@ -1,0 +1,108 @@
+{
+  "note": "The RFID header film (Lu\u00eds, 2026-12-05): the EMWaver board plugged into the phone as in the IR film (link.json), the EMWaver RFID module (an MFRC522 reader with its antenna coil on a compact PCB and a 2x4 header in CN1's nRF24 pinout: 1 GND, 2 3.3V, 3 RST, 4 SDA/CS, 5 SCK, 6 MOSI, 7 MISO, 8 IRQ) pressed straight onto CN1, a card brought to its antenna, and the RFID app's Card tab reading it (UID, type, then the dump). scene_hdr.py --film rfid. 't' holds the IR film's keys only for scene_ir.py's build (the remote's hand never comes: its keys are past the end); 'beats' is this film's timeline. Seconds.",
+  "device": "link",
+  "film": "rfid",
+  "fps": 30,
+  "duration": 25.0,
+  "work": ".vidwork/hdrfilm/rfid",
+  "screen": {
+    "css": [
+      390,
+      830
+    ],
+    "scale": 2.5,
+    "statusbar": 54,
+    "frames": "screen/%05d.jpg",
+    "clock": "20:47"
+  },
+  "t": {
+    "fadeIn": 0.4,
+    "shot2": 0.0,
+    "shot3": 100.0,
+    "remoteIn": [
+      100.0,
+      100.9
+    ],
+    "remotePress": 101.35,
+    "remoteOut": [
+      102.0,
+      102.8
+    ],
+    "shot4": 103.0,
+    "shot4b": 104.0,
+    "shot4r": 105.0,
+    "shot5": 106.0,
+    "tvOn": [
+      107.0,
+      107.5
+    ],
+    "shot6": 108.0,
+    "shot7": 109.0,
+    "shot8": 110.0,
+    "chSwitch": 111.0,
+    "shot9": 112.0,
+    "fadeOut": 24.4
+  },
+  "beats": {
+    "fly": [
+      0.9,
+      2.45
+    ],
+    "press": [
+      2.45,
+      2.9
+    ],
+    "ready": 3.3,
+    "shots": [
+      0.0,
+      4.8,
+      8.8,
+      11.6,
+      20.6,
+      25.0
+    ],
+    "cardIn": [
+      9.2,
+      10.5
+    ],
+    "read": 12.1,
+    "dumpTap": 15.0,
+    "dumpFrom": 15.3,
+    "dumpTo": 18.2,
+    "scroll": 330,
+    "scrollFrom": 15.5,
+    "scrollTo": 18.4,
+    "fadeOut": 24.4,
+    "poster": 21.5,
+    "cardOut": [
+      18.9,
+      19.8
+    ]
+  },
+  "card": {
+    "uid": "7A3F91C4",
+    "atqa": "0400",
+    "sak": "08",
+    "type": "MIFARE Classic 1K",
+    "mfr": "62636465 66676869",
+    "date": "2026-12-05 20:47",
+    "data": {
+      "1": "00000000 00000000 00000000 00000000",
+      "4": "01020304 05060708 090A0B0C 0D0E0F10",
+      "5": "E2F1A0B3 0000002A 00000000 00000000",
+      "8": "0000C350 FFFF3CAF 0000C350 08F708F7",
+      "9": "45535354 41203132 00000000 00000000"
+    }
+  },
+  "taps": [
+    {
+      "t": 15.0,
+      "at": "dump"
+    }
+  ],
+  "send": {
+    "lead": 0.03,
+    "length": 0.27
+  },
+  "tv": {}
+}

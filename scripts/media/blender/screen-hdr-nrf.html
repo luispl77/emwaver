@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EMWaver header film · 2.4 GHz phone screen</title>
+<!--
+  The phone screen for the nRF24 header film (hdr_nrf.json): "EMWaver 2.4 GHz", in the EMWaver app's look
+  (lab/apps/emwaver/web/style.css tokens, dark; its mobile top bar, the Sub-GHz tab's radio grid and plot, the bottom
+  tab bar). The nRF24L01+ is pressed onto CN1 (no radio -> found), the thumb taps Scan, and the scan sweeps channels
+  0-125 (2400-2525 MHz) again and again: each bar is how often the radio heard a carrier on that channel (the nRF24's
+  received power detector), averaged over the sweeps, with the peak held; Wi-Fi channels 1, 6 and 11 are busy.
+  Deterministic (a seeded PRNG per sweep and channel): window.screen_.seek(t); beats from the config's "beats".
+  390x830 CSS @2.5 via screen.mjs frames --config hdr_nrf.json --page screen-hdr-nrf.html.
+-->
+<style>
+:root { color-scheme: dark;
+  --bg: #0b0c0e; --panel: #131417; --raise: #1a1b1f; --field: #0f1012; --canvas: #0d0e10;
+  --line: #24262b; --line2: #303238; --line3: #3c3f46;
+  --fg: #e8e9ec; --mut: #8d9199; --dim: #61656d;
+  --acc: #6ea8fe; --acc-fill: #2f6bd8; --acc-soft: rgba(110, 168, 254, .14); --on-acc: #fff;
+  --ok: #45c08a; --bad: #f06b63; --warn: #e3b55a; --ok-soft: rgba(69, 192, 138, .12); --bad-soft: rgba(240, 107, 99, .12);
+  --btn: #1c1d21; --plot-grid: #16171a; --plot-major: #222428; --plot-band: rgba(110, 168, 254, .38);
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --r: 6px; --h: 40px; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; width: 390px; height: 830px; overflow: hidden; background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); }
+#bar { position: absolute; left: 0; top: 0; width: 390px; height: 54px; background: var(--panel); color: #fff; z-index: 9; }
+#clock { position: absolute; left: 34px; top: 17px; font-weight: 600; font-size: 16.5px; letter-spacing: .2px; }
+#island { position: absolute; left: 136px; top: 11px; width: 118px; height: 34px; border-radius: 20px; background: #000; }
+#sig { position: absolute; right: 68px; top: 20px; display: flex; gap: 2px; align-items: flex-end; }
+#sig i { display: block; width: 3px; background: #fff; border-radius: 1px; }
+#bat { position: absolute; right: 28px; top: 19px; width: 24px; height: 12px; border: 1.5px solid #ffffffaa; border-radius: 4px; }
+#bat:before { content: ""; position: absolute; left: 1.5px; top: 1.5px; bottom: 1.5px; width: 15px; border-radius: 2px; background: #fff; }
+#home { position: absolute; left: 131px; bottom: 8px; width: 128px; height: 5px; border-radius: 3px; background: #ffffffd0; z-index: 9; }
+#app { position: absolute; left: 0; top: 54px; width: 390px; height: 776px; overflow: hidden; }
+.side { position: absolute; left: 0; top: 0; right: 0; z-index: 5; height: 52px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.conn { display: flex; gap: 8px; align-items: center; padding: 0 10px; min-height: 30px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--raise);
+  font: 500 12.5px/1.3 var(--sans); color: var(--fg); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
+.dot.live { background: var(--ok); }
+#scroll { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; overflow: hidden; }
+main { padding: 12px 16px 120px; will-change: transform; }
+h1 { font-size: 20px; font-weight: 600; margin: 4px 0 8px; letter-spacing: -.01em; }
+.block { padding: 14px 0 16px; border-top: 1px solid var(--line); }
+.block.first { border-top: 0; padding-top: 6px; }
+h2 { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--mut); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; background: var(--raise); color: var(--mut);
+  font: 500 12px/1.4 var(--sans); letter-spacing: 0; text-transform: none; }
+.badge .dot { width: 6px; height: 6px; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); } .badge.ok .dot { background: var(--ok); }
+.kv { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden; }
+.kv div { padding: 9px 12px 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.kv div:nth-child(2n) { border-right: 0; } .kv div:nth-child(n+3) { border-bottom: 0; }
+.kv b { display: block; font: 400 21px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.kv span { font-size: 12px; color: var(--mut); }
+.kv.off b { color: var(--dim); }
+.row { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; }
+button { font: 500 14px/1.2 var(--sans); min-height: var(--h); padding: 0 14px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--btn); color: var(--fg); }
+button.primary { background: var(--acc-fill); border-color: var(--acc-fill); color: var(--on-acc); }
+button.stop { background: var(--bad-soft); border-color: rgba(240, 107, 99, .5); color: var(--bad); }
+button.press { filter: brightness(1.3); }
+button:disabled { opacity: .38; }
+label { display: flex; gap: 7px; align-items: center; color: var(--mut); font-size: 13.5px; margin-left: 6px; }
+.cb { width: 18px; height: 18px; border-radius: 4px; background: var(--acc-fill); position: relative; }
+.cb:after { content: ""; position: absolute; left: 6px; top: 2px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+canvas { display: block; width: 358px; height: 236px; border: 1px solid var(--line); border-radius: var(--r); background: var(--canvas); }
+.note { color: var(--mut); font-size: 13px; margin: 8px 0 0; min-height: 19px; }
+.note b { color: var(--fg); font-weight: 500; }
+.list { margin: 0; }
+.list div { display: grid; grid-template-columns: 84px 1fr auto; gap: 8px; align-items: center; min-height: 38px; border-top: 1px solid var(--line); font-size: 14px; }
+.list div:first-child { border-top: 0; }
+.list .m { font: 13px/1.3 var(--mono); color: var(--mut); }
+.list .busy { color: var(--warn); font-size: 12.5px; } .list .free { color: var(--ok); font-size: 12.5px; }
+#nav { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border-top: 1px solid var(--line);
+  padding: 0 2px 22px; }
+#nav div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 54px; font-size: 10.5px; font-weight: 500; color: var(--mut); }
+#nav div.on { color: var(--acc); }
+svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; width: 22px; height: 22px; }
+</style>
+</head>
+<body>
+<div id="bar"><span id="clock">20:47</span><div id="island"></div>
+  <div id="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></div>
+  <div id="bat"></div></div>
+<div id="app">
+  <div class="side"><div class="brand">EMWaver 2.4 GHz</div><div class="conn"><span class="dot live"></span><span>EMWaver · fw 1.0.4</span></div></div>
+  <div id="scroll"><main id="main">
+    <h1>Scan</h1>
+    <div class="block first">
+      <h2>Radio <span class="badge" id="badge"><span class="dot"></span><span id="badge-t">No radio on CN1</span></span></h2>
+      <div class="kv off" id="kv">
+        <div><b>2400–2525</b><span>MHz · band</span></div>
+        <div><b>126</b><span>channels</span></div>
+        <div><b>1</b><span>MHz · step</span></div>
+        <div><b>−64</b><span>dBm · carrier detect</span></div>
+      </div>
+    </div>
+    <div class="block">
+      <h2>Spectrum <span class="badge" id="sweeps" hidden></span></h2>
+      <div class="row"><button class="primary" id="scan" style="flex:1" disabled>Scan</button><label><span class="cb"></span>Repeat</label></div>
+      <canvas id="plot" width="895" height="590"></canvas>
+      <div class="note" id="note">Press the nRF24L01+ onto CN1.</div>
+    </div>
+    <div class="block">
+      <h2>Channels</h2>
+      <div class="list" id="list">
+        <div><span>Wi-Fi 1</span><span class="m">ch 2–22</span><span class="busy" data-k="0">–</span></div>
+        <div><span>Wi-Fi 6</span><span class="m">ch 27–47</span><span class="busy" data-k="1">–</span></div>
+        <div><span>Wi-Fi 11</span><span class="m">ch 52–72</span><span class="busy" data-k="2">–</span></div>
+        <div><span>Clear</span><span class="m">ch 76–125</span><span class="free" data-k="3">–</span></div>
+      </div>
+    </div>
+  </main></div>
+  <div id="nav">
+    <div class="on"><svg viewBox="0 0 24 24"><path d="M4 20v-5M8 20v-9M12 20V5M16 20v-7M20 20v-3"/></svg>Scan</div>
+    <div><svg viewBox="0 0 24 24"><path d="M2.5 16.5h3v-9h3.5v9H12v-9h2.5v9h3.5v-9h3.5"/></svg>Watch</div>
+    <div><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="5" rx="1"/><path d="M7.5 4v5M7.5 11v5M4 19.5h16"/></svg>Packet</div>
+    <div><svg viewBox="0 0 24 24"><path d="M4 6h8.5M16.5 6H20M4 12h2.5M10.5 12H20M4 18h10.5M18.5 18H20"/><circle cx="14.5" cy="6" r="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="16.5" cy="18" r="2"/></svg>Settings</div>
+  </div>
+</div>
+<div id="home"></div>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const cfg = await (await fetch(q.get('config') || 'hdr_nrf.json', { cache: 'no-store' })).json();
+  const B = cfg.beats;
+  document.getElementById('clock').textContent = cfg.screen.clock || '20:47';
+  const $ = (id) => document.getElementById(id);
+  const NCH = 126, SW = B.sweep;          // channels; seconds per sweep
+  // how busy each channel is: three Wi-Fi channels (22 MHz wide, a flat top and skirts), a little Bluetooth-like hopping
+  const wifi = [[12, 0.46], [37, 0.66], [62, 0.36]];
+  const base = new Float32Array(NCH);
+  for (let c = 0; c < NCH; c++) {
+    let v = 0.015;
+    for (const [m, a] of wifi) { const d = Math.abs(c - m); v += a * (d <= 8 ? 1 - 0.15 * (d / 8) ** 2 : d <= 11 ? 0.85 * Math.exp(-(((d - 8) / 1.6) ** 2)) : 0.03 * Math.exp(-(d - 11) / 3)); }
+    base[c] = Math.min(1, v);
+  }
+  function rnd(a, b) { let h = (a * 374761393 + b * 668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  const sample = (k, c) => { const r = rnd(k + 1, c + 7), r2 = rnd(c + 3, k * 31 + 5);
+    let v = base[c] * (0.45 + 1.1 * r); if (r2 > 0.985) v += 0.35 + 0.3 * r; return Math.min(1, v); };
+  const cv = $('plot'), g = cv.getContext('2d');
+  const S = cv.width / 358, PW = 358, PH = 236, L = 30, R = 8, T = 22, Bm = 24;
+  function draw(t) {
+    g.setTransform(S, 0, 0, S, 0, 0);
+    g.clearRect(0, 0, PW, PH);
+    const x0 = L, x1 = PW - R, y0 = T, y1 = PH - Bm, cw = (x1 - x0) / NCH;
+    g.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) { const y = y1 - (y1 - y0) * k / 4; g.strokeStyle = k ? '#16171a' : '#303238'; g.beginPath(); g.moveTo(x0, y + 0.5); g.lineTo(x1, y + 0.5); g.stroke(); }
+    g.font = '10px ui-monospace, "DejaVu Sans Mono", monospace'; g.fillStyle = '#61656d'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (let k = 0; k <= 4; k += 2) g.fillText(`${k * 25}%`, x0 - 4, y1 - (y1 - y0) * k / 4);
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (let f = 0; f <= 125; f += 25) { const x = x0 + (f + 0.5) * cw; g.fillStyle = '#222428'; g.fillRect(x, y0, 1, y1 - y0); g.fillStyle = '#8d9199'; g.textAlign = f === 125 ? 'right' : 'center'; g.fillText(String(2400 + f), f === 125 ? x1 : x, y1 + 6); }
+    g.textAlign = 'center';
+    const ts = t - B.scanFrom;
+    const done = ts <= 0 ? 0 : ts / SW;        // sweeps done, fractional
+    const nfull = Math.floor(done), cur = Math.floor((done - nfull) * NCH);
+    // the Wi-Fi channels' markers, once two sweeps have shown them
+    const lab = Math.max(0, Math.min(1, (done - 2) / 0.8));
+    if (lab > 0) {
+      g.globalAlpha = lab; g.setLineDash([3, 3]); g.strokeStyle = '#3c3f46';
+      for (const [m] of wifi) { const x = x0 + (m + 0.5) * cw; g.beginPath(); g.moveTo(x + 0.5, y0 - 2); g.lineTo(x + 0.5, y1); g.stroke(); }
+      g.setLineDash([]); g.fillStyle = '#e3b55a'; g.textBaseline = 'alphabetic'; g.font = '500 11px -apple-system, Roboto, "Segoe UI", sans-serif';
+      [['Wi-Fi 1', 12], ['Wi-Fi 6', 37], ['Wi-Fi 11', 62]].forEach(([s, m]) => g.fillText(s, x0 + (m + 0.5) * cw, y0 - 6));
+      g.globalAlpha = 1;
+    }
+    if (done <= 0) { g.fillStyle = '#61656d'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '12px -apple-system, Roboto, sans-serif';
+      g.fillText('No scan yet', (x0 + x1) / 2, (y0 + y1) / 2); return { nfull, cur, best: null }; }
+    let bestc = 37; const avgs = new Float32Array(NCH);
+    for (let c = 0; c < NCH; c++) {
+      const n = nfull + (c < cur ? 1 : 0);
+      if (!n) continue;
+      let s = 0, pk = 0;
+      for (let k = 0; k < n; k++) { const v = sample(k, c); s += v; pk = Math.max(pk, v); }
+      const avg = s / n, x = x0 + c * cw;
+      g.fillStyle = 'rgba(110,168,254,.22)'; g.fillRect(x + 0.3, y1 - (y1 - y0) * pk, cw - 0.6, (y1 - y0) * pk);          // peak held
+      g.fillStyle = avg > 0.35 ? '#6ea8fe' : '#4a7fd0'; g.fillRect(x + 0.3, y1 - (y1 - y0) * avg, cw - 0.6, (y1 - y0) * avg);
+      avgs[c] = avg;
+    }
+    // the sweep's cursor
+    if (ts > 0 && (B.scanTo === undefined || t < B.scanTo)) { const x = x0 + (cur + 0.5) * cw; g.fillStyle = 'rgba(232,233,236,.55)'; g.fillRect(x - 0.5, y0, 1.2, y1 - y0); }
+    let bm = -1; for (const [m] of wifi) { let s = 0; for (let c = m - 8; c <= m + 8; c++) s += avgs[c]; if (s > bm) { bm = s; bestc = m; } }
+    return { nfull, cur, best: bestc };
+  }
+  function seek(t) {
+    const ready = t >= B.ready, scanning = t >= B.scanTap;
+    $('badge').className = 'badge' + (ready ? ' ok' : '');
+    $('badge-t').textContent = ready ? 'nRF24L01+ · Found' : 'No radio on CN1';
+    $('kv').className = 'kv' + (ready ? '' : ' off');
+    const sb = $('scan');
+    sb.disabled = !ready;
+    sb.className = scanning ? 'stop' : 'primary';
+    sb.textContent = scanning ? 'Stop' : 'Scan';
+    sb.classList.toggle('press', t >= B.scanTap - 0.12 && t < B.scanTap + 0.15);
+    const r = draw(t);
+    const n = r.nfull;
+    $('sweeps').hidden = n < 1; $('sweeps').textContent = `${n} sweep${n === 1 ? '' : 's'}`;
+    const note = $('note');
+    if (!ready) note.textContent = 'Press the nRF24L01+ onto CN1.';
+    else if (!scanning || n < 1) note.textContent = scanning ? 'Sweeping channels 0–125…' : 'Ready. Scan listens on every channel, 1 MHz apart.';
+    else note.innerHTML = `Busiest <b>ch ${r.best} · ${2400 + r.best} MHz</b> (Wi-Fi ${({12: 1, 37: 6, 62: 11})[r.best]}). Clearest ch 76–125.`;
+    const show = n >= 3;
+    document.querySelectorAll('#list [data-k]').forEach((e) => { const k = +e.dataset.k; e.textContent = show ? (k < 3 ? 'busy' : 'clear') : '–'; });
+    const y = B.scroll * (0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, (t - B.scrollFrom) / (B.scrollTo - B.scrollFrom)))));
+    $('main').style.transform = `translateY(${-y}px)`;
+  }
+  window.screen_ = { seek };
+  seek(0);
+  document.body.dataset.ready = '1';
+})().catch((e) => { console.error(e.message); document.body.dataset.ready = '0'; });
+</script>
+</body>
+</html>
