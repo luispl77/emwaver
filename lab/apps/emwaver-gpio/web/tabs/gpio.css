@@ -1,0 +1,53 @@
+/* Pins tab (tabs/gpio.js). Everything scoped under .gp (the tab's section). */
+
+/* ---- the CN1 header as it sits on the board: odd pins on top, even below, the plastic body between the two rows ---- */
+.gp .gp-hdr { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 460px; padding: 10px 12px 10px 36px;
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.gp .gp-body { position: absolute; left: 32px; right: 8px; top: calc(50% - 26px); height: 52px; border: 1px solid var(--line2); border-radius: 4px; background: var(--raise); }
+.gp .gp-tag { position: absolute; left: 6px; top: 50%; transform: translateY(-50%) rotate(-90deg); font: 600 10px/1 var(--mono); letter-spacing: .08em; color: var(--dim); }
+.gp .gp-pin { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 0; padding: 4px 2px 0;
+  border: 0; border-radius: var(--r); background: none; color: var(--mut); font: inherit; text-align: center; }
+.gp .gp-pin.bot { padding: 0 2px 4px; }
+.gp .gp-pin.top .gp-num { order: 0; } .gp .gp-pin.top b { order: 1; } .gp .gp-pin.top .gp-st { order: 2; } .gp .gp-pin.top .gp-hole { order: 3; }
+.gp .gp-pin.bot .gp-hole { order: 0; } .gp .gp-pin.bot b { order: 1; } .gp .gp-pin.bot .gp-st { order: 2; } .gp .gp-pin.bot .gp-num { order: 3; }
+.gp .gp-pin b { font: 600 13px/1.2 var(--mono); color: var(--fg); }
+.gp .gp-pin .gp-num { font: 10.5px/1.2 var(--mono); color: var(--dim); }
+.gp .gp-pin .gp-st { font: 11px/1.3 var(--sans); color: var(--mut); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
+.gp .gp-pin.power b, .gp .gp-pin.spi b { color: var(--dim); font-weight: 500; }
+.gp .gp-pin.power .gp-st, .gp .gp-pin.spi .gp-st { color: var(--dim); }
+.gp .gp-hole { display: block; flex: none; box-sizing: border-box; width: 16px; height: 16px; margin: 5px 0; border-radius: 50%; border: 3px solid var(--line3); background: var(--bg); }
+.gp .gp-hole.sq { border-radius: 2px; }
+.gp .gp-pin.gpio { cursor: pointer; }
+.gp .gp-pin.gpio .gp-hole { border-color: var(--mut); }
+.gp .gp-pin.gpio:hover:not(:disabled) { background: none; }
+.gp .gp-pin.gpio:hover .gp-hole { border-color: var(--fg); }
+.gp .gp-pin.gpio.on b { color: var(--acc); }
+.gp .gp-pin.gpio.on .gp-hole { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+.gp .gp-hole.hi { background: var(--acc); }
+.gp .gp-hole.pw { background: linear-gradient(90deg, var(--acc) 50%, var(--bg) 50%); }
+
+/* ---- the selected pin ---- */
+.gp #gp-title { text-transform: uppercase; letter-spacing: .07em; }
+.gp .gp-modes { margin: 0 0 12px; }
+.gp .gp-fields { margin: 0 0 8px; max-width: 620px; }
+.gp .gp-fields dd.hi { color: var(--acc); }
+.gp .gp-trace { height: 120px; max-width: 620px; margin: 8px 0; cursor: crosshair; touch-action: pan-y; }
+.gp .gp-trace + .row { margin-top: 12px; }
+.gp .gp-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 320px; margin: 4px 0 8px; }
+.gp .gp-seg button { min-height: 44px; font-family: var(--mono); font-weight: 600; }
+.gp .gp-seg button.on { border-color: var(--acc); background: var(--acc-soft); color: var(--fg); }
+.gp .grid2 { max-width: 460px; }
+.gp input.gp-range { display: block; width: 100%; max-width: 460px; min-width: 0; min-height: 0; height: 24px; padding: 0; margin: -4px 0 4px;
+  border: 0; background: none; box-shadow: none; accent-color: var(--acc-fill); }
+
+@media (max-width: 760px) {
+  .gp .gp-hdr { max-width: none; padding: 8px 6px 8px 28px; }
+  .gp .gp-body { left: 24px; right: 4px; }
+  .gp .gp-tag { left: 2px; }
+  .gp .gp-pin b { font-size: 13px; }
+  .gp .gp-pin .gp-st { font-size: 10.5px; }
+  .gp .gp-trace { height: 110px; }
+  .gp .gp-seg { max-width: none; }
+  .gp .gp-modes { display: grid; grid-template-columns: repeat(3, 1fr); max-width: none; }
+  .gp .gp-fields { grid-template-columns: 1fr 1fr; }
+}

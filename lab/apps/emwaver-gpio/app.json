@@ -1,0 +1,8 @@
+{
+  "title": "EMWaver GPIO",
+  "description": "Probe, drive and PWM the free pins of the EMWaver's 2x4 expansion header (PB6, PA14, PB7), and record them with the Sampler scope.",
+  "board": "EMWaver (STM32F042)",
+  "icon": "board",
+  "color": "teal",
+  "device": { "midi": [{ "name": "EMWaver" }] }
+}

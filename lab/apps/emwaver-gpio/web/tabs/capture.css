@@ -1,0 +1,63 @@
+/* Capture tab (tabs/capture.js): the EMWaver app's Sampler look. Everything scoped under .sm (the tab's section). */
+.sm .sm-trace { border-top: 0; padding-top: 8px; }
+.sm .sm-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 20px; }
+.sm .sm-head h2 { margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--mut); }
+.sm .sm-pins { margin: 0; }
+.sm .sm-pins button { font-family: var(--mono); display: inline-flex; align-items: center; gap: 6px; line-height: 1; }
+.sm .sm-pins small { font: 11px/1 var(--mono); color: var(--dim); }
+.sm .sm-name { font: 500 12.5px/1.2 var(--mono); color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 40%; margin-left: auto; }
+.sm .sm-name.dirty { color: var(--warn); }
+
+.sm #sm-chart { height: 260px; margin: 12px 0 8px; cursor: crosshair; user-select: none; -webkit-user-select: none; outline: none; }
+.sm #sm-chart:focus-visible { border-color: var(--acc); }
+.sm .sm-zoom { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sm .sm-zoom button { min-width: 32px; padding: 0 8px; font: 500 13px/1 var(--mono); }
+.sm .sm-metrics2 { margin: 0 0 0 auto; font: 11.5px/1.5 var(--mono); font-variant-numeric: tabular-nums; color: var(--mut); }
+.sm .sm-metrics2:empty { display: none; }
+
+.sm .sm-transport { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 320px; margin: 12px 0 4px; }
+.sm .sm-transport button { min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.sm .sm-ico { width: 14px; height: 14px; }
+.sm #sm-record .sm-ico.rec { color: var(--bad); }
+.sm #sm-record.primary .sm-ico.rec { color: var(--on-acc); }
+.sm #sm-record.on .sm-ico.rec { animation: sm-blink 1s infinite; }
+@keyframes sm-blink { 50% { opacity: .2; } }
+.sm #sm-prog { max-width: 320px; display: block; }
+
+.sm .sm-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; max-width: 620px; margin: 8px 0 0; }
+.sm .sm-actions button { padding: 0 10px; }
+.sm .sm-sendw { display: block; }
+.sm .sm-sendw button { width: 100%; }
+.sm .sm-list { list-style: none; margin: 12px 0 0; padding: 0; max-width: 620px; border: 1px solid var(--line); border-radius: var(--r);
+  max-height: 340px; overflow: auto; background: var(--panel); }
+.sm .sm-list li + li { border-top: 1px solid var(--line); }
+.sm .sm-list button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 0; border-radius: 0;
+  background: none; padding: 8px 12px; min-height: 44px; }
+.sm .sm-list button:hover:not(:disabled) { background: var(--raise); }
+.sm .sm-list b { font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm .sm-list small { font: 11.5px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+.sm .sm-list li.cur button { background: var(--raise); box-shadow: inset 2px 0 0 var(--acc); }
+.sm .sm-list li.cur b::after { content: " · loaded"; color: var(--acc); font-weight: 400; font-size: 12px; }
+.sm .sm-list .sm-empty { padding: 12px; color: var(--mut); font-size: 12.5px; }
+
+.sm .sm-tsheet { width: min(640px, 100vw); }
+.sm .sm-tsheet pre { max-height: 52vh; min-height: 120px; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere;
+  user-select: text; -webkit-user-select: text; color: var(--term-fg); }
+.sm .sm-tsheet #sm-tsum { font-family: var(--mono); font-size: 12px; }
+.sm .sm-tsheet .row { justify-content: flex-end; }
+
+@media (max-width: 760px) {
+  .sm .sm-head h2 { display: none; }
+  .sm .sm-pins { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .sm .sm-pins button { justify-content: center; }
+  .sm .sm-name { max-width: 100%; margin-left: 0; }
+  .sm #sm-chart { height: 210px; }
+  .sm .sm-zoom button { min-width: 44px; }
+  .sm .sm-metrics2 { flex-basis: 100%; margin: 4px 0 0; font-size: 11px; }
+  .sm .sm-transport { max-width: none; }
+  .sm .sm-transport button { min-height: 44px; }
+  .sm .sm-actions { grid-template-columns: 1fr 1fr; }
+  .sm .sm-tsheet { max-height: 92vh; }
+  .sm .sm-tsheet .row > button { flex: 1 1 0; }
+}
