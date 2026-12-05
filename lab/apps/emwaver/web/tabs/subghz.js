@@ -266,6 +266,11 @@ export default {
       wpts.forEach((d, i) => { const xx = L + i / 400 * (W - L - 6 * k); i ? g.lineTo(xx, y(d)) : g.moveTo(xx, y(d)); }); g.stroke();
     }
     const keepSp = () => { sp.from = $('sg-from').value; sp.to = $('sg-to').value; sp.step = $('sg-step').value; sp.watch = $('sg-wf').value; ctx.save('sg.spectrum', sp); };
+    // A scan or watch retunes the radio; put back the frequency you set (seen on the board: 434.800 left after a scan).
+    async function restoreFreq() {
+      const mhz = Number(ctx.saved('sg.mhz', 433.92)) || 433.92;
+      await emw.setFrequency(Math.round(mhz * 1e6));
+    }
     async function scan() {
       if (job === 'scan') { stop = true; return; }
       const why = cannot(); if (why) { st('sg-sstatus', why, 'warn'); return; }
@@ -288,7 +293,7 @@ export default {
           if ($('sg-loop').checked && !stop) await sleep(150);
         } while ($('sg-loop').checked && !stop && emw.ready);
       } catch (e) { st('sg-sstatus', 'Scan stopped: ' + ctx.errText(e), 'bad'); }
-      try { await emw.preset(PRESET.IDLE); } catch {}
+      try { await emw.preset(PRESET.IDLE); await restoreFreq(); } catch {}
       job = ''; ctx.unlock('subghz'); ui(); loadCard();
     }
     async function watch() {
@@ -309,7 +314,7 @@ export default {
           await sleep(15);
         }
       } catch (e) { st('sg-sstatus', 'Watch stopped: ' + ctx.errText(e), 'bad'); }
-      try { await emw.preset(PRESET.IDLE); } catch {}
+      try { await emw.preset(PRESET.IDLE); await restoreFreq(); } catch {}
       job = ''; ctx.unlock('subghz'); ui(); loadCard();
     }
     $('sg-scan').onclick = scan;
