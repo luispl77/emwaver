@@ -124,17 +124,18 @@ def hdr_shots(aspect):
     B0 = ph(cam(aB, dB[0], 32, -10), aB, 13.0, 70.0)
     B1 = ph(cam(aB, dB[1], 18, -13), aB, 13.0, 70.0)
     # S: the screen, readable (the thumb's tap), from high enough that a card held over the module stays below it
-    aS = (0.006 if tall else 0.0, -0.014, 0.004)
-    dS = (0.37, 0.35) if tall else (0.48, 0.46)
+    aS = (-0.020 if (tall and FILM == "rfid") else 0.006 if tall else 0.0, -0.014, 0.004)     # rfid: room for the card on the left
+    dS = ((0.43, 0.41) if FILM == "rfid" else (0.37, 0.35)) if tall else (0.48, 0.46)
     S0 = ph(cam(aS, dS[0], 15, -24, -0.004), aS, 5.6, 50.0)
     S1 = ph(cam(aS, dS[1], 12, -22), aS, 5.6, 50.0)
     # C (RFID): the card comes over the antenna from the left; low from the front right: the card, the gap, the
     # module on CN1, the board in its case
-    aC = R.add(mc, (0.0, 0.006, -0.006))
-    dC = 0.38 if tall else 0.30
-    azC = (-34, -26) if tall else (-58, -48)
-    C0 = ph(cam(aC, dC, azC[0], -14), aC, 8.0, 55.0)
-    C1 = ph(cam(aC, dC - 0.02, azC[1], -16), aC, 8.0, 55.0)
+    # (the RFID side board: the card is tapped over its coil, left of the board: seen from the front left, past the hand)
+    aC = R.board_point((CN1["x"] - 0.040, CN1["y"] - 0.004, SEAT_Z + 0.006))
+    dC = 0.46 if tall else 0.36
+    azC = (26, 18) if tall else (32, 22)
+    C0 = ph(cam(aC, dC, azC[0], -40), aC, 8.0, 55.0)
+    C1 = ph(cam(aC, dC - 0.02, azC[1], -44), aC, 8.0, 55.0)
     # D (nRF): low from the front left, the module's antenna past the board's end, the scan on the screen beyond
     aD = R.add(mc, (0.0, 0.022, -0.004))
     D0 = ph(cam(aD, 0.27 if tall else 0.30, 44, -15), aD, 7.1, 55.0)
@@ -188,7 +189,8 @@ def state_hdr(t, n):
     if _known.debugtop:        # checks only: straight down on the board (its USB end up), no depth of field
         bpy.context.view_layer.update()
         bm_ = board.matrix_world
-        c, a = bm_ @ V((0.0, -0.040, 0.16)), bm_ @ V((0.0, -0.040, 0.0))
+        dx_ = -0.029 if FILM == "rfid" else 0.0
+        c, a = bm_ @ V((dx_, -0.036, 0.20)), bm_ @ V((dx_, -0.036, 0.0))
         upv, lens, fp = tuple((bm_.to_3x3() @ V((0, 1, 0))).normalized()), 50.0, a
         fst = 64.0
     cam.location = c

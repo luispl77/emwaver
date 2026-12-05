@@ -2,7 +2,7 @@
 """Textures for the header films (Luís, 2026-12-05): the two modules that press straight onto the EMWaver's 2x4 GPIO
 header CN1, and the card. Drawn with PIL (Blender's Python has no PIL).
    python3 scripts/media/blender/tex_hdr.py [OUT]   (default .vidwork/hdrfilm/tex)
-       -> OUT/rfid_mod.png + rfid_mod_metal.png   the EMWaver RFID module's top face, 32 x 44 mm (MFRC522, antenna coil)
+       -> OUT/rfid_mod.png + rfid_mod_metal.png   the EMWaver RFID module's top face, 75 x 28 mm box (MFRC522, antenna coil; a side board: a neck, then the body)
           OUT/nrf_mod.png + nrf_mod_metal.png     the nRF24L01+ module's top face, 15.2 x 29 mm (PCB antenna)
           OUT/card.png                            an ISO card, 85.6 x 54 mm, no brand
           and the EMWaver board's own files from tex_link.py (board.json, board_color.png, board_metal.png, case.stl)
@@ -101,67 +101,73 @@ SILK = (238, 240, 236)
 TIN = (196, 198, 200)
 GOLD = (214, 172, 92)
 
-# ---------------------------------------------------------------- the EMWaver RFID module, 32 x 44 mm, blue
-RX0, RX1, RY0, RY1 = -16.0, 16.0, -40.5, 3.5
+# ---------------------------------------------------------------- the EMWaver RFID module, 75 x 28 mm, blue: a side board
+# (Luís, 2026-12-05: "rfid goes on the header on the side"): a narrow neck (9.2 mm) carrying its 2x4 header at the +x end
+# (pin 1 at +x) across the EMWaver board, then the body running along the header's 4-pin axis to -x, past the board's
+# side edge (module x -17.5 mm): the electronics and the antenna coil out beside the board, where the card is tapped.
+# Outline: hdr_modules.py rfid_outline() (the same numbers).
+RX0, RX1, RY0, RY1 = -66.0, 9.0, -14.0, 14.0
+NECK_X, NECK_Y = -21.0, 4.6
 f = Face(RX0, RX1, RY0, RY1, (22, 66, 148))
 CU = (40, 98, 186)          # copper under the mask
-f.rect(0, -5.5, 30.6, 13.4, (30, 80, 166), r=1.0)          # the ground pour round the electronics
-# the antenna coil: four turns, its feed down to the matching network
+f.rect(-31.0, 0.0, 18.0, 26.0, (30, 80, 166), r=1.0)          # the ground pour round the electronics
+# the antenna coil: four turns out at the far end, its two ends leaving toward the matching network
+CX0, CX1 = -65.0, -39.0
 for k in range(4):
-    o = 1.3 + k * 1.05
-    a, b = f.p(RX0 + o, -11.8 - (k * 0.0)), f.p(RX1 - o, RY0 + o)
-    a = (a[0], f.p(0, -12.6 - k * 1.05)[1])
-    f.d.rounded_rectangle([a, b], radius=(3.2 - k * 0.7) * PX, outline=CU, width=int(0.62 * PX))
-f.rect(0, -12.6, 3.6, 1.6, (22, 66, 148))                      # the coil's gap, where its two ends leave
+    o = k * 1.05
+    f.d.rounded_rectangle([f.p(CX0 + o, RY1 - 1.0 - o), f.p(CX1 - o, RY0 + 1.0 + o)], radius=(3.2 - k * 0.7) * PX,
+                          outline=CU, width=int(0.62 * PX))
+f.rect(CX1 - 1.6, 0.0, 4.4, 3.4, (22, 66, 148))               # the coil's gap, where its two ends leave
 for s in (-1, 1):
-    f.line([(s * 1.1, -12.0), (s * 1.1, -10.6), (s * 4.6, -10.6)], CU, 0.5)
-# traces round the chip
-for x in (-3.81, -1.27, 1.27, 3.81):
-    f.line([(x, -1.27), (x, -3.2), (x * 0.45, -4.2)], CU, 0.32)
-f.line([(3.81, 1.27), (6.8, 1.27), (6.8, -2.2)], CU, 0.45)
-f.line([(-3.81, 1.27), (-6.8, 1.27), (-6.8, -2.6), (-4.4, -4.4)], CU, 0.32)
-f.line([(2.5, -6.8), (7.0, -6.8)], CU, 0.32)
-f.line([(-9.5, 0.4), (-12.6, 0.4), (-12.6, -3.0)], CU, 0.32)
-f.line([(2.5, -8.2), (5.5, -9.4), (9.5, -9.4)], CU, 0.32)
-for x, y in ((-9.2, -3.6), (9.6, -1.4), (-2.0, -10.0), (2.0, -10.0), (11.8, -6.8), (-11.8, -7.2), (12.6, -2.4)):
+    f.line([(CX1 - 3.2, s * 1.1), (-35.6, s * 1.1), (-35.6, s * 4.2)], CU, 0.5)
+# traces from the header along the neck to the chip
+for k, n in enumerate((3, 4, 5, 6, 7, 8)):
+    x, y = (1.5 - (n - 1) // 2) * P, P / 2 if n % 2 else -P / 2
+    yk = -2.0 + k * 0.8
+    f.line([(x, y), (x - 1.2, yk * 0.5 + y * 0.5), (-6.6, yk), (-23.4, yk)], CU, 0.30)
+f.line([(3.81, 1.27), (5.0, 3.6), (-24.0, 3.6), (-24.0, 2.6)], CU, 0.45)          # GND, 3V3 along the neck's edges
+f.line([(3.81, -1.27), (5.0, -3.6), (-24.0, -3.6), (-24.0, -2.6)], CU, 0.45)
+f.line([(3.81, -1.27), (7.3, -1.27)], CU, 0.35)                                   # to the PWR LED
+for x, y in ((-24.0, -7.0), (-29.0, -7.4), (-32.0, 0.0), (-22.2, 12.6), (-37.4, 10.6), (-37.4, -10.6), (-12.0, 0.0), (-17.0, 0.0)):
     f.circle(x, y, 0.42, TIN, metal=True)
     f.circle(x, y, 0.18, (40, 40, 40))
-# footprints (the 3D parts sit on them; the pads show round their ends)
+# footprints (the 3D parts sit on them: hdr_modules.py, the same numbers)
 foot = [  # x, y, w, h (mm) of each part's pad area
-    (0.0, -6.6, 6.0, 6.0),            # U1 MFRC522, QFN32 5x5
-    (8.6, -6.4, 3.6, 2.9),            # Y1 27.12 MHz, 3225
-    (-5.6, -10.6, 2.4, 1.4), (5.6, -10.6, 2.4, 1.4),       # L1, L2 0805
-    (-8.9, -10.6, 1.9, 1.0), (8.9, -10.6, 1.9, 1.0),       # C matching
-    (-2.6, -10.9, 1.9, 1.0), (2.6, -10.9, 1.9, 1.0),
-    (-6.4, -4.0, 1.9, 1.0), (-6.4, -6.0, 1.9, 1.0), (-6.4, -7.8, 1.9, 1.0),
-    (5.4, -3.4, 1.9, 1.0), (11.6, -4.6, 1.0, 1.9), (11.6, -8.4, 1.0, 1.9),
-    (-11.2, 1.0, 1.9, 1.0), (-11.2, -1.4, 1.9, 1.0),       # D1 PWR, R1
+    (-27.0, 0.0, 6.0, 6.0),            # U1 MFRC522, QFN32 5x5
+    (-27.0, 8.0, 3.6, 2.9),            # Y1 27.12 MHz, 3225
+    (-34.0, 4.2, 2.4, 1.4), (-34.0, -4.2, 2.4, 1.4),       # L1, L2 0805
+    (-36.6, 7.4, 1.9, 1.0), (-36.6, -7.4, 1.9, 1.0),       # C matching
+    (-23.4, 6.0, 1.9, 1.0), (-23.4, -6.0, 1.9, 1.0), (-31.2, 5.0, 1.9, 1.0), (-31.2, -5.0, 1.9, 1.0), (-27.0, -5.0, 1.9, 1.0),
+    (-23.4, 10.6, 1.0, 1.9), (-30.0, -10.4, 1.0, 1.9),
+    (7.3, -2.2, 1.0, 1.9),                                 # D1 PWR
+    (-27.0, -10.4, 1.9, 1.0),                              # R1
 ]
 for x, y, w, h in foot:
     f.rect(x, y, w, h, TIN, metal=True, r=0.15)
     f.rect(x, y, w * (0.55 if w > h else 1.0), h * (0.55 if h >= w else 1.0), (22, 66, 148))
-f.rect(0.0, -6.6, 6.0, 6.0, TIN, metal=True)
-f.rect(0.0, -6.6, 4.7, 4.7, (22, 66, 148))
-f.rect(0.0, -6.6, 3.2, 3.2, TIN, metal=True)
+f.rect(-27.0, 0.0, 6.0, 6.0, TIN, metal=True)
+f.rect(-27.0, 0.0, 4.7, 4.7, (22, 66, 148))
+f.rect(-27.0, 0.0, 3.2, 3.2, TIN, metal=True)
 # header: pads, its outline, pin names, pin 1's mark
 f.pads(TIN, square_r=0.12)
 f.d.rectangle([f.p(-5.3, 2.55), f.p(5.3, -2.55)], outline=SILK, width=int(0.16 * PX))
 for n, nm in zip(range(1, 9), ["GND", "3V3", "RST", "SDA", "SCK", "MOSI", "MISO", "IRQ"]):
     x, y = pin_xy(n)
-    f.text(x, 3.05 if n % 2 else -3.05, nm, SILK, 0.78, bold=True, cond=True)
+    f.text(x, 3.05 if n % 2 else -3.05, nm, SILK, 0.7, bold=True, cond=True)
 f.d.polygon([f.p(5.75, 1.27), f.p(6.45, 1.75), f.p(6.45, 0.79)], fill=SILK)
 f.text(7.4, 1.27, "1", SILK, 0.9, bold=True)
+f.text(7.3, -3.85, "PWR", SILK, 0.55, bold=True)
 # silkscreen: part outlines and names, the module's name in the coil
-for x, y, w, h, nm, dx, dy in ((0.0, -6.6, 6.6, 6.6, "U1", -4.4, 3.3), (8.6, -6.4, 4.2, 3.5, "Y1", 0, 2.4),
-                               (-5.6, -10.6, 3.0, 1.9, "L1", 0, 1.45), (5.6, -10.6, 3.0, 1.9, "L2", 0, 1.45)):
+for x, y, w, h, nm, dx, dy in ((-27.0, 0.0, 6.6, 6.6, "U1", 4.4, 3.3), (-27.0, 8.0, 4.2, 3.5, "Y1", 3.2, 0),
+                               (-34.0, 4.2, 3.0, 1.9, "L1", 0, 1.45), (-34.0, -4.2, 3.0, 1.9, "L2", 0, -1.45)):
     f.d.rectangle([f.p(x - w / 2, y + h / 2), f.p(x + w / 2, y - h / 2)], outline=SILK, width=int(0.13 * PX))
     f.text(x + dx, y + dy, nm, SILK, 0.75, bold=True)
-f.d.ellipse([f.p(-3.1 - 0.25, -3.6 + 0.25), f.p(-3.1 + 0.25, -3.6 - 0.25)], fill=SILK)        # U1's pin 1
-f.text(-11.2, 2.5, "PWR", SILK, 0.7, bold=True)
-f.text(0.0, -22.6, "EMWaver RFID", SILK, 2.5, bold=True)
-f.text(0.0, -26.4, "13.56 MHz  ·  ISO 14443A", SILK, 1.15)
-f.text(0.0, -36.0, "rev 1.0", SILK, 0.85)
-for x, y in ((-13.4, 0.9), (13.4, 0.9)):        # mounting holes
+f.d.ellipse([f.p(-30.1 - 0.25, 3.0 + 0.25), f.p(-30.1 + 0.25, 3.0 - 0.25)], fill=SILK)        # U1's pin 1
+TXC = (CX0 + CX1) / 2
+f.text(TXC, 2.4, "EMWaver RFID", SILK, 2.1, bold=True)
+f.text(TXC, -1.3, "13.56 MHz  ·  ISO 14443A", SILK, 1.0)
+f.text(TXC, -6.4, "rev 1.1", SILK, 0.8)
+for x, y in ((-23.6, -11.6),):        # mounting hole
     f.circle(x, y, 1.45, TIN, metal=True)
     f.circle(x, y, 0.95, (12, 12, 14))
 f.noise(4, 2)

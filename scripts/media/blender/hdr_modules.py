@@ -2,7 +2,8 @@
 # its globals: bpy, bmesh, math, Matrix, V, mat, bsdf, box, cyl, make, prism, rrect, empty, board, M, BOARD, A, ...).
 # Board-local metres = tex_link.py's board frame (board.json): X = (18.11 - x_gerber) mm, Y = -y_gerber mm, Z up from
 # the PCB's top face. A module's own frame is the board frame moved to CN1's centre: x across the header (pin 1 at
-# +x), y along the module (the header end +y, toward the USB end; the body over the board's far end and past it, -y),
+# +x), y along the module (the header end +y, toward the USB end; the nRF24's body over the board's far end and past
+# it, -y; the RFID module is a side board instead: its body runs to -x, past the board's left side edge, rfid_outline),
 # z up from the module PCB's bottom face. Pin n sits where CN1's socket n is (rfid_emw_bench.py cn1_pin: odd pins on
 # the row toward the USB end, pins 1/2 at X = +3.31 mm), so pin 1 lands in socket 1 by construction. Textures:
 # tex_hdr.py (the same layout in mm, the same pin formula).
@@ -78,16 +79,42 @@ def pcb_outline(x0, x1, y0, y1, r):
     return [(cx + x, cy + y) for x, y in rrect(x1 - x0, y1 - y0, r, seg=6)]
 
 
+def fillet(poly, r, seg=4):
+    """a CCW polygon with each corner rounded (radius r, convex and concave alike)"""
+    out = []
+    n = len(poly)
+    for i in range(n):
+        p, a, b = V((*poly[i], 0)), V((*poly[i - 1], 0)), V((*poly[(i + 1) % n], 0))
+        u, v = (a - p).normalized(), (b - p).normalized()
+        th = math.acos(max(-1.0, min(1.0, u.dot(v))))
+        d = r / math.tan(th / 2)
+        c = p + (u + v).normalized() * (r / math.sin(th / 2))
+        t1, t2 = p + u * d, p + v * d
+        a1, a2 = math.atan2(t1.y - c.y, t1.x - c.x), math.atan2(t2.y - c.y, t2.x - c.x)
+        da = (a2 - a1 + math.pi) % (2 * math.pi) - math.pi
+        for k in range(seg + 1):
+            ang = a1 + da * k / seg
+            out.append((c.x + r * math.cos(ang), c.y + r * math.sin(ang)))
+    return out
+
+
+def rfid_outline():
+    """the RFID side board (m, module frame): a 9.2 mm neck from the header end (+x) across the EMWaver board, then the
+    28 mm body past the board's side edge (tex_hdr.py: NECK_X -21, NECK_Y 4.6, box -66..9 x -14..14 mm)"""
+    x1, xn, x0, yn, yb = 0.009, -0.021, -0.066, 0.0046, 0.014
+    return fillet([(x1, -yn), (x1, yn), (xn, yn), (xn, yb), (x0, yb), (x0, -yb), (xn, -yb), (xn, -yn)], 0.0008)
+
+
 def module(name, kind):
     """the module under an empty at its seat (moved per frame); returns (root, PCB thickness, its box)"""
     root = empty(name + "_root", (CN1["x"], CN1["y"], SEAT_Z), board)
     root.rotation_mode = "QUATERNION"
-    if kind == "rfid":
-        x0, x1, y0, y1, th, tex, edge = -0.016, 0.016, -0.0405, 0.0035, 0.0016, "rfid_mod", M["rfid_edge"]
+    if kind == "rfid":     # a side board: the header at its +x end, the body and the coil out past the board's side (-x)
+        x0, x1, y0, y1, th, tex, edge = -0.066, 0.009, -0.014, 0.014, 0.0016, "rfid_mod", M["rfid_edge"]
     else:
         x0, x1, y0, y1, th, tex, edge = -0.0076, 0.0076, -0.0254, 0.0036, 0.0010, "nrf_mod", M["nrf_edge"]
     top = tex_pcb(name + "_top", tex)
-    prism(name + "_pcb", pcb_outline(x0, x1, y0, y1, 0.0007), 0.0, th, top, edge, root,
+    prism(name + "_pcb", rfid_outline() if kind == "rfid" else pcb_outline(x0, x1, y0, y1, 0.0007), 0.0, th, top, edge, root,
           uvfn=lambda x, y: ((x - x0) / (x1 - x0), (y - y0) / (y1 - y0)), bot_mat=M["pcb_under"])
     # the male 2x4 header: its plastic body under the PCB, the pins down into CN1, a solder fillet on each top pad
     box(name + "_spacer", (0.0, 0.0, -SPACER / 2), (4 * P - 0.0002, 2 * P - 0.0002, SPACER), M["hdr_plastic"], root, bev=0.0002, seg=1)
@@ -100,14 +127,14 @@ def module(name, kind):
     make(name + "_pins", bm_p, M["gold"], root)
     parts = []
     if kind == "rfid":      # positions as tex_hdr.py's footprints (mm)
-        parts = [("chip", 0.0, -6.6, 5.0, 5.0, 0.9, M["chip_m"]), ("xtal", 8.6, -6.4, 3.2, 2.5, 0.8, M["xtal_m"]),
-                 ("ind", -5.6, -10.6, 2.0, 1.25, 0.9, M["ind_m"]), ("ind", 5.6, -10.6, 2.0, 1.25, 0.9, M["ind_m"])]
-        for x, y in ((-8.9, -10.6), (8.9, -10.6), (-2.6, -10.9), (2.6, -10.9), (-6.4, -4.0), (-6.4, -6.0), (-6.4, -7.8), (5.4, -3.4)):
+        parts = [("chip", -27.0, 0.0, 5.0, 5.0, 0.9, M["chip_m"]), ("xtal", -27.0, 8.0, 3.2, 2.5, 0.8, M["xtal_m"]),
+                 ("ind", -34.0, 4.2, 2.0, 1.25, 0.9, M["ind_m"]), ("ind", -34.0, -4.2, 2.0, 1.25, 0.9, M["ind_m"])]
+        for x, y in ((-36.6, 7.4), (-36.6, -7.4), (-23.4, 6.0), (-23.4, -6.0), (-31.2, 5.0), (-31.2, -5.0), (-27.0, -5.0)):
             parts.append(("cap", x, y, 1.6, 0.8, 0.8, M["cap_m"]))
-        for x, y in ((11.6, -4.6), (11.6, -8.4)):
+        for x, y in ((-23.4, 10.6), (-30.0, -10.4)):
             parts.append(("cap", x, y, 0.8, 1.6, 0.8, M["cap_m"]))
-        parts.append(("res", -11.2, -1.4, 1.6, 0.8, 0.5, M["res_m"]))
-        parts.append(("led", -11.2, 1.0, 1.6, 0.8, 0.6, MOD_LED))
+        parts.append(("res", -27.0, -10.4, 1.6, 0.8, 0.5, M["res_m"]))
+        parts.append(("led", 7.3, -2.2, 0.8, 1.6, 0.6, MOD_LED))
     else:
         parts = [("chip", 0.6, -9.6, 4.0, 4.0, 0.85, M["chip_m"]), ("xtal", -3.9, -6.2, 2.5, 4.8, 1.1, M["xtal_m"])]
         for x, y, w, h in ((3.9, -6.4, 0.5, 1.0), (3.9, -8.4, 0.5, 1.0), (4.6, -11.4, 1.0, 0.5), (3.6, -12.8, 1.0, 0.5),
@@ -149,7 +176,8 @@ _ci.interpolation = "Cubic"
 card_top.node_tree.links.new(_ci.outputs["Color"], bsdf(card_top).inputs["Base Color"])
 prism("card", rrect(CW_, CH_, 0.00318, seg=8), -CT_ / 2, CT_ / 2, card_top, M["card_edge"], card_root,
       uvfn=lambda x, y: (x / CW_ + 0.5, y / CH_ + 0.5), bot_mat=M["card_back"])
-CARD_HOVER = V((MOD_C.x, SEAT.y - 0.026, SEAT_Z + MOD_TH + 0.012))       # over the coil's centre, 12 mm above the module
+# over the coil (beside the board, past its side edge), 12 mm above the module; its right end just over the board's edge
+CARD_HOVER = V((CN1["x"] - 0.0585, SEAT.y - 0.002, SEAT_Z + MOD_TH + 0.012))
 card_root.location = CARD_HOVER + V((-0.30, 0.0, 0.2))
 card_root.hide_render = FILM != "rfid"
 for o in card_root.children:
@@ -175,9 +203,10 @@ def _quat(rx, ry, rz):
     return Euler((rx, ry, rz), "XYZ").to_quaternion()
 
 
-MOD_START = SEAT + V((0.125, -0.030, 0.060))           # off to the right, nearer the camera and up the screen
+MOD_SIDE = -1.0 if FILM == "rfid" else 1.0             # the RFID side board comes in from the left (its body leading)
+MOD_START = SEAT + V((0.125 * MOD_SIDE, -0.030, 0.060))  # off to the side, nearer the camera and up the screen
 MOD_ABOVE = SEAT + V((0.0, 0.0, 0.0068))               # pins over the sockets, their tips 0.3 mm above CN1
-MOD_CTRL = SEAT + V((0.045, -0.012, 0.030))
+MOD_CTRL = SEAT + V((0.045 * MOD_SIDE, -0.012, 0.030))
 
 
 def module_pose(t):
@@ -191,7 +220,7 @@ def module_pose(t):
         b = MOD_CTRL.lerp(MOD_ABOVE, k)
         loc = a.lerp(b, k)
         r = 1 - _ease_out(_lin(t, f0, f1 - 0.1))
-        return loc, _quat(math.radians(18) * r, math.radians(-28) * r, math.radians(22) * r)
+        return loc, _quat(math.radians(18) * r, math.radians(-28) * r * MOD_SIDE, math.radians(22) * r * MOD_SIDE)
     k = _ease(_lin(t, p0, p1))
     return MOD_ABOVE.lerp(SEAT, k), _quat(0, 0, 0)
 
