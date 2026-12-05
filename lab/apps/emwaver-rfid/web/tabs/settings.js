@@ -23,7 +23,7 @@ export default {
       <div class="block">
         <h2>Reader</h2>
         <div class="set">
-          <div title="Which pins the RC522 is on. The EMWaver RFID module plugs straight onto CN1; a loose RC522 module on a breadboard is wired by jumpers."><b>Reader wiring</b><p id="st-wpins">—</p></div>
+          <div title="Which pins the RC522 is on. A standard RC522 module plugs straight into the 1x8 header on the side of the EMWaver; a loose module on a breadboard is wired to CN1 by jumpers."><b>Reader wiring</b><p id="st-wpins">—</p></div>
           <select id="st-wiring" aria-label="Reader wiring">${Object.entries(WIRING).map(([v, w]) => `<option value="${v}">${w.title}</option>`).join('')}</select>
         </div>
       </div>
@@ -39,7 +39,7 @@ export default {
         <dl class="kv">
           <dt>On the board</dt><dd id="st-fw">—</dd>
           <dt>Bundled</dt><dd id="st-bundled">—</dd>
-          <dt title="RFID INIT with the reader's pins came in 1.0.4; the header module's NSS on PA14 needs 1.0.5">RFID needs</dt><dd id="st-need">—</dd>
+          <dt title="RFID INIT with the reader's pins came in 1.0.4; both wirings work on 1.0.4">RFID needs</dt><dd id="st-need">—</dd>
         </dl>
         <div id="st-upd"></div>
       </div>
@@ -70,7 +70,7 @@ export default {
       $('st-theme').value = THEME.some(([v]) => v === s.theme) ? s.theme : 'system';
       $('st-poll').value = String(POLL.some(([v]) => v === Number(s.pollMs)) ? s.pollMs : 400);
       const w = wiringOf(s.wiring);
-      $('st-wiring').value = WIRING[s.wiring] ? s.wiring : 'header';
+      $('st-wiring').value = WIRING[s.wiring] ? s.wiring : 'side';
       $('st-wpins').textContent = w.pins;
       $('st-need').textContent = `${w.fw} or newer`;
       size(); fw();

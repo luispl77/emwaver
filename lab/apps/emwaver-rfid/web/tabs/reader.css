@@ -1,6 +1,6 @@
 /* Reader tab (tabs/reader.js). Everything scoped under .rd (the tab's section). */
 
-/* ---- the wiring drawing: CN1 on top, the RC522's pin strip below, one wire per connection ---- */
+/* ---- the wiring drawing: the header (U4 or CN1) on top, the RC522's pin strip below, one wire per connection ---- */
 .rd .rd-wiring { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 0 12px; padding: 8px; box-sizing: border-box;
   border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .rd .rd-wiring text { font: 11px/1 var(--mono); fill: var(--fg); stroke: none; }

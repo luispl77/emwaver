@@ -1,8 +1,8 @@
-// EMWaver RFID: an RC522 (MFRC522) reader module on the EMWaver board's CN1 header, in the browser. Find the reader,
+// EMWaver RFID: an RC522 (MFRC522) reader module on the EMWaver board, in the browser. Find the reader,
 // read MIFARE Classic cards (UID, a block, the whole 1K), write a block. One of the Library's EMWaver apps (#68535).
 // The shell is the EMWaver GPIO app's (itself the EMWaver app's): the board connection (Web MIDI, emw.js), the tab
 // router, the log, the settings, the modal, the board lock, the board picker; plus the firmware update of the EMWaver
-// app's Home tab (update.js, dfu.js), because RFID needs firmware 1.0.5 (the header module; 1.0.4 for a module wired by
+// app's Home tab (update.js, dfu.js), because RFID needs firmware 1.0.4 (the RC522 on the side header or wired by
 // jumpers) and an older board must be updatable from here.
 import { Emw, EmwError, BOARDS } from './emw.js';
 import { logLine, save, saved, ts } from './log.js';
@@ -42,9 +42,11 @@ emw.addEventListener('log', (e) => log(e.detail));
 emw.addEventListener('text', (e) => log('board: ' + e.detail));
 
 // ---------------------------------------------------------------- settings
-// wiring: 'header' (the EMWaver RFID module on CN1: NSS PA14, RST PB6) or 'jumpers' (a module wired NSS PB6, RST PB7).
-const DEFAULTS = { theme: 'system', pollMs: 400, wiring: 'header' };
+// wiring: 'side' (an RC522 in the side header U4: NSS PA13, RST PB6) or 'jumpers' (a module wired to CN1, NSS PB6, RST PB7).
+// An older stored 'header' (the made-up module on CN1) is read as 'side'.
+const DEFAULTS = { theme: 'system', pollMs: 400, wiring: 'side' };
 const settings = { ...DEFAULTS, ...saved('settings', {}) };
+if (settings.wiring === 'header') { settings.wiring = 'side'; save('settings', settings); }
 const rfid = new Rfid(emw, () => settings.wiring);
 function setSetting(k, v) {
   const was = settings[k];
@@ -128,7 +130,7 @@ function needBoard(section) {
   return !msg;
 }
 
-// RFID is usable: an EMWaver board on the firmware the chosen wiring needs (1.0.5 header module, 1.0.4 jumpers).
+// RFID is usable: an EMWaver board on the firmware the chosen wiring needs (1.0.4 for both).
 // Otherwise the shell's one line says why.
 const fwNeeded = () => wiringOf(settings.wiring).fw;
 const rfidReady = () => emw.ready && emw.info?.board === 'emwaver' && fwAtLeast(emw.info, fwNeeded());
@@ -225,9 +227,9 @@ mountUpdate($('fwline-upd'), ctx, ctx.updater, { primary: true });
 function fwUi() {
   const info = emw.ready ? emw.info : null, up = ctx.updater.state;
   let text = '', offer = false;
-  if (info && info.board !== 'emwaver') text = `This is ${BOARDS[info.board] ? 'a ' + BOARDS[info.board] : info.board || 'another board'}, not an EMWaver: this app drives an RC522 on the EMWaver's header.`;
+  if (info && info.board !== 'emwaver') text = `This is ${BOARDS[info.board] ? 'a ' + BOARDS[info.board] : info.board || 'another board'}, not an EMWaver: this app drives an RC522 on the EMWaver's side header.`;
   else if (info && !fwAtLeast(info, fwNeeded())) {
-    text = `Firmware ${info.versionText} on this board: the ${settings.wiring === 'jumpers' ? 'jumper wiring' : 'EMWaver RFID module'} needs ${fwNeeded()} or newer. Update it here.`;
+    text = `Firmware ${info.versionText} on this board: the ${settings.wiring === 'jumpers' ? 'jumper wiring' : 'RC522 on the side header'} needs ${fwNeeded()} or newer. Update it here.`;
     offer = true;
   }
   if (!text && (up.busy || up.needPick || (up.msg && up.progress >= 0))) { text = 'Firmware update'; offer = true; }   // keep the job in view while the board is away

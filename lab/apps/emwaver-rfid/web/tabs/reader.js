@@ -1,9 +1,14 @@
-// Reader: how the RC522 is wired to the EMWaver's CN1 header (the drawing, then the same as a list), and the reader
-// itself: Find reader (RFID INIT on the pins of the chosen wiring, Settings > Reader wiring: rfid.js WIRING), its chip
-// version, the antenna field on/off. Default: the EMWaver RFID module, which plugs straight onto CN1 (NSS PA14, RST PB6).
+// Reader: how the RC522 is wired to the EMWaver (the drawing, then the same as a list), and the reader itself: Find
+// reader (RFID INIT on the pins of the chosen wiring, Settings > Reader wiring: rfid.js WIRING), its chip version, the
+// antenna field on/off. Default `side`: a stock RC522 plugs straight into U4, the 1x8 header on the board's side edge
+// (NSS PA13, RST PB6). `jumpers`: a loose module wired to the 2x4 header CN1 (drawn as wires).
 import { chipName, wiringOf } from '../rfid.js';
 
-// CN1 pins 1-8 (odd on top) and the RC522's 8 pins, left to right as printed on the common blue module.
+// U4 pins 1-8 (the side header) and CN1 pins 1-8 (odd on top); the RC522's 8 pins are in ORDER, as printed on the module.
+const U4 = [
+  { n: 1, name: '3.3V' }, { n: 2, name: 'PB6' }, { n: 3, name: 'GND' }, { n: 4, name: 'PB7' },
+  { n: 5, name: 'MISO' }, { n: 6, name: 'MOSI' }, { n: 7, name: 'SCK' }, { n: 8, name: 'PA13' },
+];
 const CN1 = [
   { n: 1, name: 'GND' }, { n: 2, name: '3.3V' }, { n: 3, name: 'PB6' }, { n: 4, name: 'PA14' },
   { n: 5, name: 'SCK' }, { n: 6, name: 'MOSI' }, { n: 7, name: 'MISO' }, { n: 8, name: 'PB7' },
@@ -12,16 +17,43 @@ const WHAT = { SDA: 'chip select (NSS)', SCK: 'SPI clock, shared with the radio'
   MISO: 'SPI data out, shared with the radio', IRQ: 'interrupt out, not used (the firmware polls)', GND: 'ground',
   RST: 'reset (low = power-down)', '3.3V': '3.3 V supply, never 5 V' };
 const ORDER = ['SDA', 'SCK', 'MOSI', 'MISO', 'IRQ', 'GND', 'RST', '3.3V'];
-// RC522 pin -> CN1 pin (0 = not connected), per wiring.
+// RC522 pin -> header pin (0 = not connected), per wiring: U4 for `side`, CN1 for `jumpers`.
 const TO = {
-  header: { SDA: 4, SCK: 5, MOSI: 6, MISO: 7, IRQ: 8, GND: 1, RST: 3, '3.3V': 2 },
+  side: { SDA: 8, SCK: 7, MOSI: 6, MISO: 5, IRQ: 4, GND: 3, RST: 2, '3.3V': 1 },
   jumpers: { SDA: 3, SCK: 5, MOSI: 6, MISO: 7, IRQ: 0, GND: 1, RST: 8, '3.3V': 2 },
 };
-const rc522 = (wiring) => ORDER.map((name) => ({ name, to: (TO[wiring] || TO.header)[name], what: WHAT[name] }));
+const rc522 = (wiring) => ORDER.map((name) => ({ name, to: (TO[wiring] || TO.side)[name], what: WHAT[name] }));
 const LANE = { SDA: 124, SCK: 134, MISO: 144, MOSI: 154, RST: 164, IRQ: 174, GND: 184, '3.3V': 194 };
 const POWER = new Set(['GND', '3.3V']);
+const HDR = { side: { id: 'U4', pins: U4 }, jumpers: { id: 'CN1', pins: CN1 } };
+const wireClass = (name) => (POWER.has(name) ? 'pwr' : name === 'IRQ' ? 'aux' : 'sig');
+
+// side: the module's 8 pins go straight into U4's 8 sockets, so the module is drawn right below U4, turned so its
+// 3.3V end is at pin 1 (its pins in U4 order), one short straight wire per pin.
+function sideDrawing() {
+  const RC522 = rc522('side').sort((a, b) => a.to - b.to);
+  const x = (n) => 80 + (n - 1) * 52, SY = 62, MY = 132;
+  const sockets = U4.map((p) => `<g class="cn"><title>U4-${p.n}: ${p.name}</title>
+      ${p.n === 1 ? `<rect x="${x(p.n) - 7}" y="${SY - 7}" width="14" height="14" rx="2"/>` : `<circle cx="${x(p.n)}" cy="${SY}" r="7"/>`}
+      <text x="${x(p.n)}" y="22" text-anchor="middle">U4-${p.n}</text><text x="${x(p.n)}" y="36" text-anchor="middle">${p.name}</text></g>`).join('');
+  const wires = RC522.map((r) => {
+    const d = `M${x(r.to)} ${SY}L${x(r.to)} ${MY}`;
+    return `<g class="wire ${wireClass(r.name)}"><title>RC522 ${r.name} → U4-${r.to} (${U4[r.to - 1].name})</title>
+      <path class="halo" d="${d}"/><path d="${d}"/></g>`;
+  }).join('');
+  const pins = RC522.map((r) => `<g class="rc${r.name === 'IRQ' ? ' idle' : ''}"><title>RC522 ${r.name}: ${r.what}</title>
+      <circle cx="${x(r.to)}" cy="${MY}" r="7"/><text x="${x(r.to)}" y="${MY + 36}" text-anchor="middle">${r.name}</text></g>`).join('');
+  return `<svg class="rd-wiring" viewBox="0 0 520 190" role="img" aria-label="RC522 plugged straight into the EMWaver's side header U4">
+    <rect class="body" x="56" y="42" width="416" height="40" rx="4"/>
+    <text class="tag" x="48" y="66" text-anchor="end">U4</text>
+    <rect class="body" x="56" y="112" width="416" height="40" rx="4"/>
+    <text class="tag" x="48" y="136" text-anchor="end">RC522</text>
+    ${wires}${sockets}${pins}
+  </svg>`;
+}
 
 function drawing(wiring) {
+  if (wiring === 'side') return sideDrawing();
   const RC522 = rc522(wiring);
   const hx = (n) => 140 + Math.floor((n - 1) / 2) * 80, hy = (n) => (n % 2 ? 50 : 92);
   const mx = (j) => 80 + j * 60, MY = 232;
@@ -37,12 +69,12 @@ function drawing(wiring) {
     if (!r.to) return '';
     const x = hx(r.to), y = hy(r.to), x2 = mx(j), lane = LANE[r.name];
     const d = r.to % 2 ? `M${x} ${y}L${x - 22} ${y + 22}L${x - 22} ${lane}L${x2} ${lane}L${x2} ${MY}` : `M${x} ${y}L${x} ${lane}L${x2} ${lane}L${x2} ${MY}`;
-    return `<g class="wire ${POWER.has(r.name) ? 'pwr' : r.name === 'IRQ' ? 'aux' : 'sig'}"><title>RC522 ${r.name} → CN1 pin ${r.to} (${CN1[r.to - 1].name})</title>
+    return `<g class="wire ${wireClass(r.name)}"><title>RC522 ${r.name} → CN1 pin ${r.to} (${CN1[r.to - 1].name})</title>
       <path class="halo" d="${d}"/><path d="${d}"/></g>`;
   }).join('');
   const strip = RC522.map((r, j) => `<g class="rc${r.to ? '' : ' idle'}"><title>RC522 ${r.name}: ${r.what}</title>
       <circle cx="${mx(j)}" cy="${MY}" r="7"/><text x="${mx(j)}" y="266" text-anchor="middle">${r.name}</text></g>`).join('');
-  return `<svg class="rd-wiring" viewBox="0 0 520 280" role="img" aria-label="RC522 wired to the EMWaver's CN1 header">
+  return `<svg class="rd-wiring" viewBox="0 0 520 280" role="img" aria-label="RC522 wired by jumpers to the EMWaver's CN1 header">
     <rect class="body" x="108" y="34" width="344" height="76" rx="4"/>
     <text class="tag" x="96" y="76" text-anchor="end">CN1</text>
     <rect class="body" x="56" y="214" width="458" height="36" rx="4"/>
@@ -85,15 +117,15 @@ export default {
     let busy = false, drawn = '';
 
     function wiringUi() {
-      const id = ctx.settings.wiring === 'jumpers' ? 'jumpers' : 'header', w = wiringOf(id);
+      const id = ctx.settings.wiring === 'jumpers' ? 'jumpers' : 'side', w = wiringOf(id), H = HDR[id];
       if (drawn === id) return;
       drawn = id;
-      $('rd-wchip').textContent = id === 'header' ? 'EMWaver RFID module' : 'Jumpers';
-      $('rd-wnote').textContent = id === 'header'
-        ? `The EMWaver RFID module plugs straight onto CN1: ${w.pins}. Another wiring: Settings > Reader wiring.`
-        : `A loose RC522 module on jumper wires: ${w.pins}, IRQ not connected. Never 5 V.`;
+      $('rd-wchip').textContent = id === 'side' ? 'Side header' : 'Jumpers';
+      $('rd-wnote').textContent = id === 'side'
+        ? 'A standard RC522 module plugs straight into the 1x8 header on the side of the EMWaver: 3.3V to pin 1, SDA to pin 8. Never 5 V.'
+        : `A loose RC522 module on jumper wires to CN1: ${w.pins}, IRQ not connected. Never 5 V.`;
       $('rd-draw').innerHTML = drawing(id);
-      $('rd-list').innerHTML = rc522(id).map((r) => `<dt>${r.name}</dt><dd title="${r.what}">${r.to ? `CN1 pin ${r.to} · ${CN1[r.to - 1].name}${r.name === 'IRQ' ? ' <span class="dim">(not used)</span>' : ''}` : '<span class="dim">not connected</span>'}</dd>`).join('');
+      $('rd-list').innerHTML = rc522(id).map((r) => `<dt>${r.name}</dt><dd title="${r.what}">${r.to ? `${H.id}-${r.to} · ${H.pins[r.to - 1].name}${r.name === 'IRQ' ? ' <span class="dim">(not used)</span>' : ''}` : '<span class="dim">not connected</span>'}</dd>`).join('');
     }
 
     function render() {
@@ -119,7 +151,7 @@ export default {
         ctx.log(`rfid: init on cs ${w.cs} rst ${w.rst}: version 0x${v.toString(16)}`);
       } catch (e) {
         status(rfid.version === 0 ? (ctx.settings.wiring === 'jumpers' ? 'No reader found. Check the seven wires above, and that the module runs on 3.3 V.'
-          : 'No reader found. Check that the module sits fully on CN1, pin 1 to pin 1, or pick the jumper wiring in Settings.') : 'Could not ask the board: ' + ctx.errText(e), 'bad');
+          : 'No reader found. Check that the module sits fully in the side header, its 3.3V end at pin 1, or pick the jumper wiring in Settings.') : 'Could not ask the board: ' + ctx.errText(e), 'bad');
         ctx.log('rfid: init failed: ' + ctx.errText(e));
       }
       busy = false; render();

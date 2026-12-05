@@ -1,10 +1,11 @@
-// The RC522 (MFRC522) on the EMWaver's CN1 header, through the firmware's RFID opcode group (fw Core/Inc/emw_proto.h,
+// The RC522 (MFRC522) on the EMWaver board, through the firmware's RFID opcode group (fw Core/Inc/emw_proto.h,
 // EMW_OP_RFID 0x90; Core/Src/emw_mfrc522.c). Firmware 1.0.4 or newer: INIT takes the reader's NSS and RST pins.
 //
 //   INIT   90 00 cs rst          -> OK version (0x91 / 0x92 / 0xB2), ERR when nothing answers. cs, rst encoded
-//                                   PA0-15 = 0-15, PB0-15 = 16-31 (WIRING below): the EMWaver RFID module on CN1
-//                                   is 90 00 0E 16 (NSS PA14 = pin 4, RST PB6 = pin 3); a module wired by jumpers
-//                                   90 00 16 17 (NSS PB6 = pin 3, RST PB7 = pin 8). INIT switches the antenna field on.
+//                                   PA0-15 = 0-15, PB0-15 = 16-31 (WIRING below): a stock RC522 module in the side
+//                                   header U4 (1x8) is 90 00 0D 16 (NSS PA13 = U4-8, RST PB6 = U4-2); a module wired by
+//                                   jumpers to CN1 is 90 00 16 17 (NSS PB6 = pin 3, RST PB7 = pin 8). INIT switches the
+//                                   antenna field on.
 //   FIELD  90 01 on              -> OK
 //   SELECT 90 02                 -> OK atqa[2] uid[4] sak       (wakes the card, anticollision, select)
 //   READ   90 03 block kt key[6] -> OK data[16]                 (select, authenticate, read, halt: self-contained)
@@ -15,14 +16,16 @@
 import { OP, STATUS_OK, STATUS_ERR, EmwError } from './emw.js';
 
 export const SUB = { INIT: 0x00, FIELD: 0x01, SELECT: 0x02, READ: 0x03, STAGE: 0x04, WRITE: 0x05 };
-// The two ways an RC522 sits on CN1 (Settings > Reader wiring). The header module needs 1.0.5: from 1.0.5 the firmware
-// pulls PA14 up at boot, so the module's NSS is not low (selected) while the CC1101 is probed on the same bus.
+// The two ways an RC522 is wired (Settings > Reader wiring). `side`: a stock 8-pin RC522 module plugs straight into U4,
+// the 1x8 header on the board's side edge (U4: 1 3.3V, 2 PB6, 3 GND, 4 PB7, 5 MISO, 6 MOSI, 7 SCK, 8 PA13). PA13 (SWDIO)
+// is pulled up at reset, so the module's NSS is high while the CC1101 is probed on the same bus: 1.0.4 is enough.
+// `jumpers`: a loose module on jumper wires to the 2x4 header CN1.
 export const WIRING = {
-  header: { cs: 14, rst: 22, fw: '1.0.5', title: 'EMWaver RFID module on CN1', pins: 'NSS PA14 (pin 4), RST PB6 (pin 3)' },
+  side: { cs: 13, rst: 22, fw: '1.0.4', title: 'RC522 on the side header (1x8)', pins: 'NSS PA13 (pin 8), RST PB6 (pin 2)' },
   jumpers: { cs: 22, rst: 23, fw: '1.0.4', title: 'Wired by jumpers (CS PB6, RST PB7)', pins: 'NSS PB6 (pin 3), RST PB7 (pin 8)' },
 };
-export const wiringOf = (id) => WIRING[id] || WIRING.header;
-export const FW_RFID = '1.0.4';   // the oldest firmware with pin-select INIT (the jumper wiring)
+export const wiringOf = (id) => WIRING[id] || WIRING.side;
+export const FW_RFID = '1.0.4';   // the oldest firmware with pin-select INIT (both wirings)
 export const KEY_A = 0x60, KEY_B = 0x61;
 // mfrc522_status_t (emw_mfrc522.h)
 export const STATUS = { 1: 'No card answered', 2: 'Protocol or collision error (one card at a time)', 3: 'The UID check byte did not match',
@@ -42,7 +45,7 @@ export class RfidError extends Error {
 }
 
 export class Rfid extends EventTarget {
-  constructor(emw, wiring = () => 'header') {
+  constructor(emw, wiring = () => 'side') {
     super();
     this.emw = emw;
     this.wiring = wiring;   // () -> a WIRING id, read at every INIT
