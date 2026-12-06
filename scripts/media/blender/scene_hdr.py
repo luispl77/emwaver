@@ -117,31 +117,46 @@ def hdr_shots(aspect):
     dA = (0.37, 0.33) if tall else (0.36, 0.33)
     A0 = ph(cam(aA, dA[0], 20, -26, 0.004), aA, 6.3, 50.0)
     A1 = ph(cam(aA, dA[1], 16, -26), aA, 6.3, 50.0)
+    if FILM == "rfid":    # the RC522 hangs 57 mm below the board: aim lower, pull back, so it stays in frame
+        aA = R.lerp((0.0, -0.062, 0.004), mc, 0.8)
+        dA = (0.44, 0.40) if tall else (0.42, 0.38)
+        A0 = ph(cam(aA, dA[0], 20, -24, 0.004), aA, 6.3, 50.0)
+        A1 = ph(cam(aA, dA[1], 16, -24), aA, 6.3, 50.0)
     # B: close and low on the module seated on CN1 from the left: the pins in the sockets, the board through its case
     aB = R.board_point((CN1["x"], CN1["y"] - 0.004, (CN1_H + SEAT_Z) / 2))
     aB = R.lerp(aB, mc, 0.2)
     dB = (0.21, 0.20) if tall else (0.17, 0.16)
     B0 = ph(cam(aB, dB[0], 32, -10), aB, 13.0, 70.0)
     B1 = ph(cam(aB, dB[1], 18, -13), aB, 13.0, 70.0)
+    if FILM == "rfid":    # the RC522 in U4: from the right and below, its component side, the pins in the side sockets
+        aB = R.lerp(R.board_point((U4_FACE - 0.003, U4["y"], -0.004)), mc, 0.3)
+        dB = (0.24, 0.23) if tall else (0.20, 0.19)
+        B0 = ph(cam(aB, dB[0], -38, 16), aB, 11.0, 70.0)
+        B1 = ph(cam(aB, dB[1], -26, 12), aB, 11.0, 70.0)
     # S: the screen, readable (the thumb's tap), from high enough that a card held over the module stays below it
     aS = (-0.020 if (tall and FILM == "rfid") else 0.006 if tall else 0.0, -0.014, 0.004)     # rfid: room for the card on the left
     dS = ((0.43, 0.41) if FILM == "rfid" else (0.37, 0.35)) if tall else (0.48, 0.46)
     S0 = ph(cam(aS, dS[0], 15, -24, -0.004), aS, 5.6, 50.0)
     S1 = ph(cam(aS, dS[1], 12, -22), aS, 5.6, 50.0)
+    if FILM == "rfid" and not tall:    # the RC522 and the card below the phone stay in the frame
+        aS = (0.0, -0.041, 0.004)     # r6: lower and further back, the card's lower corner was cut at 13 s
+        S0 = ph(cam(aS, 0.63, 15, -24, -0.004), aS, 5.6, 50.0)
+        S1 = ph(cam(aS, 0.61, 12, -22), aS, 5.6, 50.0)
     # C (RFID): the card comes over the antenna from the left; low from the front right: the card, the gap, the
     # module on CN1, the board in its case
     # (the RFID side board: the card is tapped over its coil, left of the board: seen from the front left, past the hand)
-    aC = R.board_point((CN1["x"] - 0.040, CN1["y"] - 0.004, SEAT_Z + 0.006))
-    dC = 0.46 if tall else 0.36
-    azC = (26, 18) if tall else (32, 22)
-    C0 = ph(cam(aC, dC, azC[0], -40), aC, 8.0, 55.0)
-    C1 = ph(cam(aC, dC - 0.02, azC[1], -44), aC, 8.0, 55.0)
+    # (the RC522 in U4: the card comes to its outer face from the left; seen from the left, the phone above)
+    aC = R.lerp(R.board_point(tuple(CARD_HOVER)), mc, 0.4)
+    aC = R.add(aC, (0.0, 0.012, 0.0))
+    dC = 0.42 if tall else 0.36
+    C0 = ph(cam(aC, dC, 62, -10), aC, 8.0, 55.0)
+    C1 = ph(cam(aC, dC - 0.02, 52, -14), aC, 8.0, 55.0)
     # D (nRF): low from the front left, the module's antenna past the board's end, the scan on the screen beyond
     aD = R.add(mc, (0.0, 0.022, -0.004))
     D0 = ph(cam(aD, 0.27 if tall else 0.30, 44, -15), aD, 7.1, 55.0)
     D1 = ph(cam(aD, 0.25 if tall else 0.28, 32, -18), aD, 7.1, 55.0)
     # E: the end: pulled back, the whole thing in the hand, the room behind
-    aE = R.lerp((0.0, -0.035, 0.004), mc, 0.45)
+    aE = R.lerp((0.0, -0.035, 0.004), mc, 0.75 if FILM == "rfid" else 0.45)
     dE = (0.46, 0.54) if tall else (0.54, 0.64)
     E0 = ph(cam(aE, dE[0], 24, -22), aE, 5.6, 45.0)
     E1 = ph(cam(aE, dE[1], 30, -21), aE, 5.6, 45.0)
@@ -189,9 +204,27 @@ def state_hdr(t, n):
     if _known.debugtop:        # checks only: straight down on the board (its USB end up), no depth of field
         bpy.context.view_layer.update()
         bm_ = board.matrix_world
-        dx_ = -0.029 if FILM == "rfid" else 0.0
-        c, a = bm_ @ V((dx_, -0.036, 0.20)), bm_ @ V((dx_, -0.036, 0.0))
-        upv, lens, fp = tuple((bm_.to_3x3() @ V((0, 1, 0))).normalized()), 50.0, a
+        if FILM == "rfid":    # at U4's edge from under the board: the RC522's labels, U4 pin 1 (red mark) on the left
+            c, a = bm_ @ V((0.020, -0.0253, -0.030)), bm_ @ V((-0.019, -0.0253, -0.004))
+            upv = tuple((bm_.to_3x3() @ V((0.026, 0.0, 0.039))).normalized())
+            for o_ in bpy.data.objects:
+                if o_.type == "MESH" and (o_.name not in _lit.objects or "case" in o_.name.lower()):
+                    o_.hide_render = True
+            if "u4_pin1_mark" not in bpy.data.objects:
+                q_ = u4_pin(1)
+                box("u4_pin1_mark", (q_.x + 0.0006, q_.y, -0.0022), (0.0012, 0.0012, 0.0012),
+                    mat("pin1_red", (0.9, 0.02, 0.02), rough=0.4, emit=(1.0, 0.05, 0.02), estr=3.0), board)
+        else:                 # straight down on CN1 (USB end up); HDR_HIDEMOD=1: the module hidden, CN1 pin 1 marked red
+            c, a = bm_ @ V((0.0, -0.030, 0.14)), bm_ @ V((0.0, -0.030, 0.0))
+            upv = tuple((bm_.to_3x3() @ V((0, 1, 0))).normalized())
+            if "cn1_pin1_mark" not in bpy.data.objects:
+                px_, py_ = cn1_pin(1)
+                box("cn1_pin1_mark", (CN1["x"] + px_, CN1["y"] + py_, CN1_H + 0.0003), (0.0016, 0.0016, 0.0004),
+                    mat("pin1_red", (0.9, 0.02, 0.02), rough=0.4, emit=(1.0, 0.05, 0.02), estr=3.0), board)
+            if os.environ.get("HDR_HIDEMOD"):
+                for o_ in MOD_ROOT.children_recursive:
+                    o_.hide_render = True
+        lens, fp = 50.0, a
         fst = 64.0
     cam.location = c
     aim.location = a

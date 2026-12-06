@@ -6,7 +6,7 @@
 <!--
   The phone screen for the RFID header film (hdr_rfid.json): the EMWaver RFID app's Card tab on a phone, in the app's
   own look (lab/apps/emwaver-rfid/web/style.css tokens, dark; tabs/card.css's fields and dump grid; its mobile top bar
-  and bottom tab bar), with the iPhone status bar of screen-ir.html. The module is pressed onto CN1 (no reader -> reader
+  and bottom tab bar), with the iPhone status bar of screen-ir.html. The module is plugged into U4 (no reader -> reader
   ready), a card comes to the antenna (UID, ATQA, SAK, type), the thumb taps Dump 1K and the sector rows fill in while
   the page scrolls to them. A pure function of t: window.screen_.seek(t); beats from the config's "beats".
   390x830 CSS @2.5 -> 975x2075 JPEG via screen.mjs frames --config hdr_rfid.json --page screen-hdr-rfid.html.
@@ -108,7 +108,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round
         <div class="wide"><dt>Type</dt><dd id="f-type" class="none">–</dd></div>
       </dl>
       <div class="row"><button class="primary grow" id="read">Read card</button><div class="sw"><div class="tog"></div>Auto-read</div></div>
-      <div class="status warn" id="st">No RFID module on CN1.</div>
+      <div class="status warn" id="st">No RFID module on U4.</div>
     </div>
     <div class="block">
       <h2>Blocks</h2>
@@ -168,7 +168,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round
     const st = $('st');
     if (card) { st.className = 'status ok'; st.textContent = `${C.type}, UID ${uid}.`; }
     else if (ready) { st.className = 'status'; st.textContent = 'Reader ready. Hold a card flat on it.'; }
-    else { st.className = 'status warn'; st.textContent = 'No RFID module on CN1.'; }
+    else { st.className = 'status warn'; st.textContent = 'No RFID module on U4.'; }
     $('read').classList.toggle('press', t >= B.read - 0.15 && t < B.read + 0.1);
     $('dump').classList.toggle('press', t >= B.dumpTap && t < B.dumpTap + 0.25);
     // the dump: rows arrive from dumpFrom to dumpTo, the page scrolls down to them

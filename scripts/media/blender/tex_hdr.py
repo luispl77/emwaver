@@ -173,11 +173,14 @@ for x, y in ((-23.6, -11.6),):        # mounting hole
 f.noise(4, 2)
 f.save("rfid_mod")
 
-# ---------------------------------------------------------------- the nRF24L01+ module, 15.2 x 29 mm, green
+# ---------------------------------------------------------------- the nRF24L01+ module, 15.2 x 29 mm, black (as Luís's
+# own module, IMG_0186/0179/0183): black mask, gold (ENIG) pads and the exposed gold antenna meander, white silk; the
+# 16 MHz HC-49 crystal through-hole along the module beside the header (its two pads at y -8.3 +- 2.44)
 NX0, NX1, NY0, NY1 = -7.6, 7.6, -25.4, 3.6
-g = Face(NX0, NX1, NY0, NY1, (14, 84, 46))
-CUG = (34, 118, 62)
-g.rect(0, -6.5, 14.4, 15.6, (22, 100, 54), r=0.6)                         # ground pour
+MASK = (17, 17, 19)
+g = Face(NX0, NX1, NY0, NY1, MASK)
+CUG = (34, 34, 37)          # copper under the black mask: barely lighter
+g.rect(0, -6.5, 14.4, 15.6, (24, 24, 27), r=0.6)                         # ground pour
 # the PCB antenna: a meander at the far end (exposed in the real thing: a lighter, tinned trace)
 pts = [(5.9, -15.0), (5.9, -17.6)]
 xs = [5.9, 3.9, 1.9, -0.1, -2.1, -4.1, -6.1]
@@ -185,17 +188,18 @@ for k in range(len(xs) - 1):
     y = -24.4 if k % 2 == 0 else -17.6
     pts += [(xs[k], y), (xs[k + 1], y)]
 pts += [(xs[-1], -17.6 if len(xs) % 2 == 0 else -24.4)]
-g.line(pts, (44, 132, 74), 0.62)
-g.line([(5.9, -15.0), (3.0, -13.8), (1.2, -12.6)], CUG, 0.5)
+g.line(pts, GOLD, 0.62, metal=True)
+g.line([(5.9, -15.0), (3.0, -13.8), (1.2, -12.6)], GOLD, 0.5, metal=True)
 g.text(0.0, -26.0, "", (0, 0, 0), 1)
 # the chip, the crystal, the passives' pads
 g.rect(0.6, -9.6, 4.8, 4.8, TIN, metal=True)
-g.rect(0.6, -9.6, 3.7, 3.7, (14, 84, 46))
+g.rect(0.6, -9.6, 3.7, 3.7, MASK)
 g.rect(0.6, -9.6, 2.4, 2.4, TIN, metal=True)
-g.rect(-3.9, -6.2, 3.2, 5.4, TIN, metal=True, r=0.2)
-g.rect(-3.9, -6.2, 2.4, 3.6, (14, 84, 46))
+g.d.rounded_rectangle([g.p(-5.9, -3.7), g.p(-2.1, -12.9)], radius=1.6 * PX, outline=SILK, width=int(0.12 * PX))   # Y1 outline
+for y in (-8.3 + 2.44, -8.3 - 2.44):
+    g.circle(-4.0, y, 0.75, GOLD, metal=True)
 for x, y, w, h in ((3.9, -6.4, 0.6, 1.3), (3.9, -8.4, 0.6, 1.3), (4.6, -11.4, 1.3, 0.6), (3.6, -12.8, 1.3, 0.6),
-                   (-1.6, -12.9, 1.3, 0.6), (-3.4, -10.7, 0.6, 1.3), (-3.4, -12.4, 0.6, 1.3), (1.8, -5.4, 1.3, 0.6),
+                   (-1.6, -12.9, 1.3, 0.6), (-3.0, -14.2, 1.3, 0.6), (-1.2, -15.4, 1.3, 0.6), (1.8, -5.4, 1.3, 0.6),
                    (-0.6, -5.4, 1.3, 0.6), (5.8, -3.6, 0.6, 1.3), (5.8, -9.8, 0.6, 1.3), (-6.2, -10.6, 0.6, 1.3)):
     g.rect(x, y, w, h, TIN, metal=True)
 for x in (-3.81, -1.27, 1.27, 3.81):
@@ -204,7 +208,7 @@ g.line([(3.81, 1.27), (6.3, 1.27), (6.3, -6.0)], CUG, 0.4)
 for x, y in ((-5.6, -14.2), (5.0, -13.9), (-5.6, -2.6), (2.4, -14.6)):
     g.circle(x, y, 0.36, TIN, metal=True)
     g.circle(x, y, 0.15, (30, 30, 30))
-g.pads(TIN, ring=0.8, square_r=0.1)
+g.pads(GOLD, ring=0.8, square_r=0.1)
 for n, nm in zip(range(1, 9), ["GND", "VCC", "CE", "CSN", "SCK", "MOSI", "MISO", "IRQ"]):
     x, y = pin_xy(n)
     g.text(x, 2.85 if n % 2 else -2.75, nm, SILK, 0.62, bold=True, cond=True)
