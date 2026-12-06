@@ -1014,8 +1014,8 @@ body.entering #top{animation:homeRise .7s ease .5s both}
         <section class="lp-sec" id="header-apps" aria-labelledby="lpHdrT">
           <div class="lp-wrap lp-split">
             <div class="lp-head">
-              <h2 id="lpHdrT">Apps for the header</h2>
-              <p>A 2&times;4 header on the board takes modules and wires. Each module gets its own app.</p>
+              <h2 id="lpHdrT">Apps for the headers</h2>
+              <p>Two headers on the board take modules and wires: a 1&times;8 on the side and a 2&times;4 on top. Each module gets its own app.</p>
               <figure class="lp-pins">
                 <svg viewBox="0 0 360 176" role="img" aria-labelledby="lpPinsT">
                   <title id="lpPinsT">The 2 by 4 header. Top row, pins 1, 3, 5, 7: GND, PB6, SCK, MISO. Bottom row, pins 2, 4, 6, 8: 3.3 V, PA14, MOSI, PB7.</title>
@@ -1033,7 +1033,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
                   <circle class="hd-pin" cx="218" cy="104" r="10"/>
                   <circle class="hd-pin io" cx="294" cy="104" r="10"/>
                 </svg>
-                <figcaption><i class="lp-dot" aria-hidden="true"></i>The pins EMWaver GPIO drives</figcaption>
+                <figcaption><i class="lp-dot" aria-hidden="true"></i>The 2&times;4 header: the pins EMWaver GPIO drives</figcaption>
               </figure>
             </div>
             <ul class="lp-list">
@@ -1042,10 +1042,26 @@ body.entering #top{animation:homeRise .7s ease .5s both}
                 <a class="lp-link" href="/lib/emwaver-gpio/">Open</a>
               </li>
               <li>
-                <div><h3>EMWaver RFID</h3><p>Read 13.56&nbsp;MHz cards and tags with an RC522 module on the header.</p></div>
+                <div><h3>EMWaver RFID</h3><p>Read 13.56&nbsp;MHz cards and tags with a stock RC522 module in the side header.</p></div>
+                <span class="lp-soon">Coming</span>
+              </li>
+              <li>
+                <div><h3>EMWaver 2.4&nbsp;GHz</h3><p>Scan the 2.4&nbsp;GHz band, channel by channel, with an nRF24L01+ module in the 2&times;4 header.</p></div>
                 <span class="lp-soon">Coming</span>
               </li>
             </ul>
+          </div>
+          <div class="lp-wrap">
+            <div class="lp-hfilms">
+              <figure>
+                <div class="lp-film lp-hfilm" data-film="https://media.emwaver.ai/lab/hdr1/emwaver-rfid-hdr-9x16-web.mp4"><img src="https://media.emwaver.ai/lab/hdr1/emwaver-rfid-hdr-9x16-poster.jpg" alt="" width="1080" height="1920" loading="lazy"><video muted loop playsinline preload="none" aria-label="An RC522 module in the side header of the EMWaver board on a phone, reading a card"></video></div>
+                <figcaption>RC522 in the side header, reading a card</figcaption>
+              </figure>
+              <figure>
+                <div class="lp-film lp-hfilm" data-film="https://media.emwaver.ai/lab/hdr1/emwaver-nrf24-9x16-web.mp4"><img src="https://media.emwaver.ai/lab/hdr1/emwaver-nrf24-9x16-poster.jpg" alt="" width="1080" height="1920" loading="lazy"><video muted loop playsinline preload="none" aria-label="An nRF24L01+ module in the 2 by 4 header of the EMWaver board on a phone, scanning the 2.4 GHz band"></video></div>
+                <figcaption>nRF24L01+ in the 2&times;4 header, scanning 2.4&nbsp;GHz</figcaption>
+              </figure>
+            </div>
           </div>
         </section>
 
@@ -3218,6 +3234,29 @@ function renderSettings(){
   // a browser that refused autoplay (iOS Low Power Mode) gets another go on the first touch
   ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{if(v.paused)sync();},{passive:true}));
   sync();
+})();
+
+// the header films (Luís #69018, 6 Dec 2026): an RC522 in the side header and an nRF24 in the 2x4, both 9:16 cuts
+// from R2 lab/hdr1/. Same rules as the landing film: muted, looped, only while Home shows and the film is on screen.
+(()=>{
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
+  if(still)return;
+  document.querySelectorAll('.lp-hfilm').forEach(box=>{
+    const v=box.querySelector('video');if(!v)return;
+    let seen=false;
+    const sync=()=>{
+      const on=seen&&document.body.dataset.view==='home'&&!document.hidden;
+      if(on){if(!v.src)v.src=box.dataset.film;v.play().catch(()=>{});}
+      else if(v.src&&!v.paused)v.pause();
+    };
+    v.addEventListener('playing',()=>box.classList.add('on'));
+    new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+    document.addEventListener('visibilitychange',sync);
+    if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;sync();},{rootMargin:'200px 0px'}).observe(box);
+    else seen=true;
+    ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{if(v.paused)sync();},{passive:true}));
+    sync();
+  });
 })();
 
 

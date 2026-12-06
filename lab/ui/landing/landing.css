@@ -126,6 +126,11 @@ body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
 .lp-list li{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:26px 0;border-bottom:1px solid var(--lp-rule)}
 .lp-list p{margin-top:6px!important;color:var(--lp-text-muted);font-size:15.5px;max-width:46ch}
 .lp-link{flex:none;font-size:15px;font-weight:500;padding-top:1px}
+/* the two header films, 9:16, side by side at every width */
+.lp-hfilms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,3vw,40px);max-width:720px;margin:clamp(40px,6vw,72px) auto 0}
+.lp-hfilms figure{margin:0;min-width:0}
+.lp-hfilms .lp-film.lp-hfilm{margin:0;aspect-ratio:9/16;border-radius:12px}
+.lp-hfilms figcaption{margin-top:12px;font-size:14.5px;line-height:1.45;color:var(--lp-text-muted)}
 .lp-soon{flex:none;font-size:13px;color:var(--lp-text-faint);border:1px solid var(--lp-rule-strong);border-radius:999px;padding:2px 10px;margin-top:1px}
 
 /* ---------- learn ---------- */
@@ -216,6 +221,8 @@ body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
   .lp-shots figure{scroll-snap-align:start}
   .lp-shots figcaption{font-size:14.5px}
   .lp-list li{padding:22px 0}
+  .lp-hfilms .lp-film.lp-hfilm{margin:0;aspect-ratio:9/16;border-radius:10px}
+  .lp-hfilms figcaption{font-size:13.5px}
   .lp-specs div{grid-template-columns:minmax(0,1fr);gap:2px}
   #home .panel{padding:12px 12px 10px 14px}
   .lp-foot .lp-wrap{flex-direction:column;align-items:flex-start}
