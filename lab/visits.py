@@ -61,6 +61,9 @@ class Visits:
                 v = (detail or {}).get(k)
                 if step in EVENTS and isinstance(v, str) and v.strip():
                     line[k] = v.strip()[:n]
+            page = (detail or {}).get("page")
+            if isinstance(page, str) and page.startswith("/"):
+                line["page"] = page.strip()[:120]
             if headers:
                 line["country"] = (headers.get("CF-IPCountry") or "")[:2]
                 line["mobile"] = bool(re.search(r"Mobi|Android|iPhone|iPad", ua))

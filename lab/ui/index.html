@@ -1247,7 +1247,7 @@ var visit=(()=>{
     if(!vid)return;
     if(!extra){if(sent.has(step))return;sent.add(step);}   // funnel steps once per visit; clicks, text, board every time
     if(step==='landed'||step==='signed_in'){try{if(sessionStorage.getItem('emw.v.'+step))return;sessionStorage.setItem('emw.v.'+step,'1');}catch(e){}}
-    const body=JSON.stringify({step,vid,src:src||now,...(extra||{})});
+    const body=JSON.stringify({step,vid,src:src||now,page:location.pathname,...(extra||{})});
     try{if(navigator.sendBeacon&&navigator.sendBeacon('/api/visit',new Blob([body],{type:'application/json'})))return;}catch(e){}
     fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true}).catch(()=>{});
   };

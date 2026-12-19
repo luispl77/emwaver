@@ -785,6 +785,20 @@ class Handler(BaseHTTPRequestHandler):
         with open(path, "rb") as f:
             return self.send(200, f.read(), mimetypes.guess_type(path)[0] or "application/octet-stream")
 
+    def static_page(self, root, rel):
+        """Serve a public HTML subpage with the first-party visit beacon injected once."""
+        path = os.path.realpath(os.path.join(root, rel))
+        if os.path.isdir(path):
+            path = os.path.join(path, "index.html")
+        if not (path == root or path.startswith(os.path.realpath(root) + os.sep)) or not os.path.isfile(path):
+            return self.send(404, "not found")
+        with open(path, "rb") as f:
+            data = f.read()
+        if path.endswith(".html") and b"/ui/visit.js" not in data:
+            tag = b'<script src="/ui/visit.js" defer></script>'
+            data = data.replace(b"</body>", tag + b"</body>", 1) if b"</body>" in data else data + tag
+        return self.send(200, data, mimetypes.guess_type(path)[0] or "text/html; charset=utf-8")
+
     def route(self):
         lab, url = self.lab, urlsplit(self.path)
         path, args, method = url.path, {k: v[0] for k, v in parse_qs(url.query).items()}, self.command
@@ -799,20 +813,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.static(UI, unquote(path[4:]) if path.startswith("/ui/") else "index.html")
         dev = re.fullmatch(r"/device(?:/([A-Za-z0-9_-]{1,40}))?/?", path)
         if dev:  # the full EMWaver hardware lineup and all 23 board pages
-            return self.static(os.path.join(UI, "pages", "device"), (dev[1] or "index") + ".html")
+            return self.static_page(os.path.join(UI, "pages", "device"), (dev[1] or "index") + ".html")
         if path.rstrip("/") == "/hardware":  # the short-lived /hardware lineup is the Device page again
             return self.send(302, "", headers=[("Location", "/device")])
         if path.rstrip("/") in ("/pricing", "/terms", "/privacy"):  # the Lab's own text pages (the old static site's are retired)
-            return self.static(os.path.join(UI, "pages"), path.strip("/") + ".html")
+            return self.static_page(os.path.join(UI, "pages"), path.strip("/") + ".html")
         hwf = re.fullmatch(r"/hardware/files/([a-z0-9-]{1,40})/((?:easyeda/)?[A-Za-z0-9_.-]{1,120}\.(?:pdf|zip|csv|stl|json|md))", path)
         if hwf:  # every board's open build files (Gerbers, BOM, CPL, schematic, PCB, case, EasyEDA JSON, design brief) from hardware/
             return self.static(os.path.join(os.path.dirname(LAB), "hardware", hwf[1]), hwf[2])
         blog = re.fullmatch(r"/blog(?:/([a-z0-9][a-z0-9-]{0,79}))?/?", path)
         learn = re.fullmatch(r"/learn(?:/([a-z0-9][a-z0-9-]{0,79}))?/?", path)
         if learn:  # the Link's lessons: plain pages in ui/pages/learn (Luís #68434, a learning platform around the Link)
-            return self.static(os.path.join(UI, "pages", "learn"), (learn[1] or "index") + ".html")
+            return self.static_page(os.path.join(UI, "pages", "learn"), (learn[1] or "index") + ".html")
         if blog:  # the blog: plain pages in ui/pages/blog (Luís #62712)
-            return self.static(os.path.join(UI, "pages", "blog"), (blog[1] or "index") + ".html")
+            return self.static_page(os.path.join(UI, "pages", "blog"), (blog[1] or "index") + ".html")
         if path == "/robots.txt":
             return self.send(200, "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://emwaver.ai/sitemap.xml\n", "text/plain")
         if path == "/sitemap.xml":  # the public pages, all device pages, lessons, blog posts and public Library apps
