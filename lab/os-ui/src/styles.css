@@ -1,0 +1,318 @@
+@import "@kernel/ui-react/styles.css";
+
+/* EMWaver dark bench theme scoped to the React workspace chat root & portaled modals.
+ * Leaves :root and the landing page untouched. */
+.emw-chat-root,
+.k-modal-bg {
+  color-scheme: dark;
+
+  --k-sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --k-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --bg: #0A0E16;
+  --panel: #101725;
+  --panel-2: #0D1320;
+  --card: #121A2A;
+  --card-2: #192338;
+  --cream: #121A2A;
+  --hover: rgba(232, 238, 246, 0.06);
+
+  --ink: #E8EEF6;
+  --ink-2: rgba(232, 238, 246, 0.80);
+  --ink-3: rgba(232, 238, 246, 0.56);
+  --ink-4: rgba(232, 238, 246, 0.36);
+  --on-accent: #04101c;
+
+  --navy: #1FA8FF;
+  --navy-text: #7FCAFF;
+  --accent: #1FA8FF;
+  --accent-2: #7FCAFF;
+  --accent-ink: #7FCAFF;
+  --accent-text: #7FCAFF;
+  --accent-soft: rgba(31, 168, 255, 0.14);
+  --org-primary: #1FA8FF;
+  --org-accent: #2EE6F0;
+
+  --ok: #3cd070;
+  --ok-text: #73e88f;
+  --ok-soft: rgba(60, 208, 112, 0.14);
+  --warn: #FFB020;
+  --warn-soft: rgba(255, 176, 32, 0.16);
+  --bad: #FF5C6E;
+  --bad-text: #FF8090;
+  --bad-soft: rgba(255, 92, 110, 0.15);
+  --voice: #9aa8bc;
+
+  --line: rgba(232, 238, 246, 0.12);
+  --line-2: rgba(232, 238, 246, 0.18);
+  --line-3: rgba(232, 238, 246, 0.26);
+  --cream-line: rgba(232, 238, 246, 0.12);
+
+  --switch-off: rgba(232, 238, 246, 0.26);
+  --switch-knob: #ffffff;
+  --scroll-thumb: rgba(168, 176, 192, 0.32);
+  --overlay: rgba(4, 8, 15, 0.72);
+  --k-scrim: rgba(4, 8, 15, 0.68);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.48);
+  --shadow-lg: 0 22px 60px rgba(0, 0, 0, 0.68);
+
+  --bubble-user-bg: rgba(31, 168, 255, 0.14);
+  --bubble-user-border: rgba(31, 168, 255, 0.28);
+  --bubble-user-ink: #E8EEF6;
+  --code-bg: #070B12;
+  --diff-add-bg: rgba(60, 208, 112, 0.15);
+  --diff-add-ink: #73e88f;
+  --diff-del-bg: rgba(255, 92, 110, 0.16);
+  --diff-del-ink: #FF8090;
+}
+
+.emw-chat-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--bg);
+}
+
+.emw-chat-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.emw-chat-label {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.emw-files-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+.emw-files-btn:hover {
+  color: var(--ink);
+  background: var(--hover);
+  border-color: transparent;
+}
+
+/* Tighten feed & composer padding to fit the 420px split workspace pane comfortably */
+.emw-chat-root .k-surf-feed {
+  padding: 14px 16px;
+}
+
+.emw-chat-root .k-surf-comp-wrap {
+  padding: 8px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.emw-chat-root .k-agent-hero {
+  padding: 36px 14px;
+}
+
+.emw-chat-root .k-comp {
+  background: var(--card);
+}
+
+@media (max-width: 899px) {
+  .emw-chat-root .k-surf-feed {
+    padding: 12px 14px;
+  }
+  .emw-chat-root .k-surf-comp-wrap {
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Prevent iOS Safari auto-zoom on composer focus */
+  .emw-chat-root .k-comp textarea {
+    font-size: 16px;
+  }
+}
+
+/* Drag-and-drop overlay */
+.emw-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 14, 22, 0.86);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.emw-drop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 24px 26px;
+  border: 1.5px dashed var(--accent);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  max-width: 300px;
+}
+
+.emw-drop-plus {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 500;
+}
+
+.emw-drop-card b {
+  font-size: 14.5px;
+}
+
+.emw-drop-card span:last-child {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* File list & preview modal */
+.emw-flist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.emw-flist-empty {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 13.5px;
+}
+
+.emw-flist-empty.err {
+  color: var(--bad-text);
+}
+
+.emw-frow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.emw-frow-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.emw-frow-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emw-frow-main:hover .emw-frow-name {
+  color: var(--accent-2);
+}
+
+.emw-frow-meta {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.emw-fview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.emw-fview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.emw-fview-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emw-fview-img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 70vh;
+  overflow: auto;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.emw-fview-img img {
+  max-width: 100%;
+  max-height: 66vh;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.emw-fview-pdf {
+  width: 100%;
+  height: 70vh;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.emw-fview-code {
+  max-height: 68vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--code-bg);
+  padding: 12px 14px;
+}
+
+.emw-fview-code pre {
+  margin: 0;
+  font: 12.5px/1.55 var(--k-mono);
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

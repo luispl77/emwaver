@@ -1020,7 +1020,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/messages":
             since = int(args.get("since", 0) or 0)
             got = lab.host.messages(bid, since, 25 if since and args.get("wait") else 0)
-            return self.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "files")} for m in got.get("messages") or []],
+            return self.send(200, {"messages": [{k: m.get(k) for k in ("id", "author", "kind", "text", "ts", "files", "ask", "reply_to") if m.get(k) is not None} for m in got.get("messages") or []],
                                    "working": got.get("working")})
         if path == "/api/post" and method == "POST":
             body = self.body() or {}

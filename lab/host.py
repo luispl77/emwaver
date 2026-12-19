@@ -223,12 +223,13 @@ class Host:
     def messages(self, bid, since=0, wait=0):
         return self.api("GET", f"boards/{bid}/messages", query={"since": since, **({"wait": wait} if wait else {})}, timeout=wait + 30)
 
-    ITEM_KEYS = ("kind", "text", "at", "name", "argsText", "resultText", "status", "isError", "interim", "id")
+    ITEM_KEYS = ("kind", "text", "at", "name", "argsText", "words", "resultText", "status", "isError", "interim", "id")
 
     def record(self, email, bid, since=0):
         """What the person's EMWaver did in that app's chat (its turns there, the host's record of board `bid`, thread 0):
-        each item cut to what the page draws; a tool's output to its last 4 KB."""
-        r = self.api("GET", f"agents/{self.agent_name(self.lab.who(email))}/record", query={"board": bid, "thread": 0})
+        tray=1 strips commands, outputs and file contents in the kernel itself (harness/record.py `tray`)."""
+        r = self.api("GET", f"agents/{self.agent_name(self.lab.who(email))}/record",
+                     query={"board": bid, "thread": 0, "tray": "1"})
         items = []
         for i in r.get("items") or []:
             if i.get("kind") not in ("user", "input", "assistant", "thinking", "tool", "note", "error"):
@@ -236,17 +237,7 @@ class Host:
             i = {k: i[k] for k in self.ITEM_KEYS if k in i}
             if i["kind"] == "input":  # a board message the agent woke to (its "[board … · #N]" header): the page's "user"
                 i["kind"] = "user"
-            if i["kind"] == "tool":  # no command, output or file content leaves the box (agent-ui kit, Luís #hertz 59201)
-                a = i.get("argsText")
-                try:
-                    a = json.loads(a) if isinstance(a, str) else (a or {})
-                except ValueError:
-                    a = {}
-                a = a if isinstance(a, dict) else {}
-                path = a.get("path") or a.get("file_path") or a.get("file") or ""
-                keep = {"description": a.get("description"), "path": os.path.basename(str(path).rstrip("/")) if path else None,
-                        "query": a.get("query"), "url": a.get("url")}
-                i["argsText"] = json.dumps({k: v for k, v in keep.items() if isinstance(v, str) and v}, ensure_ascii=False)
+            if i["kind"] == "tool":  # belt-and-suspenders beside tray=1: never send raw command/output/content
                 i.pop("resultText", None)
             items.append(i)
         live = r.get("live") or ""
