@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>EMWaver — learn radio and infrared by building</title>
-<meta name="description" content="Plug the EMWaver board into your computer or phone and say what you want to try: 433 MHz radio, infrared, GPIO. EMWaver writes the firmware and the app, flashes it, and explains how it works.">
+<title>EMWaver — build for Arduino, ESP32, STM32, Pico and EMWaver from your browser</title>
+<meta name="description" content="Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico or EMWaver board and describe what you want. EMWaver writes the firmware and the web app, compiles it, and flashes it straight from Chrome.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EMWaver">
-<meta property="og:title" content="EMWaver — learn radio and infrared by building">
-<meta property="og:description" content="Plug the EMWaver board into your computer or phone and say what you want to try: 433 MHz radio, infrared, GPIO. EMWaver writes the firmware and the app, flashes it, and explains how it works.">
+<meta property="og:title" content="EMWaver — build for Arduino, ESP32, STM32, Pico and EMWaver from your browser">
+<meta property="og:description" content="Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico or EMWaver board and describe what you want. EMWaver writes the firmware and the web app, compiles it, and flashes it straight from Chrome.">
 <meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/ui/logo.png">
@@ -946,28 +946,71 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 
         <section class="lp-hero" aria-labelledby="lpTitle">
           <div class="lp-wrap">
-            <h1 id="lpTitle">Learn radio and infrared with a board you can hold.</h1>
-            <p class="lp-lede">The EMWaver board is a small USB-C board with a 433&nbsp;MHz radio, an infrared LED and an infrared receiver. Plug it into a computer or a phone and see, record and send real signals.</p>
-            <div class="lp-cta">
-              <a class="lp-btn" href="/lib/emwaver/">Open the app</a>
-              <a class="lp-store" href="https://apps.apple.com/app/id6747035939" data-store="apple" rel="noopener"><img src="/ui/landing/badge-app-store.png" width="404" height="120" alt="Download on the App Store"></a>
-              <a class="lp-store" href="/lib/emwaver/" data-store="play" rel="noopener"><img src="/ui/landing/badge-google-play.png" width="405" height="120" alt="Get it on Google Play"></a>
+            <h1 id="lpTitle">Describe the electronics. Plug in your board.</h1>
+            <p class="lp-lede">Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico or an EMWaver board. Say what you want in plain words — EMWaver writes the firmware and the web app, compiles it, and flashes it straight from Chrome.</p>
+            <div class="lp-works" aria-label="Works with">
+              <span>Works with</span>
+              <img src="/ui/logos/arduino.svg" alt="Arduino">
+              <img src="/ui/logos/stmicroelectronics.svg" alt="STM32">
+              <img src="/ui/logos/espressif.svg" alt="ESP32 and ESP8266">
+              <img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico">
+              <span class="lp-emw-chip">EMWaver</span>
             </div>
-            <p class="lp-note">The app runs in Chrome on a computer or an Android phone, with nothing to install.</p>
+            <div class="lp-cta">
+              <a class="lp-btn" href="#build-with-ai">Build an app</a>
+              <button type="button" class="lp-btn ghost" id="heroLibBtn">Browse Library</button>
+              <a class="lp-btn ghost" href="/lib/emwaver/">EMWaver app</a>
+            </div>
+            <p class="lp-note">No IDE, no toolchain, no drivers to install. Works in Chrome or Edge on desktop, Chrome on Android, and the EMWaver iPhone app.</p>
           </div>
           <div class="lp-wrap">
             <div class="lp-film" id="lpFilmBox">
-              <picture><source media="(max-width: 640px)" srcset="https://media.emwaver.ai/lab/blender-link1/emwaver-link-9x16-poster.jpg"><img src="https://media.emwaver.ai/lab/blender-link1/emwaver-link-16x9-poster.jpg" alt="" width="1920" height="1080"></picture>
-              <video id="lpFilm" muted loop playsinline preload="none" aria-label="The EMWaver board on a phone, sending a TV remote's keys by infrared"></video>
+              <picture><source media="(max-width: 640px)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="https://media.emwaver.ai/lab/blender1/emwaver-blender-16x9-poster.jpg" alt="" width="1920" height="1080"></picture>
+              <video id="lpFilm" muted playsinline preload="none" aria-label="Plugging in a microcontroller board, describing an app, compiling firmware, and flashing it straight from Chrome"></video>
             </div>
+          </div>
+        </section>
+
+        <section class="lp-sec" id="build-with-ai" aria-labelledby="lpAiT">
+          <div class="lp-wrap lp-narrow">
+            <div class="lp-head">
+              <h2 id="lpAiT">Build your own with AI</h2>
+              <p>Describe a tool in plain words. <span class="agentName">EMWaver</span> writes the firmware and the app for your board, compiles and flashes it from the browser, and explains how it works.</p>
+            </div>
+            <div id="plan" hidden aria-live="polite"><div class="who"><span class="agentName">EMWaver</span>'s plan</div><div class="md" id="planBody"></div></div>
+            <form id="build">
+              <div class="panel">
+                <textarea id="want" rows="3" placeholder="e.g. Blink the LED on my Arduino or Pico, scan Wi-Fi on my ESP32, or read a TV remote on my EMWaver." autocomplete="off" aria-label="What do you want to build?"></textarea>
+                <div id="buildRow">
+                  <button type="button" class="btn" id="connectBtn">Connect board</button>
+                  <button type="button" class="linkbtn" id="dfuBtn" title="STM32 in DFU, Raspberry Pi Pico in BOOTSEL, or an EMWaver board over USB">In DFU, BOOTSEL or USB-MIDI?</button>
+                  <button type="button" class="linkbtn" id="libLink" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>or start from an app</button>
+                  <span id="boardChip"></span>
+                  <span id="boardMsg" role="status"></span>
+                  <span class="sp"></span>
+                  <button type="submit" class="btn primary" id="buildBtn">Sign in and build</button>
+                </div>
+              </div>
+              <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
+            </form>
+            <div id="tplSec" hidden><div id="tplList"></div></div>
           </div>
         </section>
 
         <section class="lp-sec" id="the-app" aria-labelledby="lpAppT">
           <div class="lp-wrap">
             <div class="lp-head">
-              <h2 id="lpAppT">The EMWaver app</h2>
-              <p>Everything the board does, in one app: Remotes, Sampler, Sub-GHz, Packet and a terminal. It talks to the board over Web MIDI.</p>
+              <h2 id="lpAppT">The EMWaver board &amp; app</h2>
+              <p>Our open-hardware USB-C board with a 433&nbsp;MHz radio and infrared. Plug it into a computer or a phone for Remotes, Sampler, Sub-GHz, Packet and a terminal over Web MIDI.</p>
+              <div class="lp-cta">
+                <a class="lp-btn" href="/lib/emwaver/">Open the app</a>
+                <a class="lp-store" href="https://apps.apple.com/app/id6747035939" data-store="apple" rel="noopener"><img src="/ui/landing/badge-app-store.png" width="404" height="120" alt="Download on the App Store"></a>
+                <a class="lp-store" href="/lib/emwaver/" data-store="play" rel="noopener"><img src="/ui/landing/badge-google-play.png" width="405" height="120" alt="Get it on Google Play"></a>
+              </div>
+            </div>
+            <div class="lp-film lp-emw-film" id="emwFilmBox">
+              <picture><source media="(max-width: 640px)" srcset="https://media.emwaver.ai/lab/blender-link1/emwaver-link-9x16-poster.jpg"><img src="https://media.emwaver.ai/lab/blender-link1/emwaver-link-16x9-poster.jpg" alt="" width="1920" height="1080" loading="lazy"></picture>
+              <video id="emwFilm" muted loop playsinline preload="none" aria-label="The EMWaver board on a phone, sending a TV remote's keys by infrared"></video>
             </div>
             <div class="lp-shots">
               <figure>
@@ -1109,33 +1152,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
                 <li><a href="/hardware/files/emwaver-link/EMWAVER_LINK_CASE.stl">Case</a><span>STL</span></li>
               </ul>
             </div>
-            <p class="lp-more"><a href="/device">The board page</a></p>
-          </div>
-        </section>
-
-        <section class="lp-sec" id="build-with-ai" aria-labelledby="lpAiT">
-          <div class="lp-wrap lp-narrow">
-            <div class="lp-head">
-              <h2 id="lpAiT">Build your own with AI</h2>
-              <p>Describe a tool in plain words. <span class="agentName">EMWaver</span> writes the firmware and the app for your board, flashes it from the browser and explains how it works.</p>
-            </div>
-            <div id="plan" hidden aria-live="polite"><div class="who"><span class="agentName">EMWaver</span>'s plan</div><div class="md" id="planBody"></div></div>
-            <form id="build">
-              <div class="panel">
-                <textarea id="want" rows="3" placeholder="e.g. Read the codes from my TV remote and show them in the app." autocomplete="off" aria-label="What do you want to build?"></textarea>
-                <div id="buildRow">
-                  <button type="button" class="btn" id="connectBtn">Connect your EMWaver</button>
-                  <button type="button" class="linkbtn" id="dfuBtn" title="An EMWaver board started with its boot switch held: pick it from the USB list">In DFU?</button>
-                  <button type="button" class="linkbtn" id="libLink" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>or start from an app</button>
-                  <span id="boardChip"></span>
-                  <span id="boardMsg" role="status"></span>
-                  <span class="sp"></span>
-                  <button type="submit" class="btn primary" id="buildBtn">Sign in and build</button>
-                </div>
-              </div>
-              <div class="hint" id="buildHint" hidden>Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.</div>
-            </form>
-            <div id="tplSec" hidden><div id="tplList"></div></div>
+            <p class="lp-more"><a href="/device">All boards and open build files</a></p>
           </div>
         </section>
 
@@ -1922,7 +1939,7 @@ $('#saveTpl').onclick=async()=>{
 
 /* ---------- arrival: connect a board, build ---------- */
 const BOARD_IDS=[
-  ['0483:5740','EMWaver'],['0483:df11','EMWaver in DFU'],
+  ['0483:5740','STM32 / EMWaver'],['0483:df11','STM32 / EMWaver in DFU'],
   ['0483:374b','ST-LINK'],['0483:3748','ST-LINK'],
   ['2341:0043','Arduino Uno'],['2341:0001','Arduino Uno'],
   ['2341:0042','Arduino Mega 2560'],['2341:0010','Arduino Mega 2560'],
@@ -1931,7 +1948,7 @@ const BOARD_IDS=[
   ['10c4:ea60','CP210x USB serial (ESP32 DevKit / NodeMCU)'],
   ['303a:1001','ESP32-S3/C3 native USB'],['303a:*','Espressif ESP32'],
   ['0403:6001','FTDI USB serial'],['0403:6015','FTDI USB serial'],
-  ['2e8a:0003','Raspberry Pi RP2040 in BOOTSEL'],['2e8a:*','Raspberry Pi RP2040'],
+  ['2e8a:0003','Raspberry Pi Pico (RP2040) in BOOTSEL'],['2e8a:000f','Raspberry Pi Pico 2 (RP2350) in BOOTSEL'],['2e8a:000a','Raspberry Pi Pico'],['2e8a:*','Raspberry Pi RP2040'],
   ['239a:*','Adafruit board'],['1915:*','Nordic nRF board']
 ];
 const hex4=n=>('0000'+(n>>>0).toString(16)).slice(-4);
@@ -1958,8 +1975,7 @@ function describe(vid,pid,api,productName){
   const known=hasIds&&!name.startsWith('Unknown USB device');
   const chip=[name].concat(known&&ids?[ids]:[]).concat([api]).join(' · ');
   const text='Board connected: '+name+' ('+(ids?ids+', ':'')+api+')';
-  const link=ids==='0483:5740'||ids==='0483:df11';   // EMWaver works with the Link only (Luís #68434)
-  return {name,ids,api,text,chip,link,title:productName?'Product name: '+productName:''};
+  return {name,ids,api,text,chip,title:productName?'Product name: '+productName:''};
 }
 async function identify(kind){
   renderBoard('',false);
@@ -1970,12 +1986,8 @@ async function identify(kind){
       const i=(port&&port.getInfo&&port.getInfo())||{};
       b=describe(i.usbVendorId,i.usbProductId,'Web Serial');
     }else{
-      const d=await navigator.usb.requestDevice({filters:[{vendorId:0x0483}]});
+      const d=await navigator.usb.requestDevice({filters:[]});
       b=describe(d.vendorId,d.productId,'WebUSB',d.productName);
-    }
-    if(!b.link){   // another board: EMWaver builds for the Link only (Luís #68434)
-      visit('board',{board:(b.name||'unknown board')+' (not an EMWaver board)'});
-      renderBoard('EMWaver works with the EMWaver board only.',true);return;
     }
     board=b;renderBoard();updateBuild();
     visit('board',{board:(b.name||'unknown board')+(b.chip?' ('+b.chip+')':'')+' via '+(kind==='serial'?'serial':'USB')});
@@ -1987,15 +1999,16 @@ async function identify(kind){
   }
 }
 (function(){
+  const hl=$('#heroLibBtn');if(hl)hl.onclick=()=>$('#libBtn').click();
   const hasS=!!navigator.serial,hasU=!!navigator.usb;
   if(!hasS&&!hasU){   // a phone, or Safari/Firefox: build the same; the board is plugged in later, on a computer (Luís 27479)
     $('#connectBtn').hidden=true;$('#dfuBtn').hidden=true;
     const midi=!!(window.emwNative||navigator.requestMIDIAccess);   // the iPhone app (Core MIDI bridge), or a MIDI-only browser
-    const m=$('#boardMsg');m.textContent=midi?'Your EMWaver plugs straight into this phone.':'Plug in your EMWaver later, on a computer with Chrome or Edge.';m.style.whiteSpace='normal';
+    const m=$('#boardMsg');m.textContent=midi?'USB-MIDI boards (like EMWaver) plug straight into this phone; flash other boards later on a computer with Chrome or Edge.':'Build here; plug in and flash your board later on a computer with Chrome or Edge.';m.style.whiteSpace='normal';
     return;
   }
   if(!hasU)$('#dfuBtn').hidden=true;
-  $('#connectBtn').onclick=()=>identify(hasU?'usb':'serial');   // the Link is USB-MIDI: WebUSB lists it, Web Serial does not
+  $('#connectBtn').onclick=()=>identify(hasS?'serial':'usb');
   $('#dfuBtn').onclick=()=>identify('usb');
 })();
 // Tells EMWaver the request came from a browser that cannot reach a board, so it builds anyway and says where to flash.
@@ -3211,16 +3224,37 @@ function renderSettings(){
 })();
 })();
 
-// the landing's film (5 Dec 2026): the EMWaver board on a phone, sending a TV's keys by infrared. Muted, looped, never
-// on reduced motion or Save-Data; it plays only while Home shows and the film is on screen. Films live on R2
-// (media.emwaver.ai, scripts/media/README.md), one new prefix per cut; narrow screens get the 9:16 cut.
+// the hero's generic MCU films: Black Pill Blink then breadboard RC522, back to back (16:9 / 9:16). Muted, never
+// on reduced motion or Save-Data; plays only while Home shows and the film is on screen.
 (()=>{
   const box=document.getElementById('lpFilmBox'),v=document.getElementById('lpFilm');if(!box||!v)return;
   const narrow=matchMedia('(max-width: 640px)'),M='https://media.emwaver.ai/lab/';
-  const FILMS=['blender-link1/emwaver-link-'];
-  const pick=()=>M+FILMS[0]+(narrow.matches?'9x16':'16x9')+'-web.mp4';
+  const FILMS=['blender1/emwaver-blender-','blender-rfid1/emwaver-rfid-'];let fi=0;
+  const pick=()=>M+FILMS[fi]+(narrow.matches?'9x16':'16x9')+'-web.mp4';
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
   let seen=true;
+  const sync=()=>{
+    const on=!still&&seen&&document.body.dataset.view==='home'&&!document.hidden;
+    if(on){if(!v.src)v.src=pick();v.play().catch(()=>{});}
+    else if(v.src&&!v.paused)v.pause();
+  };
+  v.addEventListener('playing',()=>box.classList.add('on'));
+  v.addEventListener('ended',()=>{fi=(fi+1)%FILMS.length;v.src=pick();v.play().catch(()=>{});});
+  narrow.addEventListener('change',()=>{if(v.src&&v.src!==pick()){box.classList.remove('on');v.src=pick();sync();}});
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+  document.addEventListener('visibilitychange',sync);
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;sync();}).observe(box);
+  ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{if(v.paused)sync();},{passive:true}));
+  sync();
+})();
+
+// the EMWaver board film in #the-app (blender-link1): 16:9 on desktop, 9:16 on narrow screens, looped on screen.
+(()=>{
+  const box=document.getElementById('emwFilmBox'),v=document.getElementById('emwFilm');if(!box||!v)return;
+  const narrow=matchMedia('(max-width: 640px)'),M='https://media.emwaver.ai/lab/';
+  const pick=()=>M+'blender-link1/emwaver-link-'+(narrow.matches?'9x16':'16x9')+'-web.mp4';
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
+  let seen=false;
   const sync=()=>{
     const on=!still&&seen&&document.body.dataset.view==='home'&&!document.hidden;
     if(on){if(!v.src)v.src=pick();v.play().catch(()=>{});}
@@ -3230,8 +3264,8 @@ function renderSettings(){
   narrow.addEventListener('change',()=>{if(v.src&&v.src!==pick()){box.classList.remove('on');v.src=pick();sync();}});
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-view']});
   document.addEventListener('visibilitychange',sync);
-  if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;sync();}).observe(box);
-  // a browser that refused autoplay (iOS Low Power Mode) gets another go on the first touch
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;sync();},{rootMargin:'200px 0px'}).observe(box);
+  else seen=true;
   ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{if(v.paused)sync();},{passive:true}));
   sync();
 })();

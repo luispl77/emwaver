@@ -25,4 +25,29 @@
       nav.hidden = true;
     }
   });
+
+  // Device demo films on /device: muted, looped, loaded only on screen, never on reduced motion or Save-Data.
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
+  if (!still) {
+    document.querySelectorAll("video[data-dev-film]").forEach((v) => {
+      let seen = false;
+      const sync = () => {
+        const on = seen && !document.hidden;
+        if (on) {
+          if (!v.src) v.src = v.dataset.devFilm;
+          v.play().catch(() => {});
+        } else if (v.src && !v.paused) {
+          v.pause();
+        }
+      };
+      document.addEventListener("visibilitychange", sync);
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver((es) => { seen = es[0].isIntersecting; sync(); }, { rootMargin: "200px 0px" }).observe(v);
+      } else {
+        seen = true;
+      }
+      ["pointerdown", "keydown", "touchstart"].forEach((ev) => addEventListener(ev, () => { if (v.paused) sync(); }, { passive: true }));
+      sync();
+    });
+  }
 })();

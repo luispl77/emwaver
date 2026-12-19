@@ -1,11 +1,11 @@
 ---
 name: emwaver
-description: The EMWaver board (STM32F042G6U6 + E07-400M10S CC1101-class 433 MHz radio + IR, USB-C), the one board EMWaver builds for (the older F042 boards it shares its firmware with are covered too) — a page-only app over USB-MIDI on the stock firmware first; firmware changes compiled here with arm-none-eabi-gcc and make, flashed from the page over WebUSB ROM DFU. Read before any work on an EMWaver board.
+description: The EMWaver board (STM32F042G6U6 + E07-400M10S CC1101-class 433 MHz radio + IR, USB-C) and the older F042 boards it shares its firmware with — a page-only app over USB-MIDI on the stock firmware first; firmware changes compiled here with arm-none-eabi-gcc and make, flashed from the page over WebUSB ROM DFU. Read before any work on an EMWaver board.
 ---
 
 # The EMWaver board in the lab
 
-The EMWaver board is the one EMWaver builds for: STM32F042G6U6 (48 MHz, native USB on USB-C), an EBYTE
+The EMWaver board has an STM32F042G6U6 (48 MHz, native USB on USB-C), an EBYTE
 E07-400M10S CC1101-class 433 MHz radio with its antenna (PA2 GDO0, PA3 GDO2, PA4 NSS, PA5 SCK, PA6 MISO, PA7 MOSI),
 an IR receiver on PA0 (`IR_RX`) and an IR LED driver on PA1 (`IR_TX`), PB6/PB7 exposed where routed, and an onboard
 boot/DFU switch (BOOT0). It talks USB-MIDI and is updated over WebUSB ROM DFU. Its README, schematic and pinout are in

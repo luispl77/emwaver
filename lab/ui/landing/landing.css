@@ -94,8 +94,15 @@ body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
 /* ---------- hero ---------- */
 .lp-hero{padding:clamp(48px,8vw,104px) 0 clamp(56px,8vw,104px)}
 .lp-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:34px}
-.lp-btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:10px;background:var(--lp-accent);color:var(--lp-on-accent)!important;font-weight:500;font-size:16px;text-decoration:none!important}
+.lp-btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:10px;border:1px solid transparent;background:var(--lp-accent);color:var(--lp-on-accent)!important;font-weight:500;font-size:16px;text-decoration:none!important;cursor:pointer}
 .lp-btn:hover{background:var(--lp-accent-hover)}
+.lp-btn.ghost{background:none;border-color:var(--lp-rule-strong);color:var(--lp-text)!important}
+.lp-btn.ghost:hover{background:var(--lp-bg-sunken);border-color:var(--lp-text-faint)}
+.lp-works{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:26px;font-size:13.5px;color:var(--lp-text-faint)}
+.lp-works img{height:18px;width:auto;opacity:.8}
+@media (prefers-color-scheme: light){.lp-works img{filter:brightness(0);opacity:.72}}
+.lp-works .lp-emw-chip{font:500 12.5px/1 var(--mono);letter-spacing:.03em;color:var(--lp-text-muted);border:1px solid var(--lp-rule-strong);border-radius:999px;padding:4px 10px}
+.lp-emw-film{margin-top:clamp(24px,3.5vw,40px)!important;margin-bottom:clamp(32px,4.5vw,56px)}
 .lp-btn:focus-visible,.lp-store:focus-visible,#home a:focus-visible{outline:2px solid var(--lp-accent);outline-offset:3px}
 .lp-store{display:inline-block;height:46px;border-radius:9px;line-height:0}
 .lp-store img{height:46px;width:auto;display:block}
