@@ -1,249 +1,42 @@
 @font-face {
-  font-family: 'Space Grotesk';
+  font-family: 'IBM Plex Sans';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(/ui/pages/device/fonts/e1aab0933260df4d-s.woff2) format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+  src: url(/ui/fonts/IBMPlexSans-Regular.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/b7387a63dd068245-s.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/36966cca54120369-s.p.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Space Grotesk';
+  font-family: 'IBM Plex Sans';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url(/ui/pages/device/fonts/e1aab0933260df4d-s.woff2) format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+  src: url(/ui/fonts/IBMPlexSans-Medium.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'Space Grotesk';
+  font-family: 'IBM Plex Sans';
   font-style: normal;
-  font-weight: 500;
+  font-weight: 600 700;
   font-display: swap;
-  src: url(/ui/pages/device/fonts/b7387a63dd068245-s.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/36966cca54120369-s.p.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/e1aab0933260df4d-s.woff2) format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/b7387a63dd068245-s.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/36966cca54120369-s.p.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/e1aab0933260df4d-s.woff2) format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/b7387a63dd068245-s.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/36966cca54120369-s.p.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}@font-face {font-family: 'Space Grotesk Fallback';src: local("Arial");ascent-override: 89.71%;descent-override: 26.62%;line-gap-override: 0.00%;size-adjust: 109.69%
-}.__className_e8acdf {font-family: 'Space Grotesk', 'Space Grotesk Fallback';font-style: normal
-}.__variable_e8acdf {--font-display: 'Space Grotesk', 'Space Grotesk Fallback'
+  src: url(/ui/fonts/IBMPlexSans-SemiBold.woff2) format('woff2');
 }
 @font-face {
   font-family: 'IBM Plex Mono';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(/ui/pages/device/fonts/58f386aa6b1a2a92-s.woff2) format('woff2');
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+  src: url(/ui/fonts/IBMPlexMono-Regular.woff2) format('woff2');
 }
 @font-face {
   font-family: 'IBM Plex Mono';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 500 600;
   font-display: swap;
-  src: url(/ui/pages/device/fonts/82179190dde1591d-s.woff2) format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  src: url(/ui/fonts/IBMPlexMono-Medium.woff2) format('woff2');
 }
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/dc4d8d7cae82600c-s.woff2) format('woff2');
-  unicode-range: U+2000-2001, U+2004-2008, U+200A, U+23B8-23BD, U+2500-259F;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/11c4c3cba9a7e226-s.woff2) format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/d51fd126416ee4c8-s.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/cdec7fa3927eb560-s.p.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/ef4d5661765d0e49-s.woff2) format('woff2');
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/f198ae9a2620d439-s.woff2) format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/a850a10de48942a7-s.woff2) format('woff2');
-  unicode-range: U+2000-2001, U+2004-2008, U+200A, U+23B8-23BD, U+2500-259F;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/bfede01fd09039d8-s.woff2) format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/36bf3e92c0d6f837-s.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/af5dd2b5d3f396f3-s.p.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/73cb51aac9c97f90-s.woff2) format('woff2');
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/279bb7a1be217873-s.woff2) format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/9754fd1e347c437b-s.woff2) format('woff2');
-  unicode-range: U+2000-2001, U+2004-2008, U+200A, U+23B8-23BD, U+2500-259F;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/c67326d545bf0a00-s.woff2) format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/549c72aca63c3e8a-s.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/ui/pages/device/fonts/d9a2293b6b8212a5-s.p.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}@font-face {font-family: 'IBM Plex Mono Fallback';src: local("Arial");ascent-override: 76.16%;descent-override: 20.43%;line-gap-override: 0.00%;size-adjust: 134.59%
-}.__className_214d7e {font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback';font-style: normal
-}.__variable_214d7e {--font-mono: 'IBM Plex Mono', 'IBM Plex Mono Fallback'
-}
+.__className_e8acdf { font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; font-style: normal; }
+.__variable_e8acdf { --font-display: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; }
+.__className_214d7e { font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-style: normal; }
+.__variable_214d7e { --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
 /*! tailwindcss v4.1.10 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer theme, base, components, utilities;
@@ -1113,8 +906,8 @@
   .border-\[color\:var\(--line\)\] {
     border-color: var(--line);
   }
-  .border-\[color\:var\(--plot-stroke\,\#22d3ee\)\] {
-    border-color: var(--plot-stroke,#22d3ee);
+  .border-\[color\:var\(--plot-stroke\,\#F05A28\)\] {
+    border-color: var(--plot-stroke,#F05A28);
   }
   .border-\[color\:var\(--table-border\)\] {
     border-color: var(--table-border);
@@ -1561,8 +1354,8 @@
   .text-\[color\:var\(--paper\)\] {
     color: var(--paper);
   }
-  .text-\[color\:var\(--plot-stroke\,\#22d3ee\)\] {
-    color: var(--plot-stroke,#22d3ee);
+  .text-\[color\:var\(--plot-stroke\,\#F05A28\)\] {
+    color: var(--plot-stroke,#F05A28);
   }
   .text-\[color\:var\(--sky\)\] {
     color: var(--sky);
@@ -2093,82 +1886,76 @@
 }
 :root {
   color-scheme: dark;
-  --paper: #0a0e16;
-  --paper-2: #0e1422;
-  --ink: #e8eef6;
-  --ink-dim: rgba(232, 238, 246, 0.70);
-  --line: rgba(232, 238, 246, 0.12);
-  --aqua: #1fa8ff;
-  --sky: #2ee6f0;
-  --copper: #ffb020;
-  --danger: #ff5c6e;
-  --surface: rgba(255, 255, 255, 0.05);
-  --surface-2: rgba(255, 255, 255, 0.08);
-  --surface-3: rgba(255, 255, 255, 0.03);
-  --glass: rgba(10, 14, 22, 0.7);
-  --glass-heavy: rgba(6, 9, 16, 0.45);
-  --image-well: rgba(8, 12, 22, 0.6);
+  --paper: #141311;
+  --paper-2: #1C1B18;
+  --ink: #F1EDE4;
+  --ink-dim: rgba(241, 237, 228, 0.72);
+  --line: rgba(241, 237, 228, 0.12);
+  --aqua: #F05A28;
+  --sky: #46B877;
+  --copper: #E59A2E;
+  --danger: #E85454;
+  --surface: rgba(241, 237, 228, 0.045);
+  --surface-2: rgba(241, 237, 228, 0.08);
+  --surface-3: rgba(241, 237, 228, 0.03);
+  --glass: rgba(20, 19, 17, 0.86);
+  --glass-heavy: rgba(16, 15, 13, 0.92);
+  --image-well: #1B1A17;
   --shadow: rgba(0, 0, 0, 0.35);
   --shadow-heavy: rgba(0, 0, 0, 0.45);
   --overlay: rgba(0, 0, 0, 0.55);
   --scrim: rgba(0, 0, 0, 0.55);
-  --aqua-tint: rgba(31, 168, 255, 0.08);
-  --aqua-tint-2: rgba(31, 168, 255, 0.14);
-  --sky-tint: rgba(46, 230, 240, 0.08);
-  --sky-tint-2: rgba(46, 230, 240, 0.14);
-  --copper-tint: rgba(255, 176, 32, 0.10);
-  --copper-tint-2: rgba(255, 176, 32, 0.14);
-  --danger-tint: rgba(255, 92, 110, 0.12);
-  --amber-tint: rgba(255, 176, 32, 0.10);
-  --red-tint: rgba(255, 92, 110, 0.10);
-  --code-bg: rgba(255, 255, 255, 0.05);
-  --code-border: rgba(232, 238, 246, 0.14);
-  --code-text: rgba(232, 238, 246, 0.92);
-  --link-underline: rgba(31, 168, 255, 0.35);
-  --link-underline-hover: rgba(31, 168, 255, 0.85);
-  --blockquote-border: rgba(31, 168, 255, 0.60);
-  --blockquote-bg: rgba(31, 168, 255, 0.07);
-  --blockquote-text: rgba(232, 238, 246, 0.78);
-  --table-header-bg: rgba(255, 255, 255, 0.05);
-  --table-header-text: rgba(232, 238, 246, 0.88);
-  --table-border: rgba(232, 238, 246, 0.12);
-  --table-cell-border: rgba(232, 238, 246, 0.08);
-  --grid-line: rgba(31, 168, 255, 0.05);
-  --grid-line-2: rgba(31, 168, 255, 0.035);
-  --grid-opacity: 0.06;
-  --nav-heading: rgba(232, 238, 246, 0.38);
-  --nav-item: rgba(232, 238, 246, 0.56);
-  --nav-item-hover-bg: rgba(255, 255, 255, 0.06);
-  --nav-hover-border: rgba(232, 238, 246, 0.24);
-  --body-gradient: linear-gradient(180deg, #0a0e16 0%, #080b12 60%, #06080e 100%);
-  --body-glow-1: rgba(31, 168, 255, 0.20);
-  --body-glow-2: rgba(46, 230, 240, 0.14);
-  --body-glow-3: rgba(255, 176, 32, 0.08);
-  --docs-overlay-1: rgba(31, 168, 255, 0.08);
-  --docs-overlay-2: rgba(46, 230, 240, 0.06);
-  --docs-overlay-bg: linear-gradient(180deg, rgba(10,14,22,0.46) 0%, rgba(6,8,14,0.58) 100%);
-  --dash-overlay-1: rgba(31, 168, 255, 0.12);
-  --dash-overlay-2: rgba(46, 230, 240, 0.08);
-  --dash-overlay-bg: linear-gradient(to bottom, rgba(4,6,12,0.78), rgba(4,6,12,0.84));
-  --bg-image-opacity: 0.30;
-  --bg-docs-image-opacity: 0.26;
-  --bg-dash-image-opacity: 0.20;
-  --bg-overlay-gradient: radial-gradient(1000px 600px at 20% 0%, rgba(31,168,255,0.08), transparent 62%),
-      radial-gradient(900px 600px at 85% 20%, rgba(46,230,240,0.06), transparent 64%),
-      linear-gradient(to bottom, rgba(4,6,12,0.40), rgba(4,6,12,0.48));
-  --bg-docs-overlay-gradient: radial-gradient(1000px 600px at 20% 0%, rgba(31,168,255,0.09), transparent 62%),
-      radial-gradient(900px 600px at 85% 20%, rgba(46,230,240,0.06), transparent 62%),
-      linear-gradient(to bottom, rgba(4,6,12,0.52), rgba(4,6,12,0.60));
-  --bg-dash-overlay-gradient: radial-gradient(1000px 600px at 20% 0%, rgba(31,168,255,0.12), transparent 60%),
-      radial-gradient(900px 600px at 85% 20%, rgba(46,230,240,0.08), transparent 62%),
-      linear-gradient(to bottom, rgba(4,6,12,0.78), rgba(4,6,12,0.84));
-  --hero-glow-white: rgba(255, 255, 255, 0.10);
-  --hero-glow-aqua: rgba(31, 168, 255, 0.12);
-  --card-glow-aqua: rgba(31, 168, 255, 0.18);
-  --card-glow-sky: rgba(46, 230, 240, 0.14);
-  --plot-stroke: rgba(31, 168, 255, 0.9);
-  --plot-text: rgba(232, 238, 246, 0.6);
-  --destructive-text: rgb(255, 92, 110);
+  --aqua-tint: rgba(240, 90, 40, 0.10);
+  --aqua-tint-2: rgba(240, 90, 40, 0.16);
+  --sky-tint: rgba(70, 184, 119, 0.10);
+  --sky-tint-2: rgba(70, 184, 119, 0.16);
+  --copper-tint: rgba(229, 154, 46, 0.10);
+  --copper-tint-2: rgba(229, 154, 46, 0.15);
+  --danger-tint: rgba(232, 84, 84, 0.12);
+  --amber-tint: rgba(229, 154, 46, 0.10);
+  --red-tint: rgba(232, 84, 84, 0.10);
+  --code-bg: rgba(241, 237, 228, 0.05);
+  --code-border: rgba(241, 237, 228, 0.14);
+  --code-text: rgba(241, 237, 228, 0.92);
+  --link-underline: rgba(240, 90, 40, 0.40);
+  --link-underline-hover: rgba(255, 122, 77, 0.90);
+  --blockquote-border: rgba(240, 90, 40, 0.65);
+  --blockquote-bg: rgba(240, 90, 40, 0.08);
+  --blockquote-text: rgba(241, 237, 228, 0.78);
+  --table-header-bg: rgba(241, 237, 228, 0.05);
+  --table-header-text: rgba(241, 237, 228, 0.88);
+  --table-border: rgba(241, 237, 228, 0.12);
+  --table-cell-border: rgba(241, 237, 228, 0.08);
+  --grid-line: rgba(241, 237, 228, 0.04);
+  --grid-line-2: rgba(241, 237, 228, 0.03);
+  --grid-opacity: 0;
+  --nav-heading: rgba(241, 237, 228, 0.40);
+  --nav-item: rgba(241, 237, 228, 0.58);
+  --nav-item-hover-bg: rgba(241, 237, 228, 0.06);
+  --nav-hover-border: rgba(241, 237, 228, 0.24);
+  --body-gradient: #141311;
+  --body-glow-1: transparent;
+  --body-glow-2: transparent;
+  --body-glow-3: transparent;
+  --docs-overlay-1: transparent;
+  --docs-overlay-2: transparent;
+  --docs-overlay-bg: #141311;
+  --dash-overlay-1: transparent;
+  --dash-overlay-2: transparent;
+  --dash-overlay-bg: rgba(20, 19, 17, 0.86);
+  --bg-image-opacity: 0;
+  --bg-docs-image-opacity: 0;
+  --bg-dash-image-opacity: 0;
+  --bg-overlay-gradient: none;
+  --bg-docs-overlay-gradient: none;
+  --bg-dash-overlay-gradient: none;
+  --hero-glow-white: transparent;
+  --hero-glow-aqua: transparent;
+  --card-glow-aqua: transparent;
+  --card-glow-sky: transparent;
+  --plot-stroke: #F05A28;
+  --plot-text: rgba(241, 237, 228, 0.62);
+  --destructive-text: #E85454;
   --mobile-drawer-shadow: rgba(0, 0, 0, 0.5);
 }
 body {

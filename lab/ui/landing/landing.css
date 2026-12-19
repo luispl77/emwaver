@@ -6,41 +6,41 @@
 @media (prefers-color-scheme: light){
   :root{
     --lp-scheme:light;
-    --lp-bg:#FAFAF8;
-    --lp-bg-sunken:#F0F0EC;
-    --lp-field:#FFFFFF;
-    --lp-text:#15181D;
-    --lp-text-muted:#4E545E;
-    --lp-text-faint:#7D828B;
-    --lp-rule:#E3E3DE;
-    --lp-rule-strong:#C8C9C3;
-    --lp-accent:#0A66C2;
-    --lp-accent-hover:#0956A4;
-    --lp-on-accent:#FFFFFF;
-    --lp-link:#0A5FB4;
-    --lp-media:#101317;
-    --lp-ok:#1C7A45;
-    --lp-danger:#C2304A;
+    --lp-bg:#F4F1EA;
+    --lp-bg-sunken:#EAE6DC;
+    --lp-field:#FCFBF7;
+    --lp-text:#181715;
+    --lp-text-muted:#57534C;
+    --lp-text-faint:#6E6A61;
+    --lp-rule:#DDD8CC;
+    --lp-rule-strong:#C2BCB0;
+    --lp-accent:#C84118;
+    --lp-accent-hover:#AE3511;
+    --lp-on-accent:#FAF8F3;
+    --lp-link:#B83711;
+    --lp-media:#141311;
+    --lp-ok:#1E7546;
+    --lp-danger:#B82A2A;
   }
 }
 @media (prefers-color-scheme: dark){
   :root{
     --lp-scheme:dark;
-    --lp-bg:#0B0E13;
-    --lp-bg-sunken:#12161D;
-    --lp-field:#12161D;
-    --lp-text:#E8ECF1;
-    --lp-text-muted:#A2A9B4;
-    --lp-text-faint:#6E7681;
-    --lp-rule:#1E242D;
-    --lp-rule-strong:#2F3743;
-    --lp-accent:#2E9BEF;
-    --lp-accent-hover:#58B0F3;
-    --lp-on-accent:#06121E;
-    --lp-link:#7CC2F7;
-    --lp-media:#000000;
-    --lp-ok:#3DBE78;
-    --lp-danger:#F0647A;
+    --lp-bg:#141311;
+    --lp-bg-sunken:#1C1B18;
+    --lp-field:#1E1D1A;
+    --lp-text:#F1EDE4;
+    --lp-text-muted:#A8A399;
+    --lp-text-faint:#868178;
+    --lp-rule:#2A2824;
+    --lp-rule-strong:#3E3B35;
+    --lp-accent:#F05A28;
+    --lp-accent-hover:#FF7040;
+    --lp-on-accent:#141311;
+    --lp-link:#FF7A4D;
+    --lp-media:#0B0B0A;
+    --lp-ok:#46B877;
+    --lp-danger:#E85454;
   }
 }
 
@@ -56,9 +56,11 @@ body.lp-now[data-view="home"]:not([data-auth]) #main{visibility:visible}
 /* top bar on Home */
 body[data-view="home"] #top{position:sticky;top:0;background:var(--lp-bg);border-bottom:1px solid var(--lp-rule)}
 body[data-view="home"] #top .brand{color:var(--lp-text)}
-body[data-view="home"] #libBtn{background:none;border:1px solid var(--lp-rule-strong);color:var(--lp-text);box-shadow:none;font-weight:500;padding:4px 12px 4px 10px}
-body[data-view="home"] #libBtn:hover{border-color:var(--lp-text-faint);background:none}
+body[data-view="home"] #libBtn{background:none;border:1px solid var(--lp-rule-strong);color:var(--lp-text);box-shadow:none;font-weight:500;padding:4px 12px 4px 10px;border-radius:6px}
+body[data-view="home"] #libBtn:hover{border-color:var(--lp-text-faint);background:var(--lp-bg-sunken)}
 body[data-view="home"] #libBtn svg{color:currentColor;stroke-width:1.8}
+body[data-view="home"] #agentBtn{background:none;border:1px solid var(--lp-rule-strong);color:var(--lp-text);font-weight:500;border-radius:6px}
+body[data-view="home"] #agentBtn:hover{border-color:var(--lp-text-faint);background:var(--lp-bg-sunken)}
 body[data-view="home"] #topLinks{font-size:14px}
 body[data-view="home"] #topLinks nav{gap:22px}
 body[data-view="home"] #topLinks a{color:var(--lp-text-muted)}
@@ -79,9 +81,9 @@ body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
 #home a:hover{text-decoration:underline;text-underline-offset:3px}
 .lp-wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
 .lp-narrow{max-width:860px}
-#home h1{margin:0;max-width:17ch;font-weight:400;font-size:clamp(36px,5.4vw,64px);line-height:1.04;letter-spacing:-.035em;color:var(--lp-text)}
-#home h2{margin:0;font-weight:400;font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.025em;color:var(--lp-text)}
-#home h3{margin:0;font-weight:500;font-size:17px;line-height:1.35;color:var(--lp-text)}
+#home h1{margin:0;max-width:17ch;font-weight:500;font-size:clamp(36px,5.2vw,60px);line-height:1.05;letter-spacing:-.03em;color:var(--lp-text)}
+#home h2{margin:0;font-weight:500;font-size:clamp(26px,3.2vw,38px);line-height:1.12;letter-spacing:-.022em;color:var(--lp-text)}
+#home h3{margin:0;font-weight:600;font-size:17px;line-height:1.35;color:var(--lp-text)}
 #home p{margin:0}
 .lp-lede{margin-top:22px!important;max-width:56ch;font-size:clamp(17px,1.5vw,19px);line-height:1.55;color:var(--lp-text-muted)}
 .lp-head p{margin-top:14px!important;max-width:58ch;font-size:17px;line-height:1.55;color:var(--lp-text-muted)}
@@ -94,14 +96,14 @@ body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
 /* ---------- hero ---------- */
 .lp-hero{padding:clamp(48px,8vw,104px) 0 clamp(56px,8vw,104px)}
 .lp-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:34px}
-.lp-btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:10px;border:1px solid transparent;background:var(--lp-accent);color:var(--lp-on-accent)!important;font-weight:500;font-size:16px;text-decoration:none!important;cursor:pointer}
+.lp-btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:6px;border:1px solid transparent;background:var(--lp-accent);color:var(--lp-on-accent)!important;font-weight:500;font-size:15.5px;text-decoration:none!important;cursor:pointer;transition:background .12s,border-color .12s}
 .lp-btn:hover{background:var(--lp-accent-hover)}
 .lp-btn.ghost{background:none;border-color:var(--lp-rule-strong);color:var(--lp-text)!important}
 .lp-btn.ghost:hover{background:var(--lp-bg-sunken);border-color:var(--lp-text-faint)}
 .lp-works{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:26px;font-size:13.5px;color:var(--lp-text-faint)}
 .lp-works img{height:18px;width:auto;opacity:.8}
 @media (prefers-color-scheme: light){.lp-works img{filter:brightness(0);opacity:.72}}
-.lp-works .lp-emw-chip{font:500 12.5px/1 var(--mono);letter-spacing:.03em;color:var(--lp-text-muted);border:1px solid var(--lp-rule-strong);border-radius:999px;padding:4px 10px}
+.lp-works .lp-emw-chip{font:500 12px/1 var(--mono);letter-spacing:.04em;color:var(--lp-text-muted);border:1px solid var(--lp-rule-strong);border-radius:4px;padding:4px 8px;background:var(--lp-bg-sunken)}
 .lp-emw-film{margin-top:clamp(24px,3.5vw,40px)!important;margin-bottom:clamp(32px,4.5vw,56px)}
 .lp-btn:focus-visible,.lp-store:focus-visible,#home a:focus-visible{outline:2px solid var(--lp-accent);outline-offset:3px}
 .lp-store{display:inline-block;height:46px;border-radius:9px;line-height:0}
@@ -171,15 +173,15 @@ body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
 #home #plan.wait .md{color:var(--lp-text-faint)}
 #home #plan .md code,#home #plan .md pre{background:var(--lp-bg-sunken);border:0}
 #home #build{gap:10px}
-#home .panel{background:var(--lp-field);border:1px solid var(--lp-rule-strong);border-radius:14px;padding:14px 14px 12px 18px;backdrop-filter:none;-webkit-backdrop-filter:none}
-#home .panel:focus-within{background:var(--lp-field);border-color:var(--lp-text-faint)}
+#home .panel{background:var(--lp-field);border:1px solid var(--lp-rule-strong);border-radius:8px;padding:14px 14px 12px 18px;backdrop-filter:none;-webkit-backdrop-filter:none}
+#home .panel:focus-within{background:var(--lp-field);border-color:var(--lp-text-muted)}
 #home #want{color:var(--lp-text);min-height:84px}
 #home #want::placeholder{color:var(--lp-text-faint)}
-#home #connectBtn{background:none;border:1px solid var(--lp-rule-strong);color:var(--lp-text-muted);border-radius:10px}
-#home #connectBtn:hover{color:var(--lp-text);border-color:var(--lp-text-faint);background:none}
+#home #connectBtn{background:none;border:1px solid var(--lp-rule-strong);color:var(--lp-text-muted);border-radius:6px}
+#home #connectBtn:hover{color:var(--lp-text);border-color:var(--lp-text-faint);background:var(--lp-bg-sunken)}
 #home .linkbtn{color:var(--lp-text-faint);text-decoration-color:var(--lp-rule-strong)}
 #home .linkbtn:hover{color:var(--lp-text-muted);text-decoration-color:var(--lp-text-muted)}
-#home #buildBtn{background:var(--lp-accent);border-color:var(--lp-accent);color:var(--lp-on-accent);border-radius:10px;font-weight:500}
+#home #buildBtn{background:var(--lp-accent);border-color:var(--lp-accent);color:var(--lp-on-accent);border-radius:6px;font-weight:500}
 #home #buildBtn:hover{background:var(--lp-accent-hover);border-color:var(--lp-accent-hover)}
 #home .bchip{background:var(--lp-bg-sunken);border-color:var(--lp-rule-strong);color:var(--lp-text)}
 #home .bchip i{background:var(--lp-ok);box-shadow:none}
