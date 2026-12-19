@@ -167,7 +167,7 @@ class Host:
         """Every registered agent's spec again (a new model on the console, a new skill): PUT where it changed."""
         self.put(SUPPORT, self.support_spec())
         for who in sorted(os.listdir(self.lab.users)):
-            if self.lab.listed(os.path.join(self.lab.users, who, "apps")):
+            if self.lab.listed(os.path.join(self.lab.users, who, "apps")) or os.path.isdir(os.path.join(self.state, "agents", self.agent_name(who))):
                 try:
                     self.ensure(self.lab.email_of(who))
                 except Exception as err:  # noqa: BLE001 - one person's spec never stops the rest
