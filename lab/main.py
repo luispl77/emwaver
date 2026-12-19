@@ -39,8 +39,7 @@ LAB = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(LAB, "kernel", "kernel"))
 
 from kernel.harness.knowledge import Knowledge, load  # noqa: E402
-from kernel.harness.login import Logins  # noqa: E402
-from kernel.harness.models import Chat, Claude, ModelError  # noqa: E402
+from kernel.harness.models import Chat, ModelError  # noqa: E402
 
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
 from host import PERSONAL, PERSONAL_TITLE, Host, HostError  # noqa: E402  (lab/host.py: the Lab as the kernel host's OS, Luís 30613)
@@ -62,22 +61,19 @@ TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
 AUD = os.environ.get("LAB_ACCESS_AUD", "")
 ADMINS = {e.strip().lower() for e in (os.environ.get("LAB_ADMINS") or os.environ.get("LAB_PEOPLE")
                                       or "luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com").split(",") if e.strip()}
-MODEL = os.environ.get("LAB_MODEL", "claude-sonnet-5-5")  # the agent's model; subscribers never see its name
+MODEL = os.environ.get("LAB_MODEL", "meta/muse-ember-1.1")  # fallback model id; subscribers never see its name
 JAIL = os.path.join(LAB, "jail.sh")
-# A subscriber's allowance is measured in what their tokens would cost on the API, though they run on our own
-# subscription logins: USD per million tokens (input, output) by family; a cache write is 1.25x input, a read 0.1x.
-# billing.json "prices": {"sonnet": [3, 15]} overrides one; "cap_usd" is the month's allowance.
-PRICES = {"opus": (5, 25), "sonnet": (3, 15), "haiku": (1, 5), "gpt": (1.25, 10), "deepseek": (0.15, 0.6)}
+# Fallback pricing when a journal event lacks OpenRouter's exact `usd`: USD per million tokens (input, output) by
+# family; a cache write is 1.25x input, a read 0.1x. billing.json "prices": {"ember": [0.07, 0.35]} overrides one;
+# "cap_usd" is the month's allowance.
+PRICES = {"ember": (0.07, 0.35), "deepseek": (0.15, 0.6), "opus": (5, 25), "sonnet": (3, 15), "haiku": (1, 5), "gpt": (1.25, 10)}
 # What the console offers as the agent's model, per role (Luis 27696/27697: switched there, never on emwaver.ai).
-# login:<id> runs on the Claude/ChatGPT logins signed in on the console, anthropic:<id> on the Anthropic API key,
-# openrouter:<id> on the OpenRouter key.
-OPTIONS = [("openrouter:deepseek/deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash 1017", "OpenRouter"),
-           ("login:claude-sonnet-5-5", "Claude Sonnet 5.5", "our Claude login"),
-           ("login:claude-opus-5-5", "Claude Opus 5.5", "our Claude login"),
-           ("login:claude-haiku-5-5", "Claude Haiku 5.5", "our Claude login"),
-           ("login:gpt-5.5", "GPT-5.5", "our ChatGPT login"),
-           ("anthropic:claude-sonnet-5-5", "Claude Sonnet 5.5", "Anthropic API key"),
-           ("anthropic:claude-opus-5-5", "Claude Opus 5.5", "Anthropic API key")]
+# All agents run on OpenRouter; `polis` runs OpenRouter Muse Ember 1.1 with Polis deployment lessons enabled.
+DEFAULT_MODEL = "polis"
+POLIS_BASE = "meta/muse-ember-1.1"
+OPTIONS = [("polis", "Muse Ember 1.1 + Polis", "OpenRouter + Polis"),
+           ("openrouter:meta/muse-ember-1.1", "Muse Ember 1.1", "OpenRouter"),
+           ("openrouter:deepseek/deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash 1017", "OpenRouter")]
 OPENROUTER = "https://openrouter.ai/api/v1"
 LIVE = ("active", "trialing", "past_due")  # past_due: Stripe is still retrying the card
 UI = os.path.join(LAB, "ui")
@@ -294,15 +290,19 @@ class Billing:
             return f"You have used this month's EMWaver allowance. It renews on {renews}."
         return None
 
-    def charge(self, email, model, usage):
-        family = next((f for f in PRICES if f in model), "sonnet")
-        cin, cout = (self.config().get("prices") or {}).get(family) or PRICES[family]
-        usd = (usage.get("input_tokens", 0) * cin + usage.get("cache_creation_input_tokens", 0) * cin * 1.25
-               + usage.get("cache_read_input_tokens", 0) * cin * 0.1 + usage.get("output_tokens", 0) * cout) / 1e6
+    def charge(self, email, model, usage, usd=None):
+        if isinstance(usd, (int, float)) and usd > 0:
+            cost = float(usd)
+        else:
+            low = (model or "").lower()
+            family = next((f for f in PRICES if f in low), "ember")
+            cin, cout = (self.config().get("prices") or {}).get(family) or PRICES[family]
+            cost = (usage.get("input_tokens", 0) * cin + usage.get("cache_creation_input_tokens", 0) * cin * 1.25
+                    + usage.get("cache_read_input_tokens", 0) * cin * 0.1 + usage.get("output_tokens", 0) * cout) / 1e6
         with self.lock:
             book = self.read(email, "usage.json")
             month = book.setdefault(self.month(), {"usd": 0.0, "calls": 0})
-            month["usd"], month["calls"] = round(month["usd"] + usd, 6), month["calls"] + 1
+            month["usd"], month["calls"] = round(month["usd"] + cost, 6), month["calls"] + 1
             for k, v in usage.items():
                 month[k] = month.get(k, 0) + v
             self.write(email, "usage.json", book)
@@ -370,76 +370,12 @@ class Billing:
         return True
 
 
-class Tap:
-    """A model response, read as it is, with the usage its stream reports handed to `charge` when it ends."""
-
-    def __init__(self, r, charge):
-        self.r, self.charge, self.pending, self.usage, self.done = r, charge, b"", {}, False
-
-    def __getattr__(self, name):
-        return getattr(self.r, name)
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        self.finish()
-        return self.r.__exit__(*exc)
-
-    def read1(self, n=-1):
-        chunk = self.r.read1(n)
-        *lines, self.pending = (self.pending + chunk).split(b"\n")
-        for line in lines:
-            if line.startswith(b"data:") and b'"usage"' in line:
-                try:
-                    event = json.loads(line[5:])
-                except ValueError:
-                    continue
-                u = ((event.get("message") or {}).get("usage") if event.get("type") == "message_start"
-                     else event.get("usage") or (event.get("response") or {}).get("usage"))  # Claude, or ChatGPT's last event
-                if isinstance(u, dict) and "prompt_tokens" in u:  # chat completions (OpenRouter): cache hits inside prompt
-                    cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
-                    u = {"input_tokens": (u.get("prompt_tokens") or 0) - cached, "cache_read_input_tokens": cached,
-                         "output_tokens": u.get("completion_tokens") or 0}
-                if isinstance((u or {}).get("input_tokens_details"), dict):  # ChatGPT counts its cache hits inside input
-                    cached = u["input_tokens_details"].get("cached_tokens") or 0
-                    u = {"input_tokens": u.get("input_tokens", 0) - cached, "cache_read_input_tokens": cached,
-                         "output_tokens": u.get("output_tokens", 0)}
-                for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"):
-                    if isinstance((u or {}).get(k), int):
-                        self.usage[k] = u[k] if k != "output_tokens" else max(self.usage.get(k, 0), u[k])
-        return chunk
-
-    def finish(self):
-        if not self.done and self.usage:
-            self.done = True
-            self.charge(self.usage)
-
-
-def metered(model, billing, email, gate=True):
-    """`model` (one of the shared logins' models) for one person: refused when they are past their plan's allowance
-    (Free: one-time; Plus: monthly), and each response's tokens priced into their month. Admins are metered with
-    gate=False: never refused, but their use is counted so the account menu can show it (Luís 29754)."""
-    if model is None:
-        return None
-    send = model.open
-
-    def open_(url, body, headers):
-        why = gate and billing.refusal(email)
-        if why:
-            raise ModelError(why)
-        model.current = Tap(send(url, body, headers), lambda usage: billing.charge(email, model.name, usage))
-        return model.current
-    model.open = open_
-    return model
-
-
 class ModelsConfig:
-    """The console's Models page: which model admins and subscribers run on (OPTIONS specs) and the API keys behind
-    them. $LAB_STATE/models.json, owner-only. The Claude/ChatGPT logins themselves are the kernel's Logins."""
+    """The console's Models page: which model admins and subscribers run on (OPTIONS specs) and the OpenRouter API
+    key behind them. $LAB_STATE/models.json, owner-only."""
 
-    def __init__(self, state, logins):
-        self.path, self.logins = os.path.join(state, "models.json"), logins
+    def __init__(self, state):
+        self.path = os.path.join(state, "models.json")
 
     def read(self):
         try:
@@ -447,79 +383,58 @@ class ModelsConfig:
                 cfg = json.load(f)
         except (OSError, ValueError):
             cfg = {}
-        if "subscribers" not in cfg and cfg.get("subscribers_on") == "api":  # the first console's switch
-            cfg["subscribers"] = "anthropic:" + MODEL
+        cfg.pop("anthropic_key", None)
+        cfg.pop("subscribers_on", None)
+        valid = {o[0] for o in OPTIONS}
+        for role in ("admins", "subscribers"):
+            if cfg.get(role) not in valid:
+                cfg[role] = DEFAULT_MODEL
         return cfg
 
     def write(self, cfg):
+        clean = dict(cfg)
+        clean.pop("anthropic_key", None)
+        clean.pop("subscribers_on", None)
         with open(os.open(self.path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2)
+            json.dump(clean, f, indent=2)
         os.replace(self.path + ".tmp", self.path)
 
     def ready(self, spec, cfg=None):
         cfg = self.read() if cfg is None else cfg
-        kind, _, mid = (spec or "").partition(":")
-        if kind == "login":
-            return mid in self.logins.available()
-        return bool(kind in ("anthropic", "openrouter") and cfg.get(kind + "_key") and any(o[0] == spec for o in OPTIONS))
+        return bool(cfg.get("openrouter_key") and any(o[0] == spec for o in OPTIONS))
 
     def spec(self, role, cfg=None):
-        """The model `role` ("admins" or "subscribers") runs on: the console's choice when it can run, else the
-        logins' chosen model; None when nothing can run."""
+        """The model `role` ("admins" or "subscribers") runs on: the console's choice when OpenRouter is configured,
+        else DEFAULT_MODEL when OpenRouter is configured, else None."""
         cfg = self.read() if cfg is None else cfg
-        chosen = cfg.get(role) or ("openrouter:deepseek/deepseek-v4.1-flash-1017" if role == "subscribers" else None)
-        if chosen and self.ready(chosen, cfg):
+        chosen = cfg.get(role) or DEFAULT_MODEL
+        if self.ready(chosen, cfg):
             return chosen
-        return "login:" + self.logins.chosen() if self.logins.available() else None
+        return DEFAULT_MODEL if cfg.get("openrouter_key") else None
 
     def build(self, spec, name=None):
-        kind, _, mid = (spec or "").partition(":")
         cfg = self.read()
-        if kind == "login":
-            return self.logins.model(name if name in self.logins.available() else mid)
-        if kind == "anthropic":
-            return Claude(name or mid, api_key=cfg["anthropic_key"], cc_version="0")
-        if kind == "openrouter":
-            return Chat(mid, OPENROUTER, cfg["openrouter_key"], {"HTTP-Referer": "https://emwaver.ai", "X-Title": "EMWaver"})
-        return None
-
-
-class Route:
-    """What the kernel asks a `logins` for, for one person's app: model() before each turn, claude_model() for a
-    subagent. Admins run on the console's admin model; subscribers on the subscriber model, metered against the
-    monthly allowance (Luis 20258, 27696)."""
-
-    def __init__(self, models, billing, email, admin):
-        self.models, self.billing, self.email, self.admin = models, billing, email, admin
-
-    def wrap(self, model):
-        return metered(model, self.billing, self.email, gate=not self.admin)
-
-    def model(self, name=None):
-        return self.wrap(self.models.build(self.models.spec("admins" if self.admin else "subscribers")))
-
-    def claude_model(self, name):
-        spec = self.models.spec("admins" if self.admin else "subscribers") or ""
-        kind = spec.partition(":")[0]
-        if kind == "login":
-            return self.wrap(self.models.logins.claude_model(name))
-        if kind == "anthropic":
-            return self.wrap(self.models.build(spec, name))
-        return None  # OpenRouter: a subagent runs on the agent's own model
+        key = cfg.get("openrouter_key")
+        if not key:
+            return None
+        if spec == "polis":
+            mid = POLIS_BASE
+        else:
+            kind, _, mid = (spec or "").partition(":")
+            if kind != "openrouter" or not mid:
+                return None
+        return Chat(mid, OPENROUTER, key, {"HTTP-Referer": "https://emwaver.ai", "X-Title": "EMWaver"})
 
 
 class Lab:
-    """One kernel entity per app, per person (Luis 20215, 20218): users/<who>/apps/<name>/ is that entity's folder
-    (AGENTS.md, memory/, web/, fw/, workspace/) and users/<who>/entities/<name>/ its kernel state (kernel.db,
-    attaches). The app's chat is its owner's board in that entity. The model logins are shared by all of them."""
+    """One kernel entity per person, hosted by the kernel's boards host on OpenRouter Muse Ember 1.1 + Polis."""
 
     def __init__(self, state, port):
         self.state, self.port = state, port
         self.users = os.path.join(state, "users")
         os.makedirs(self.users, exist_ok=True)
-        self.logins = Logins(state, default=MODEL)
         self.billing = Billing(state, self.users)
-        self.models, self.admins, self.options = ModelsConfig(state, self.logins), ADMINS, OPTIONS
+        self.models, self.admins, self.options = ModelsConfig(state), ADMINS, OPTIONS
         self.pack = load(os.path.join(LAB, "knowledge"))
         self.host = Host(self, LAB)
         self.preview = Preview(state, self.models, NAME)
@@ -731,7 +646,6 @@ class Lab:
         threading.Thread(target=boot, daemon=True, name="host-boot").start()
         threading.Thread(target=self.host.meter_loop, daemon=True, name="host-meter").start()
         threading.Thread(target=self.host.skills_loop, daemon=True, name="host-skills").start()
-        threading.Thread(target=self.host.claude_login_loop, daemon=True, name="claude-login").start()
         lab = self
         H = type("H", (Handler,), {"lab": lab})
         sock = next((sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a == "--socket"), None) or os.environ.get("KERNEL_SOCKET")
@@ -974,7 +888,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"apps": apps, "templates": lab.listed(TEMPLATES)})
         admin, bill = user["role"] == "admin", lab.billing
         if path == "/api/me":
-            lg, plan = lab.logins, bill.plan(user["email"])
+            plan = bill.plan(user["email"])
             me = {"email": user["email"], "name": user["name"] or user["email"], "picture": user.get("picture") or "",
                   "title": TITLE, "agent": NAME, "signed_in": True, "guest": guests.is_guest(user["email"]),
                   "role": user["role"], "plan": None if admin else {
@@ -1172,24 +1086,6 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(folder, name + ".log"), "ab") as f:
                 f.write(self.rfile.read(size))
             return self.send(200, {"ok": True})
-        return self.send(404, {"error": "not found"})
-
-    def login(self, kind, method):
-        lg = self.lab.logins
-        body = self.body(4096) or {} if method == "POST" else {}
-        try:
-            if kind == "claude" and method == "POST":
-                return self.send(200, {"ok": bool(lg.claude_finish(str(body["code"])))} if body.get("code") else lg.claude_start())
-            if kind == "chatgpt" and method == "POST":
-                return self.send(200, lg.chatgpt_start())
-            if kind in ("claude", "chatgpt") and method == "DELETE":
-                lg.forget(kind)
-                return self.send(200, {"ok": True})
-            if kind == "model" and method == "POST":
-                lg.choose(str(body.get("model", "")))
-                return self.send(200, {"ok": True})
-        except (RuntimeError, ValueError, KeyError, urllib.error.URLError) as err:
-            return self.send(400, {"error": str(err)})
         return self.send(404, {"error": "not found"})
 
 

@@ -3062,15 +3062,10 @@ $('#dlChat').onclick=()=>{
 };
 
 /* ---------- settings ---------- */
-let modalOpen=false,pollTimer=null,uiState={claudeStep:null,gpt:null,err:{}};
+let modalOpen=false,uiState={err:{}};
 const modal=$('#modal');
-function openSettings(note){modalOpen=true;uiState.note=note||'';$('#modalBg').classList.add('on');renderSettings();startPoll();}
-function closeSettings(){modalOpen=false;$('#modalBg').classList.remove('on');stopPoll();uiState.claudeStep=null;uiState.gpt=null;uiState.err={};}
-function startPoll(){stopPoll();pollTimer=setInterval(async()=>{
-  if(!modalOpen){stopPoll();return;}
-  if(!uiState.gpt)return;
-  try{await loadMe();if(me.chatgpt){uiState.gpt=null;renderSettings();}}catch(e){}},3000);}
-function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
+function openSettings(note){modalOpen=true;uiState.note=note||'';$('#modalBg').classList.add('on');renderSettings();}
+function closeSettings(){modalOpen=false;$('#modalBg').classList.remove('on');uiState.err={};}
 /* the plan modal (Luís 28826): EMWaver Lab, what it includes, the price, Continue → Stripe's embedded checkout in the
    same modal (hosted page when there is no publishable key). Opened from the account menu, a 402, the footer, #subscribe. */
 const X_SVG='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4L4 12"/></svg>';

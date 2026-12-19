@@ -81,25 +81,38 @@ class Host:
         return out
 
     def model_spec(self, role):
-        """The console's choice for a role as a host model string: anthropic:<id> -> claude/<id> (ANTHROPIC_API_KEY),
-        openrouter:<id> -> openrouter/<id>, login:claude-<id> -> claude/claude-<id> on the Claude subscription (the
-        token claude_login_loop keeps in the host's ~/.claude; hostrun leaves ANTHROPIC_API_KEY out then, Luís #hertz 58838)."""
-        spec = self.lab.models.read().get(role) or ("openrouter:deepseek/deepseek-v4.1-flash-1017" if role == "subscribers" else "anthropic:claude-sonnet-5-5")
+        """The console's choice for a role as a host model string: `polis` (Muse Ember 1.1 + Polis lessons) or
+        `openrouter:<id>` -> `openrouter/<id>`. Never Claude/Anthropic."""
+        spec = self.lab.models.spec(role) or "polis"
+        if spec == "polis":
+            return "polis"
         kind, _, mid = spec.partition(":")
-        if kind == "login" and mid.startswith("claude-"):
-            return "claude/" + mid
-        return {"anthropic": "claude/", "openrouter": "openrouter/"}.get(kind, "claude/") + (mid if kind in ("anthropic", "openrouter") else "claude-sonnet-5-5")
+        if kind == "openrouter" and mid:
+            return "openrouter/" + mid
+        return "polis"
+
+    def worker_model_spec(self, role):
+        """Subagent model for `role`: the underlying OpenRouter model so workers never fall back to Claude."""
+        spec = self.lab.models.spec(role) or "polis"
+        if spec == "polis":
+            return "openrouter/meta/muse-ember-1.1"
+        kind, _, mid = spec.partition(":")
+        if kind == "openrouter" and mid:
+            return "openrouter/" + mid
+        return "openrouter/meta/muse-ember-1.1"
 
     def person_spec(self, email):
         lab, who = self.lab, self.lab.who(email)
         admin = email in lab.admins
+        role = "admins" if admin else "subscribers"
         folder, home = lab.apps(email), os.path.join(lab.users, who, "agent")
         os.makedirs(os.path.join(home, "memory"), exist_ok=True)
         if not os.path.isfile(os.path.join(home, "AGENTS.md")):
             import shutil
             shutil.copy2(os.path.join(self.lab_dir, "seed", "PERSON.md"), os.path.join(home, "AGENTS.md"))
         return {"folder": folder, "prompt": lab.pack["prompt.md"].replace("{name}", "EMWaver"),
-                "model": self.model_spec("admins" if admin else "subscribers"), "final_post": True, "display": "EMWaver", **self.web(),
+                "model": self.model_spec(role), "worker_model": self.worker_model_spec(role),
+                "final_post": True, "display": "EMWaver", **self.web(),
                 "talks_to": [SUPPORT], "kernel_skills": [],
                 "entity": {"name": "EMWaver", "home": home, "memory": True, "skills": self.skills()},
                 "sandbox": {"policy": lab.policy(who, folder, home, admin)},
@@ -108,7 +121,7 @@ class Host:
     def web(self):
         """web_search for the agent (Luís 31051: datasheets, pinouts, schematics from everywhere), through OpenRouter's
         Responses API (hostrun.py sets RESPONSES_URL/KEY): ~$0.05-0.10 a search, billed as the agent's usage."""
-        return {"web": {"models": ["responses/openai/gpt-5-mini"]}} if self.lab.models.read().get("openrouter_key") else {}
+        return {"web": {"models": ["responses/openai/gpt-5-mini"]}} if self.lab.models.read().get("openrouter_key") else {"web": False}
 
     def support_spec(self):
         lab = self.lab
@@ -117,7 +130,8 @@ class Host:
         for d in (folder, os.path.join(home, "memory")):
             os.makedirs(d, exist_ok=True)
         return {"folder": folder, "prompt": lab.pack["support.md"].replace("{state}", lab.state),
-                "model": self.model_spec("admins"), "display": "Support", "kernel_skills": [], **self.web(),
+                "model": self.model_spec("admins"), "worker_model": self.worker_model_spec("admins"),
+                "display": "Support", "kernel_skills": [], **self.web(),
                 "entity": {"name": "EMWaver Support", "home": home, "memory": True, "skills": self.skills()},
                 "sandbox": {"policy": lab.policy("support", folder, home, True, support=True)},
                 "tags": {"X-User": "support", "X-Feature": "support"}}
@@ -299,32 +313,6 @@ class Host:
                 f.write(f"{n} messages onto the kernel host at {int(time.time())}\n")
             print(f"hosted {who}: {n} messages", flush=True)
 
-    def claude_login_loop(self):
-        """While a role runs on the Claude subscription (login:claude-…), keep the login renewed (the console's Logins,
-        $LAB_STATE/claude.json) and its access token in ~/.claude/.credentials.json, which the host's agents read before
-        every request. Only the access token is written there: the refresh token stays with Logins, the one renewer."""
-        path = os.path.expanduser("~/.claude/.credentials.json")
-        while True:
-            try:
-                cfg = self.lab.models.read()
-                if any(str(cfg.get(r) or "").startswith("login:claude-") for r in ("admins", "subscribers")):
-                    login = self.lab.logins.claude()
-                    body = {"claudeAiOauth": {"accessToken": login["access"], "expiresAt": int(login["expires"] * 1000)}}
-                    try:
-                        with open(path) as f:
-                            same = json.load(f) == body
-                    except (OSError, ValueError):
-                        same = False
-                    if not same:
-                        os.makedirs(os.path.dirname(path), exist_ok=True)
-                        with open(os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-                            json.dump(body, f)
-                        os.replace(path + ".tmp", path)
-                        print(f"claude login: token written, {int(login['expires'] - time.time())} s left", flush=True)
-            except Exception as err:  # noqa: BLE001 - a failed renewal is retried; the agents keep the token they have
-                print(f"claude login: {err}", flush=True)
-            time.sleep(120)
-
     def skills_loop(self):
         """A skill Support wrote (or edited) is installed into every agent within a minute (a busy one at its next PUT)."""
         last = None
@@ -382,7 +370,8 @@ class Host:
                         self.lab.billing.charge(email, str(d.get("model") or ""), {
                             "input_tokens": int(t.get("input") or 0), "output_tokens": int(t.get("output") or 0),
                             "cache_read_input_tokens": int(t.get("cache_read") or 0),
-                            "cache_creation_input_tokens": int(t.get("cache_write") or 0) + int(t.get("cache_write_1h") or 0)})
+                            "cache_creation_input_tokens": int(t.get("cache_write") or 0) + int(t.get("cache_write_1h") or 0)},
+                            usd=d.get("usd"))
                     seen[name], changed = at + end, True
                 if changed:
                     with open(path + ".tmp", "w") as f:

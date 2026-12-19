@@ -3,9 +3,11 @@
 - KERNEL_HOST_KEY: $LAB_STATE/host.key (made once, 600); the Lab (the OS, started by the host with the host's env) uses
   it to call /v1/… on 127.0.0.1:$LAB_PORT. The host listens on 0.0.0.0 (pasta forwards the port in) and refuses /v1
   without the key.
-- The model keys the console set ($LAB_STATE/models.json) are the host's provider keys: ANTHROPIC_API_KEY,
-  OPENROUTER_API_KEY. A key changed on the console restarts the host (the Lab sends it SIGTERM; systemd's
-  Restart=always brings it back) so the agents get it.
+- OpenRouter ($LAB_STATE/models.json `openrouter_key`) is the host's sole model provider: OPENROUTER_API_KEY powers
+  Muse Ember 1.1 (`openrouter/meta/muse-ember-1.1`), Polis decisions, and web_search (OpenRouter Responses API).
+  Changing the key on the console restarts the host (the Lab sends SIGTERM; systemd's Restart=always brings it back).
+- Polis runs open on the host (`KERNEL_SHELL_POLIS_BASE=openrouter/meta/muse-ember-1.1`, `EFFORT=high`, `OPEN=1`,
+  `KERNEL_MONITOR_TEACH=1`), so agents on `polis` run Muse Ember 1.1 with deployment lessons enabled.
 - KERNEL_OS_BOOT=1 with KERNEL_SHELL_WORK=$LAB_STATE/os (writable: the host keeps the OS's log in private/server.log),
   whose shell.json, written here, serves lab/main.py on the host's socket.
 """
@@ -27,17 +29,22 @@ try:
         models = json.load(f)
 except (OSError, ValueError):
     models = {}
-# A role on the Claude subscription (login:claude-…): the agents' claude/<id> must take the login's token
-# (~/.claude/.credentials.json, kept by host.claude_login_loop), and an API key in the env would win over it.
-on_login = any(str(models.get(r) or "").startswith("login:claude-") for r in ("admins", "subscribers"))
-for k, name in (("anthropic_key", "ANTHROPIC_API_KEY"), ("openrouter_key", "OPENROUTER_API_KEY")):
-    if models.get(k) and not (on_login and k == "anthropic_key"):
-        env[name] = models[k]
-if models.get("openrouter_key"):  # web_search (Luís 31051): OpenRouter's Responses API runs the provider's web search
+# Drop any inherited Claude/Anthropic credentials: EMWaver runs strictly on OpenRouter.
+env.pop("ANTHROPIC_API_KEY", None)
+if models.get("openrouter_key"):
+    env["OPENROUTER_API_KEY"] = models["openrouter_key"]
     env["RESPONSES_URL"] = "https://openrouter.ai/api/v1/responses"
     env["RESPONSES_API_KEY"] = models["openrouter_key"]
-# OpenRouter lists every call under the EMWaver app (Luís #hertz 56684); the kernel adds these to its OpenRouter calls
+# OpenRouter app attribution + kernel site USER_AGENT (X-Title: EMWaver)
+env["KERNEL_SITE"] = os.path.join(LAB, "site_cfg.py")
 env["OPENROUTER_REFERER"], env["OPENROUTER_TITLE"] = "https://emwaver.ai", "EMWaver"
+# Model menu + Polis on OpenRouter Muse Ember 1.1
+env["KERNEL_MODELS"] = "openrouter/meta/muse-ember-1.1,openrouter/deepseek/deepseek-v4.1-flash-1017"
+env["KERNEL_SHELL_POLIS_BASE"] = "openrouter/meta/muse-ember-1.1"
+env["KERNEL_SHELL_POLIS_EFFORT"] = "high"
+env["KERNEL_SHELL_POLIS_OPEN"] = "1"
+env["KERNEL_MONITOR_TEACH"] = "1"
+
 osdir = os.path.join(state, "os")
 os.makedirs(os.path.join(osdir, "private"), exist_ok=True)
 with open(os.path.join(osdir, "shell.json"), "w") as f:

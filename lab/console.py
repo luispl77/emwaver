@@ -126,7 +126,8 @@ def conversations(lab):
             role = lab.role(email)
             model = next((m["model"] for m in reversed(ms) if m.get("model")), "")
             if not model and getattr(lab, "models", None):  # the board does not record it: what this role runs on now
-                model = (lab.models.spec("admins" if role == "admin" else "subscribers") or "").partition(":")[2]
+                spec = lab.models.spec("admins" if role == "admin" else "subscribers") or ""
+                model = spec.partition(":")[2] or spec
             state = app_state(lab, who, email, a["name"])
             out.append({"who": who, "email": email, "role": role, "latest": latest[:300], "name": a["name"], "title": a["title"],
                         "board": a.get("board", ""), "icon": a.get("icon", ""), "color": a.get("color", ""),
@@ -170,7 +171,8 @@ def agents(lab):
     out, month = [], lab.billing.month()
     for who, email in people(lab):
         role = lab.role(email)
-        spec = (lab.models.spec("admins" if role == "admin" else "subscribers") or "").partition(":")[2]
+        raw_spec = lab.models.spec("admins" if role == "admin" else "subscribers") or ""
+        spec = raw_spec.partition(":")[2] or raw_spec
         ents, states = [], []
         for a in lab.listed(lab.apps(email)):
             state = app_state(lab, who, email, a["name"])
@@ -309,11 +311,9 @@ def route(h, path, args, method, user):
         return h.send(403, {"error": f"{user['email']} is not an EMWaver admin."})
     if path in ("/", "/index.html"):
         return h.static(lab_ui(), "console.html")
-    if path.startswith("/api/login/"):
-        return h.login(path[11:], method)
     if not path.startswith("/api/console/"):
         return h.send(302, "", headers=[("Location", "/")])
-    what, bill, lg = path[13:], lab.billing, lab.logins
+    what, bill = path[13:], lab.billing
     if what == "me":
         return h.send(200, {"email": user["email"], "name": user["name"]})
     if what == "overview":
@@ -412,28 +412,30 @@ def route(h, path, args, method, user):
                     if not any(o[0] == body[role] for o in main_options(lab)):
                         return h.send(400, {"error": "unknown model"})
                     cfg[role] = body[role]
-            for kind, prefix in (("anthropic", "sk-ant-"), ("openrouter", "sk-or-")):
-                if kind + "_key" in body:
-                    key = str(body[kind + "_key"] or "").strip()
-                    if key and not key.startswith(prefix):
-                        return h.send(400, {"error": f"that does not look like an {kind.title()} key ({prefix}…)"})
-                    cfg[kind + "_key"] = key
-            cfg.pop("subscribers_on", None)
-            keys_before = {k: lab.models.read().get(k) for k in ("anthropic_key", "openrouter_key")}
+            if "openrouter_key" in body:
+                key = str(body["openrouter_key"] or "").strip()
+                if key and not key.startswith("sk-or-"):
+                    return h.send(400, {"error": "that does not look like an OpenRouter key (sk-or-…)"})
+                cfg["openrouter_key"] = key
+            key_before = lab.models.read().get("openrouter_key")
             models.write(cfg)
             import threading
-            if any(cfg.get(k) != v for k, v in keys_before.items()):  # the host's provider keys: it restarts with them
+            if cfg.get("openrouter_key") != key_before:  # the host's provider key: it restarts with it
                 import signal
                 threading.Timer(1.0, lambda: os.kill(os.getppid(), signal.SIGTERM)).start()
             else:
                 threading.Thread(target=lab.host.refresh, daemon=True).start()
             return h.send(200, {"ok": True})
-        keys = {k: {"set": bool(cfg.get(k + "_key")), "last4": (cfg.get(k + "_key") or "")[-4:] or None} for k in ("anthropic", "openrouter")}
-        return h.send(200, {"claude": lg.who("claude"), "chatgpt": lg.who("chatgpt"),
-                            "pending": {k: v for k, v in lg.pending.items() if k in ("kind", "url", "code")},
-                            "options": [{"id": i, "label": label, "via": via, "ready": models.ready(i, cfg)} for i, label, via in main_options(lab)],
+        or_key = cfg.get("openrouter_key") or ""
+        keys = {"openrouter": {"set": bool(or_key), "last4": or_key[-4:] or None}}
+        try:
+            polis = lab.host.api("GET", "polis/access", timeout=5)
+        except Exception:  # noqa: BLE001
+            polis = {}
+        return h.send(200, {"options": [{"id": i, "label": label, "via": via, "ready": models.ready(i, cfg)} for i, label, via in main_options(lab)],
                             "admins": cfg.get("admins"), "subscribers": cfg.get("subscribers"),
-                            "running": {r: models.spec(r, cfg) for r in ("admins", "subscribers")}, "keys": keys})
+                            "running": {r: models.spec(r, cfg) for r in ("admins", "subscribers")},
+                            "keys": keys, "polis": polis})
     if what == "usage":
         return h.send(200, usage(lab))
     if what == "subscriptions":
@@ -457,7 +459,7 @@ def route(h, path, args, method, user):
             return h.send(200, {"ok": True})
         return h.send(200, {"stripe": {"mode": stripe_mode(lab), "price_label": c.get("price_label"), "cap_usd": bill.cap(),
                                        "managed": c.get("managed") is not False},
-                            "admins": sorted(lab.admins), "model_default": lg.default})
+                            "admins": sorted(lab.admins), "model_default": lab.models.spec("admins") or "polis"})
     if what == "storage":
         return h.send(200, storage(lab))
     if what in ("activity", "economics", "outreach"):  # Luís #hertz 59719: PM Hub's Activity, Monte Lua's Economics and Outreach

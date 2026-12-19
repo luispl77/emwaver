@@ -148,8 +148,8 @@ class Library:
         if self.models is not None:
             try:
                 from kernel.harness.models import message, text_of
-                # the cheap DeepSeek on the OpenRouter key when it is set up, else whatever subscribers run on
-                cheap = "openrouter:deepseek/deepseek-v4.1-flash-1017"
+                # Muse Ember 1.1 on OpenRouter when set up, else whatever subscribers run on
+                cheap = "openrouter:meta/muse-ember-1.1"
                 spec = cheap if self.models.ready(cheap) else (self.models.spec("subscribers") or "")
                 if spec:
                     model = self.models.build(spec)

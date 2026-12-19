@@ -6,7 +6,7 @@
 #   bwrap   its own view of the disk: /usr and /etc read-only, this repo read-only at /src/emwaver, the ARM
 #           toolchain and arduino-cli read-only (arduino-cli's cores and libraries are in $LAB_STATE/arduino), $LAB_STATE writable, no /home otherwise. One exception: lab/templates is
 #           writable, so a saved template lands in this working tree, where it is committed like any change.
-# Logins (Claude, ChatGPT) live in $LAB_STATE, inside the sandbox, by decision (Luís, #emwaver-queue 15567).
+# Model keys ($LAB_STATE/models.json: OpenRouter) live in $LAB_STATE, inside the sandbox.
 set -eu
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 STATE=${LAB_STATE:-$HOME/.continualmi/lab}

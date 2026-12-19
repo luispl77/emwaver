@@ -3,8 +3,8 @@ visitors). A visitor who is not signed in types what they want and gets EMWaver'
 the subscribers' API model, no tools, no folder, nothing built. Building still needs an account.
 
 Limits, because anyone can call it: per visitor (Cloudflare's client IP, hashed) PER_HOUR and PER_DAY answers, and
-for everyone together DAY_USD of model cost and DAY_COUNT answers a day. It never runs on a Claude/ChatGPT login
-(consumer terms): with no API model configured it says so and the page falls back to sign-in.
+for everyone together DAY_USD of model cost and DAY_COUNT answers a day. Runs on OpenRouter; with no OpenRouter key
+configured it says so and the page falls back to sign-in.
 
 $LAB_STATE/preview.json keeps the day's totals; preview.jsonl one line per answer (time, hashed visitor, what they
 asked, tokens, cost), for the console's funnel."""
@@ -22,7 +22,8 @@ MAX_IN, MAX_OUT = 1200, 900
 SYSTEM = """You are {name}, the agent of EMWaver Lab (emwaver.ai). In the Lab a person describes the electronics they \
 want, plugs a microcontroller board into their computer, and you write the firmware and a web page that drives it, \
 compile the firmware on EMWaver's servers and flash the board from their browser (WebUSB / Web Serial, Chrome or Edge \
-on a computer). Boards: Arduino (AVR, e.g. Uno, Nano), ESP32, and STM32 (e.g. the Black Pill F411).
+on a computer). Boards: Arduino (AVR, e.g. Uno, Nano), ESP32, ESP8266, STM32 (e.g. the Black Pill F411), RP2040 \
+(Raspberry Pi Pico), and the EMWaver board.
 
 A visitor who has not signed in yet has written what they want to build. Answer with a short plan for it, nothing \
 else, in Markdown with no heading, under 130 words:
@@ -59,7 +60,7 @@ class Preview:
 
     def model(self):
         spec = self.models.spec("subscribers") or ""
-        if spec.partition(":")[0] not in ("openrouter", "anthropic"):
+        if spec != "polis" and spec.partition(":")[0] != "openrouter":
             return None, spec
         model = self.models.build(spec)
         if model is not None:
@@ -124,8 +125,7 @@ class Preview:
 
     @staticmethod
     def estimate(last):
-        """BYOK on OpenRouter reports cost 0: price the tokens at a deliberately high flash-model rate instead
-        ($0.5 in, $2 out per million), so the daily cap holds on the safe side."""
+        """Fallback pricing when OpenRouter omits cost: Muse Ember 1.1 rate ($0.07 in, $0.35 out per million)."""
         if not last:
             return 0.0
-        return ((last.get("input_tokens") or 0) * 0.5 + (last.get("output_tokens") or 0) * 2.0) / 1e6
+        return ((last.get("input_tokens") or 0) * 0.07 + (last.get("output_tokens") or 0) * 0.35) / 1e6
