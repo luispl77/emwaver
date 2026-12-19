@@ -423,7 +423,8 @@ class ModelsConfig:
             kind, _, mid = (spec or "").partition(":")
             if kind != "openrouter" or not mid:
                 return None
-        return Chat(mid, OPENROUTER, key, {"HTTP-Referer": "https://emwaver.ai", "X-Title": "EMWaver"})
+        return Chat(mid, OPENROUTER, key, {"HTTP-Referer": "https://emwaver.ai", "X-Title": "EMWaver"},
+                    body={"usage": {"include": True}})
 
 
 class Lab:

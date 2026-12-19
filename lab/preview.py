@@ -17,7 +17,7 @@ import time
 
 PER_HOUR, PER_DAY = 4, 10
 DAY_USD, DAY_COUNT = 1.0, 400
-MAX_IN, MAX_OUT = 1200, 900
+MAX_IN, MAX_OUT = 1200, 4000
 
 SYSTEM = """You are {name}, the agent of EMWaver Lab (emwaver.ai). In the Lab a person describes the electronics they \
 want, plugs a microcontroller board into their computer, and you write the firmware and a web page that drives it, \

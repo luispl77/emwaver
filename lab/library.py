@@ -153,7 +153,7 @@ class Library:
                 spec = cheap if self.models.ready(cheap) else (self.models.spec("subscribers") or "")
                 if spec:
                     model = self.models.build(spec)
-                    model.max_out = 200
+                    model.max_out = 1500
                     model.tags = {"X-User": "library", "X-Feature": "library_category"}  # OpenRouter's Logs: who and what for
                     cats = "\n".join(f"{i}: {l}" for i, l, _ in CATEGORIES)
                     out = text_of(model.complete(PROMPT.format(cats=cats), [message("user", text)], []))
