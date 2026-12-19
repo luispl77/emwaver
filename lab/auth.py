@@ -1,7 +1,7 @@
-"""Sign-in with Firebase, like Monte Lua (Luís 28766/28775): /signin offers Continue with Google (the Firebase popup,
-project continualmi, where emwaver.ai is an authorized domain); the page posts the Google ID token to
-/api/auth/firebase, which checks it with Google (Identity Toolkit accounts:lookup) and sets the lab's own session
-cookie: email, name and picture, signed with an HMAC key kept in $LAB_STATE/session.key, for SESSION_DAYS.
+"""Sign-in with Firebase: /signin offers Continue with Google (Firebase popup where emwaver.ai is an authorized
+domain); the page posts the Google ID token to /api/auth/firebase, which verifies it with Google (Identity Toolkit
+accounts:lookup) and sets the lab's own session cookie: email, name and picture, signed with an HMAC key kept in
+$LAB_STATE/session.key, for SESSION_DAYS.
 
 Cloudflare Access's email code (/login) still works beside it, for the console and as the email fallback."""
 
@@ -17,7 +17,7 @@ import urllib.request
 
 COOKIE = "emw_id"
 SESSION_DAYS = 30
-# The continualmi Firebase project's web config: public by design (it ships in every Monte Lua page).
+# Public Firebase web client config (safe to ship to browsers; override via LAB_FIREBASE_* env vars).
 FIREBASE = {
     "apiKey": os.environ.get("LAB_FIREBASE_API_KEY", "AIzaSyCbilcl_yK0Qic5XkolZEM8nre3V2xpF_U"),
     "authDomain": os.environ.get("LAB_FIREBASE_AUTH_DOMAIN", "continualmi.firebaseapp.com"),

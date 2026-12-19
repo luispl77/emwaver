@@ -63,8 +63,26 @@ class Host:
     def agent_name(who):
         return ("emwaver-" + who)[:60]
 
+    @staticmethod
+    def app_agent_name(who, app):
+        h = hashlib.sha1(who.encode()).hexdigest()[:8]
+        slug = "".join(c for c in (app or "app").lower() if c.isalnum() or c == "-").strip("-") or "app"
+        return f"emwapp-{h}-{slug}"[:60]
+
     def who_of(self, agent):
-        return agent[len("emwaver-"):] if agent.startswith("emwaver-") else None
+        if agent.startswith("emwaver-"):
+            return agent[len("emwaver-"):]
+        if agent.startswith("emwapp-"):
+            # resolve owner from users/<who>/board_agents.json
+            for who in os.listdir(self.lab.users) if os.path.isdir(self.lab.users) else []:
+                p = os.path.join(self.lab.users, who, "board_agents.json")
+                try:
+                    with open(p, encoding="utf-8") as f:
+                        if agent in json.load(f).values():
+                            return who
+                except (OSError, ValueError):
+                    pass
+        return None
 
     # -- specs
 
@@ -158,6 +176,54 @@ class Host:
         self.put(name, self.person_spec(email))
         return name
 
+    def app_agent_spec(self, email, app):
+        """A dedicated side agent created for an individual app (works in parallel with the person's personal agent)."""
+        lab, who = self.lab, self.lab.who(email)
+        admin = email in lab.admins
+        role = "admins" if admin else "subscribers"
+        folder = lab.apps(email)
+        home = os.path.join(lab.users, who, "app-agents", app)
+        os.makedirs(os.path.join(home, "memory"), exist_ok=True)
+        if not os.path.isfile(os.path.join(home, "AGENTS.md")):
+            import shutil
+            shutil.copy2(os.path.join(self.lab_dir, "seed", "PERSON.md"), os.path.join(home, "AGENTS.md"))
+        personal = self.agent_name(who)
+        return {"folder": folder, "prompt": lab.pack["prompt.md"].replace("{name}", "EMWaver"),
+                "model": self.model_spec(role), "worker_model": self.worker_model_spec(role),
+                "final_post": True, "display": "EMWaver", **self.web(),
+                "talks_to": [personal, SUPPORT], "kernel_skills": [],
+                "entity": {"name": "EMWaver", "home": home, "memory": True, "skills": self.skills()},
+                "sandbox": {"policy": lab.policy(who, folder, home, admin)},
+                "tags": {"who": who, "app": app, "X-User": who, "X-Feature": "app-agent"}}
+
+    def ensure_app_agent(self, email, app):
+        """Register or update the dedicated side agent for `app`, ensuring the person's personal agent exists too."""
+        self.ensure(email)
+        name = self.app_agent_name(self.lab.who(email), app)
+        self.put(name, self.app_agent_spec(email, app))
+        return name
+
+    def ensure_personal(self, email):
+        """Provision the person's personal agent and personal chat board on sign-in."""
+        self.ensure(email)
+        return self.board(email, PERSONAL, PERSONAL_TITLE)
+
+    def _agent_map(self, email):
+        p = os.path.join(self.lab.users, self.lab.who(email), "board_agents.json")
+        try:
+            with open(p, encoding="utf-8") as f:
+                return p, json.load(f)
+        except (OSError, ValueError):
+            return p, {}
+
+    def agent_for(self, email, app=None):
+        """Which host agent owns `app`'s board: its dedicated app agent if it has one, else the person's personal agent."""
+        if app and app != PERSONAL:
+            _, am = self._agent_map(email)
+            if app in am:
+                return am[app]
+        return self.agent_name(self.lab.who(email))
+
     def ensure_support(self):
         if SUPPORT not in self.known:
             self.put(SUPPORT, self.support_spec())
@@ -169,7 +235,11 @@ class Host:
         for who in sorted(os.listdir(self.lab.users)):
             if self.lab.listed(os.path.join(self.lab.users, who, "apps")) or os.path.isdir(os.path.join(self.state, "agents", self.agent_name(who))):
                 try:
-                    self.ensure(self.lab.email_of(who))
+                    email = self.lab.email_of(who)
+                    self.ensure(email)
+                    _, am = self._agent_map(email)
+                    for app_name in sorted(am):
+                        self.ensure_app_agent(email, app_name)
                 except Exception as err:  # noqa: BLE001 - one person's spec never stops the rest
                     print(f"host: {who}: {err}", flush=True)
 
@@ -184,13 +254,21 @@ class Host:
             return p, {}
 
     def board(self, email, app, title=None):
-        """The app's board on the host (titled with the app's name, or `title`; the person and their EMWaver), made on
-        first use. The person's own chat with their EMWaver, about no one app, is the board kept under PERSONAL."""
+        """The app's board on the host. PERSONAL uses the person's own personal agent; each new app gets its own
+        dedicated side agent on creation (existing legacy boards keep their recorded agent)."""
         with self.lock:
             p, m = self._map(email)
             if app in m:
                 return m[app]
-            agent = self.ensure(email)
+            if app == PERSONAL:
+                agent = self.ensure(email)
+            else:
+                agent = self.ensure_app_agent(email, app)
+                ap, am = self._agent_map(email)
+                am[app] = agent
+                with open(ap + ".tmp", "w", encoding="utf-8") as f:
+                    json.dump(am, f)
+                os.replace(ap + ".tmp", ap)
             bid = self.api("POST", "boards", {"title": title or app, "people": [email], "agents": [agent]})["id"]
             m[app] = bid
             with open(p + ".tmp", "w", encoding="utf-8") as f:
@@ -225,10 +303,11 @@ class Host:
 
     ITEM_KEYS = ("kind", "text", "at", "name", "argsText", "words", "resultText", "status", "isError", "interim", "id")
 
-    def record(self, email, bid, since=0):
-        """What the person's EMWaver did in that app's chat (its turns there, the host's record of board `bid`, thread 0):
+    def record(self, email, bid, since=0, app=None):
+        """What the agent did in that chat (its turns there, the host's record of board `bid`, thread 0):
         tray=1 strips commands, outputs and file contents in the kernel itself (harness/record.py `tray`)."""
-        r = self.api("GET", f"agents/{self.agent_name(self.lab.who(email))}/record",
+        agent = self.agent_for(email, app)
+        r = self.api("GET", f"agents/{agent}/record",
                      query={"board": bid, "thread": 0, "tray": "1"})
         items = []
         for i in r.get("items") or []:
@@ -251,7 +330,7 @@ class Host:
         elsewhere = False
         if r.get("status") != "running" and not r.get("busy"):
             try:
-                a = self.api("GET", f"agents/{self.agent_name(self.lab.who(email))}") or {}
+                a = self.api("GET", f"agents/{agent}") or {}
                 elsewhere = bool(a.get("busy")) and (str(a.get("board")) != str(bid) or int(a.get("thread") or 0) != 0)
             except Exception:
                 elsewhere = False
@@ -260,9 +339,9 @@ class Host:
                 "live": "", "error": r.get("error") or "",
                 "line": line, "posting": posting, "elsewhere": elsewhere}
 
-    def stop(self, email, bid):
-        """Stop the person's EMWaver when its turn runs on board `bid`; False when it is not working there."""
-        name = self.agent_name(self.lab.who(email))
+    def stop(self, email, bid, app=None):
+        """Stop the agent when its turn runs on board `bid`; False when it is not working there."""
+        name = self.agent_for(email, app)
         working = (self.messages(bid) or {}).get("working")
         if not working:
             return False

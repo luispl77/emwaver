@@ -146,6 +146,9 @@ web/tsconfig.tsbuildinfo
 
 # Claude Code local agent state (memory, settings)
 .claude/
-!.claude/skills/
-!.claude/skills/**
 .vidwork/
+
+# Private agent runtime (supplied externally via KERNEL_DIR) and its compiled UI bundle
+lab/kernel
+lab/ui/os-ui/
+lab/os-ui/node_modules/

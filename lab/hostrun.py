@@ -17,6 +17,7 @@ import secrets
 import sys
 
 LAB = os.path.dirname(os.path.abspath(__file__))
+KERNEL_DIR = os.environ.get("KERNEL_DIR") or os.path.join(LAB, "kernel")
 state = os.environ["LAB_STATE"]
 key_path = os.path.join(state, "host.key")
 if not os.path.isfile(key_path):
@@ -51,6 +52,6 @@ with open(os.path.join(osdir, "shell.json"), "w") as f:
     json.dump({"serve": ["{python}", os.path.join(LAB, "main.py"), "--socket", "{socket}"]}, f)
 env.update({"KERNEL_OS_BOOT": "1", "KERNEL_SHELL_WORK": osdir, "KERNEL_OS_PYTHON": sys.executable, "HOST": "0.0.0.0",
             "LAB_KERNEL_STATE": os.path.join(state, "kernel"),
-            "PYTHONPATH": os.path.join(LAB, "kernel", "kernel")})
+            "PYTHONPATH": os.path.join(KERNEL_DIR, "kernel")})
 os.makedirs(env["LAB_KERNEL_STATE"], exist_ok=True)
 os.execve(sys.executable, [sys.executable, "-m", "kernel", env["LAB_KERNEL_STATE"], "--host", os.environ.get("LAB_PORT", "3470")], env)

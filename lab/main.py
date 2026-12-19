@@ -35,8 +35,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 LAB = os.path.dirname(os.path.abspath(__file__))
-# lab/kernel is the private-kernel repository at a release tag; the kernel itself is its kernel/ directory.
-sys.path.insert(0, os.path.join(LAB, "kernel", "kernel"))
+# KERNEL_DIR points to the private agent runtime checkout (not bundled in the public repo).
+KERNEL_DIR = os.environ.get("KERNEL_DIR") or os.path.join(LAB, "kernel")
+sys.path.insert(0, os.path.join(KERNEL_DIR, "kernel"))
 
 from kernel.harness.knowledge import Knowledge, load  # noqa: E402
 from kernel.harness.models import Chat, ModelError  # noqa: E402
@@ -57,10 +58,9 @@ PLACEHOLDER = ("<!doctype html><meta charset=utf-8><title>Building</title><body 
                "font:15px system-ui;display:grid;place-items:center;height:100vh;margin:0\">EMWaver is building this app.</body>")
 BOARD_HOSTS = ("board.emwaver.ai",)  # the boards that sign people in through emwaver.ai (/auth/sign-in, Luís #hertz 64739)
 SESSION = "emw_session"  # the verified Access JWT, re-set by /login on path / so every route sees it
-TEAM = os.environ.get("LAB_ACCESS_TEAM", "continualmi.cloudflareaccess.com")
+TEAM = os.environ.get("LAB_ACCESS_TEAM", "")
 AUD = os.environ.get("LAB_ACCESS_AUD", "")
-ADMINS = {e.strip().lower() for e in (os.environ.get("LAB_ADMINS") or os.environ.get("LAB_PEOPLE")
-                                      or "luis@continualmi.com,maarnotto@gmail.com,emwavers@gmail.com").split(",") if e.strip()}
+ADMINS = {e.strip().lower() for e in (os.environ.get("LAB_ADMINS") or os.environ.get("LAB_PEOPLE") or "").split(",") if e.strip()}
 MODEL = os.environ.get("LAB_MODEL", "meta/muse-ember-1.1")  # fallback model id; subscribers never see its name
 JAIL = os.path.join(LAB, "jail.sh")
 # Fallback pricing when a journal event lacks OpenRouter's exact `usd`: USD per million tokens (input, output) by
@@ -199,13 +199,49 @@ def form(params, prefix="", out=None):
 
 
 class Billing:
-    """The Lab subscription (docs/lab.md, "Subscription"): Stripe Checkout in subscription mode on Luis's personal
-    account, its webhook, the customer portal, and each subscriber's use against a monthly allowance. Off while
-    $LAB_STATE/billing.json is missing; scripts/stripe/setup-lab.mjs writes it. Selling waits on docs/store.md's gates.
-    A person's subscription is users/<who>/plan.json (from the webhook), their spend users/<who>/usage.json."""
+    """EMWaver Unlimited subscription: Stripe Checkout in multi-currency subscription mode, webhook, customer portal,
+    30-message free trial, and unlimited building for subscribers (with a quiet sliding-window anti-abuse guard).
+    Off while $LAB_STATE/billing.json is missing. Usage is still logged to usage.json for operator visibility."""
+
+    EURO_COUNTRIES = {
+        "AD", "AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR",
+        "IE", "IT", "LT", "LU", "LV", "MC", "MT", "NL", "PT", "SI", "SK", "SM", "VA",
+    }
+    DEFAULT_CURRENCY_LABELS = {
+        "usd": "$9.99 / month",
+        "eur": "€8.79 / month",
+        "gbp": "£7.59 / month",
+        "cad": "CA$13.99 / month",
+        "aud": "A$14.99 / month",
+    }
 
     def __init__(self, state, users):
         self.path, self.users, self.lock = os.path.join(state, "billing.json"), users, threading.Lock()
+        self._recent = {}  # email -> list[float] message timestamps for quiet anti-abuse rate limiting
+
+    def currency_for(self, headers=None):
+        """Pick buyer currency from Cloudflare country header (usd default, matching Stripe currency_options)."""
+        cc = (headers.get("CF-IPCountry") if headers else None) or ""
+        cc = cc.strip().upper()
+        if cc in self.EURO_COUNTRIES:
+            return "eur"
+        if cc == "GB":
+            return "gbp"
+        if cc == "CA":
+            return "cad"
+        if cc == "AU":
+            return "aud"
+        return "usd"
+
+    def price_label(self, headers=None):
+        c = self.config()
+        cur = self.currency_for(headers)
+        labels = c.get("currency_labels") or {}
+        if isinstance(labels, dict) and labels.get(cur):
+            return labels[cur]
+        if c.get("unlimited") is not False and cur in self.DEFAULT_CURRENCY_LABELS:
+            return self.DEFAULT_CURRENCY_LABELS[cur]
+        return c.get("price_label") or self.DEFAULT_CURRENCY_LABELS["usd"]
 
     def config(self):
         try:
@@ -266,10 +302,28 @@ class Billing:
     def cap(self):
         return float(self.config().get("cap_usd") or 12)
 
-    # The Free plan (Luís 29754): everyone signed in gets a one-time allowance to try it, measured like Plus's (API
-    # list prices); billing.json "free_usd" sets it. It never renews: what is left is free_usd minus all their use ever.
     def free_cap(self):
         return float(self.config().get("free_usd") or 1.0)
+
+    def trial_limit(self):
+        return int(self.config().get("trial_messages") or 30)
+
+    def trial_used(self, email):
+        p = self.read(email, "person.json")
+        carried = sum(int(v or 0) for v in (p.get("carried_messages") or {}).values())
+        return int(p.get("trial_messages") or 0) + carried
+
+    def record_message(self, email):
+        now = time.time()
+        with self.lock:
+            hist = [t for t in self._recent.get(email, []) if now - t < 3600]
+            hist.append(now)
+            self._recent[email] = hist
+            plan = self.plan(email)
+            if plan.get("status") not in LIVE:
+                p = self.read(email, "person.json")
+                p["trial_messages"] = int(p.get("trial_messages") or 0) + 1
+                self.write(email, "person.json", p)
 
     def lifetime(self, email):
         carried = sum(float(v or 0) for v in (self.read(email, "person.json").get("carried") or {}).values())  # a guest's use, signed in later (guests.py)
@@ -279,15 +333,25 @@ class Billing:
         return self.read(email, "plan.json")
 
     def refusal(self, email):
-        """Why this person cannot use the model now; None when they can."""
+        """Why this person cannot use the model now; None when they can, else (http_status, message)."""
         plan = self.plan(email)
+        now = time.time()
+        rate = int(self.config().get("rate_per_hour") or 60)
+        with self.lock:
+            recent = [t for t in self._recent.get(email, []) if now - t < 3600]
+            self._recent[email] = recent
+        if len(recent) >= rate:
+            return (429, "Please slow down a little before continuing.")
         if plan.get("status") not in LIVE:
-            if self.lifetime(email) < self.free_cap():
+            limit = self.trial_limit()
+            if self.trial_used(email) < limit:
                 return None
-            return "You have used your free EMWaver allowance. Upgrade to Plus to keep building."
+            return (402, f"You have used all {limit} free messages. Go Unlimited to keep building.")
+        if self.config().get("unlimited", True):
+            return None
         if self.spent(email) >= self.cap():
             renews = time.strftime("%-d %B", time.gmtime(plan["period_end"])) if plan.get("period_end") else "next month"
-            return f"You have used this month's EMWaver allowance. It renews on {renews}."
+            return (402, f"You have used this month's EMWaver allowance. It renews on {renews}.")
         return None
 
     def charge(self, email, model, usage, usd=None):
@@ -307,13 +371,15 @@ class Billing:
                 month[k] = month.get(k, 0) + v
             self.write(email, "usage.json", book)
 
-    def checkout(self, email, base, embedded=False):
-        """A Checkout Session for the plan: {"url"} for Stripe's hosted page, or with `embedded` (and a publishable key in
-        billing.json) {"clientSecret", "publishableKey"} for the form mounted in the page's plan modal, like Monte Lua."""
+    def checkout(self, email, base, embedded=False, currency=None):
+        """A Checkout Session for EMWaver Unlimited: {"url"} for Stripe's hosted page, or with `embedded`
+        (and a publishable key in billing.json) {"clientSecret", "publishableKey"} for the embedded modal."""
         c, plan = self.config(), self.plan(email)
         embedded = embedded and bool(c.get("publishable_key"))
+        cur = currency if currency in self.DEFAULT_CURRENCY_LABELS else None
         session = self.stripe("POST", "checkout/sessions", {
             "mode": "subscription", "line_items": [{"price": c["price"], "quantity": 1}],
+            **({"currency": cur} if cur and c.get("multi_currency", True) else {}),
             **({"customer": plan["customer"]} if plan.get("customer") else {"customer_email": email}),
             "client_reference_id": Lab.who(email), "metadata": {"email": email},
             "subscription_data": {"metadata": {"email": email}}, "allow_promotion_codes": True,
@@ -771,8 +837,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(302, "", headers=[("Location", path + "/")])
             web = lab.library.web(lib[1])
             return self.static(web, unquote(lib[2][1:])) if web else self.send(404, "not found")
-        if path == "/api/plans":  # public: whether the subscription is open, and its price
-            return self.send(200, {"open": lab.billing.open(), "price": lab.billing.config().get("price_label") if lab.billing.open() else None})
+        if path == "/api/plans":  # public: whether the subscription is open, and its localized price
+            return self.send(200, {
+                "open": lab.billing.open(),
+                "price": lab.billing.price_label(self.headers) if lab.billing.open() else None,
+                "currency": lab.billing.currency_for(self.headers),
+                "trial_messages": lab.billing.trial_limit(),
+                "unlimited": True,
+            })
         if path == "/api/preview" and method == "POST":  # public: a visitor's plan before sign-in, rate-limited (preview.py)
             b = self.body(1 << 16) or {}
             out = lab.preview.answer(self.headers, b.get("text"), b.get("board"))
@@ -804,6 +876,12 @@ class Handler(BaseHTTPRequestHandler):
                 if real:
                     guests.merge(lab, cur["email"], real)
                 extra = [("Set-Cookie", lab.sessions_auth.clear())]
+            real_email = lab.access.email(token)
+            if real_email and not guests.is_guest(real_email):
+                try:
+                    lab.host.ensure_personal(real_email)
+                except Exception as err:  # noqa: BLE001
+                    print(f"login personal agent {real_email}: {err}", flush=True)
             return self.send(302, "", headers=[("Location", back), ("Set-Cookie", f"{SESSION}={token}; Path=/; Max-Age="
                                                                 f"{max(0, int(payload.get('exp', 0) - time.time()))}; HttpOnly; Secure; SameSite=Lax"), *extra])
         if path == "/signin":  # the sign-in page (Luís 28775, Monte Lua's pattern): Google through Firebase, email code below
@@ -816,6 +894,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(401, {"error": "Google did not confirm that sign-in. Try again."})
             cur = lab.sessions_auth.from_headers(self.headers)
             moved = guests.merge(lab, cur["email"], who["email"]) if cur and guests.is_guest(cur["email"]) else []
+            try:
+                lab.host.ensure_personal(who["email"])
+            except Exception as err:  # noqa: BLE001
+                print(f"firebase personal agent {who['email']}: {err}", flush=True)
             token = lab.sessions_auth.mint(who["email"], who["name"], who["picture"])
             return self.send(200, {"ok": True, "email": who["email"], "moved": moved}, headers=[("Set-Cookie", lab.sessions_auth.cookie(token))])
         if path == "/api/auth/guest" and method == "POST":  # public: no account, a guest on the spot (guests.py)
@@ -889,20 +971,28 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"apps": apps, "templates": lab.listed(TEMPLATES)})
         admin, bill = user["role"] == "admin", lab.billing
         if path == "/api/me":
+            if not guests.is_guest(user["email"]):
+                try:
+                    lab.host.ensure_personal(user["email"])
+                except Exception as err:  # noqa: BLE001
+                    print(f"me personal agent {user['email']}: {err}", flush=True)
             plan = bill.plan(user["email"])
+            t_used, t_lim = bill.trial_used(user["email"]), bill.trial_limit()
             me = {"email": user["email"], "name": user["name"] or user["email"], "picture": user.get("picture") or "",
                   "title": TITLE, "agent": NAME, "signed_in": True, "guest": guests.is_guest(user["email"]),
                   "role": user["role"], "plan": None if admin else {
-                      "open": bill.open(user["email"]), "price": bill.config().get("price_label"), "status": plan.get("status"),
+                      "open": bill.open(user["email"]), "price": bill.price_label(self.headers),
+                      "currency": bill.currency_for(self.headers), "status": plan.get("status"),
                       "renews": plan.get("period_end"), "ending": plan.get("cancel_at_period_end", False),
-                      "used": min(1.0, round(bill.spent(user["email"]) / bill.cap(), 3)), "manage": bool(plan.get("customer")),
-                      "tier": "plus" if plan.get("status") in LIVE else "free",
-                      "free_used": min(1.0, round(bill.lifetime(user["email"]) / bill.free_cap(), 3))}}
-            if admin:  # unmetered, but the menu shows this month's use at API prices
+                      "manage": bool(plan.get("customer")),
+                      "tier": "unlimited" if plan.get("status") in LIVE else "free",
+                      "unlimited": True,
+                      "trial_used": t_used, "trial_limit": t_lim, "trial_remaining": max(0, t_lim - t_used),
+                      "free_used": min(1.0, round(t_used / max(1, t_lim), 3))}}
+            if admin:  # unmetered, menu shows this month's actual OpenRouter spend
                 me["spent_usd"] = round(bill.spent(user["email"]), 2)
-                me["used"] = round(bill.spent(user["email"]) / bill.cap(), 3)  # against a Plus month, for the bar
-            if admin:  # the model setup is the console's (console.emwaver.ai); the page only warns when there is none
-                me.update({"model": lab.models.spec("admins"), "console": "https://console.emwaver.ai/"})
+                me["model"] = lab.models.spec("admins")
+                me["console"] = "https://console.emwaver.ai/"
             return self.send(200, me)
         if path.startswith("/api/memory"):  # what their EMWaver knows about them: read it, rewrite About you, forget a note
             home = os.path.join(lab.users, lab.who(user["email"]), "agent")
@@ -923,7 +1013,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {"error": "subscriptions are not open yet" if not admin else "admins do not subscribe"})
             base = os.environ.get("LAB_URL", "https://emwaver.ai").rstrip("/")
             try:
-                out = (bill.checkout(user["email"], base, (self.body(4096) or {}).get("ui") == "embedded") if path.endswith("checkout")
+                out = (bill.checkout(user["email"], base, (self.body(4096) or {}).get("ui") == "embedded",
+                                     currency=bill.currency_for(self.headers)) if path.endswith("checkout")
                        else {"url": bill.portal(user["email"], base)})
             except (RuntimeError, KeyError, OSError) as err:
                 return self.send(502, {"error": str(err)})
@@ -931,9 +1022,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/templates/save" and not admin:
             return self.send(403, {"error": "admins only"})
         if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/post", "/api/library/use") and not admin:
-            why = bill.refusal(user["email"])
-            if why:
-                return self.send(402, {"error": why, "subscribe": user["role"] == "none", "open": bill.open(user["email"])})
+            denied = bill.refusal(user["email"])
+            if denied:
+                code, why = denied
+                return self.send(code, {"error": why, "subscribe": code == 402 and user["role"] == "none", "open": bill.open(user["email"])})
         if path in ("/api/apps/rename", "/api/apps/delete", "/api/apps/share") and method == "POST":  # people manage their apps (31082)
             body = self.body(8192) or {}
             name = str(body.get("app", ""))
@@ -974,6 +1066,8 @@ class Handler(BaseHTTPRequestHandler):
             name = lab.free_name(user["email"], first)
             bid = lab.create(user["email"], name, first[:60].rstrip("."), first[:200])
             lab.host.post(bid, user, text)
+            if not admin:
+                bill.record_message(user["email"])
             lab.visits.record("built", email=user["email"])
             return self.send(200, {"name": name})
         if path == "/api/library/use" and method == "POST":  # a library app copied into this person's apps
@@ -996,6 +1090,8 @@ class Handler(BaseHTTPRequestHandler):
             lab.library.used(slug)
             lab.host.post(bid, user, f"I added {entry['title']} from the library. Build its firmware (from "
                              f"{name}/fw/ and its README) so its page can flash it, then tell me what to wire and how to use it.")
+            if not admin:
+                bill.record_message(user["email"])
             return self.send(200, {"name": name})
         if path == "/api/apps/new" and method == "POST":
             body = self.body(4096) or {}
@@ -1010,6 +1106,8 @@ class Handler(BaseHTTPRequestHandler):
             bid = lab.create(user["email"], name, None, None, template)
             lab.host.post(bid, user, f"I started this app from the {source['title']} template. Build what "
                              f"it needs (its firmware, from {name}/fw/ and its README) so its page can flash it.")
+            if not admin:
+                bill.record_message(user["email"])
             return self.send(200, {"name": name})
         app = str(args.get("app") or "")
         if path in ("/api/messages", "/api/post", "/api/turns", "/api/stop") or path.startswith("/api/file/"):
@@ -1029,17 +1127,19 @@ class Handler(BaseHTTPRequestHandler):
             if not text and not uploads:
                 return self.send(400, {"error": "empty message"})
             mid = lab.host.post(bid, user, text, uploads)
+            if not admin:
+                bill.record_message(user["email"])
             if app == PERSONAL and body.get("home"):  # asked from Home: the funnel's "built" step, as Build was
                 lab.visits.record("built", email=user["email"])
             return self.send(200, {"id": mid})
-        if path == "/api/turns":  # the agent's work in this app's chat (Luís 30647, as Cbrettos): steps, thinking, live output
+        if path == "/api/turns":  # the agent's work in this chat: steps, thinking, live output
             try:
-                r = lab.host.record(user["email"], bid, int(args.get("since", 0) or 0))
+                r = lab.host.record(user["email"], bid, int(args.get("since", 0) or 0), app=app)
             except HostError as e:
                 return self.send(502, {"error": e.text[:300]})
             return self.send(200, r)
-        if path == "/api/stop" and method == "POST":  # Stop: the turn running in this app's chat, not one elsewhere
-            return self.send(200, {"stopped": lab.host.stop(user["email"], bid)})
+        if path == "/api/stop" and method == "POST":  # Stop: the turn running in this chat, not one elsewhere
+            return self.send(200, {"stopped": lab.host.stop(user["email"], bid, app=app)})
         if path == "/api/templates/save" and method == "POST":
             name = str((self.body(4096) or {}).get("app", ""))
             if not lab.describe(lab.apps(user["email"]), name):

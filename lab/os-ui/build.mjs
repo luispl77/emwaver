@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
+const KERNEL_DIR = process.env.KERNEL_DIR ? resolve(process.env.KERNEL_DIR) : resolve(ROOT, '../kernel');
 const OUT = resolve(ROOT, '../ui/os-ui');
 const watch = process.argv.includes('--watch');
 
@@ -44,8 +45,8 @@ const config = {
   target: ['es2022'],
   nodePaths: CANDIDATE_NODE_PATHS,
   alias: {
-    '@kernel/ui-react': resolve(ROOT, '../kernel/kernel/ui-react/src/index.js'),
-    '@kernel/ui-react/styles.css': resolve(ROOT, '../kernel/kernel/ui-react/src/styles/index.css'),
+    '@kernel/ui-react': resolve(KERNEL_DIR, 'kernel/ui-react/src/index.js'),
+    '@kernel/ui-react/styles.css': resolve(KERNEL_DIR, 'kernel/ui-react/src/styles/index.css'),
   },
   loader: {
     '.css': 'css',

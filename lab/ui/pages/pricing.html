@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pricing · EMWaver</title>
-<meta name="description" content="EMWaver is free to try; Plus is €20 / month. Describe the electronics you want; EMWaver writes the firmware and the web app and flashes your board from the browser.">
+<meta name="description" content="Try EMWaver free with 30 messages, then go Unlimited for $9.99 / month. Describe the electronics you want; EMWaver writes the firmware and web app and flashes your board from the browser.">
 <link rel="icon" href="/ui/logo.png">
 <link rel="stylesheet" href="/ui/pages/page.css">
 </head>
@@ -12,46 +12,49 @@
 <header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/">Build something</a></header>
 <main>
 <h1>Pricing</h1>
-<p class="lead">Try it free, then go Plus. Describe the electronics you want, plug in your board, and EMWaver writes the firmware and the app and flashes it from your browser.</p>
+<p class="lead">Try it free with 30 messages, then go Unlimited. Describe the electronics you want, plug in your board, and EMWaver writes the firmware and the app and flashes it from your browser.</p>
 
 <section class="plan">
-<div class="name">Free</div>
-<div class="price"><b>€0</b><span>to try it</span></div>
-<p>Sign in and build. No card needed.</p>
+<div class="name">Free trial</div>
+<div class="price"><b>$0</b><span>30 free messages</span></div>
+<p>Build right away. No card needed.</p>
 <ul>
 <li>EMWaver writes the firmware and the web app, and flashes your board from the browser</li>
-<li>A one-time usage allowance, enough for a few small projects</li>
-<li>Your apps stay yours when it runs out</li>
+<li>30 one-time free messages, enough to build and flash several real projects</li>
+<li>Your apps stay yours when the trial ends</li>
 </ul>
-<a class="cta" href="/login?next=%2F">Sign in and build</a>
+<a class="cta" href="/">Start building free</a>
 </section>
 
 <section class="plan" style="margin-top:0;border-top:0">
-<div class="name">Plus</div>
-<div class="price"><b>€20</b><span>per month, VAT included where it applies</span></div>
-<p>Billed monthly. Cancel any time.</p>
+<div class="name">Unlimited</div>
+<div class="price"><b id="planAmt">$9.99</b><span id="planUnit">per month, VAT included where it applies</span></div>
+<p>Billed monthly. Cancel any time. Local pricing in USD ($9.99), EUR (€8.79), GBP (£7.59), CAD (CA$13.99), and AUD (A$14.99).</p>
 <ul>
-<li>EMWaver, the agent that writes your firmware and the web app that drives it</li>
+<li>Unlimited building — EMWaver writes your firmware and the web app that drives it</li>
 <li>Builds for Arduino (AVR), ESP32, ESP8266, STM32, Raspberry Pi Pico and EMWaver boards, compiled on our servers</li>
-<li>Flashing and a serial console from your browser over WebUSB and Web Serial, no installs</li>
+<li>Flashing and a serial console from your browser over WebUSB, Web Serial and Web MIDI, no installs</li>
 <li>Unlimited apps, each with its own chat and history</li>
-<li>A monthly usage allowance that covers regular building (see below)</li>
+<li>No monthly usage cap or credit counter</li>
 <li>Your code is yours: download it or keep building on it</li>
 </ul>
-<a class="cta" href="/login?next=%2F%23subscribe">Sign in and upgrade</a>
-<p class="fine">By subscribing you agree to the <a href="/terms">EMWaver Lab terms</a> and the <a href="/privacy">privacy policy</a>. Payment is handled by Link (Stripe) as merchant of record.</p>
+<a class="cta" href="/login?next=%2F%23subscribe">Go Unlimited</a>
+<p class="fine">By subscribing you agree to the <a href="/terms">EMWaver terms</a> and the <a href="/privacy">privacy policy</a>. Payment is handled by Link (Stripe) as merchant of record.</p>
 </section>
 
 <h2>Questions</h2>
 <dl>
-<dt>What are the allowances?</dt>
-<dd>Free includes a one-time amount of agent work to try EMWaver; it does not renew. Plus includes a fixed amount of agent work per month. It covers regular use: many apps and many rounds of changes. The account menu shows how much of your allowance you have used. If you use it all, the agent pauses until your next billing month starts; your apps, pages and firmware keep working.</dd>
+<dt>How does the free trial work?</dt>
+<dd>Every account starts with 30 one-time free messages to try EMWaver — no credit card required. The account menu shows how many free messages you have left. When they run out, your apps, pages and firmware keep working, and subscribing to Unlimited lets you keep building.</dd>
+
+<dt>Is Unlimited really unlimited?</dt>
+<dd>Yes. There is no monthly credit meter or dollar cap for normal human building. We only keep a quiet anti-abuse rate limit against automated scraping or runaway scripts.</dd>
 
 <dt>Can I cancel?</dt>
-<dd>Yes, at any time, from Settings → Manage billing. You keep access until the end of the month you have paid for, and you are not charged again.</dd>
+<dd>Yes, at any time, from your account menu → Manage billing. You keep access until the end of the month you have paid for, and you are not charged again.</dd>
 
 <dt>Refunds</dt>
-<dd>If you are not happy within 14 days of your first payment, email <a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20refund">support@emwaver.ai</a> and we refund it in full. After that, cancelling stops the next charge. The full rules are in the <a href="/terms">Lab terms</a>.</dd>
+<dd>If you are not happy within 14 days of your first payment, email <a href="mailto:support@emwaver.ai?subject=EMWaver%20refund">support@emwaver.ai</a> and we refund it in full. After that, cancelling stops the next charge. The full rules are in the <a href="/terms">terms</a>.</dd>
 
 <dt>Who charges my card?</dt>
 <dd>Payments are processed by Link, Stripe’s checkout, as the reseller and merchant of record. Your card statement shows the charge and your receipts and VAT invoices come from them. The price includes VAT where it applies.</dd>
@@ -61,5 +64,13 @@
 </dl>
 </main>
 <footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
+<script>
+fetch('/api/plans').then(r=>r.ok?r.json():null).then(p=>{
+  if(!p||!p.price)return;
+  const parts=String(p.price).split('/');
+  const amt=document.getElementById('planAmt');
+  if(amt&&parts[0])amt.textContent=parts[0].trim();
+}).catch(()=>{});
+</script>
 </body>
 </html>

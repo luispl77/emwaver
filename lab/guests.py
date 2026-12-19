@@ -81,12 +81,17 @@ def merge(lab, guest, real):
             continue
     bill = lab.billing
     used = bill.lifetime(guest)
-    if used > 0:  # person.json `carried`: counts in lifetime (the free allowance), never in a Plus month or the console's spend
+    msgs = bill.trial_used(guest)
+    if used > 0 or msgs > 0:  # person.json `carried`/`carried_messages`: counts in the free trial, never in a paid plan
         with bill.lock:
             p = bill.read(real, "person.json")
             carried = dict(p.get("carried") or {})
-            carried[lab.who(guest)] = round(used, 4)
-            bill.write(real, "person.json", {**p, "carried": carried})
+            carried_msgs = dict(p.get("carried_messages") or {})
+            if used > 0:
+                carried[lab.who(guest)] = round(used, 4)
+            if msgs > 0:
+                carried_msgs[lab.who(guest)] = int(msgs)
+            bill.write(real, "person.json", {**p, "carried": carried, "carried_messages": carried_msgs})
     person = bill.read(guest, "person.json")
     bill.write(guest, "person.json", {**person, "merged_into": real, "merged": int(time.time())})
     return moved

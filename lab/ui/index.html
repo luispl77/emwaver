@@ -79,7 +79,7 @@ body[data-auth="out"] #appPane{display:flex!important;padding:0}
 .usage i{display:block;height:100%;background:var(--aqua);border-radius:3px}
 .usage.full i{background:var(--copper)}
 #who{color:var(--ink);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:16vw}
-/* account pill + dropdown (Monte Lua's pattern) */
+/* account pill + dropdown */
 #acct{position:relative}
 body[data-auth="out"] #acct{display:none}
 #acctBtn{display:flex;align-items:center;gap:8px;background:none;border:1px solid transparent;border-radius:999px;padding:3px 10px 3px 3px;cursor:pointer;color:var(--ink)}
@@ -141,7 +141,7 @@ body[data-view="app"] #home{display:none}
 body[data-view="app"] #frameWrap{display:block}
 
 /* arrival: the page before a build. One focal point, one panel, quiet links (claude.ai as the reference) */
-/* Home is a title screen, Monte Lua's layout (Luís 27745/27746): the film fills the screen and keeps playing, the
+/* Home is a title screen: the film fills the screen and keeps playing, the
    question sits in the open middle, and every control docks at the bottom. Nothing to scroll past. */
 #home{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 clamp(16px,4vw,48px) max(12px,env(safe-area-inset-bottom))}
 /* Home is the landing page (5 Dec 2026): its layout and both themes are in /ui/landing/landing.css */
@@ -476,7 +476,7 @@ body[data-view="home"] #chatToggle,body[data-auth="out"] #chatToggle{display:non
 #modal{background:var(--paper2);border:1px solid var(--line);border-radius:14px;width:min(520px,100%);max-height:100%;overflow-y:auto;padding:18px}
 #modal h2{margin:0;font-size:17px}
 #modal .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-/* the plan modal (Luís 28826, Monte Lua's checkout): what you get and the price, Continue, then Stripe's embedded
+/* the plan modal: what you get and the price, Continue, then Stripe's embedded
    checkout mounted in the same modal. Flat inside: space and hairlines, no card in the card. */
 #modal.plan{width:min(500px,100%);padding:22px 24px 20px}
 #modal.plan.pay{width:min(560px,100%);padding:18px 14px 14px}
@@ -616,7 +616,7 @@ body.collapsed #appPane{padding-right:0}
 .md th{background:none;color:var(--inkDim);font-weight:500}
 #working{border-top:0;padding:4px 18px}
 #composer{border-top:0;padding:4px 14px 14px}
-/* the kernel's own composer (kit/kernel-composer.js), in the Lab's dark theme */
+/* composer dark theme overrides */
 #kcomp{--ku-surface:#121927;--ku-surface-2:rgba(255,255,255,.05);--ku-line:var(--line);--ku-line-2:rgba(232,238,246,.16);
   --ku-text:var(--ink);--ku-text-2:var(--inkDim);--ku-text-quiet:var(--inkDim);--ku-text-faint:var(--inkFade);--ku-bright:#fff;
   --ku-accent:var(--aqua);--ku-on-accent:#fff;--ku-bad:var(--danger);--ku-void:#000;--ku-sans:var(--sans);--ku-hover:rgba(255,255,255,.06)}
@@ -631,7 +631,7 @@ body.collapsed #appPane{padding-right:0}
   #composer{padding:4px 10px 10px}
 }
 
-/* the chat's conveniences (Luís 30647, Cbrettos's chat as the reference for behaviour): the agent's steps between the
+/* workspace chat helpers */
    messages, Thinking…, Stop, a failed turn as a card, copy, code blocks, jump to latest, the board's state in the head */
 #boardHead{gap:6px;min-height:48px}
 #boardHead .micro{flex:0 4 auto;min-width:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
@@ -693,13 +693,13 @@ body.collapsed #appPane{padding-right:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 .thinking{display:flex;align-items:center;gap:9px;color:var(--inkDim);font-size:13.5px;margin-top:-6px}
 .thinking.err{color:var(--danger)}
-/* the answer's dots after a send (kit kernel-ui.css .cdots) */
+/* typing indicator dots */
 .cdots{display:inline-flex;gap:5px;padding:8px 0 4px}
 .cdots i{width:7px;height:7px;border-radius:50%;background:var(--inkFade);animation:cdots 1.2s ease-in-out infinite}
 .cdots i:nth-child(2){animation-delay:.15s}
 .cdots i:nth-child(3){animation-delay:.3s}
 @keyframes cdots{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
-/* the person's message the agent works on: the kit's glow (kernel-ui.css:63-69), a steady ring with reduced motion */
+/* active message ring */
 .row.human .bubble{--accent:var(--aqua)}
 .row.human .bubble.glow{animation:cglow 2.4s ease-in-out infinite}
 @keyframes cglow{
@@ -837,7 +837,7 @@ body.collapsed #appPane{padding-right:0}
 @media (min-width:900px){#fv .narrow{display:none}}
 
 
-/* consent screen (Luís 27989, Monte Lua's IntroScreen): what EMWaver is at a glance, educational use only, I agree.
+/* consent screen: what EMWaver is at a glance, educational use only, I agree.
    On every arrival (Luís 28320); the page under it is already loaded, so nothing waits on the click. */
 #consent{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:2rem;overflow-y:auto;background:#060809}
 #consent[hidden]{display:none}
@@ -846,6 +846,9 @@ body.collapsed #appPane{padding-right:0}
   color:var(--inkDim);font-size:12.5px;line-height:1.45}
 @media (min-width:1100px){#eduNote{left:auto;right:16px;top:auto;bottom:16px;transform:none;width:300px;align-items:flex-end;flex-direction:column}}
 #eduNote[hidden],body[data-view="app"] #eduNote{display:none}
+body[data-personal="1"] #appPane,body[data-personal="1"] #grip,body[data-personal="1"] #tabs,body[data-personal="1"] #chatToggle,body[data-personal="1"] #appBar,body[data-personal="1"] #reopen{display:none!important}
+body[data-personal="1"] #main{display:flex!important;justify-content:center;background:var(--bg)}
+body[data-personal="1"] #agentUiRoot{display:flex!important;flex:1 1 auto;width:100%!important;max-width:920px;min-width:0;border-left:1px solid var(--line);border-right:1px solid var(--line)}
 #eduNote span{flex:1}
 #eduNote button{flex:none;border:1px solid rgba(31,168,255,.55);border-radius:999px;padding:4px 14px;background:none;color:#eaf8ff;font:inherit;cursor:pointer}
 #consent .cbg{position:fixed;inset:-40px;background:url(/ui/bg-poster.jpg) center/cover;filter:blur(18px) saturate(.8) brightness(.45);pointer-events:none}
@@ -906,6 +909,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
+  <button type="button" class="btn sm" id="agentBtn" title="Chat with your personal EMWaver agent" hidden>Agent</button>
   <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Your apps and ready-made ones"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Library</button>
   <nav id="topApps" aria-label="Recent apps" hidden></nav>
   <span id="appTitle"></span>
@@ -1261,6 +1265,7 @@ function setAuth(v,msg){
 function applyAuthUI(){
   const out=signedIn===false,a=agentName();
   document.querySelectorAll('.agentName').forEach(e=>e.textContent=a);
+  const ab=$('#agentBtn');if(ab)ab.hidden=!(signedIn===true&&me&&!me.guest);
   if(typeof syncAgentUI==='function')syncAgentUI();
   if($('#buildBtn').textContent!=='Starting…')$('#buildBtn').textContent='Build';
   $('#buildHint').textContent=(out?'No account needed. ':'')+'Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.';
@@ -1527,7 +1532,7 @@ let appsTimer=null;
 function refreshApps(){clearTimeout(appsTimer);appsTimer=setTimeout(loadApps,250);}
 setInterval(()=>{if(document.body.dataset.view==='home'&&!document.hidden)loadApps();},60000);
 
-// Your apps opens over the film, like Monte Lua's Collection; picking one closes it
+// Your apps opens over the film; picking one closes it
 
 $('#appsDlg').addEventListener('click',e=>{
   const t=e.target;
@@ -1853,7 +1858,7 @@ function frameFresh(){
   const n=$('#appUpdated');if(n){n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>{n.hidden=true;},6000);}
 }
 function openApp(name,fromNew){
-  if(!NAME_RE.test(name))return goHome(true);
+  if(name!=='_me'&&!NAME_RE.test(name))return goHome(true);
   const target='#app='+name;
   if(location.hash!==target){history.pushState(null,'',location.pathname+location.search+target);}
   route(fromNew);
@@ -1866,16 +1871,25 @@ function route(keepNotice){
   const lm=/^#lib=([a-z0-9][a-z0-9-]{0,39})$/.exec(location.hash);
   if(lm){if(!(curLib===lm[1]&&document.body.dataset.lib))showLibApp(lm[1]);return;}
   if(document.body.dataset.lib){delete document.body.dataset.lib;curLib='';dropFrame();}
-  const m=/^#app=([a-z0-9-]{1,40})$/.exec(location.hash);
+  const m=/^#app=(_me|[a-z0-9-]{1,40})$/.exec(location.hash);
   const name=m?m[1]:null;
-  // signed out, a link into an app: Home first (consent, the film), with a banner to sign in and open it (Luís 29179)
-  if(name&&signedIn===false){history.replaceState(null,'',location.pathname+location.search);showBanner('Sign in to open this app.','Sign in','/#app='+name);route();return;}
+  // signed out, a link into an app: Home first (consent, the film), with a banner to sign in and open it
+  if(name&&signedIn===false){history.replaceState(null,'',location.pathname+location.search);showBanner('Sign in to open this chat.','Sign in','/#app='+name);route();return;}
   if(name===curApp&&document.body.dataset.view===(name?'app':'home'))return;
   if(!keepNotice)setNotice('');
   curApp=name;renderTopApps();
-  if(name)['#appsDlg','#libDlg'].forEach(q=>{const d=$(q);if(d&&d.open)d.close();});   // a link into an app lands in it, not under a sheet
+  if(name)['#appsDlg','#libDlg'].forEach(q=>{const d=$(q);if(d&&d.open)d.close();});
   if(typeof syncAgentUI==='function')syncAgentUI();
-  if(name){
+  const ab=$('#agentBtn');if(ab)ab.classList.toggle('on',name==='_me');
+  if(name==='_me'){
+    document.body.dataset.view='app';
+    document.body.dataset.personal='1';
+    $('#homeBtn').classList.remove('on');
+    $('#appLabel').textContent='EMWaver';
+    setTab('board');
+    dropFrame();
+  }else if(name){
+    delete document.body.dataset.personal;
     document.body.dataset.view='app';
     $('#homeBtn').classList.remove('on');
     $('#appLabel').textContent='App';
@@ -1885,6 +1899,7 @@ function route(keepNotice){
     showFrame(name);
     if(!appsLoaded||!appBy(name))loadApps();
   }else{
+    delete document.body.dataset.personal;
     document.body.dataset.view='home';
     $('#homeBtn').classList.add('on');
     $('#appLabel').textContent='Home';
@@ -1896,6 +1911,7 @@ function route(keepNotice){
 window.addEventListener('hashchange',()=>route());
 window.addEventListener('popstate',()=>route());
 $('#homeBtn').onclick=()=>{setTab('app');if(document.body.dataset.view!=='home')goHome();else{loadApps();scrollTo(0,0);}};
+if($('#agentBtn'))$('#agentBtn').onclick=()=>openApp('_me');
 // the logo is the way Home (Luís #hertz 59006: the Home button only repeated it); signed in it goes without a reload
 $('#top .brand').addEventListener('click',e=>{if(signedIn&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();$('#homeBtn').click();}});
 $('#reload').onclick=()=>{if(curApp)showFrame(curApp);};
@@ -2109,11 +2125,11 @@ function syncAgentUI(){
   if(!host||!window.EmwaverAgentUI)return;
   const props={
     app:curApp||'',
-    appTitle:curApp?appTitle(curApp):'',
+    appTitle:curApp==='_me'?'Personal agent':curApp?appTitle(curApp):'',
     signedIn:signedIn===true,
     me,
     agentName:agentName(),
-    onAgentMessage:()=>refreshApps(),
+    onAgentMessage:()=>{refreshApps();if(me&&!isAdmin())loadMe().catch(()=>{});},
     onAuthError:()=>{if(signedIn===true)setAuth(false,'Your session ended. Sign in again.');},
     onPlanError:msg=>{if(me)loadMe().catch(()=>{});openPlan(msg||'Subscription required');},
   };
@@ -2270,20 +2286,20 @@ function closePlan(){if(planCheckout){try{planCheckout.destroy();}catch(e){}plan
 function openPlan(note){
   if(!me){signIn('/#subscribe');return;}
   acctOpen(false);modalOpen=true;$('#modalBg').classList.add('on');modal.className='plan';
-  const p=me.plan||{},live=['active','trialing','past_due'].includes(p.status),price=(p.price||'€20 / month').split('/');
-  let h='<div class="pl-head"><div class="pl-mark"><img src="/ui/logo.png" alt=""><div><div class="pl-kick">'+(live?'Your plan':'Upgrade')+'</div><h2>EMWaver Plus</h2></div></div>'+
+  const p=me.plan||{},live=['active','trialing','past_due'].includes(p.status),price=(p.price||'$9.99 / month').split('/');
+  let h='<div class="pl-head"><div class="pl-mark"><img src="/ui/logo.png" alt=""><div><div class="pl-kick">'+(live?'Your plan':'Go Unlimited')+'</div><h2>EMWaver Unlimited</h2></div></div>'+
     '<button class="pl-x" id="plX" aria-label="Close">'+X_SVG+'</button></div>';
   if(note)h+='<p class="pl-msg" style="margin:0 0 12px">'+esc(note)+'</p>';
   h+='<div class="pl-price"><b>'+esc(price[0].trim())+'</b><span>/ '+esc((price[1]||'month').trim())+'</span></div><div class="pl-vat">VAT included where it applies</div>'+
-    '<ul class="pl-list"><li>'+esc(agentName())+' writes your firmware and the web app that drives it</li><li>Apps for your EMWaver board: 433 MHz radio, infrared and GPIO, compiled on our servers</li><li>Every app explained: what the signal is and how it works</li>'+
-    '<li>Flash and talk to your board from the browser, nothing to install</li><li>Unlimited apps, each with its own chat and history</li><li>A monthly allowance that covers regular building, renewed every month</li></ul>'+
+    '<ul class="pl-list"><li>Unlimited building — '+esc(agentName())+' writes your firmware and the web app that drives it</li><li>Arduino (AVR), ESP32, ESP8266, STM32, Raspberry Pi Pico and EMWaver boards, compiled on our servers</li><li>Every app explained: what the circuit and signal do and how it works</li>'+
+    '<li>Flash and talk to your board from the browser over WebUSB, Web Serial and Web MIDI, nothing to install</li><li>Unlimited apps, each with its own chat and history</li></ul>'+
     '<div class="pl-facts"><span>Billed monthly</span><span>Cancel any time</span><span>14-day refund</span></div>';
   const why=isAdmin()?'You are an admin: you build without a plan.':live?'':!p.open?'Subscriptions open soon. Early access is by invitation.':'';
-  if(live)h+='<p class="pl-msg">'+(p.status==='past_due'?'Your last payment did not go through.':p.ending?'Subscribed until '+new Date(p.renews*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'})+'. It will not renew.':'You are subscribed.')+' This month: '+Math.round((p.used||0)*100)+'% of your allowance used.</p>';
+  if(live)h+='<p class="pl-msg">'+(p.status==='past_due'?'Your last payment did not go through.':p.ending?'Subscribed until '+new Date(p.renews*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'})+'. It will not renew.':'You have EMWaver Unlimited'+(p.renews?'. Renews on '+new Date(p.renews*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'})+'.':'.'))+'</p>';
   else h+='<p class="pl-note">By continuing you agree to the <a href="/terms" target="_blank">terms</a> and the <a href="/privacy" target="_blank">privacy policy</a>, and ask us to start the service straight away. Payment is handled by Link (Stripe) as merchant of record.</p>';
   if(why)h+='<p class="pl-msg">'+esc(why)+(!p.open&&!isAdmin()?' <a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">Ask for access</a>':'')+'</p>';
   h+='<p class="pl-err" id="plErr" hidden></p><div class="pl-act"><button class="btn" id="plCancel">'+(live?'Close':'Cancel')+'</button>'+
-    (live&&p.manage?'<button class="btn primary" id="plMan">Manage billing</button>':live?'':'<button class="btn primary" id="plGo"'+(why?' disabled':'')+'>Continue</button>')+'</div>';
+    (live&&p.manage?'<button class="btn primary" id="plMan">Manage billing</button>':live?'':'<button class="btn primary" id="plGo"'+(why?' disabled':'')+'>Go Unlimited</button>')+'</div>';
   modal.innerHTML=h;
   $('#plX').onclick=closePlan;$('#plCancel').onclick=closePlan;
   const err=m=>{const e=$('#plErr');e.textContent=m;e.hidden=!m;};
@@ -2294,7 +2310,7 @@ function openPlan(note){
       const r=await jpost('/api/billing/checkout',{ui:'embedded'});
       if(!r.clientSecret){location.href=r.url;return;}
       await payStep(r);
-    }catch(e){b.disabled=false;b.textContent='Continue';err(e.message);}
+    }catch(e){b.disabled=false;b.textContent='Go Unlimited';err(e.message);}
   };
 }
 function loadStripe(){return window.Stripe?Promise.resolve(window.Stripe):new Promise((ok,no)=>{const s=document.createElement('script');
@@ -2310,35 +2326,33 @@ async function payStep(r){
   $('#plPay').innerHTML='';planCheckout.mount('#plPay');
 }
 
-/* the account menu (Luís 28766/28775, Monte Lua's pattern): avatar and name top right, a dropdown with the plan,
-   this month's allowance, billing and sign out. Replaces the Settings button. */
+/* the account menu: avatar and name top right, dropdown with plan status, free-trial bar, billing and sign out. */
 const initial=()=>((me&&(me.name||me.email))||'?').trim()[0].toUpperCase();
 function acctOpen(on){const m=$('#acctMenu');m.hidden=!on;$('#acctBtn').setAttribute('aria-expanded',on?'true':'false');if(on)renderAcct();}
 $('#acctBtn').onclick=e=>{e.stopPropagation();acctOpen($('#acctMenu').hidden);};
 document.addEventListener('mousedown',e=>{if(!$('#acctMenu').hidden&&!$('#acct').contains(e.target))acctOpen(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#acctMenu').hidden)acctOpen(false);});
 function renderAcct(){
-  // variant A (Luís 29764/29777): avatar + name with the plan as a pill, one glowing meter, Upgrade the only bright button
   if(!me)return;
   const p=me.plan||{},live=['active','trialing','past_due'].includes(p.status),m=$('#acctMenu');
   const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'});
-  const pill=isAdmin()?['Admin','']:live?[p.status==='past_due'?'Plus · payment due':p.ending?'Plus · ending':'Plus','on']:['Free',''];
+  const pill=isAdmin()?['Admin','']:live?[p.status==='past_due'?'Unlimited · payment due':p.ending?'Unlimited · ending':'Unlimited','on']:['Free',''];
   let h='<div class="am-head"><span class="am-av" id="amAv"></span><div class="am-id"><div class="am-name">'+esc(me.name||me.email)+'</div>'+
     '<div class="am-mail">'+esc(me.guest?'No account yet':me.email||'')+'</div></div><span class="am-pill '+pill[1]+'">'+pill[0]+'</span></div>';
-  // the bar shows what is LEFT (Luís 29789) and changes colour as it goes down (29790): aqua above half, amber to a fifth, red below
-  const meter=(label,frac,note)=>{const left=Math.max(0,100-Math.round((frac||0)*100)),lv=left>50?'':left>20?' mid':' low';
-    return '<div class="am-row am-meta"><span>'+label+'</span><span class="am-left'+lv+'">'+left+'% left</span></div>'+
-    '<div class="am-bar'+lv+'"><i style="width:'+(left>0?Math.max(2,left):0)+'%"></i></div>'+(note?'<div class="am-note">'+note+'</div>':'');};
+  const trialBar=(rem,lim,note)=>{const pct=Math.max(0,Math.min(100,Math.round((rem/Math.max(1,lim))*100))),lv=pct>50?'':pct>20?' mid':' low';
+    return '<div class="am-row am-meta"><span>Free trial</span><span class="am-left'+lv+'">'+rem+' of '+lim+' left</span></div>'+
+    '<div class="am-bar'+lv+'"><i style="width:'+(rem>0?Math.max(3,pct):0)+'%"></i></div>'+(note?'<div class="am-note">'+note+'</div>':'');};
   h+='<div class="am-sec">';
-  if(isAdmin())h+=meter('This month',me.used,'$'+(me.spent_usd||0).toFixed(2)+' of model use · unmetered');
-  else if(live)h+=meter('This month',p.used,p.ending?'Ends '+day(p.renews):p.renews?'Resets '+day(p.renews):'');
+  if(isAdmin())h+='<div class="am-note">Unlimited · $'+(me.spent_usd||0).toFixed(2)+' model use this month</div>';
+  else if(live)h+='<div class="am-note">'+(p.status==='past_due'?'Payment failed — update your card in billing.':p.ending?'Unlimited until '+day(p.renews):p.renews?'Unlimited building · Renews '+day(p.renews):'Unlimited building')+'</div>';
   else{
-    const out=(p.free_used||0)>=1;
-    h+=meter('Free usage',p.free_used,out?'Used up. Plus keeps you building.':'');
-    h+=p.open?'<button type="button" class="am-up" data-a="sub">Upgrade to Plus'+(p.price?' · '+esc(p.price.replace(/\s*\/\s*month/,'/mo')):'')+'</button>'
-      :'<div class="am-note">Plus opens soon.</div>';
+    const lim=p.trial_limit||30,rem=typeof p.trial_remaining==='number'?p.trial_remaining:Math.max(0,lim-(p.trial_used||0));
+    h+=trialBar(rem,lim,rem<=0?'Trial finished. Go Unlimited to keep building.':'');
+    h+=p.open?'<button type="button" class="am-up" data-a="sub">Go Unlimited'+(p.price?' · '+esc(p.price.replace(/\s*\/\s*month/,'/mo')):'')+'</button>'
+      :'<div class="am-note">Subscriptions open soon.</div>';
   }
   h+='</div><div class="am-sep"></div>';
+  if(!me.guest)h+='<button type="button" class="am-item" data-a="agent">Personal agent</button>';
   if(!isAdmin()&&live)h+='<button type="button" class="am-item" data-a="sub">Your plan</button>';
   if(!isAdmin()&&p.manage)h+='<button type="button" class="am-item" data-a="man">Manage billing</button>';
   h+='<a class="am-item" href="/pricing">Pricing</a><a class="am-item" href="mailto:support@emwaver.ai">Support</a>'+
@@ -2348,7 +2362,7 @@ function renderAcct(){
   if(me.picture){const i=new Image();i.referrerPolicy='no-referrer';i.alt='';i.onerror=()=>{i.remove();av.textContent=initial();};i.src=me.picture;av.appendChild(i);}
   else av.textContent=initial();
   const bill=async(path,b)=>{b.disabled=true;try{const r=await jpost(path,{});location.href=r.url;}catch(err){b.disabled=false;b.textContent=err.message;}};
-  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a==='sub'?(me.guest?signIn('/#subscribe'):openPlan()):bill('/api/billing/portal',b));
+  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='agent'){acctOpen(false);openApp('_me');return;}if(a==='sub'){me.guest?signIn('/#subscribe'):openPlan();return;}bill('/api/billing/portal',b);});
 }
 $('#modalBg').addEventListener('mousedown',e=>{if(e.target===$('#modalBg'))closePlan();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closePlan();});
@@ -2356,18 +2370,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closePlan
 function planSection(){
   const p=me.plan||{},e=uiState.err,live=['active','trialing','past_due'].includes(p.status);
   const day=t=>new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'});
-  let h='<div class="micro">Plan</div><div class="sec"><div class="top"><b>'+(live?'Plus':'Free')+'</b>'+(p.price&&!live?'<span class="state">Plus '+esc(p.price)+'</span>':'')+'</div>';
-  if(!live){const fp=Math.round((p.free_used||0)*100);
-    h+='<div class="state">Free usage: '+fp+'% of your one-time allowance used</div><div class="usage'+(fp>=100?' full':'')+'"><i style="width:'+Math.min(100,fp)+'%"></i></div>';}
+  let h='<div class="micro">Plan</div><div class="sec"><div class="top"><b>'+(live?'Unlimited':'Free trial')+'</b>'+(p.price&&!live?'<span class="state">Unlimited '+esc(p.price)+'</span>':'')+'</div>';
+  if(!live){const lim=p.trial_limit||30,used=p.trial_used||0,rem=Math.max(0,lim-used),fp=Math.round((used/Math.max(1,lim))*100);
+    h+='<div class="state">Free trial: '+rem+' of '+lim+' free messages left</div><div class="usage'+(fp>=100?' full':'')+'"><i style="width:'+Math.min(100,fp)+'%"></i></div>';}
   if(live){
     h+='<div class="state">'+(p.status==='past_due'?'Your last payment did not go through. Update your card to keep building.':
-      p.ending?'Subscribed until '+day(p.renews)+'. It will not renew.':'Subscribed'+(p.renews?'. Renews on '+day(p.renews)+'.':'.'))+'</div>';
-    const pct=Math.round((p.used||0)*100);
-    h+='<div class="state">This month: '+pct+'% of your allowance used</div><div class="usage'+(pct>=100?' full':'')+'"><i style="width:'+Math.min(100,pct)+'%"></i></div>';
+      p.ending?'Unlimited until '+day(p.renews)+'. It will not renew.':'Unlimited building'+(p.renews?'. Renews on '+day(p.renews)+'.':'.'))+'</div>';
     if(p.manage)h+='<div><button class="btn sm" id="manBtn">Manage billing</button></div>';
   }else if(p.open){
-    h+='<div class="state">Plus: '+esc(agentName())+' builds your firmware and apps with a monthly allowance. Cancel any time.</div>'+
-      '<div><button class="btn primary" id="subBtn">Upgrade to Plus'+(p.price?' · '+esc(p.price):'')+'</button></div>'+
+    h+='<div class="state">EMWaver Unlimited: '+esc(agentName())+' builds your firmware and apps with unlimited usage. Cancel any time.</div>'+
+      '<div><button class="btn primary" id="subBtn">Go Unlimited'+(p.price?' · '+esc(p.price):'')+'</button></div>'+
       '<div class="micro" style="text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:12px">By subscribing you agree to the <a href="/terms" target="_blank">terms</a> and <a href="/privacy" target="_blank">privacy policy</a>. Sold through Link (Stripe). <a href="/pricing" target="_blank">Pricing</a></div>';
     if(p.manage)h+='<div><button class="btn sm" id="manBtn">Billing history</button></div>';
   }else h+='<div class="state">Subscriptions open soon. Early access is by invitation: <a href="mailto:support@emwaver.ai?subject=EMWaver%20Lab%20access">ask for access</a>.</div>';
@@ -2486,10 +2498,10 @@ function renderSettings(){
 
 
 
-// consent screen (Luís 27989): the diagram is drawn here, like Monte Lua's ConsentDiagram; I agree is remembered per browser
+// consent screen: educational use diagram; I agree is remembered per browser
 (()=>{
   const el=document.getElementById('consent');
-  // on every load, like Monte Lua's (Luís 28320); ?replayintro, from tuning it, is still accepted and dropped
+  // ?replayintro replays the consent screen if requested
   const q=new URLSearchParams(location.search);
   if(q.has('replayintro')){q.delete('replayintro');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}
   // a link straight into an app is not an arrival, for someone who agreed before; a first visit still sees this first (29179)
