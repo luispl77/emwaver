@@ -4,6 +4,8 @@
 
 This repository holds the open-source hardware designs, STM32 USB-MIDI firmware, native iOS and Android apps, microcontroller skills, Library web apps, and the EMWaver Lab web shell.
 
+Join the community on [Discord](https://discord.gg/WyUrBt7jtX).
+
 ## Supported Hardware
 
 - **Arduino (AVR)** — Uno, Nano, Mega (Web Serial / STK500)
