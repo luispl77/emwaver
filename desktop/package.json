@@ -5,7 +5,10 @@
   "description": "Standalone desktop workbench for EMWaver with built-in Web Serial, WebUSB, and Web MIDI hardware access.",
   "main": "main.js",
   "license": "MIT",
-  "author": "EMWaver",
+  "author": {
+    "name": "EMWaver",
+    "email": "support@emwaver.ai"
+  },
   "homepage": "https://emwaver.ai",
   "repository": {
     "type": "git",
@@ -14,10 +17,10 @@
   "scripts": {
     "start": "electron .",
     "check": "node --check main.js && node --check preload-picker.js",
-    "dist": "electron-builder",
-    "dist:mac": "electron-builder --mac dmg zip",
-    "dist:win": "electron-builder --win nsis",
-    "dist:linux": "electron-builder --linux AppImage deb"
+    "dist": "electron-builder --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --publish never",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never"
   },
   "devDependencies": {
     "electron": "^35.2.0",
