@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect board · EMWaver</title>
+<style>
+  :root {
+    --bg: #141311;
+    --surface: #1D1B18;
+    --surface-hover: #26231F;
+    --border: rgba(241, 237, 228, 0.14);
+    --text: #F1EDE4;
+    --dim: rgba(241, 237, 228, 0.68);
+    --accent: #F05A28;
+    --accent-text: #141311;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 var(--sans);
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    user-select: none;
+  }
+  h1 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  p.sub {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    color: var(--dim);
+  }
+  .list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+  }
+  .item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+  }
+  .item:hover { background: var(--surface-hover); }
+  .item.selected {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .item .title { font-weight: 600; font-size: 13.5px; }
+  .item .detail {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--dim);
+    margin-top: 2px;
+    word-break: break-all;
+  }
+  .empty {
+    color: var(--dim);
+    font-size: 13px;
+    padding: 18px 0;
+  }
+  footer {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  label.rem {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--dim);
+    cursor: pointer;
+    margin-right: auto;
+  }
+  label.rem input { accent-color: var(--accent); }
+  button.btn {
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    padding: 7px 14px;
+    font: 500 13px/1 var(--sans);
+    cursor: pointer;
+  }
+  button.btn:hover { background: var(--surface-hover); }
+  button.btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  button.btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+  <h1 id="heading">Connect board</h1>
+  <p class="sub" id="sub">Select the device EMWaver should talk to.</p>
+  <div class="list" id="list"></div>
+  <footer>
+    <label class="rem"><input type="checkbox" id="remember" checked> Remember this board</label>
+    <button class="btn" id="cancel" type="button">Cancel</button>
+    <button class="btn primary" id="connect" type="button" disabled>Connect</button>
+  </footer>
+<script>
+(() => {
+  let selectedId = null;
+  const heading = document.getElementById('heading');
+  const sub = document.getElementById('sub');
+  const list = document.getElementById('list');
+  const connectBtn = document.getElementById('connect');
+  const cancelBtn = document.getElementById('cancel');
+  const remember = document.getElementById('remember');
+
+  function select(id) {
+    selectedId = id;
+    connectBtn.disabled = !id;
+    for (const el of list.querySelectorAll('.item')) {
+      el.classList.toggle('selected', el.dataset.id === id);
+    }
+  }
+
+  function submit() {
+    if (selectedId) window.emwPicker.select(selectedId, remember.checked);
+  }
+
+  connectBtn.addEventListener('click', submit);
+  cancelBtn.addEventListener('click', () => window.emwPicker.cancel());
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.emwPicker.cancel();
+    if (e.key === 'Enter' && selectedId) submit();
+  });
+
+  window.emwPicker.getData().then(({ kind, items }) => {
+    heading.textContent = kind === 'usb' ? 'Connect USB device' : 'Connect serial board';
+    sub.textContent = kind === 'usb'
+      ? 'Select a USB / DFU device for flashing.'
+      : 'Select a USB serial port for your board.';
+    if (!items || !items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'No compatible devices found. Check your USB cable and try again.';
+      list.appendChild(empty);
+      return;
+    }
+    for (const item of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'item';
+      btn.dataset.id = item.id;
+      const t = document.createElement('span');
+      t.className = 'title';
+      t.textContent = item.title;
+      btn.appendChild(t);
+      if (item.detail) {
+        const d = document.createElement('span');
+        d.className = 'detail';
+        d.textContent = item.detail;
+        btn.appendChild(d);
+      }
+      btn.addEventListener('click', () => select(item.id));
+      btn.addEventListener('dblclick', () => { select(item.id); submit(); });
+      list.appendChild(btn);
+    }
+    select(items[0].id);
+  });
+})();
+</script>
+</body>
+</html>

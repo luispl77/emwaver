@@ -61,7 +61,9 @@ const V = '12.4.0';
 const q = new URLSearchParams(location.search);
 let next = q.get('next') || '/';
 if (!next.startsWith('/') || next.startsWith('//')) next = '/';
-document.getElementById('email').href = '/login?next=' + encodeURIComponent(next);
+const nativeKind = q.get('native');
+const native = nativeKind === 'ios' || nativeKind === 'desktop';
+document.getElementById('email').href = '/login?next=' + encodeURIComponent(native ? '/signin?native=' + nativeKind : next);
 const btn = document.getElementById('google'), label = document.getElementById('gLabel'), err = document.getElementById('err');
 // where a visitor stops inside sign-in: the page, the Google button, the window's outcome, the email link (visits.py events)
 function mark(what) {
@@ -74,8 +76,7 @@ function mark(what) {
 }
 mark('signin page');
 document.getElementById('email').addEventListener('click', () => mark('signin email code'));
-// opened by the iPhone app's sign-in sheet (?native=ios): once signed in, hand the session to the app's web view by a one-time code
-const native = q.get('native') === 'ios';
+// opened by the iPhone or desktop app (?native=ios|desktop): once signed in, hand the session back via a one-time code
 async function done() {
   if (native) {
     const r = await fetch('/api/auth/handoff', {method: 'POST', credentials: 'same-origin'});

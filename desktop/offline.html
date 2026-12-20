@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline · EMWaver</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #141311;
+    color: #F1EDE4;
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    text-align: center;
+  }
+  main { max-width: 380px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+  p { color: rgba(241, 237, 228, 0.7); margin: 0 0 22px; }
+  button {
+    background: #F05A28;
+    color: #141311;
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 20px;
+    font: 600 14px/1 inherit;
+    cursor: pointer;
+  }
+  button:hover { background: #FF6B3A; }
+</style>
+</head>
+<body>
+  <main>
+    <h1>Can't reach EMWaver</h1>
+    <p>Check your internet connection and try again.</p>
+    <button id="retry" type="button">Retry</button>
+  </main>
+<script>
+  const target = new URLSearchParams(location.search).get('url') || 'https://emwaver.ai/';
+  document.getElementById('retry').addEventListener('click', () => {
+    location.href = target;
+  });
+</script>
+</body>
+</html>

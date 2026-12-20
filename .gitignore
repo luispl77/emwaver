@@ -152,3 +152,7 @@ web/tsconfig.tsbuildinfo
 lab/kernel
 lab/ui/os-ui/
 lab/os-ui/node_modules/
+
+# Desktop app build artifacts
+desktop/node_modules/
+desktop/dist/
