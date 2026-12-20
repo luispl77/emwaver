@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mobile apps &amp; beta testing · EMWaver</title>
+<meta name="description" content="Get EMWaver on iPhone (App Store &amp; TestFlight) and join the Android closed test on Google Play.">
+<link rel="icon" href="/ui/logo.png">
+<link rel="stylesheet" href="/ui/pages/page.css">
+<style>
+.eyebrow{margin:0 0 8px;font-family:var(--mono);font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.counter{margin:28px 0 24px;padding:22px 22px 18px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--paper));border-radius:12px;text-align:center}
+.count{margin:0 0 10px;font-size:40px;font-weight:600;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.count span{font-size:16px;font-weight:400;color:var(--inkDim);letter-spacing:0}
+.bar{height:10px;border-radius:999px;background:var(--paper2);border:1px solid var(--line);overflow:hidden}
+.bar-fill{height:100%;width:0%;min-width:10px;border-radius:999px;background:var(--accent);transition:width .3s ease}
+.count-note{margin:10px 0 0;font-size:13.5px;color:var(--inkFade)}
+.steps{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:12px}
+.step{display:flex;gap:14px;padding:18px;border:1px solid var(--line);background:var(--paper2);border-radius:12px}
+.step-num{flex:0 0 auto;width:32px;height:32px;border-radius:999px;display:grid;place-items:center;background:var(--accent);color:var(--onAccent);font-weight:600;font-family:var(--mono);font-size:14px}
+.step-body{min-width:0}
+.step-body h3{margin:2px 0 4px;font-size:17px;color:var(--ink)}
+.step-body p{margin:0 0 12px;font-size:15px}
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cta.secondary{background:transparent;color:var(--ink);border:1px solid var(--lineStrong)}
+.cta.secondary:hover{background:var(--paper2)}
+.cta.pending{background:var(--paper);color:var(--inkFade);border:1px dashed var(--lineStrong);pointer-events:none}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--lineStrong);color:var(--inkDim);vertical-align:middle;margin-left:8px}
+.pill.live{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--accent)}
+.store-grid{display:grid;gap:14px;margin-top:20px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/download">Desktop</a><a class="btn" href="/">Open in browser</a></header>
+<main>
+<p class="eyebrow">Mobile apps · iOS &amp; Android</p>
+<h1>EMWaver on your phone</h1>
+<p class="lead">Control the EMWaver board (433&nbsp;MHz + IR) over USB-C from your pocket. Both mobile apps wrap the live EMWaver app with native MIDI hardware access and browser sign-in — no cables to a computer needed.</p>
+
+<section class="plan" id="android">
+<div class="name">Android · Google Play Closed Test <span class="pill">Re-release in progress</span></div>
+<h2>Test EMWaver on Android</h2>
+<p>EMWaver for Android is moving to the thin shell build (matching iOS) with native USB-MIDI and Android 16 support. Once Google reviews our privacy-policy update and new build, join in three taps below.</p>
+
+<div class="counter" aria-label="Android beta testers">
+<p class="count"><b id="testerCount">–</b><span> of 12 testers</span></p>
+<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="testerBar"><div class="bar-fill" id="testerFill"></div></div>
+<p class="count-note" id="testerNote">Google Play asks for 12 testers opted in for 14 days for public releases. Counts Android app opens automatically.</p>
+</div>
+
+<ol class="steps">
+<li class="step">
+<span class="step-num">1</span>
+<div class="step-body">
+<h3>Join the tester group</h3>
+<p>Use the Google account on your phone's Play Store, then tap <strong>Join group</strong>.</p>
+<div class="cta-row"><a class="cta pending" id="groupBtn" href="https://groups.google.com/g/emwaver-testers" target="_blank" rel="noopener">Tester group opening shortly</a></div>
+</div>
+</li>
+<li class="step">
+<span class="step-num">2</span>
+<div class="step-body">
+<h3>Become a tester</h3>
+<p>Open Google Play's opt-in page on the same Google account and tap <strong>Become a tester</strong>. If it says you can't join yet, wait a minute after joining the group and refresh.</p>
+<div class="cta-row"><a class="cta pending" id="optInBtn" aria-disabled="true" href="https://play.google.com/apps/testing/com.emwaver.emwaverandroidapp" target="_blank" rel="noopener">Opt-in opens after Play review</a></div>
+</div>
+</li>
+<li class="step">
+<span class="step-num">3</span>
+<div class="step-body">
+<h3>Install and sign in</h3>
+<p>Install EMWaver from Google Play and sign in with your usual EMWaver email. Plug in your board over USB-C and keep the app installed for 14 days.</p>
+<div class="cta-row"><a class="cta pending" id="storeBtn" aria-disabled="true" href="https://play.google.com/store/apps/details?id=com.emwaver.emwaverandroidapp" target="_blank" rel="noopener">Store link opens after Play review</a></div>
+</div>
+</li>
+</ol>
+<p class="fine">In the meantime, any Chromium browser on Android (Chrome, Edge, Brave, Opera) already runs <a href="/lib/emwaver/">EMWaver over Web MIDI &amp; Web Serial</a> straight from a tab.</p>
+</section>
+
+<section class="plan" id="ios" style="margin-top:0;border-top:0">
+<div class="name">iPhone &amp; iPad · iOS <span class="pill live">Live on App Store</span></div>
+<h2>EMWaver for iOS</h2>
+<p>On iPhone and iPad, Safari doesn't expose Web MIDI, so the iOS app gives you the live EMWaver app backed by native Core MIDI over USB-C.</p>
+<div class="store-grid">
+<div class="cta-row">
+<a class="cta" href="https://apps.apple.com/app/id6747035939" target="_blank" rel="noopener">Download on the App Store</a>
+<span class="pill live">v1.0.2</span>
+</div>
+<p class="fine">TestFlight beta (v1.2 thin shell wrapping <code>emwaver.ai/lib/emwaver/</code>) is rolling out ahead of the App Store update. Watch <a href="https://discord.gg/WyUrBt7jtX" target="_blank" rel="noopener">Discord</a> for the public TestFlight invite link as soon as it opens.</p>
+</div>
+</section>
+
+<h2>What we ask testers</h2>
+<p>Keep the Android app installed for 14 days and open it occasionally so Google's test clock keeps running. Found a bug or a USB-MIDI quirk on your phone? Post a screenshot in <a href="https://discord.gg/WyUrBt7jtX" target="_blank" rel="noopener">our Discord</a> or email <a href="mailto:support@emwaver.ai">support@emwaver.ai</a>.</p>
+<p class="fine">On a laptop or desktop? Grab the signed <a href="/download">EMWaver Desktop app</a> (macOS, Windows, Linux) or open <a href="/">emwaver.ai</a> in any Chromium browser.</p>
+</main>
+<footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/download">Desktop</a><a href="/mobile">Mobile</a><a href="/pricing">Pricing</a><a href="https://discord.gg/WyUrBt7jtX" target="_blank" rel="noopener">Discord</a><a href="https://github.com/luispl77/emwaver" target="_blank" rel="noopener">GitHub</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
+<script>
+fetch('/api/mobile/stats').then(function(r){return r.ok?r.json():null;}).then(function(d){
+  if(!d)return;
+  var needed=d.android_needed||12,days=d.android_days||14,raw=Number(d.android_testers||0);
+  var shown=Math.min(raw,needed),pct=Math.round(shown/needed*100);
+  document.getElementById('testerCount').textContent=shown;
+  document.getElementById('testerFill').style.width=pct+'%';
+  document.getElementById('testerBar').setAttribute('aria-valuenow',shown);
+  if(raw>=needed){
+    document.getElementById('testerNote').textContent='We have '+needed+'. Keep the app installed for '+days+' days and EMWaver stays open to every Android phone.';
+  }
+}).catch(function(){});
+</script>
+</body>
+</html>

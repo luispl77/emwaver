@@ -67,6 +67,10 @@ class Visits:
             if headers:
                 line["country"] = (headers.get("CF-IPCountry") or "")[:2]
                 line["mobile"] = bool(re.search(r"Mobi|Android|iPhone|iPad", ua))
+                if "EMWaverAndroidApp/" in ua:
+                    line["app"] = "android"
+                elif "EMWaverApp/" in ua:
+                    line["app"] = "ios"
             with open(self.path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(line) + "\n")
         return True
@@ -90,6 +94,14 @@ class Visits:
         src = src or {}
         s = src.get("utm_source") or ("reddit" if src.get("rdt_cid") else "") or src.get("ref") or "direct"
         return s.lower(), src.get("utm_campaign") or ""
+
+    def mobile_testers(self, app="android", since=0):
+        """Distinct visitor ids that opened the given store app since `since`."""
+        vids = set()
+        for r in self.lines(since):
+            if r.get("app") == app and r.get("vid"):
+                vids.add(r["vid"])
+        return len(vids)
 
     def report(self, days, live_emails=(), admins=()):
         """The funnel over the last `days`: totals, by source/campaign, and visitors a day. A visitor id counts once

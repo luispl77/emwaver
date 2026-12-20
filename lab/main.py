@@ -821,7 +821,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.static_page(os.path.join(UI, "pages", "device"), (dev[1] or "index") + ".html")
         if path.rstrip("/") == "/hardware":  # the short-lived /hardware lineup is the Device page again
             return self.send(302, "", headers=[("Location", "/device")])
-        if path.rstrip("/") in ("/pricing", "/terms", "/privacy", "/download"):  # the Lab's own text pages (the old static site's are retired)
+        if path.rstrip("/") in ("/pricing", "/terms", "/privacy", "/download", "/mobile"):  # the Lab's own text pages (the old static site's are retired)
             return self.static_page(os.path.join(UI, "pages"), path.strip("/") + ".html")
         hwf = re.fullmatch(r"/hardware/files/([a-z0-9-]{1,40})/((?:easyeda/)?[A-Za-z0-9_.-]{1,120}\.(?:pdf|zip|csv|stl|json|md))", path)
         if hwf:  # every board's open build files (Gerbers, BOM, CPL, schematic, PCB, case, EasyEDA JSON, design brief) from hardware/
@@ -835,7 +835,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/robots.txt":
             return self.send(200, "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://emwaver.ai/sitemap.xml\n", "text/plain")
         if path == "/sitemap.xml":  # the public pages, all device pages, lessons, blog posts and public Library apps
-            pages = ["/", "/learn", "/device", "/blog", "/pricing", "/download", "/terms", "/privacy"] + sorted(
+            pages = ["/", "/learn", "/device", "/blog", "/pricing", "/download", "/mobile", "/terms", "/privacy"] + sorted(
                 "/device/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "device")) if f.endswith(".html") and f != "index.html") + sorted(
                 "/learn/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "learn")) if f.endswith(".html") and f != "index.html") + sorted(
                 "/blog/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "blog")) if f.endswith(".html") and f != "index.html") + sorted(
@@ -868,6 +868,13 @@ class Handler(BaseHTTPRequestHandler):
             b = self.body(1 << 16) or {}
             out = lab.preview.answer(self.headers, b.get("text"), b.get("board"))
             return self.send(200 if "plan" in out else 429 if out["error"] in ("limit", "busy") else 400 if out["error"] == "empty" else 503, out)
+        if path == "/api/mobile/stats":  # public: live tester count for /mobile (Monte Lua closed-test bar)
+            return self.send(200, {
+                "android_testers": lab.visits.mobile_testers("android", 0),
+                "android_needed": 12,
+                "android_days": 14,
+                "ios_testers": lab.visits.mobile_testers("ios", 0),
+            })
         if path == "/api/visit" and method == "POST":  # public: one funnel step from the page (visits.py)
             b = self.body(4096) or {}
             step = str(b.get("step", ""))
@@ -933,18 +940,22 @@ class Handler(BaseHTTPRequestHandler):
             if not user:
                 return self.send(401, {"error": "sign in first"})
             data = self.body(4096) or {}
-            scheme = "emwaver-desktop" if data.get("native") == "desktop" else "emwaver"
+            nk = data.get("native")
+            scheme = {"desktop": "emwaver-desktop", "android": "emwaver-android"}.get(nk, "emwaver")
             now = time.time()
             for k in [k for k, (_, x) in lab.handoffs.items() if x < now]:
                 lab.handoffs.pop(k, None)
             code = secrets.token_urlsafe(24)
             lab.handoffs[code] = (lab.sessions_auth.mint(user["email"], user.get("name") or "", user.get("picture") or ""), now + 120)
             return self.send(200, {"url": f"{scheme}://signed-in?code={code}"})
-        if path == "/api/auth/redeem":  # the iOS web view trades the code for its own session cookie, once
+        if path == "/api/auth/redeem":  # the iOS/Android web view trades the code for its own session cookie, once
             token, exp = lab.handoffs.pop(str(args.get("code") or ""), (None, 0))
             if not token or exp < time.time():
                 return self.send(302, "", headers=[("Location", "/signin")])
-            return self.send(302, "", headers=[("Location", "/"), ("Set-Cookie", lab.sessions_auth.cookie(token))])
+            back = str(args.get("next") or "/")
+            if not back.startswith("/") or back.startswith("//"):
+                back = "/"
+            return self.send(302, "", headers=[("Location", back), ("Set-Cookie", lab.sessions_auth.cookie(token))])
         if path == "/auth/sign-in":  # board.emwaver.ai signs people in with their emwaver.ai account (Monte Lua's hand-off, Luís #hertz 64739)
             back = urlsplit(str(args.get("return_to") or ""))
             if back.scheme != "https" or back.hostname not in BOARD_HOSTS:
