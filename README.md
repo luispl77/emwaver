@@ -1,8 +1,8 @@
 # EMWaver
 
-**[emwaver.ai](https://emwaver.ai)** — describe the electronics you want, plug in a microcontroller board, and EMWaver writes the firmware and web app, compiles it, and flashes it straight from Chrome.
+**[emwaver.ai](https://emwaver.ai)** — describe the electronics you want, plug in a microcontroller board, and EMWaver writes the firmware and control app, compiles it, and flashes it from the desktop app (macOS, Windows, Linux) or any Chromium browser.
 
-This repository holds the open-source hardware designs, STM32 USB-MIDI firmware, native iOS and Android apps, microcontroller skills, Library web apps, and the EMWaver Lab web shell.
+This repository holds the open-source EMWaver hardware designs (STM32F042 + CC1101 433 MHz + IR), STM32 USB-MIDI firmware, cross-platform desktop app, native iOS and Android apps, microcontroller skills, Library web apps, and the EMWaver Lab web shell.
 
 Join the community on [Discord](https://discord.gg/WyUrBt7jtX).
 
@@ -16,8 +16,9 @@ Join the community on [Discord](https://discord.gg/WyUrBt7jtX).
 
 ## Repository Layout
 
-- `hardware/` — EasyEDA schematics, PCB layouts, Gerbers, BOMs, and CAD enclosures for the EMWaver board family.
+- `hardware/` — EasyEDA schematics, PCB layouts, Gerbers, BOMs, and CAD enclosures for the EMWaver board family (see `/device` and the separate in-design Unified board at `/device/unified`).
 - `stm/` — STM32F042 USB-MIDI firmware (IR transmit/receive, CC1101 Sub-GHz, pulse sampler, packet mode).
+- `desktop/` — Electron desktop app for macOS (Apple Silicon & Intel), Windows, and Linux with built-in USB/serial/MIDI picker and remembered device grants (`emwaver.ai/download`).
 - `ios/` — Native iOS app (Core MIDI over USB-C, Remotes, Sampler, Sub-GHz, Packet).
 - `android/` — Native Android app (USB-MIDI, Remotes, Sampler, Sub-GHz, Packet).
 - `lab/` — EMWaver Lab web shell:
