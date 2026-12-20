@@ -1112,6 +1112,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, out)
         if path == "/api/templates/save" and not admin:
             return self.send(403, {"error": "admins only"})
+        if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/library/use") and guests.is_guest(user["email"]):
+            if len(lab.listed(lab.apps(user["email"]))) >= 1:
+                return self.send(403, {"error": "Sign in free to build a second app — your first app comes along with you.",
+                                       "signin": True, "reason": "guest_limit"})
         if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/post", "/api/library/use") and not admin:
             denied = bill.refusal(user["email"])
             if denied:
@@ -1261,6 +1265,9 @@ class Handler(BaseHTTPRequestHandler):
                 lines = []
             return self.send(200, {"text": "".join(lines)})
         if path == "/api/download":  # the app's code as a zip: fw/, web/ (with the built firmware), app.json, AGENTS.md (Luís #hertz 59281)
+            if guests.is_guest(user["email"]):
+                return self.send(403, {"error": "Sign in free to save your project and download the code zip.",
+                                       "signin": True, "reason": "guest_download"})
             name = str(args.get("app") or "")
             if not lab.describe(lab.apps(user["email"]), name):
                 return self.send(404, {"error": "no such app"})

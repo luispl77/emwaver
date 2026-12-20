@@ -1202,10 +1202,14 @@ const agentName=()=>(me&&me.agent)||'EMWaver';
 
 /* ---------- api ---------- */
 class AuthError extends Error{}
+class SignInError extends Error{} // 403 with signin:true: guest hit free-signup gate (keep session)
 class PlanError extends Error{}   // 402: not subscribed, or past the month's allowance
 async function api(path,opt){
   const r=await fetch(path,Object.assign({credentials:'same-origin'},opt||{}));
-  if(r.status===401||r.status===403){if(signedIn===true)setAuth(false,'Your session ended. Sign in again.');throw new AuthError('auth');}
+  if(r.status===401||r.status===403){
+    if(r.status===403){try{const j=await r.clone().json();if(j&&j.signin)throw new SignInError(j.error||'Sign in free to continue.');}catch(e){if(e instanceof SignInError)throw e;}}
+    if(signedIn===true)setAuth(false,'Your session ended. Sign in again.');throw new AuthError('auth');
+  }
   if(!r.ok){let m=r.status+'';try{const j=await r.json();m=j.error||j.detail||m}catch(e){}
     if(r.status===402){if(me)loadMe().catch(()=>{});throw new PlanError(m);}throw new Error(m);}
   if(signedIn)hideBanner();
@@ -1779,7 +1783,8 @@ async function copyLib(slug){
     openApp(r.name,true);
     loadApps();
   }catch(err){
-    if(err instanceof PlanError){if($('#libDlg').open)$('#libDlg').close();planWall(err);}
+    if(err instanceof SignInError){try{localStorage.setItem('emw.pendingLib',JSON.stringify({slug,ts:Date.now()}));}catch(e){}if($('#libDlg').open)$('#libDlg').close();openSignInModal(err.message,back);}
+    else if(err instanceof PlanError){if($('#libDlg').open)$('#libDlg').close();planWall(err);}
     else if(err instanceof AuthError){signIn(back);}
     else libErr[slug]='Could not copy it: '+err.message;
   }
@@ -1819,7 +1824,8 @@ $('#tplList').addEventListener('submit',async e=>{
     openApp(made,true);
     loadApps();
   }catch(err){
-    if(naming){naming.busy=false;naming.err=err instanceof AuthError?'Not signed in.':'Could not create it: '+err.message;naming.force=true;renderApps();}
+    if(err instanceof SignInError){if(naming){naming.busy=false;renderApps();}if($('#appsDlg').open)$('#appsDlg').close();openSignInModal(err.message,location.pathname+location.search+location.hash);}
+    else if(naming){naming.busy=false;naming.err=err instanceof AuthError?'Not signed in.':'Could not create it: '+err.message;naming.force=true;renderApps();}
   }
 });
 
@@ -1949,6 +1955,9 @@ amm.addEventListener('click',()=>setTimeout(moreClose));
 document.addEventListener('click',e=>{if(!e.target.closest('#appMore'))moreClose();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')moreClose();});
 addEventListener('blur',moreClose);   // a click into the app's frame
+$('#dlCode').addEventListener('click',e=>{
+  if(me&&me.guest){e.preventDefault();openSignInModal('Sign in free to save your project and download the code zip.',location.pathname+location.search+location.hash);}
+});
 $('#saveTpl').onclick=async()=>{
   if(!curApp)return;
   const name=curApp,t=appTitle(name);
@@ -2078,7 +2087,7 @@ async function sendPending(){
   if(!pb||(pb.ts&&Date.now()-pb.ts>864e5))return;
   const text=[pb.board,noUsbNote(),pb.text].filter(Boolean).join('\n');if(!text)return;
   try{const r=await jpost('/api/apps/create',{text});openApp(r.name,true);loadApps();}
-  catch(err){if(pb.text&&!want.value){want.value=pb.text;updateBuild();}if(err instanceof PlanError)planWall(err);}
+  catch(err){if(pb.text&&!want.value){want.value=pb.text;updateBuild();}if(err instanceof SignInError){try{localStorage.setItem('emw.pendingBuild',JSON.stringify({text:pb.text||'',board:pb.board||'',ts:Date.now()}));}catch(e){}openSignInModal(err.message,'/');}else if(err instanceof PlanError)planWall(err);}
 }
 let building=false;
 $('#build').addEventListener('submit',async e=>{
@@ -2098,7 +2107,11 @@ $('#build').addEventListener('submit',async e=>{
     const r=await jpost('/api/apps/create',{text});
     want.value='';board=null;renderBoard();stick=true;
     openApp(r.name,true);loadApps();
-  }catch(err){if(err instanceof PlanError)planWall(err);else if(!(err instanceof AuthError))alert('Could not send: '+err.message);}
+  }catch(err){
+    if(err instanceof SignInError){try{localStorage.setItem('emw.pendingBuild',JSON.stringify({text:t,board:board?board.text:'',ts:Date.now()}));}catch(e){}openSignInModal(err.message,'/');}
+    else if(err instanceof PlanError)planWall(err);
+    else if(!(err instanceof AuthError))alert('Could not send: '+err.message);
+  }
   finally{building=false;updateBuild();}
 });
 updateBuild();
@@ -2301,6 +2314,17 @@ function closeSettings(){modalOpen=false;$('#modalBg').classList.remove('on');ui
 const X_SVG='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4L4 12"/></svg>';
 let planCheckout=null;
 function closePlan(){if(planCheckout){try{planCheckout.destroy();}catch(e){}planCheckout=null;}closeSettings();modal.className='';}
+function openSignInModal(note,next){
+  acctOpen(false);modalOpen=true;$('#modalBg').classList.add('on');modal.className='plan';
+  modal.innerHTML='<div class="pl-head"><div class="pl-mark"><img src="/ui/logo.png" alt=""><div><div class="pl-kick">Free account</div><h2>Keep your projects</h2></div></div>'+
+    '<button class="pl-x" id="siX" aria-label="Close">'+X_SVG+'</button></div>'+
+    '<p class="pl-msg" style="margin:0 0 12px">'+esc(note||'Sign in free to save your project and keep building.')+'</p>'+
+    '<ul class="pl-list"><li>Your current app moves straight into your account</li><li>Download code and built firmware zips anytime</li><li>30 free messages included &mdash; no card needed</li></ul>'+
+    '<div class="pl-act"><button class="btn" id="siCancel">Not now</button><button class="btn primary" id="siGo">Sign in free</button></div>';
+  const close=()=>{try{localStorage.removeItem('emw.pendingBuild');localStorage.removeItem('emw.pendingLib');}catch(e){}closePlan();};
+  $('#siX').onclick=close;$('#siCancel').onclick=close;
+  $('#siGo').onclick=()=>{closePlan();signIn(next||(location.pathname+location.search+location.hash));};
+}
 function openPlan(note){
   if(!me){signIn('/#subscribe');return;}
   acctOpen(false);modalOpen=true;$('#modalBg').classList.add('on');modal.className='plan';
