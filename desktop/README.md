@@ -8,8 +8,8 @@ Why Electron instead of Tauri? System WebKit on macOS and Linux does not impleme
 
 - **Native USB & serial board picker** with friendly chip names (RP2040/RP2350, STM32 DFU/CDC, ESP32, Arduino, CH340/CP2102/FTDI).
 - **Remembered board grants** stored locally in `device-grants.json` (clear anytime from **Boards → Forget Remembered USB/Serial Boards**).
-- **Browser sign-in handoff**: clicking Sign In opens `emwaver.ai/signin?native=desktop` in your default browser and returns the session straight to the app via `emwaver://signed-in?code=...`.
-- **Single-instance window** with remembered bounds and dark anodized-charcoal startup (`#141311`).
+- **Browser sign-in handoff**: clicking Sign In opens `emwaver.ai/signin?native=desktop` in your default browser and returns the session straight to the app via `emwaver-desktop://signed-in?code=...` (dedicated scheme so it never collides with the iOS app's `emwaver://`).
+- **Single-instance window** with remembered bounds, isolated profile folder (`EMWaver Desktop`), and dark anodized-charcoal startup (`#141311`).
 
 ## Run locally
 
@@ -30,6 +30,10 @@ npm run dist:linux   # Linux .AppImage + .deb (x64)
 ```
 
 Unsigned builds run via GitHub Actions (`.github/workflows/desktop.yml`) on manual dispatch or `desktop-v*` tags. To sign and notarize releases, provide standard `electron-builder` secrets (`CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`).
+
+## Linux USB / serial permissions
+
+If serial or DFU devices do not appear on Linux, add your user to `dialout` (or `uucp` on Arch) and log back in, or install udev rules for your board's VID:PID (e.g., `0483:df11` for STM32 DFU, `2e8a:*` for RP2040/RP2350).
 
 ## License
 

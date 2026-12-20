@@ -79,7 +79,12 @@ document.getElementById('email').addEventListener('click', () => mark('signin em
 // opened by the iPhone or desktop app (?native=ios|desktop): once signed in, hand the session back via a one-time code
 async function done() {
   if (native) {
-    const r = await fetch('/api/auth/handoff', {method: 'POST', credentials: 'same-origin'});
+    const r = await fetch('/api/auth/handoff', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({native: nativeKind}),
+    });
     if (r.ok) { location.replace((await r.json()).url); return; }
   }
   location.replace(next);

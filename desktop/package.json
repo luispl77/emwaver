@@ -18,7 +18,7 @@
     "start": "electron .",
     "check": "node --check main.js && node --check preload-picker.js",
     "dist": "electron-builder --publish never",
-    "dist:mac": "electron-builder --mac dmg zip --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --arm64 --x64 --publish never",
     "dist:win": "electron-builder --win nsis --publish never",
     "dist:linux": "electron-builder --linux AppImage deb --publish never"
   },
@@ -44,9 +44,9 @@
     ],
     "protocols": [
       {
-        "name": "EMWaver Sign-In",
+        "name": "EMWaver Desktop Sign-In",
         "schemes": [
-          "emwaver"
+          "emwaver-desktop"
         ]
       }
     ],
@@ -105,7 +105,7 @@
         }
       ],
       "mimeTypes": [
-        "x-scheme-handler/emwaver"
+        "x-scheme-handler/emwaver-desktop"
       ]
     }
   }

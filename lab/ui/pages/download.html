@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Download EMWaver Desktop · EMWaver</title>
+<meta name="description" content="Download the optional EMWaver desktop app for macOS (Apple Silicon and Intel), Windows, and Linux — built-in Web Serial, WebUSB, and Web MIDI hardware access without opening Chrome.">
+<link rel="icon" href="/ui/logo.png">
+<link rel="stylesheet" href="/ui/pages/page.css">
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/">Open in browser</a></header>
+<main>
+<h1>EMWaver Desktop</h1>
+<p class="lead">Use EMWaver in a standalone app on macOS, Windows, or Linux — no Chrome tab needed. Built-in board picker, remembered USB/serial grants, and sign-in via your default browser.</p>
+
+<section class="plan">
+<div class="name">macOS · Apple Silicon &amp; Intel</div>
+<div class="price"><b>.dmg</b><span>macOS 12+</span></div>
+<p>Universal coverage with native builds for Apple Silicon (M1–M4) and Intel Macs.</p>
+<ul>
+<li><a href="https://github.com/luispl77/emwaver/releases/download/desktop-v0.1.0/EMWaver-0.1.0-arm64.dmg">Download for Apple Silicon (.dmg)</a></li>
+<li><a href="https://github.com/luispl77/emwaver/releases/download/desktop-v0.1.0/EMWaver-0.1.0.dmg">Download for Intel Mac (.dmg)</a></li>
+</ul>
+<p class="fine">First builds are unsigned while signing is set up. On macOS, open System Settings → Privacy &amp; Security → Open Anyway after first launch attempt, or run <code>xattr -cr /Applications/EMWaver.app</code>.</p>
+</section>
+
+<section class="plan" style="margin-top:0;border-top:0">
+<div class="name">Windows · 64-bit</div>
+<div class="price"><b>.exe</b><span>Windows 10 / 11</span></div>
+<p>Standard NSIS installer with custom install directory option.</p>
+<ul>
+<li><a href="https://github.com/luispl77/emwaver/releases/download/desktop-v0.1.0/EMWaver.Setup.0.1.0.exe">Download for Windows (.exe)</a></li>
+</ul>
+<p class="fine">SmartScreen may warn on unsigned preview builds: click More info → Run anyway.</p>
+</section>
+
+<section class="plan" style="margin-top:0;border-top:0">
+<div class="name">Linux · x64</div>
+<div class="price"><b>.AppImage / .deb</b><span>Ubuntu, Debian, Fedora, Arch…</span></div>
+<p>Portable AppImage or Debian package with <code>emwaver-desktop://</code> sign-in integration.</p>
+<ul>
+<li><a href="https://github.com/luispl77/emwaver/releases/download/desktop-v0.1.0/EMWaver-0.1.0.AppImage">Download AppImage (.AppImage)</a></li>
+<li><a href="https://github.com/luispl77/emwaver/releases/download/desktop-v0.1.0/emwaver-desktop_0.1.0_amd64.deb">Download Debian package (.deb)</a></li>
+</ul>
+<p class="fine">If serial or DFU boards do not appear, add your user to <code>dialout</code> (or <code>uucp</code>) and log back in, or add udev rules for your board's VID:PID.</p>
+</section>
+
+<h2>All releases &amp; source</h2>
+<p>EMWaver Desktop is open source under MIT. Browse checksums, release notes, and source code on <a href="https://github.com/luispl77/emwaver/releases">GitHub Releases</a> or inside <code>desktop/</code> in the <a href="https://github.com/luispl77/emwaver">repository</a>.</p>
+</main>
+<footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/download">Desktop</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
+</body>
+</html>

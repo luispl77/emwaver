@@ -968,7 +968,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
               <button type="button" class="lp-btn ghost" id="heroLibBtn">Browse Library</button>
               <a class="lp-btn ghost" href="/lib/emwaver/">EMWaver app</a>
             </div>
-            <p class="lp-note">No IDE, no toolchain, no drivers to install. Works in Chrome or Edge on desktop, Chrome on Android, and the EMWaver iPhone app.</p>
+            <p class="lp-note">No IDE, no toolchain, no drivers to install. Works in Chrome or Edge, the <a href="/download">desktop app</a> (macOS, Windows, Linux), Chrome on Android, and the EMWaver iPhone app.</p>
           </div>
           <div class="lp-wrap">
             <div class="lp-film" id="lpFilmBox">
@@ -1166,7 +1166,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
         <footer id="foot" class="lp-foot">
           <div class="lp-wrap">
             <span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span>
-            <nav><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></nav>
+            <nav><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/download">Desktop</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></nav>
           </div>
         </footer>
       </div>
@@ -2163,7 +2163,7 @@ async function devCheck(){
       else if(!navigator.requestMIDIAccess)devShow('none','Use Chrome or the iPhone app','This board needs Web MIDI: Chrome on Android or a computer, or the EMWaver iPhone app.');
       else devShow('ask',acc?'No board · plug it in':'No board · Connect',acc?'Plug the board into this phone or computer.':'Allow MIDI access once, then plug the board in.');
       return;}
-    if(!nav.serial&&!nav.usb){devShow('none','Use Chrome on a computer','Connecting a board needs Web Serial or WebUSB: Chrome or Edge on a computer.');return;}
+    if(!nav.serial&&!nav.usb){devShow('none','Use Chrome or the desktop app','Connecting a board needs Web Serial or WebUSB: Chrome/Edge or the EMWaver desktop app (emwaver.ai/download).');return;}
     devHook(navigator.serial);devHook(navigator.usb);devHook(nav.serial);devHook(nav.usb);
     const found=[];
     try{if(nav.serial)for(const p of await nav.serial.getPorts()){const i=(p.getInfo&&p.getInfo())||{};

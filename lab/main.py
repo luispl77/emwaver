@@ -816,7 +816,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.static_page(os.path.join(UI, "pages", "device"), (dev[1] or "index") + ".html")
         if path.rstrip("/") == "/hardware":  # the short-lived /hardware lineup is the Device page again
             return self.send(302, "", headers=[("Location", "/device")])
-        if path.rstrip("/") in ("/pricing", "/terms", "/privacy"):  # the Lab's own text pages (the old static site's are retired)
+        if path.rstrip("/") in ("/pricing", "/terms", "/privacy", "/download"):  # the Lab's own text pages (the old static site's are retired)
             return self.static_page(os.path.join(UI, "pages"), path.strip("/") + ".html")
         hwf = re.fullmatch(r"/hardware/files/([a-z0-9-]{1,40})/((?:easyeda/)?[A-Za-z0-9_.-]{1,120}\.(?:pdf|zip|csv|stl|json|md))", path)
         if hwf:  # every board's open build files (Gerbers, BOM, CPL, schematic, PCB, case, EasyEDA JSON, design brief) from hardware/
@@ -830,7 +830,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/robots.txt":
             return self.send(200, "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://emwaver.ai/sitemap.xml\n", "text/plain")
         if path == "/sitemap.xml":  # the public pages, all device pages, lessons, blog posts and public Library apps
-            pages = ["/", "/learn", "/device", "/blog", "/pricing", "/terms", "/privacy"] + sorted(
+            pages = ["/", "/learn", "/device", "/blog", "/pricing", "/download", "/terms", "/privacy"] + sorted(
                 "/device/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "device")) if f.endswith(".html") and f != "index.html") + sorted(
                 "/learn/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "learn")) if f.endswith(".html") and f != "index.html") + sorted(
                 "/blog/" + f[:-5] for f in os.listdir(os.path.join(UI, "pages", "blog")) if f.endswith(".html") and f != "index.html") + sorted(
@@ -924,15 +924,17 @@ class Handler(BaseHTTPRequestHandler):
             lab.billing.write(email, "person.json", {"email": email, "since": int(time.time()), "name": "Guest", "picture": "", "via": "guest"})
             token = lab.sessions_auth.mint(email, "Guest", "")
             return self.send(200, {"ok": True, "guest": True}, headers=[("Set-Cookie", lab.sessions_auth.cookie(token))])
-        if path == "/api/auth/handoff" and method == "POST":  # signed in inside the iOS app's sign-in sheet: a code for its web view (34878)
+        if path == "/api/auth/handoff" and method == "POST":  # signed in inside the iOS or desktop app's browser sign-in: a code back via custom scheme
             if not user:
                 return self.send(401, {"error": "sign in first"})
+            data = self.body(4096) or {}
+            scheme = "emwaver-desktop" if data.get("native") == "desktop" else "emwaver"
             now = time.time()
             for k in [k for k, (_, x) in lab.handoffs.items() if x < now]:
                 lab.handoffs.pop(k, None)
             code = secrets.token_urlsafe(24)
             lab.handoffs[code] = (lab.sessions_auth.mint(user["email"], user.get("name") or "", user.get("picture") or ""), now + 120)
-            return self.send(200, {"url": "emwaver://signed-in?code=" + code})
+            return self.send(200, {"url": f"{scheme}://signed-in?code={code}"})
         if path == "/api/auth/redeem":  # the iOS web view trades the code for its own session cookie, once
             token, exp = lab.handoffs.pop(str(args.get("code") or ""), (None, 0))
             if not token or exp < time.time():

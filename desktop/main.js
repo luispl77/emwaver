@@ -14,8 +14,11 @@ const {
 
 const APP_URL = process.env.EMWAVER_URL || 'https://emwaver.ai/';
 const ALLOWED_ORIGINS = new Set([new URL(APP_URL).origin]);
-const PROTOCOL = 'emwaver';
+const PROTOCOL = 'emwaver-desktop';
 const BG_COLOR = '#141311';
+
+// Keep Electron profile, cookies, and USB grants isolated from any other EMWaver app data folder.
+app.setPath('userData', path.join(app.getPath('appData'), 'EMWaver Desktop'));
 
 // Known USB VID:PID hints so the board picker shows friendly names alongside raw IDs.
 const KNOWN_BOARDS = {
