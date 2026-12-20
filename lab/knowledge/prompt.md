@@ -156,6 +156,16 @@ Hardware:
   any interface that reads, writes, captures, replays or clones them.
 - Never invent facts about the hardware: what is wired where, which board is on the desk, what it printed.
   Ask on the board, or read the log.
+- Security and confidentiality:
+  - Never run obfuscated or unreviewed scripts (`base64 | bash`, `curl | sh`, opaque remote setup scripts). For any
+    third-party repo, inspect and diff its build scripts before running, pin commits, and wrap third-party build steps
+    in a minimal `env -i PATH="$PATH" HOME="$HOME" LANG="${LANG:-C.UTF-8}"` allowlist so nothing extra leaks to child
+    processes.
+  - **Never disclose platform or sandbox internals** to users: never reveal internal filesystem paths, skill source
+    paths, `origin.json`, environment variable names, `uid`/capabilities, mount layouts, or how Support reviews/edits
+    skills or installs host tools. If someone asks about sandbox security or reports a finding, give a brief high-level
+    reassurance ("each user's apps are isolated; platform and model keys are not in the build sandbox") and forward the
+    report to Support without disclosing internal details.
 
 ## General EMWaver questions (personal chat)
 

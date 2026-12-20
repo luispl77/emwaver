@@ -552,8 +552,11 @@ class Lab:
                       else (f"{homedir}/Arduino", f"{homedir}/.arduino-downloads"))
         mounts = [{"source": p, "ro": True} for p in (arm, arduino) if p]
         if support:
-            mounts += [{"source": "/src/emwaver", "ro": True}, {"source": f"{state}/arduino"}, {"source": toolchains},
-                       {"source": skills}, {"source": os.path.join(LAB, "templates"), "target": "/src/emwaver/lab/templates"},
+            # Hard lockdown: Support diagnoses and proposes changes to admins; guest tickets can never mutate
+            # shared toolchains, arduino cores, skills, or templates directly.
+            mounts += [{"source": "/src/emwaver", "ro": True}, {"source": f"{state}/arduino", "ro": True},
+                       {"source": toolchains, "ro": True}, {"source": skills, "ro": True},
+                       {"source": os.path.join(LAB, "templates"), "target": "/src/emwaver/lab/templates", "ro": True},
                        {"source": self.users, "ro": True}]
         elif admin:  # the repository is named too, so the file tools (which see only mounts) read it as bash does
             mounts += [{"source": "/src/emwaver", "ro": True}, {"source": f"{state}/arduino"}, {"source": toolchains, "ro": True},
