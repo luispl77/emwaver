@@ -1,7 +1,7 @@
 {
   "name": "emwaver-desktop",
   "productName": "EMWaver",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Standalone desktop workbench for EMWaver with built-in Web Serial, WebUSB, and Web MIDI hardware access.",
   "main": "main.js",
   "license": "MIT",
