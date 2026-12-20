@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Dark thumb on the lit track, so an ON switch reads as a filled control
-         rather than a glowing one. -->
-    <item android:color="@color/emw_on_accent" android:state_checked="true" />
-    <item android:color="@color/emw_ink_dim" />
-</selector>

@@ -1,26 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-    <!-- VIBRATE is used by the UI, and it is now the only permission the app
-         asks for. Reaching the board requires none: android.media.midi requires
-         no permission and USB access is granted per device through the system
-         dialog.
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-         Deliberately absent, and each one was removed because it was dead:
-         INTERNET (the app made exactly one network call, to the IR API for
-         infrared rendering; the remote database is bundled and rendering is
-         on-device, so there is no network left to permit),
-         READ_/WRITE_EXTERNAL_STORAGE (every file operation uses getFilesDir();
-         the one external-storage call site was unreachable), and
-         FOREGROUND_SERVICE / POST_NOTIFICATIONS (the app posts no
-         notifications and never calls startForeground). Do not add a permission
-         back speculatively — a prompt for nothing teaches people to decline the
-         prompts that matter. -->
-    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- USB permissions -->
+    <uses-feature android:name="android.software.midi" android:required="false" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
-
 
     <application
         android:allowBackup="true"
@@ -30,66 +14,36 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.EMWaver"
-        tools:targetApi="31">
+        android:usesCleartextTraffic="false">
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Native sign-in handoff: Chrome Custom Tab returns to emwaver-android://signed-in?code=... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="emwaver" android:host="oauth" android:path="/callback" />
+                <data android:scheme="emwaver-android" android:host="signed-in" />
             </intent-filter>
-            <!-- USB device attachment intent filter -->
+
+            <!-- Optional foreground trigger when plugging in an EMWaver board over USB-C -->
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
             </intent-filter>
-            <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/usb_device_filter" />
         </activity>
-        <service 
-            android:name=".USBService"
-            android:exported="false" />
-        <activity
-            android:name=".SettingsActivity"
-            android:label="Settings"
-            android:theme="@style/Theme.EMWaver.Settings"
-            android:parentActivityName=".MainActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".MainActivity" />
-        </activity>
-        <activity
-            android:name=".WelcomeActivity"
-            android:label="Welcome"
-            android:theme="@style/Theme.EMWaver"
-            android:exported="false" />
-        <activity
-            android:name=".ir.IrBrowseActivity"
-            android:label="Add a remote"
-            android:parentActivityName=".MainActivity"
-            android:exported="false" />
-        <activity
-            android:name=".rfid.RfidActivity"
-            android:label="RFID"
-            android:parentActivityName=".MainActivity"
-            android:exported="false" />
-        <!-- Hands a saved RFID dump to the share sheet; see res/xml/file_paths.xml. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
-    </application>
 
+    </application>
 </manifest>
