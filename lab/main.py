@@ -943,18 +943,24 @@ class Handler(BaseHTTPRequestHandler):
             nk = data.get("native")
             scheme = {"desktop": "emwaver-desktop", "android": "emwaver-android"}.get(nk, "emwaver")
             now = time.time()
-            for k in [k for k, (_, x) in lab.handoffs.items() if x < now]:
+            for k in [k for k, v in lab.handoffs.items() if v[1] < now]:
                 lab.handoffs.pop(k, None)
             code = secrets.token_urlsafe(24)
-            lab.handoffs[code] = (lab.sessions_auth.mint(user["email"], user.get("name") or "", user.get("picture") or ""), now + 120)
+            lab.handoffs[code] = (lab.sessions_auth.mint(user["email"], user.get("name") or "", user.get("picture") or ""), now + 120, nk)
             return self.send(200, {"url": f"{scheme}://signed-in?code={code}"})
         if path == "/api/auth/redeem":  # the iOS/Android web view trades the code for its own session cookie, once
-            token, exp = lab.handoffs.pop(str(args.get("code") or ""), (None, 0))
+            entry = lab.handoffs.pop(str(args.get("code") or ""), None)
+            if not entry:
+                return self.send(302, "", headers=[("Location", "/signin")])
+            token, exp = entry[0], entry[1]
+            nk = entry[2] if len(entry) > 2 else None
             if not token or exp < time.time():
                 return self.send(302, "", headers=[("Location", "/signin")])
-            back = str(args.get("next") or "/")
+            ua = self.headers.get("User-Agent") or ""
+            default_back = "/lib/emwaver/" if (nk in ("ios", "android") or "EMWaverApp/" in ua or "EMWaverAndroidApp/" in ua) else "/"
+            back = str(args.get("next") or default_back)
             if not back.startswith("/") or back.startswith("//"):
-                back = "/"
+                back = default_back
             return self.send(302, "", headers=[("Location", back), ("Set-Cookie", lab.sessions_auth.cookie(token))])
         if path == "/auth/sign-in":  # board.emwaver.ai signs people in with their emwaver.ai account (Monte Lua's hand-off, Luís #hertz 64739)
             back = urlsplit(str(args.get("return_to") or ""))

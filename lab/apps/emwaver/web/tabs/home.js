@@ -65,12 +65,13 @@ export default {
   id: 'home', title: 'Home', icon: '⌂',
   mount(section, ctx) {
     const { emw, esc } = ctx;
+    const native = !!window.emwNative;
     section.innerHTML = `
       <header class="vh"><h1>Home</h1></header>
       <div class="welcome" id="hm-welcome" hidden>
         <h2>Welcome to EMWaver</h2>
         <p class="note">A pocket USB-C board for 433 MHz radio and infrared, receive and transmit. No pairing, drivers or accounts.</p>
-        <ol><li>Plug the EMWaver in.</li><li>Chrome asks once for MIDI access: allow it.</li><li>Pick a tab: Remotes for infrared, Sampler and Sub-GHz for 433 MHz, Packet for radio packets.</li></ol>
+        <ol><li>Plug the EMWaver in.</li><li>${native ? 'It connects automatically over USB-C MIDI.' : 'Your browser asks once for MIDI access: allow it.'}</li><li>Pick a tab: Remotes for infrared, Sampler and Sub-GHz for 433 MHz, Packet for radio packets.</li></ol>
         <div class="row"><button type="button" class="primary" id="hm-start">Get started</button><a class="note" href="/learn" target="_top">Documentation and setup</a></div>
       </div>
 
@@ -88,7 +89,7 @@ export default {
         </dl>
         <div class="hint" id="hm-hint" hidden></div>
         <div class="row">
-          <button type="button" id="hm-connect" title="Plug the EMWaver into this phone or computer; it is found by itself (Chrome asks once for MIDI access; none in the EMWaver iPhone app).">Connect EMWaver</button>
+          <button type="button" id="hm-connect" title="Plug the EMWaver into this phone or computer; it is found by itself (your browser asks once for MIDI access; none in the EMWaver iPhone or Android apps).">Connect EMWaver</button>
           <button type="button" id="hm-probe" disabled>Probe radio</button>
           <button type="button" id="hm-reset" disabled>Restart board</button>
         </div>

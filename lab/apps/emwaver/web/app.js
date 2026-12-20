@@ -18,7 +18,7 @@ const TABS = [
   { id: 'sampler', title: 'Sampler' },
   { id: 'subghz', title: 'Sub-GHz' },
   { id: 'packet', title: 'Packet' },
-  { id: 'settings', title: 'Settings' },
+  { id: 'settings', title: 'Settings', css: false },
 ];
 
 // ---------------------------------------------------------------- events, log
@@ -121,7 +121,7 @@ function needBoard(section) {
     strip.querySelector('button').onclick = () => go('home');
     const h = section.querySelector(':scope > header'); h ? h.after(strip) : section.prepend(strip);
   }
-  const msg = emw.ready ? '' : (!Emw.supported() ? 'This browser has no Web MIDI: use Chrome on Android or desktop, or the EMWaver iPhone app.' : NEED[emw.state] || NEED.none);
+  const msg = emw.ready ? '' : (!Emw.supported() ? 'This browser has no Web MIDI: use a Chromium browser, the Desktop app, or the EMWaver iPhone/Android app.' : NEED[emw.state] || NEED.none);
   strip.hidden = !msg; strip.querySelector('span').textContent = msg;
   strip.querySelector('button').hidden = currentTab === 'home';
   return !msg;
@@ -156,8 +156,10 @@ async function loadTabs() {
   await Promise.all(TABS.map(async (t) => {
     const section = $('view-' + t.id);
     try {
-      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `tabs/${t.id}.css`;
-      css.onerror = () => css.remove(); document.head.appendChild(css);
+      if (t.css !== false) {
+        const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `tabs/${t.id}.css`;
+        css.onerror = () => css.remove(); document.head.appendChild(css);
+      }
       const mod = (await import(`./tabs/${t.id}.js`)).default;
       const api = mod.mount(section, ctx) || {};
       mounted.set(t.id, { section, api });
@@ -242,14 +244,14 @@ emw.addEventListener('change', onState);
 
 async function boot() {
   if (!Emw.supported()) {
-    banner('This browser cannot talk to the EMWaver. Use Chrome on Android or desktop, or the EMWaver iPhone app.');
+    banner('This browser cannot talk to the EMWaver. Use a Chromium browser, the Desktop app, or the EMWaver iPhone/Android app.');
     connUi(); return;
   }
   let perm = 'granted';
   if (!native) { try { perm = (await navigator.permissions.query({ name: 'midi', sysex: true })).state; } catch { perm = 'granted'; } }
   if (perm === 'granted') await startMidi();
   else if (perm === 'denied') banner('MIDI access is blocked for this page. Allow MIDI (with SysEx) in the site settings, then reload.');
-  else { banner('Plug in your EMWaver and connect it. Chrome asks once for MIDI access.', true); needDevice('Connect your EMWaver'); }
+  else { banner(native ? 'Plug in your EMWaver and connect it.' : 'Plug in your EMWaver and connect it. Your browser asks once for MIDI access.', true); needDevice('Connect your EMWaver'); }
   connUi();
 }
 

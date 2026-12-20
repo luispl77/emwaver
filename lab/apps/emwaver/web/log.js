@@ -3,20 +3,24 @@
 // A reload loses nothing (Luís 31054: the Lab reloads the app whenever EMWaver changes it): restore() puts the last
 // lines back in the console, save()/saved() keep the page's own state (results, settings, inputs) in this browser.
 const NAME = location.pathname.split('/')[2] || 'app';
+const HAS_STREAM = location.pathname.startsWith('/app/');
 let outbox = [];
 export const ts = () => new Date().toISOString().slice(11, 19);
-export function stream(text) { outbox.push(text); }
+export function stream(text) { if (HAS_STREAM) outbox.push(text); }
 export function logLine(text) { stream(`[${ts()}] ${text}\n`); }
 async function flush() {
-  if (!outbox.length) return;
+  if (!HAS_STREAM || !outbox.length) return;
   const body = outbox.join(''); outbox = [];
   try { await fetch('/api/stream?name=' + encodeURIComponent(NAME), { method: 'POST', body, keepalive: true }); } catch { /* offline: drop */ }
 }
-setInterval(flush, 1000);
-addEventListener('pagehide', flush);   // the last second before a reload is kept too
+if (HAS_STREAM) {
+  setInterval(flush, 1000);
+  addEventListener('pagehide', flush);   // the last second before a reload is kept too
+}
 
 // The console's last `lines` lines from before this load, written into `el` (a <pre>) with a marker after them.
 export async function restore(el, lines = 300) {
+  if (!HAS_STREAM) return '';
   try {
     const r = await fetch('/api/stream?name=' + encodeURIComponent(NAME) + '&tail=' + lines);
     if (!r.ok) return '';
