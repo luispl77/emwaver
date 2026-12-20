@@ -9,7 +9,7 @@ Why Electron instead of Tauri? System WebKit on macOS and Linux does not impleme
 - **Native USB & serial board picker** with friendly chip names (RP2040/RP2350, STM32 DFU/CDC, ESP32, Arduino, CH340/CP2102/FTDI).
 - **Remembered board grants** stored locally in `device-grants.json` (clear anytime from **Boards → Forget Remembered USB/Serial Boards**).
 - **Browser sign-in handoff**: clicking Sign In opens `emwaver.ai/signin?native=desktop` in your default browser and returns the session straight to the app via `emwaver-desktop://signed-in?code=...` (dedicated scheme so it never collides with the iOS app's `emwaver://`).
-- **Single-instance window** with remembered bounds, isolated profile folder (`EMWaver Desktop`), and dark anodized-charcoal startup (`#141311`).
+- **Single-instance window** with remembered bounds, isolated profile folder (`EMWaver Desktop`), and dark slate startup (`#0d1117`).
 
 ## Run locally
 

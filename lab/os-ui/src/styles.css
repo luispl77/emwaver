@@ -1,6 +1,6 @@
 @import "@kernel/ui-react/styles.css";
 
-/* EMWaver anodized charcoal bench theme scoped to the React workspace chat root & portaled modals.
+/* EMWaver slate bench theme scoped to the React workspace chat root & portaled modals.
  * Leaves :root and the landing page untouched. */
 .emw-chat-root,
 .k-modal-bg {
@@ -9,28 +9,28 @@
   --k-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --k-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 
-  --bg: #141311;
-  --panel: #1B1A17;
-  --panel-2: #181714;
-  --card: #1F1E1B;
-  --card-2: #272521;
-  --cream: #1F1E1B;
-  --hover: rgba(241, 237, 228, 0.06);
+  --bg: #0d1117;
+  --panel: #141A22;
+  --panel-2: #11161d;
+  --card: #19202B;
+  --card-2: #202936;
+  --cream: #19202B;
+  --hover: rgba(230, 236, 242, 0.06);
 
-  --ink: #F1EDE4;
-  --ink-2: rgba(241, 237, 228, 0.82);
-  --ink-3: rgba(241, 237, 228, 0.58);
-  --ink-4: rgba(241, 237, 228, 0.38);
-  --on-accent: #141311;
+  --ink: #E6ECF2;
+  --ink-2: rgba(230, 236, 242, 0.82);
+  --ink-3: rgba(230, 236, 242, 0.58);
+  --ink-4: rgba(230, 236, 242, 0.38);
+  --on-accent: #0d1117;
 
-  --navy: #F05A28;
-  --navy-text: #FF7A4D;
-  --accent: #F05A28;
-  --accent-2: #FF7A4D;
-  --accent-ink: #FF7A4D;
-  --accent-text: #FF7A4D;
-  --accent-soft: rgba(240, 90, 40, 0.14);
-  --org-primary: #F05A28;
+  --navy: #7CA0BF;
+  --navy-text: #8EB0CE;
+  --accent: #7CA0BF;
+  --accent-2: #8EB0CE;
+  --accent-ink: #8EB0CE;
+  --accent-text: #8EB0CE;
+  --accent-soft: rgba(124, 160, 191, 0.14);
+  --org-primary: #7CA0BF;
   --org-accent: #46B877;
 
   --ok: #46B877;
@@ -41,26 +41,26 @@
   --bad: #E85454;
   --bad-text: #F27C7C;
   --bad-soft: rgba(232, 84, 84, 0.15);
-  --voice: #A8A399;
+  --voice: #9AA8B7;
 
-  --line: rgba(241, 237, 228, 0.11);
-  --line-2: rgba(241, 237, 228, 0.18);
-  --line-3: rgba(241, 237, 228, 0.26);
-  --cream-line: rgba(241, 237, 228, 0.11);
+  --line: rgba(230, 236, 242, 0.11);
+  --line-2: rgba(230, 236, 242, 0.18);
+  --line-3: rgba(230, 236, 242, 0.26);
+  --cream-line: rgba(230, 236, 242, 0.11);
 
-  --switch-off: rgba(241, 237, 228, 0.26);
-  --switch-knob: #FAF8F3;
-  --scroll-thumb: rgba(168, 163, 153, 0.30);
-  --overlay: rgba(10, 9, 8, 0.72);
-  --k-scrim: rgba(10, 9, 8, 0.68);
+  --switch-off: rgba(230, 236, 242, 0.26);
+  --switch-knob: #F7F9FB;
+  --scroll-thumb: rgba(154, 168, 183, 0.30);
+  --overlay: rgba(7, 10, 14, 0.72);
+  --k-scrim: rgba(7, 10, 14, 0.68);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.34);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.48);
   --shadow-lg: 0 22px 60px rgba(0, 0, 0, 0.68);
 
-  --bubble-user-bg: rgba(240, 90, 40, 0.14);
-  --bubble-user-border: rgba(240, 90, 40, 0.30);
-  --bubble-user-ink: #F1EDE4;
-  --code-bg: #0E0D0C;
+  --bubble-user-bg: rgba(124, 160, 191, 0.14);
+  --bubble-user-border: rgba(124, 160, 191, 0.30);
+  --bubble-user-ink: #E6ECF2;
+  --code-bg: #090C11;
   --diff-add-bg: rgba(70, 184, 119, 0.15);
   --diff-add-ink: #6ED198;
   --diff-del-bg: rgba(232, 84, 84, 0.16);
@@ -152,7 +152,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(20, 19, 17, 0.88);
+  background: rgba(13, 17, 23, 0.88);
   backdrop-filter: blur(4px);
   pointer-events: none;
 }

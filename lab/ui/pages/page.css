@@ -12,14 +12,14 @@
 }
 @media (prefers-color-scheme: light){
   :root{
-    --paper:#F4F1EA;--paper2:#EAE6DC;--ink:#181715;--inkDim:#57534C;--inkFade:#6E6A61;
-    --line:#DDD8CC;--lineStrong:#C2BCB0;--accent:#C84118;--accentHover:#AE3511;--onAccent:#FAF8F3;--link:#B83711;
+    --paper:#F6F7F8;--paper2:#ECEFF2;--ink:#161b22;--inkDim:#4F5A66;--inkFade:#6E7985;
+    --line:#D8DFE6;--lineStrong:#BCC6D0;--accent:#3F5D78;--accentHover:#324B62;--onAccent:#F7F9FB;--link:#34526D;
   }
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --paper:#141311;--paper2:#1C1B18;--ink:#F1EDE4;--inkDim:#A8A399;--inkFade:#868178;
-    --line:#2A2824;--lineStrong:#3E3B35;--accent:#F05A28;--accentHover:#FF7040;--onAccent:#141311;--link:#FF7A4D;
+    --paper:#0d1117;--paper2:#141A22;--ink:#E6ECF2;--inkDim:#9AA8B7;--inkFade:#788797;
+    --line:#26303C;--lineStrong:#384556;--accent:#7CA0BF;--accentHover:#95B5D0;--onAccent:#0d1117;--link:#8EB0CE;
   }
 }
 

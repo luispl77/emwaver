@@ -9,8 +9,8 @@
 <style>
 /* The sign-in page (Luís 28775, Monte Lua's pattern): one column over the blurred film still, Google first, the email
    code below it. Flat: no card, space and a hairline. */
-:root{--paper:#141311;--ink:#F1EDE4;--inkDim:rgba(241,237,228,.72);--inkFade:rgba(241,237,228,.48);--line:rgba(241,237,228,.14);
-  --aqua:#F05A28;--aquaBright:#FF7A4D;--danger:#E85454;--sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--paper:#0d1117;--ink:#E6ECF2;--inkDim:rgba(230,236,242,.72);--inkFade:rgba(230,236,242,.48);--line:rgba(230,236,242,.14);
+  --aqua:#7CA0BF;--aquaBright:#8EB0CE;--danger:#E85454;--sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 @font-face{font-family:"IBM Plex Sans";src:url(/ui/fonts/IBMPlexSans-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Sans";src:url(/ui/fonts/IBMPlexSans-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"IBM Plex Sans";src:url(/ui/fonts/IBMPlexSans-SemiBold.woff2) format("woff2");font-weight:600 700;font-display:swap}
@@ -18,7 +18,7 @@
 html,body{height:100%;margin:0}
 body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);display:grid;place-items:center;padding:24px}
 .bg{position:fixed;inset:-40px;background:url(/ui/bg-poster.jpg) center/cover;filter:blur(20px) saturate(.6) brightness(.32);z-index:0}
-.bg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 45%,rgba(20,19,17,.52),rgba(20,19,17,.94))}
+.bg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 45%,rgba(13,17,23,.52),rgba(13,17,23,.94))}
 main{position:relative;z-index:1;width:min(100%,360px);display:flex;flex-direction:column;align-items:center;text-align:center;
   animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -27,7 +27,7 @@ main{position:relative;z-index:1;width:min(100%,360px);display:flex;flex-directi
 h1{font-size:22px;font-weight:500;margin:0 0 6px;letter-spacing:-.015em}
 p.copy{margin:0 0 26px;color:var(--inkDim)}
 button,a.btn{font:inherit;cursor:pointer}
-.google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#FAF8F3;color:#181715;border:0;border-radius:7px;
+.google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#F7F9FB;color:#161b22;border:0;border-radius:7px;
   padding:12px 18px;font-weight:500;transition:background .15s ease}
 .google:hover{background:#FFFFFF}
 .google:disabled{opacity:.6;cursor:default}
@@ -35,7 +35,7 @@ button,a.btn{font:inherit;cursor:pointer}
 .or{display:flex;align-items:center;gap:12px;width:100%;color:var(--inkFade);font-size:12px;margin:22px 0;text-transform:uppercase;letter-spacing:.14em}
 .or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
 a.email{color:var(--inkDim);text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:11px 18px;width:100%;display:block}
-a.email:hover{color:var(--ink);border-color:rgba(241,237,228,.32)}
+a.email:hover{color:var(--ink);border-color:rgba(230,236,242,.32)}
 .err{color:var(--danger);margin:16px 0 0;font-size:14px;min-height:1px}
 .fine{margin-top:30px;color:var(--inkFade);font-size:12.5px;line-height:1.55}
 .fine a{color:var(--inkDim)}
