@@ -255,7 +255,37 @@ async function boot() {
   connUi();
 }
 
+function initAppPromo() {
+  const ua = navigator.userAgent || '';
+  if (native || inFrame || /EMWaverApp\/|EMWaverAndroidApp\//.test(ua)) return;
+  try { if (localStorage.getItem('emw.app-banner.dismissed') === '1') return; } catch {}
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!isAndroid && !isIOS) return;
+  const bar = $('app-promo');
+  if (!bar) return;
+  if (isAndroid) {
+    $('app-promo-text').textContent = 'Get the EMWaver Android app (Google Play beta)';
+    $('app-promo-link').href = '/mobile#android';
+    $('app-promo-link').textContent = 'Join beta';
+    $('app-promo-alt').hidden = true;
+  } else {
+    $('app-promo-text').textContent = 'Get EMWaver for iPhone & iPad';
+    $('app-promo-link').href = 'https://apps.apple.com/app/id6747035939';
+    $('app-promo-link').textContent = 'App Store';
+    $('app-promo-alt').href = '/mobile#ios';
+    $('app-promo-alt').textContent = 'Beta';
+    $('app-promo-alt').hidden = false;
+  }
+  bar.hidden = false;
+  $('app-promo-close').onclick = () => {
+    bar.hidden = true;
+    try { localStorage.setItem('emw.app-banner.dismissed', '1'); } catch {}
+  };
+}
+
 // ---------------------------------------------------------------- start
+initAppPromo();
 await loadTabs();
 const want = location.hash.slice(1);
 go(TABS.some((t) => t.id === want) ? want : saved('tab', 'home'));

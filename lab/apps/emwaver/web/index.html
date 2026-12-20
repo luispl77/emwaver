@@ -26,6 +26,12 @@ try { var n = location.pathname.split('/')[2] || 'app', s = JSON.parse(localStor
   </aside>
 
   <main id="main">
+    <div id="app-promo" class="app-promo" hidden>
+      <span id="app-promo-text"></span>
+      <a id="app-promo-link" class="app-promo-btn" href="/mobile" target="_top">Get app</a>
+      <a id="app-promo-alt" class="app-promo-alt" href="/mobile" target="_top" hidden>Beta</a>
+      <button type="button" id="app-promo-close" class="app-promo-x" aria-label="Dismiss">&times;</button>
+    </div>
     <div id="banner" class="banner" hidden>
       <p id="banner-text"></p>
       <button id="btn-allow" class="primary" type="button" hidden>Connect EMWaver</button>
@@ -46,5 +52,6 @@ try { var n = location.pathname.split('/')[2] || 'app', s = JSON.parse(localStor
 </dialog>
 
 <script type="module" src="app.js"></script>
+<script src="/ui/assistant.js" defer></script>
 </body>
 </html>

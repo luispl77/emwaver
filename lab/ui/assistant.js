@@ -131,16 +131,23 @@
 .emwa-fab{position:fixed;right:18px;bottom:18px;z-index:940;display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border-radius:999px;border:1px solid #384556;background:#141a22;color:#e6ecf2;font:500 13.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.38);transition:transform .14s ease,border-color .14s ease,background .14s ease}
 .emwa-fab:hover{background:#1a222d;border-color:#7ca0bf;transform:translateY(-1px)}
 .emwa-fab svg{color:#7ca0bf;flex:none}
-@media (prefers-color-scheme: light){
-  .emwa-fab{background:#ffffff;color:#161b22;border-color:#bcc6d0;box-shadow:0 10px 26px rgba(22,27,34,.14)}
-  .emwa-fab:hover{background:#f6f7f8;border-color:#3f5d78}
-  .emwa-fab svg{color:#3f5d78}
+.emwa-fab.emwa-lib{right:14px;bottom:18px}
+@media (max-width:760px){
+  .emwa-fab.emwa-lib{bottom:calc(68px + env(safe-area-inset-bottom,0px));padding:9px 13px;font-size:13px}
 }
+@media (prefers-color-scheme: light){
+  html:not([data-theme="dark"]) .emwa-fab{background:#ffffff;color:#161b22;border-color:#bcc6d0;box-shadow:0 10px 26px rgba(22,27,34,.14)}
+  html:not([data-theme="dark"]) .emwa-fab:hover{background:#f6f7f8;border-color:#3f5d78}
+  html:not([data-theme="dark"]) .emwa-fab svg{color:#3f5d78}
+}
+html[data-theme="light"] .emwa-fab{background:#ffffff;color:#161b22;border-color:#bcc6d0;box-shadow:0 10px 26px rgba(22,27,34,.14)}
+html[data-theme="light"] .emwa-fab:hover{background:#f6f7f8;border-color:#3f5d78}
+html[data-theme="light"] .emwa-fab svg{color:#3f5d78}
 .emwa-back{position:fixed;inset:0;z-index:1100;background:rgba(7,10,15,.52);backdrop-filter:blur(2px);display:flex;justify-content:flex-end;opacity:0;pointer-events:none;transition:opacity .18s ease}
 .emwa-back.open{opacity:1;pointer-events:auto}
 .emwa-panel{width:min(440px,100vw);height:100%;display:flex;flex-direction:column;background:#0d1117;color:#e6ecf2;border-left:1px solid #26303c;box-shadow:-16px 0 48px rgba(0,0,0,.45);transform:translateX(18px);transition:transform .18s ease;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 .emwa-back.open .emwa-panel{transform:translateX(0)}
-.emwa-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #26303c;background:#141a22}
+.emwa-head{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;border-bottom:1px solid #26303c;background:#141a22}
 .emwa-head img{width:26px;height:26px;border-radius:7px;flex:none}
 .emwa-head-txt{min-width:0;flex:1}
 .emwa-head-txt b{display:block;font-size:14.5px;font-weight:600;line-height:1.2}
@@ -184,19 +191,31 @@
   .emwa-form input{font-size:16px}
 }
 @media (prefers-color-scheme: light){
-  .emwa-panel{background:#f6f7f8;color:#161b22;border-left-color:#d8dfe6}
-  .emwa-head,.emwa-foot{background:#eceff2;border-color:#d8dfe6}
-  .emwa-head-txt span,.emwa-note,.emwa-foot-row{color:#4f5a66}
-  .emwa-close{color:#4f5a66}
-  .emwa-close:hover{background:#d8dfe6;color:#161b22}
-  .emwa-chip,.emwa-msg.bot{background:#ffffff;border-color:#d8dfe6;color:#161b22}
-  .emwa-msg.bot h4{color:#161b22}
-  .emwa-chip:hover{border-color:#3f5d78;background:#eceff2}
-  .emwa-msg.bot a,.emwa-foot-row button{color:#34526d}
-  .emwa-msg.bot code,.emwa-file,.emwa-links a,.emwa-form input{background:#f6f7f8;border-color:#bcc6d0;color:#161b22!important}
-  .emwa-file.primary,.emwa-ai-btn{background:#e7edf3;border-color:#3f5d78;color:#161b22!important}
-  .emwa-file small{color:#4f5a66}
+  html:not([data-theme="dark"]) .emwa-panel{background:#f6f7f8;color:#161b22;border-left-color:#d8dfe6}
+  html:not([data-theme="dark"]) .emwa-head,html:not([data-theme="dark"]) .emwa-foot{background:#eceff2;border-color:#d8dfe6}
+  html:not([data-theme="dark"]) .emwa-head-txt span,html:not([data-theme="dark"]) .emwa-note,html:not([data-theme="dark"]) .emwa-foot-row{color:#4f5a66}
+  html:not([data-theme="dark"]) .emwa-close{color:#4f5a66}
+  html:not([data-theme="dark"]) .emwa-close:hover{background:#d8dfe6;color:#161b22}
+  html:not([data-theme="dark"]) .emwa-chip,html:not([data-theme="dark"]) .emwa-msg.bot{background:#ffffff;border-color:#d8dfe6;color:#161b22}
+  html:not([data-theme="dark"]) .emwa-msg.bot h4{color:#161b22}
+  html:not([data-theme="dark"]) .emwa-chip:hover{border-color:#3f5d78;background:#eceff2}
+  html:not([data-theme="dark"]) .emwa-msg.bot a,html:not([data-theme="dark"]) .emwa-foot-row button{color:#34526d}
+  html:not([data-theme="dark"]) .emwa-msg.bot code,html:not([data-theme="dark"]) .emwa-file,html:not([data-theme="dark"]) .emwa-links a,html:not([data-theme="dark"]) .emwa-form input{background:#f6f7f8;border-color:#bcc6d0;color:#161b22!important}
+  html:not([data-theme="dark"]) .emwa-file.primary,html:not([data-theme="dark"]) .emwa-ai-btn{background:#e7edf3;border-color:#3f5d78;color:#161b22!important}
+  html:not([data-theme="dark"]) .emwa-file small{color:#4f5a66}
 }
+html[data-theme="light"] .emwa-panel{background:#f6f7f8;color:#161b22;border-left-color:#d8dfe6}
+html[data-theme="light"] .emwa-head,html[data-theme="light"] .emwa-foot{background:#eceff2;border-color:#d8dfe6}
+html[data-theme="light"] .emwa-head-txt span,html[data-theme="light"] .emwa-note,html[data-theme="light"] .emwa-foot-row{color:#4f5a66}
+html[data-theme="light"] .emwa-close{color:#4f5a66}
+html[data-theme="light"] .emwa-close:hover{background:#d8dfe6;color:#161b22}
+html[data-theme="light"] .emwa-chip,html[data-theme="light"] .emwa-msg.bot{background:#ffffff;border-color:#d8dfe6;color:#161b22}
+html[data-theme="light"] .emwa-msg.bot h4{color:#161b22}
+html[data-theme="light"] .emwa-chip:hover{border-color:#3f5d78;background:#eceff2}
+html[data-theme="light"] .emwa-msg.bot a,html[data-theme="light"] .emwa-foot-row button{color:#34526d}
+html[data-theme="light"] .emwa-msg.bot code,html[data-theme="light"] .emwa-file,html[data-theme="light"] .emwa-links a,html[data-theme="light"] .emwa-form input{background:#f6f7f8;border-color:#bcc6d0;color:#161b22!important}
+html[data-theme="light"] .emwa-file.primary,html[data-theme="light"] .emwa-ai-btn{background:#e7edf3;border-color:#3f5d78;color:#161b22!important}
+html[data-theme="light"] .emwa-file small{color:#4f5a66}
 `;
 
   let root = null;
@@ -343,8 +362,8 @@
       <button type="submit" aria-label="Send">${SEND_SVG}</button>
     </form>
     <div class="emwa-foot-row">
-      <span>Instant answers locally</span>
-      <button type="button" class="emwa-open-ai">Open full AI chat &rarr;</button>
+      <span>${location.pathname.startsWith('/lib/') ? '<button type="button" class="emwa-open-acct">Account</button>' : 'Instant answers locally'}</span>
+      <button type="button" class="emwa-open-ai">${window.emwNative ? 'Open AI chat (web) &rarr;' : 'Open full AI chat &rarr;'}</button>
     </div>
   </div>
 </aside>`;
@@ -357,6 +376,14 @@
     });
     root.querySelector('.emwa-close').addEventListener('click', close);
     root.querySelector('.emwa-open-ai').addEventListener('click', () => openPersonalAI(''));
+    const acctBtn = root.querySelector('.emwa-open-acct');
+    if (acctBtn) {
+      acctBtn.addEventListener('click', () => {
+        close();
+        if (window.__emw && typeof window.__emw.go === 'function') window.__emw.go('settings');
+        else location.hash = '#settings';
+      });
+    }
     root.querySelector('.emwa-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const v = inputEl.value.trim();
@@ -395,7 +422,7 @@
     ensureDOM();
     const fab = document.createElement('button');
     fab.type = 'button';
-    fab.className = 'emwa-fab';
+    fab.className = 'emwa-fab' + (location.pathname.startsWith('/lib/') ? ' emwa-lib' : '');
     fab.setAttribute('aria-label', 'Open EMWaver Assistant');
     fab.innerHTML = SPARK_SVG + '<span>Assistant</span>';
     fab.addEventListener('click', () => open());

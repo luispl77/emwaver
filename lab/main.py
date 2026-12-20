@@ -981,6 +981,59 @@ class Handler(BaseHTTPRequestHandler):
             if not got or got["exp"] < time.time() or got["host"] != host:
                 return self.send(400, {"error": "bad or expired code"})
             return self.send(200, {"user": got["user"], "targetPath": got["path"]})
+        if path == "/api/account/status" and method == "GET":  # clean signed-in check with no 401 console error (mobile + /lib/)
+            if not user:
+                return self.send(200, {"signed_in": False})
+            is_admin, is_guest, bill = user["role"] == "admin", guests.is_guest(user["email"]), lab.billing
+            out = {"signed_in": True, "guest": is_guest, "email": "" if is_guest else user["email"],
+                   "name": user["name"] or ("" if is_guest else user["email"]), "picture": user.get("picture") or "",
+                   "role": user["role"]}
+            if not is_admin and not is_guest:
+                plan = bill.plan(user["email"])
+                t_used, t_lim = bill.trial_used(user["email"]), bill.trial_limit()
+                out["tier"] = "unlimited" if plan.get("status") in LIVE else "free"
+                out["trial_remaining"] = max(0, t_lim - t_used)
+                out["trial_limit"] = t_lim
+            return self.send(200, out)
+        if path == "/api/auth/logout" and method == "POST":  # JSON logout so mobile shells stay inside /lib/emwaver/
+            return self.send(200, {"ok": True}, headers=[
+                ("Set-Cookie", f"{SESSION}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"),
+                ("Set-Cookie", lab.sessions_auth.clear())])
+        if path == "/api/account/delete" and method == "POST":  # Apple App Store Guideline 5.1.1(v) in-app account deletion
+            if not user:
+                return self.send(401, {"error": "sign in first"})
+            if guests.is_guest(user["email"]):
+                return self.send(400, {"error": "Guest sessions have no account to delete."})
+            if user["role"] == "admin":
+                return self.send(403, {"error": "Admin accounts cannot be deleted from the app."})
+            data = self.body(4096) or {}
+            if str(data.get("confirm") or "").strip().upper() != "DELETE":
+                return self.send(400, {"error": "Type DELETE to confirm account deletion."})
+            email = user["email"]
+            who = lab.who(email)
+            plan = lab.billing.plan(email)
+            sub_id = plan.get("subscription")
+            if sub_id and plan.get("status") in LIVE:
+                try:
+                    lab.billing.stripe("DELETE", f"subscriptions/{sub_id}", {})
+                except Exception as err:  # noqa: BLE001
+                    print(f"delete account cancel sub {who}: {err}", flush=True)
+            if who:
+                root = os.path.realpath(lab.users)
+                target = os.path.realpath(os.path.join(root, who))
+                if target.startswith(root + os.sep) and os.path.isdir(target):
+                    shutil.rmtree(target, ignore_errors=True)
+                try:
+                    os.makedirs(os.path.dirname(lab.billing.path), exist_ok=True)
+                    log_path = os.path.join(os.path.dirname(lab.billing.path), "deleted_accounts.jsonl")
+                    with open(log_path, "a", encoding="utf-8") as f:
+                        f.write(json.dumps({"ts": int(time.time()), "hash": hashlib.sha256(email.lower().encode()).hexdigest()[:16],
+                                            "had_sub": bool(sub_id)}) + "\n")
+                except OSError:
+                    pass
+            return self.send(200, {"ok": True}, headers=[
+                ("Set-Cookie", f"{SESSION}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"),
+                ("Set-Cookie", lab.sessions_auth.clear())])
         if path == "/logout":  # both doors: the Firebase session, and Access's (its own logout only when it was the door)
             via_access = not lab.sessions_auth.from_headers(self.headers) and lab.token(self.headers)
             return self.send(302, "", headers=[("Location", "/cdn-cgi/access/logout" if via_access else "/"),

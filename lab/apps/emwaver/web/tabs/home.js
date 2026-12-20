@@ -167,6 +167,16 @@ export default {
         hint.className = 'hint warn';
         hint.textContent = cmp < 0 ? `Firmware ${info.versionText} is older than ${bundled.version} bundled here.${canUpdate ? ' Update it below.' : ''}` : '';
       } else { $('hm-fwchip').hidden = true; hint.hidden = true; }
+      if (!ready && emw.access && (emw.state === 'none' || emw.state === 'silent')) {
+        const seen = emw.portNames ? emw.portNames() : [];
+        if (emw.state === 'silent') {
+          hint.hidden = false; hint.className = 'hint warn';
+          hint.textContent = `MIDI port opened (${seen.join(', ') || 'unknown'}), but the board did not answer SysEx. Try unplugging and replugging, or use the EMWaver native app on mobile.`;
+        } else if (seen.length) {
+          hint.hidden = false; hint.className = 'hint warn';
+          hint.textContent = `MIDI granted, no EMWaver board matched yet. Ports seen: ${seen.join(', ')}.`;
+        }
+      }
       if (info && info.board !== 'emwaver' && ready) {
         hint.hidden = false; hint.className = 'hint warn';
         hint.textContent = `This is a ${BOARDS[info.board] || info.board}, not an EMWaver board: some tabs will not work with it.`;

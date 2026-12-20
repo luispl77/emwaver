@@ -137,7 +137,7 @@ export class EmwError extends Error {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const now = () => (globalThis.performance ? performance.now() : Date.now());
-const PORT_RE = /emwaver/i;
+const PORT_RE = /emwaver|waver|stm32/i;
 
 // ---------------------------------------------------------------- device
 
@@ -188,6 +188,14 @@ export class Emw extends EventTarget {
     }
     if (!list.length && ins.length && outs.length) list.push({ input: ins[0], output: outs[0] });
     return list;
+  }
+
+  portNames() {
+    if (!this.access) return [];
+    const names = new Set();
+    for (const p of this.access.inputs.values()) if (p.state !== 'disconnected' && p.name) names.add(p.name);
+    for (const p of this.access.outputs.values()) if (p.state !== 'disconnected' && p.name) names.add(p.name);
+    return [...names];
   }
 
   _find() {
