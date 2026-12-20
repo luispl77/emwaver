@@ -143,6 +143,32 @@
   }
 }
 
+.emw-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px 14px;
+  margin-top: -4px;
+  background: var(--bg);
+}
+
+.emw-quick-chip {
+  border: 1px solid var(--line-strong, #384556);
+  background: var(--card, #141a22);
+  color: var(--ink, #e6ecf2);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font: 500 12.5px/1.2 inherit;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.emw-quick-chip:hover {
+  border-color: var(--accent, #7ca0bf);
+  background: var(--hover, #1c2531);
+}
+
 /* Drag-and-drop overlay */
 .emw-drop {
   position: absolute;

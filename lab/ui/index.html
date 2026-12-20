@@ -911,7 +911,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 <header id="top">
   <a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a>
   <button class="btn sm on" id="homeBtn" title="Back to the start screen and your apps">Home</button>
-  <button type="button" class="btn sm" id="agentBtn" title="Chat with your personal EMWaver agent" hidden>Agent</button>
+  <button type="button" class="btn sm" id="agentBtn" title="EMWaver Assistant — quick guides, Gerbers, JLCPCB &amp; AI help">Assistant</button>
   <button type="button" class="btn sm" id="libBtn" aria-haspopup="dialog" title="Your apps and ready-made ones"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Library</button>
   <nav id="topApps" aria-label="Recent apps" hidden></nav>
   <span id="appTitle"></span>
@@ -1183,6 +1183,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
 <div id="modalBg"><div id="modal" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 
 <script src="/ui/icons.js"></script>
+<script src="/ui/assistant.js" defer></script>
 <script src="/ui/os-ui/workspace.js"></script>
 <script>
 // Google Play: there is no listing yet (5 Dec 2026), and Chrome on Android runs the web app, so the Play button opens it.
@@ -1267,7 +1268,7 @@ function setAuth(v,msg){
 function applyAuthUI(){
   const out=signedIn===false,a=agentName();
   document.querySelectorAll('.agentName').forEach(e=>e.textContent=a);
-  const ab=$('#agentBtn');if(ab)ab.hidden=!(signedIn===true&&me&&!me.guest);
+  const ab=$('#agentBtn');if(ab)ab.hidden=false;
   if(typeof syncAgentUI==='function')syncAgentUI();
   if($('#buildBtn').textContent!=='Starting…')$('#buildBtn').textContent='Build';
   $('#buildHint').textContent=(out?'No account needed. ':'')+'Ctrl/⌘ + Enter to build. Connecting only identifies the board. Nothing is opened or sent to it.';
@@ -1913,7 +1914,20 @@ function route(keepNotice){
 window.addEventListener('hashchange',()=>route());
 window.addEventListener('popstate',()=>route());
 $('#homeBtn').onclick=()=>{setTab('app');if(document.body.dataset.view!=='home')goHome();else{loadApps();scrollTo(0,0);}};
-if($('#agentBtn'))$('#agentBtn').onclick=()=>openApp('_me');
+if($('#agentBtn'))$('#agentBtn').onclick=()=>{if(window.EmwaverAssistant)window.EmwaverAssistant.open();else openApp('_me');};
+window.emwaverOpenPersonalChat=async function(text){
+  const q=String(text||'').trim();
+  if(signedIn===false){
+    if(q){try{sessionStorage.setItem('emw.assistant.pending',q);}catch(e){}}
+    if(!await guestStart('/#app=_me'))signIn('/#app=_me');
+    return;
+  }
+  openApp('_me');
+  if(q){
+    try{await jpost('/api/post?app=_me',{text:q});}
+    catch(err){if(err instanceof PlanError)planWall(err);}
+  }
+};
 // the logo is the way Home (Luís #hertz 59006: the Home button only repeated it); signed in it goes without a reload
 $('#top .brand').addEventListener('click',e=>{if(signedIn&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();$('#homeBtn').click();}});
 $('#reload').onclick=()=>{if(curApp)showFrame(curApp);};
@@ -2127,7 +2141,7 @@ function syncAgentUI(){
   if(!host||!window.EmwaverAgentUI)return;
   const props={
     app:curApp||'',
-    appTitle:curApp==='_me'?'Personal agent':curApp?appTitle(curApp):'',
+    appTitle:curApp==='_me'?'EMWaver Assistant':curApp?appTitle(curApp):'',
     signedIn:signedIn===true,
     me,
     agentName:agentName(),
@@ -2419,6 +2433,8 @@ function renderSettings(){
   await sendPending();
   {let pl=null;try{pl=JSON.parse(localStorage.getItem('emw.pendingLib')||'null');localStorage.removeItem('emw.pendingLib');}catch(e){}
     if(pl&&pl.slug&&Date.now()-(pl.ts||0)<864e5)await copyLib(pl.slug);}   // a Library app picked before they were a guest
+  {let pa='';try{pa=sessionStorage.getItem('emw.assistant.pending')||'';sessionStorage.removeItem('emw.assistant.pending');}catch(e){}
+    if(pa){openApp('_me');try{await jpost('/api/post?app=_me',{text:pa});}catch(err){if(err instanceof PlanError)planWall(err);}}}
   const back=new URLSearchParams(location.search).get('billing');
   if(back){history.replaceState(null,'',location.pathname+location.hash);
     if(back==='done'){openPlan('Thank you. Your subscription is starting…');for(let i=0;i<10&&!['active','trialing'].includes((me.plan||{}).status);i++){await sleep(2000);await loadMe();}

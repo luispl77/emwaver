@@ -794,9 +794,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, "not found")
         with open(path, "rb") as f:
             data = f.read()
-        if path.endswith(".html") and b"/ui/visit.js" not in data:
-            tag = b'<script src="/ui/visit.js" defer></script>'
-            data = data.replace(b"</body>", tag + b"</body>", 1) if b"</body>" in data else data + tag
+        if path.endswith(".html"):
+            tags = b""
+            if b"/ui/visit.js" not in data:
+                tags += b'<script src="/ui/visit.js" defer></script>'
+            if b"/ui/assistant.js" not in data:
+                tags += b'<script src="/ui/assistant.js" defer></script>'
+            if tags:
+                data = data.replace(b"</body>", tags + b"</body>", 1) if b"</body>" in data else data + tags
         return self.send(200, data, mimetypes.guess_type(path)[0] or "text/html; charset=utf-8")
 
     def route(self):

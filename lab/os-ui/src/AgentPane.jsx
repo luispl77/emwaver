@@ -40,6 +40,15 @@ function fileToBase64(file) {
   });
 }
 
+const PERSONAL_QUICK_ACTIONS = [
+  { label: 'Download Gerbers', prompt: 'Where can I download the EMWaver Gerbers, BOM, pick-and-place, schematic, and case files?' },
+  { label: 'Order on JLCPCB', prompt: 'How do I order the EMWaver board on JLCPCB with the Gerbers, BOM, and pick-and-place files?' },
+  { label: 'What EMWaver does', prompt: 'What does EMWaver do, and which boards does it support?' },
+  { label: 'How it works', prompt: 'How does EMWaver compile and flash firmware straight from the browser?' },
+  { label: 'Connect & flash', prompt: 'How do I connect a board or update firmware on EMWaver?' },
+  { label: 'Open source & links', prompt: 'Where can I find the GitHub repo, Discord, Desktop app, and pricing?' },
+];
+
 export function AgentPane({
   app,
   appTitle,
@@ -567,6 +576,9 @@ export function AgentPane({
     </div>
   );
 
+  const isPersonal = app === '_me';
+  const showPersonalChips = isPersonal && messages.length === 0 && pending.length === 0 && !loading;
+
   return (
     <div
       className={`emw-chat-root k-root${dragOver ? ' drag' : ''}`}
@@ -589,15 +601,17 @@ export function AgentPane({
         hero={{
           agentName,
           avatar: '/ui/logo.png',
-          title: 'What should this app do?',
-          subtitle: 'Describe what you want, ask how the signal works, or drop a datasheet.',
+          title: isPersonal ? 'Ask anything about EMWaver' : 'What should this app do?',
+          subtitle: isPersonal
+            ? 'Download Gerbers, order on JLCPCB, learn how EMWaver works, or describe an app to build.'
+            : 'Describe what you want, ask how the signal works, or drop a datasheet.',
         }}
         onOpenFile={handleOpenFile}
         onAskSend={handleAskSend}
         workTrayProps={view.workTrayProps}
         composerProps={{
           draftKey: draftKey || undefined,
-          placeholder: `Message ${agentName}…`,
+          placeholder: isPersonal ? 'Ask about EMWaver, Gerbers, JLCPCB, or a board…' : `Message ${agentName}…`,
           ariaLabel: `Message ${agentName}`,
           working: view.isWorking,
           queues: true,
@@ -610,6 +624,20 @@ export function AgentPane({
           error: sendError,
         }}
       />
+      {showPersonalChips ? (
+        <div className="emw-quick-chips" role="group" aria-label="Quick actions">
+          {PERSONAL_QUICK_ACTIONS.map((qa) => (
+            <button
+              key={qa.label}
+              type="button"
+              className="emw-quick-chip"
+              onClick={() => handleSend(qa.prompt)}
+            >
+              {qa.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {dragOver ? (
         <div className="emw-drop" aria-hidden="true">
