@@ -27,6 +27,8 @@
   <a class="emwa-file" href="${FILES[3].href}" download><span>${FILES[3].label}</span><small>PDF</small></a>
   <a class="emwa-file" href="${FILES[4].href}" download><span>${FILES[4].label}</span><small>PDF</small></a>
   <a class="emwa-file" href="${FILES[5].href}" download><span>${FILES[5].label}</span><small>3D print</small></a>
+  <a class="emwa-file" href="https://easyeda.com/editor#project_id=162768dfc5ee444e8d32c8294a20035c" target="_blank" rel="noopener"><span>Open in EasyEDA</span><small>Unified board</small></a>
+  <a class="emwa-file" href="https://oshwlab.com/maarnotto/project_ykehobam" target="_blank" rel="noopener"><span>OSHWLab project</span><small>Schematic &amp; PCB</small></a>
 </div>
 <p class="emwa-note">Looking for older or expansion boards (ISM Waver, Infrared Waver, GPIO Waver, RFID Waver, Carrier, Shield)? See <a href="/device">All boards &amp; files</a>.</p>`,
       match: /\b(gerber|gerberg|bom|cpl|clp|pick ?and ?place|schematic|pcb ?pdf|stl|case|zip|download.*file|build ?file|hardware ?file|design ?file|easyeda)\b/i,

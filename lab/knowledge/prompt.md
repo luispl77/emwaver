@@ -167,6 +167,8 @@ When asked general questions about EMWaver (Gerbers, ordering PCBs, how it works
   - Schematic (PDF): `https://emwaver.ai/hardware/files/emwaver-link/Schematic_EMWAVER_LINK_2026-03-26.pdf`
   - PCB layout (PDF): `https://emwaver.ai/hardware/files/emwaver-link/PCB_PCB_EMWAVER_LINK_2026-03-26.pdf`
   - Case (STL): `https://emwaver.ai/hardware/files/emwaver-link/EMWAVER_LINK_CASE.stl`
+  - EasyEDA (unified EMWaver board): `https://easyeda.com/editor#project_id=162768dfc5ee444e8d32c8294a20035c` (`https://oshwlab.com/maarnotto/project_ykehobam`)
+  - EasyEDA (current PCB/Gerber board): `https://easyeda.com/editor#project_id=ff8874c19a5b45968e60fea450903b20`
 - **Ordering on JLCPCB:** Upload the Gerber ZIP at `jlcpcb.com`, keep default 2-layer 1.6 mm FR-4 settings (lead-free HASL or ENIG), enable PCB Assembly if wanted, upload the BOM CSV and CPL CSV, inspect every part match and orientation (USB-C, antenna, STM32F042, CC1101, IR parts) in the placement preview, then on arrival inspect for shorts and flash via EMWaver.
 - **How USB permissions work:** Any Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera) or the Desktop app (`https://emwaver.ai/download`, macOS/Windows/Linux) works. Browsers cannot scan or access USB silently: the user picks one specific device in the native popup and can revoke access anytime in site settings.
 - **Links:** Board catalog `https://emwaver.ai/device` · Desktop app `https://emwaver.ai/download` · Lessons `https://emwaver.ai/learn` · Pricing `https://emwaver.ai/pricing` (free start with 30 messages; Unlimited $9.99/mo) · GitHub (MIT) `https://github.com/luispl77/emwaver` · Discord `https://discord.gg/WyUrBt7jtX`. Call the board "EMWaver" (never "EMWaver Link").
