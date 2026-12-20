@@ -26,7 +26,7 @@ const KNOWN_BOARDS = {
   '2e8a:000a': 'Raspberry Pi Pico (RP2040 Serial)',
   '2e8a:000f': 'Raspberry Pi Pico 2 (RP2350 BOOTSEL)',
   '0483:df11': 'STM32 DFU Bootloader',
-  '0483:5740': 'STM32 Virtual COM Port',
+  '0483:5740': 'STM32 USB / MIDI',
   '1a86:7523': 'CH340 USB-Serial Adapter',
   '1a86:55d4': 'CH9102 USB-Serial Adapter',
   '10c4:ea60': 'CP2102 USB-Serial Bridge',

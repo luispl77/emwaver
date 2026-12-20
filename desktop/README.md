@@ -29,7 +29,11 @@ npm run dist:win     # Windows NSIS installer (x64)
 npm run dist:linux   # Linux .AppImage + .deb (x64)
 ```
 
-Unsigned builds run via GitHub Actions (`.github/workflows/desktop.yml`) on manual dispatch or `desktop-v*` tags. To sign and notarize releases, provide standard `electron-builder` secrets (`CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`).
+Unsigned builds run via GitHub Actions (`.github/workflows/desktop.yml`) on manual dispatch or `desktop-v*` tags. To sign and notarize releases, add repository secrets:
+
+- **macOS signing:** `MAC_CSC_LINK` (base64 Developer ID Application `.p12`), `MAC_CSC_KEY_PASSWORD`
+- **macOS notarization:** `APPLE_API_KEY_P8_BASE64` (App Store Connect `.p8` key, base64), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` (or `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`)
+- **Windows signing:** `WIN_CSC_LINK` (base64 OV/EV `.pfx`), `WIN_CSC_KEY_PASSWORD`
 
 ## Linux USB / serial permissions
 
