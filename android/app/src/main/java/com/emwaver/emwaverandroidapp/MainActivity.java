@@ -11,6 +11,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.hardware.usb.UsbManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.CookieManager;
@@ -44,7 +45,8 @@ import java.util.HashSet;
 
 /**
  * Thin WebView shell around https://emwaver.ai/lib/emwaver/ with:
- *   - Native android.media.midi bridge (Web MIDI polyfill)
+ *   - Native android.media.midi bridge (Web MIDI polyfill) with UsbManager permission prompts
+ *   - Native android.hardware.usb bridge (WebUSB DFU polyfill for STM32 ROM DFU)
  *   - Chrome Custom Tab sign-in returning via emwaver-android://signed-in?code=...
  *   - External pages (home, pricing, blog, external sites) in Chrome Custom Tabs
  * Mirrors ios/EMWaver/Shell/WebShellCoordinator.swift.
@@ -52,8 +54,10 @@ import java.util.HashSet;
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private MidiBridge midiBridge;
+    private UsbDfuBridge usbDfuBridge;
     private ValueCallback<Uri[]> fileCallback;
     private String polyfillSource;
+    private String usbPolyfillSource;
 
     private final ActivityResultLauncher<Intent> filePicker = registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(),
@@ -140,6 +144,10 @@ public class MainActivity extends AppCompatActivity {
             midiBridge.destroy();
             midiBridge = null;
         }
+        if (usbDfuBridge != null) {
+            usbDfuBridge.destroy();
+            usbDfuBridge = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -150,6 +158,7 @@ public class MainActivity extends AppCompatActivity {
     @SuppressLint("SetJavaScriptEnabled")
     private void configureWebView() {
         polyfillSource = MidiPolyfill.source(BuildConfig.VERSION_NAME);
+        usbPolyfillSource = UsbPolyfill.source();
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -168,15 +177,17 @@ public class MainActivity extends AppCompatActivity {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
 
         midiBridge = new MidiBridge(this, webView);
+        usbDfuBridge = new UsbDfuBridge(this, webView);
         webView.addJavascriptInterface(midiBridge, "EMWaverMidi");
+        webView.addJavascriptInterface(usbDfuBridge, "EMWaverUsb");
         webView.addJavascriptInterface(new NativeBridge(), "EMWaverNativeBridge");
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(
-                webView,
-                polyfillSource,
-                new HashSet<>(Arrays.asList("https://" + ShellConfig.APP_DOMAIN, "https://*." + ShellConfig.APP_DOMAIN))
+            HashSet<String> allowedOrigins = new HashSet<>(
+                Arrays.asList("https://" + ShellConfig.APP_DOMAIN, "https://*." + ShellConfig.APP_DOMAIN)
             );
+            WebViewCompat.addDocumentStartJavaScript(webView, polyfillSource, allowedOrigins);
+            WebViewCompat.addDocumentStartJavaScript(webView, usbPolyfillSource, allowedOrigins);
         }
 
         webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
@@ -208,6 +219,7 @@ public class MainActivity extends AppCompatActivity {
                     Uri uri = Uri.parse(url);
                     if ("https".equalsIgnoreCase(uri.getScheme()) && ShellConfig.isAppHost(uri.getHost())) {
                         view.evaluateJavascript(polyfillSource, null);
+                        view.evaluateJavascript(usbPolyfillSource, null);
                     }
                 }
             }
@@ -259,7 +271,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean handleAuthIntent(Intent intent) {
-        if (intent == null || intent.getData() == null) return false;
+        if (intent == null) return false;
+        if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(intent.getAction())) {
+            if (midiBridge != null) midiBridge.onUsbAttached();
+            return false;
+        }
+        if (intent.getData() == null) return false;
         Uri data = intent.getData();
         if (ShellConfig.CALLBACK_SCHEME.equalsIgnoreCase(data.getScheme())) {
             handleCallback(data);

@@ -99,7 +99,7 @@ export default {
       <div class="block" id="hm-upd">
         <h2>Firmware update</h2>
         <div class="row">
-          <button type="button" id="hm-update" title="Writes the firmware bundled with this app. The board restarts into update mode, Chrome asks you to pick STM32 BOOTLOADER the first time, and the new firmware is written. Keep it plugged in until it says done. Also recovers a board stuck in update mode.">Update firmware</button>
+          <button type="button" id="hm-update" title="Writes the firmware bundled with this app. The board restarts into update mode, you allow STM32 BOOTLOADER the first time, and the new firmware is written. Keep it plugged in until it says done. Also recovers a board stuck in update mode.">Update firmware</button>
           <button type="button" class="primary" id="hm-pick" hidden>Select STM32 BOOTLOADER</button>
         </div>
         <progress id="hm-prog" max="1" value="0" hidden></progress>
@@ -122,7 +122,7 @@ export default {
         <div class="row"><button type="button" class="small" id="hm-logclear">Clear</button><button type="button" class="small" id="hm-logsave">Save log</button></div>
       </div>`;
     const $ = (id) => section.querySelector('#' + id);
-    const canUpdate = 'usb' in navigator && !ctx.native;
+    const canUpdate = 'usb' in navigator;
     $('hm-upd').hidden = !canUpdate;
 
     // ---- welcome (first run, as WelcomeActivity)
@@ -286,7 +286,7 @@ export default {
       const ok = await ctx.ask({ title: 'Update firmware?', ok: 'Update',
         text: waiting ? `A board is waiting in update mode. This writes firmware ${pending.m.version} to it${emw.ready ? '; the board connected now is left as it is' : ''}. Keep it plugged in until it says done.`
           : restart ? `The board restarts into update mode; this replaces its firmware${was ? ` (${was})` : ''} with ${pending.m.version}. Keep it plugged in until it says done.`
-          : `No board is connected. If yours is in update mode, Chrome asks you to pick STM32 BOOTLOADER and firmware ${pending.m.version} is written to it. Keep it plugged in until it says done.` });
+          : `No board is connected. If yours is in update mode, ${native ? 'Android asks to allow STM32 BOOTLOADER' : 'Chrome asks you to pick STM32 BOOTLOADER'} and firmware ${pending.m.version} is written to it. Keep it plugged in until it says done.` });
       if (!ok) return;
       ctx.lock('home', 'Updating firmware');
       if (waiting) { ctx.status($('hm-ustatus'), 'Writing to the board in update mode…', 'warn'); await writeTo(waiting); return; }
