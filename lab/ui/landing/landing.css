@@ -188,6 +188,11 @@ body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
 #home .bchip button{color:var(--lp-text-faint)}
 #home .bchip button:hover{color:var(--lp-danger)}
 #home #boardMsg{color:var(--lp-text-faint)}
+#home #boardPicks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0 8px}
+#home #boardPicks .bp-lbl{font-size:12.5px;color:var(--lp-text-faint);margin-right:2px;line-height:1}
+#home #boardPicks button{display:inline-flex;align-items:center;justify-content:center;height:28px;min-height:0;padding:0 10px;border:1px solid var(--lp-rule-strong);background:var(--lp-bg-sunken);color:var(--lp-text-muted);border-radius:6px;font-size:12.5px;font-weight:500;line-height:1}
+#home #boardPicks button:hover{color:var(--lp-text);border-color:var(--lp-text-muted);background:var(--lp-field)}
+#home #boardPicks button[aria-pressed="true"]{background:var(--lp-accent);border-color:var(--lp-accent);color:var(--lp-on-accent)}
 #home #boardMsg.err{color:var(--lp-danger)}
 #home .hint{color:var(--lp-text-faint);text-align:left}
 

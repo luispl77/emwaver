@@ -594,11 +594,11 @@ body[data-view="home"] #topApps,#shelfLib,#libLink{display:none!important}
 #appBar .btn#dlCode svg{flex:none}
 body[data-view="home"] #dlCode,body[data-personal="1"] #dlCode{display:none!important}
 @media (max-width:560px){#appBar .btn#dlCode span{display:none}#appBar .btn#dlCode{padding:4px 7px}}
-#boardPicks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 0 10px}
-#boardPicks .bp-lbl{font-size:12px;color:var(--inkFade);margin-right:2px}
-#boardPicks button{appearance:none;border:1px solid rgba(230,236,242,.12);background:rgba(255,255,255,.03);color:var(--inkDim);font:500 12px/1.2 inherit;padding:5px 10px;border-radius:999px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
-#boardPicks button:hover{color:var(--ink);border-color:rgba(230,236,242,.24);background:rgba(255,255,255,.06)}
-#boardPicks button[aria-pressed="true"]{background:rgba(46,230,240,.14);border-color:rgba(46,230,240,.55);color:#7ef6fc}
+#boardPicks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0 8px}
+#boardPicks .bp-lbl{font-size:12.5px;color:var(--inkFade);margin-right:2px;line-height:1}
+#boardPicks button{appearance:none;display:inline-flex;align-items:center;justify-content:center;height:28px;min-height:0;border:1px solid var(--line);background:var(--card);color:var(--inkDim);font:500 12.5px/1 inherit;padding:0 10px;border-radius:6px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+#boardPicks button:hover{color:var(--ink);border-color:rgba(230,236,242,.28);background:rgba(255,255,255,.07)}
+#boardPicks button[aria-pressed="true"]{background:var(--aqua);border-color:var(--aqua);color:#0d1117}
 .panel:has(#buildRow.has-board) #boardPicks{display:none}
 #appMoreBtn{font-size:17px;line-height:1;padding:3px 10px}
 #appMoreMenu{position:fixed;z-index:60;display:flex;flex-direction:column;gap:2px;min-width:190px;padding:6px;background:rgba(17,22,29,.98);border:1px solid rgba(230,236,242,.12);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
