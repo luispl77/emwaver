@@ -410,8 +410,8 @@ body[data-lib] #appPane{display:flex!important;padding:0}
 /* the Works with / Pricing / Terms / Privacy line lives in the top bar on Home (Luís 36200: more room for the composer);
    phones keep only the three links under the composer, the logos go */
 #topLinks{display:flex;align-items:center;gap:18px;font-size:12.5px;color:var(--inkDim)}
-#topLinks nav{display:flex;gap:14px}
-#topLinks a{color:var(--inkDim);text-decoration:none}#topLinks a:hover{color:var(--ink)}
+#topLinks nav{display:flex;align-items:center;gap:14px}
+#topLinks a{color:var(--inkDim);text-decoration:none;display:inline-flex;align-items:center;gap:5px}#topLinks a:hover{color:var(--ink)}
 body:not([data-view="home"]) #topLinks{display:none}
 @media (max-width:759px){#topLinks{display:none!important}}
 #grip{width:10px;flex:none;cursor:col-resize;position:relative}
@@ -917,7 +917,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
   <span id="appTitle"></span>
   <span id="libBar"><span id="libBarT"></span><button type="button" class="btn sm primary" id="libBarCopy" title="Your own copy: plug in your board, and EMWaver builds and changes it for you">Make my copy</button><button type="button" class="btn sm" id="libBarInfo" title="About this app" aria-label="About this app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span>
   <div class="sp"></div>
-  <div id="topLinks"><nav><a href="/lib/emwaver/">App</a><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a></nav></div>
+  <div id="topLinks"><nav><a href="/lib/emwaver/">App</a><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/download">Desktop</a><a href="/pricing">Pricing</a><a href="https://github.com/luispl77/emwaver" target="_blank" rel="noopener" title="Open source on GitHub (MIT)" aria-label="GitHub"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a></nav></div>
   <button type="button" class="btn sm" id="chatToggle" aria-pressed="true" title="Hide chat" aria-label="Hide chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="pane" x="14.5" y="4" width="6.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/></svg></button>
   <a class="btn sm" id="signInBtn" href="/signin">Sign in</a>
   <span id="modelPill" class="none">no model</span>
@@ -1166,7 +1166,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
         <footer id="foot" class="lp-foot">
           <div class="lp-wrap">
             <span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span>
-            <nav><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/download">Desktop</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></nav>
+            <nav><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/download">Desktop</a><a href="/pricing">Pricing</a><a href="https://github.com/luispl77/emwaver" target="_blank" rel="noopener" aria-label="GitHub" style="display:inline-flex;align-items:center;gap:5px"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></nav>
           </div>
         </footer>
       </div>
