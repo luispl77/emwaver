@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>How to program a Raspberry Pi Pico from your browser · EMWaver</title>
-<meta name="description" content="Program and flash a Raspberry Pi Pico from Chrome with no SDK, no toolchain and no drivers: describe it, plug it in, and the page writes the UF2 for you.">
+<meta name="description" content="Program and flash a Raspberry Pi Pico from the desktop app or your browser with no SDK, no toolchain and no drivers: describe it, plug it in, and the page writes the UF2 for you.">
 <link rel="canonical" href="https://emwaver.ai/blog/program-raspberry-pi-pico-from-browser">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to program a Raspberry Pi Pico from your browser">
-<meta property="og:description" content="Describe it, plug it in, flash it from Chrome. No SDK, no toolchain, no drivers.">
+<meta property="og:description" content="Describe it, plug it in, flash it from the desktop app or your browser. No SDK, no toolchain, no drivers.">
 <meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <link rel="icon" href="/ui/logo.png">
 <link rel="stylesheet" href="/ui/pages/page.css">
@@ -19,13 +19,13 @@
 <article>
 <p class="updated">25 November 2026</p>
 <h1>How to program a Raspberry Pi Pico from your browser</h1>
-<p class="lead">You can write, build and flash Raspberry Pi Pico firmware from a Chrome tab. No Pico SDK, no toolchain, no drivers, nothing to install. Here is how, step by step.</p>
+<p class="lead">You can write, build and flash Raspberry Pi Pico firmware from the <a href="/download">EMWaver desktop app</a> or a Chromium browser. No Pico SDK, no toolchain, no drivers. Here is how, step by step.</p>
 
 <h2>What you need</h2>
 <ul>
 <li>A Raspberry Pi Pico (RP2040). A Pico W or a Pico 2 (RP2350) works too: tell the agent which one you have.</li>
 <li>A USB cable that carries data, not only power.</li>
-<li>Chrome or Edge on a desktop computer (Windows, macOS, Linux or ChromeOS). The page needs Web Serial, which talks to the board, and the drive picker (File System Access), which writes the firmware to it. Safari, Firefox and phone browsers do not have both.</li>
+<li>The <a href="/download">EMWaver desktop app</a> (macOS, Windows, Linux) or any Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera). Safari, Firefox and most phone browsers lack Web Serial and File System Access.</li>
 </ul>
 
 <h2>1. Describe what it should do</h2>
@@ -46,7 +46,7 @@
 <p>If none of that works on your computer, download the <code>.uf2</code> file from the page and drag it onto the <code>RPI-RP2</code> drive.</p>
 
 <h2>4. Use the app that comes with it</h2>
-<p>This is the part an IDE does not give you. Every build comes with a small web app beside it that talks to the board over Web Serial: buttons to send commands, live readouts, and charts. No Serial Monitor, no <code>println</code> archaeology. Open it again any time, on any computer with Chrome.</p>
+<p>This is the part an IDE does not give you. Every build comes with a small web app beside it that talks to the board over Web Serial: buttons to send commands, live readouts, and charts. No Serial Monitor, no <code>println</code> archaeology. Open it again any time, in the desktop app or any Chromium browser.</p>
 
 <h2>Or skip the prompt</h2>
 <p>The <a href="/">Library</a> has ready-made Pico apps. A chip thermometer reads the Pico's built-in temperature sensor and shows it in °C or °F, with a live 5-minute chart and the low and high. A blink app shows a live blink counter and lets you change the speed. Neither needs any wiring. Open one and flash it as is, or make your own copy and ask for changes in plain words.</p>

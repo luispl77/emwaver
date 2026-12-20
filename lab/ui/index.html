@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EMWaver — build for Arduino, ESP32, STM32, Pico and EMWaver from your browser</title>
-<meta name="description" content="Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico or EMWaver board and describe what you want. EMWaver writes the firmware and the web app, compiles it, and flashes it straight from Chrome.">
+<meta name="description" content="Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico or EMWaver board and describe what you want. EMWaver writes the firmware and the app, compiles it, and flashes it from the desktop app or your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EMWaver">
 <meta property="og:title" content="EMWaver — build for Arduino, ESP32, STM32, Pico and EMWaver from your browser">
-<meta property="og:description" content="Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico or EMWaver board and describe what you want. EMWaver writes the firmware and the web app, compiles it, and flashes it straight from Chrome.">
+<meta property="og:description" content="Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico or EMWaver board and describe what you want. EMWaver writes the firmware and the app, compiles it, and flashes it from the desktop app or your browser.">
 <meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/ui/logo.png">
@@ -954,7 +954,7 @@ body.entering #top{animation:homeRise .7s ease .5s both}
         <section class="lp-hero" aria-labelledby="lpTitle">
           <div class="lp-wrap">
             <h1 id="lpTitle">Describe the electronics. Plug in your board.</h1>
-            <p class="lp-lede">Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico or an EMWaver board. Say what you want in plain words — EMWaver writes the firmware and the web app, compiles it, and flashes it straight from Chrome.</p>
+            <p class="lp-lede">Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico or an EMWaver board. Say what you want in plain words — EMWaver writes the firmware and the control app, compiles it, and flashes it from the desktop app or your browser.</p>
             <div class="lp-works" aria-label="Works with">
               <span>Works with</span>
               <img src="/ui/logos/arduino.svg" alt="Arduino">
@@ -968,12 +968,12 @@ body.entering #top{animation:homeRise .7s ease .5s both}
               <button type="button" class="lp-btn ghost" id="heroLibBtn">Browse Library</button>
               <a class="lp-btn ghost" href="/lib/emwaver/">EMWaver app</a>
             </div>
-            <p class="lp-note">No IDE, no toolchain, no drivers to install. Works in Chrome or Edge, the <a href="/download">desktop app</a> (macOS, Windows, Linux), Chrome on Android, and the EMWaver iPhone app.</p>
+            <p class="lp-note">No IDE, no toolchain, no drivers to install. Works in the <a href="/download">desktop app</a> (macOS, Windows, Linux), any Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera), Chrome on Android, and the EMWaver iPhone app.</p>
           </div>
           <div class="lp-wrap">
             <div class="lp-film" id="lpFilmBox">
               <picture><source media="(max-width: 640px)" srcset="https://media.emwaver.ai/lab/blender1/emwaver-blender-9x16-poster.jpg"><img src="https://media.emwaver.ai/lab/blender1/emwaver-blender-16x9-poster.jpg" alt="" width="1920" height="1080"></picture>
-              <video id="lpFilm" muted playsinline preload="none" aria-label="Plugging in a microcontroller board, describing an app, compiling firmware, and flashing it straight from Chrome"></video>
+              <video id="lpFilm" muted playsinline preload="none" aria-label="Plugging in a microcontroller board, describing an app, compiling firmware, and flashing it from the desktop app or browser"></video>
             </div>
           </div>
         </section>
@@ -2029,7 +2029,7 @@ async function identify(kind){
   if(!hasS&&!hasU){   // a phone, or Safari/Firefox: build the same; the board is plugged in later, on a computer (Luís 27479)
     $('#connectBtn').hidden=true;$('#dfuBtn').hidden=true;
     const midi=!!(window.emwNative||navigator.requestMIDIAccess);   // the iPhone app (Core MIDI bridge), or a MIDI-only browser
-    const m=$('#boardMsg');m.textContent=midi?'USB-MIDI boards (like EMWaver) plug straight into this phone; flash other boards later on a computer with Chrome or Edge.':'Build here; plug in and flash your board later on a computer with Chrome or Edge.';m.style.whiteSpace='normal';
+    const m=$('#boardMsg');m.textContent=midi?'USB-MIDI boards (like EMWaver) plug straight into this phone; flash other boards later on a computer in the desktop app or a Chromium browser.':'Build here; plug in and flash your board later on a computer in the desktop app or a Chromium browser.';m.style.whiteSpace='normal';
     return;
   }
   if(!hasU)$('#dfuBtn').hidden=true;
@@ -2176,10 +2176,10 @@ async function devCheck(){
     if(dv.midi&&(!(dv.serial||dv.usb)||!(nav.serial||nav.usb)||(midiAcc&&midiBoards().length))){   // a USB-MIDI board: found by its port name once MIDI access is granted (never asked from here)
       const acc=await midiAccess(false),b=acc?midiBoards():[];
       if(b.length)devShow('on',midiName(b[0])+' · plugged in','Plugged in: the app talks to it over USB-MIDI.');
-      else if(!navigator.requestMIDIAccess)devShow('none','Use Chrome or the iPhone app','This board needs Web MIDI: Chrome on Android or a computer, or the EMWaver iPhone app.');
+      else if(!navigator.requestMIDIAccess)devShow('none','Use the desktop app or Chrome','This board needs Web MIDI: the EMWaver desktop app (emwaver.ai/download), a Chromium browser on Android or desktop, or the EMWaver iPhone app.');
       else devShow('ask',acc?'No board · plug it in':'No board · Connect',acc?'Plug the board into this phone or computer.':'Allow MIDI access once, then plug the board in.');
       return;}
-    if(!nav.serial&&!nav.usb){devShow('none','Use Chrome or the desktop app','Connecting a board needs Web Serial or WebUSB: Chrome/Edge or the EMWaver desktop app (emwaver.ai/download).');return;}
+    if(!nav.serial&&!nav.usb){devShow('none','Use the desktop app or Chrome','Connecting a board needs the EMWaver desktop app (emwaver.ai/download) or a Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera).');return;}
     devHook(navigator.serial);devHook(navigator.usb);devHook(nav.serial);devHook(nav.usb);
     const found=[];
     try{if(nav.serial)for(const p of await nav.serial.getPorts()){const i=(p.getInfo&&p.getInfo())||{};
@@ -2310,7 +2310,7 @@ function openPlan(note){
   if(note)h+='<p class="pl-msg" style="margin:0 0 12px">'+esc(note)+'</p>';
   h+='<div class="pl-price"><b>'+esc(price[0].trim())+'</b><span>/ '+esc((price[1]||'month').trim())+'</span></div><div class="pl-vat">VAT included where it applies</div>'+
     '<ul class="pl-list"><li>Unlimited building — '+esc(agentName())+' writes your firmware and the web app that drives it</li><li>Arduino (AVR), ESP32, ESP8266, STM32, Raspberry Pi Pico and EMWaver boards, compiled on our servers</li><li>Every app explained: what the circuit and signal do and how it works</li>'+
-    '<li>Flash and talk to your board from the browser over WebUSB, Web Serial and Web MIDI, nothing to install</li><li>Unlimited apps, each with its own chat and history</li></ul>'+
+    '<li>Flash and talk to your board from the desktop app (macOS, Windows, Linux) or any Chromium browser &mdash; no IDE or toolchain</li><li>Unlimited apps, each with its own chat and history</li></ul>'+
     '<div class="pl-facts"><span>Billed monthly</span><span>Cancel any time</span><span>14-day refund</span></div>';
   const why=isAdmin()?'You are an admin: you build without a plan.':live?'':!p.open?'Subscriptions open soon. Early access is by invitation.':'';
   if(live)h+='<p class="pl-msg">'+(p.status==='past_due'?'Your last payment did not go through.':p.ending?'Subscribed until '+new Date(p.renews*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'})+'. It will not renew.':'You have EMWaver Unlimited'+(p.renews?'. Renews on '+new Date(p.renews*1000).toLocaleDateString(undefined,{day:'numeric',month:'long'})+'.':'.'))+'</p>';

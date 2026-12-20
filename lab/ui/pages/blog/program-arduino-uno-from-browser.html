@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>How to program an Arduino Uno or Nano from your browser, without the Arduino IDE · EMWaver</title>
-<meta name="description" content="Program and flash an Arduino Uno or Nano from Chrome with no Arduino IDE and nothing to install: describe it, plug it in, flash it over Web Serial.">
+<meta name="description" content="Program and flash an Arduino Uno or Nano from the desktop app or your browser with no Arduino IDE: describe it, plug it in, flash it over Web Serial.">
 <link rel="canonical" href="https://emwaver.ai/blog/program-arduino-uno-from-browser">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to program an Arduino Uno or Nano from your browser, without the Arduino IDE">
-<meta property="og:description" content="Describe it, plug it in, flash it from Chrome. No IDE, no toolchain, nothing to install.">
+<meta property="og:description" content="Describe it, plug it in, flash it from the desktop app or your browser. No IDE, no toolchain.">
 <meta property="og:image" content="https://emwaver.ai/ui/og.jpg">
 <link rel="icon" href="/ui/logo.png">
 <link rel="stylesheet" href="/ui/pages/page.css">
@@ -19,13 +19,13 @@
 <article>
 <p class="updated">25 November 2026</p>
 <h1>How to program an Arduino Uno or Nano from your browser, without the Arduino IDE</h1>
-<p class="lead">You can write, build and flash an Arduino Uno or Nano from a Chrome tab. No Arduino IDE, no toolchain, nothing to install. Here is how, step by step.</p>
+<p class="lead">You can write, build and flash an Arduino Uno or Nano from the <a href="/download">EMWaver desktop app</a> or a Chromium browser. No Arduino IDE, no toolchain. Here is how, step by step.</p>
 
 <h2>What you need</h2>
 <ul>
 <li>An Arduino Uno or Nano (ATmega328P). A genuine board or a clone, including a Nano with the old bootloader.</li>
 <li>A USB cable that carries data, not only power.</li>
-<li>Chrome or Edge on a desktop computer (Windows, macOS, Linux or ChromeOS). Web Serial, the browser feature that talks to the board, is not in Safari, Firefox or phone browsers.</li>
+<li>The <a href="/download">EMWaver desktop app</a> (macOS, Windows, Linux) or any Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera). Safari, Firefox and most phone browsers do not support Web Serial.</li>
 </ul>
 
 <h2>1. Describe what it should do</h2>
@@ -46,7 +46,7 @@
 <p>After the first time, you do not need to press Flash again: when a new build is ready and the board is plugged in, it flashes by itself.</p>
 
 <h2>4. Use the app that comes with it</h2>
-<p>This is the part an IDE does not give you. Every build comes with a small web app beside it that talks to the board over Web Serial: buttons to send commands, live readouts, and charts. No Serial Monitor, no <code>println</code> archaeology. Open it again any time, on any computer with Chrome.</p>
+<p>This is the part an IDE does not give you. Every build comes with a small web app beside it that talks to the board over Web Serial: buttons to send commands, live readouts, and charts. No Serial Monitor, no <code>println</code> archaeology. Open it again any time, in the desktop app or any Chromium browser.</p>
 
 <h2>Or skip the prompt</h2>
 <p>The <a href="/">Library</a> has a ready-made Uno and Nano app: an LED blinker that drives the on-board LED from the page, with on/off, speed, and Steady, Blink, Heartbeat or SOS patterns, and the LED's state shown live. No wiring. Open it and flash it as is, or make your own copy and ask for changes in plain words.</p>

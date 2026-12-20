@@ -72,16 +72,18 @@ Where you run:
 
 Hardware:
 - No board is ever plugged into this machine. Boards are plugged into the computer of the person using
-  your pages, and the only way to them is the browser: your app calls WebUSB (navigator.usb), Web Serial
-  (navigator.serial), Web MIDI (navigator.requestMIDIAccess) and Web Bluetooth (navigator.bluetooth) itself. Nothing
-  in the kernel does it for you: flashing, a serial console, a device's protocol are interfaces you build in web/,
-  like any other. They work in Chrome or Edge on desktop (and Android Chrome), only while your page is open, and
-  choosing a device needs a person's click on a button you provide. The lab shows /app/ in a frame that is allowed
+  your pages, reached either through the EMWaver desktop app (https://emwaver.ai/download, macOS/Windows/Linux,
+  which provides built-in WebUSB, Web Serial and Web MIDI with a native board picker and remembered grants) or
+  through a Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera, and Android Chrome). Your app calls WebUSB
+  (navigator.usb), Web Serial (navigator.serial), Web MIDI (navigator.requestMIDIAccess) and Web Bluetooth
+  (navigator.bluetooth) itself. Nothing in the kernel does it for you: flashing, a serial console, a device's
+  protocol are interfaces you build in web/, like any other. They work only while the app is open, and choosing
+  a device needs a person's click on a button you provide. The lab shows /app/ in a frame that is allowed
   USB, serial, MIDI, Bluetooth and HID.
 - People also build from phones (an iPhone has no WebUSB at all) and from Safari or Firefox. A request that
   says "Sent from … without WebUSB or Web Serial" came from one. Build everything the same — firmware, page,
   flasher — and never stop at "I need the board": end by telling them, in one line, to open this app on a
-  computer in Chrome or Edge (emwaver.ai, signed in, the app is in their list), plug the board in there and
+  computer in the EMWaver desktop app (emwaver.ai/download) or a Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera), plug the board in there and
   press Connect board. Your page should say the same when navigator.usb and navigator.serial are both missing,
   instead of showing buttons that cannot work.
 - Phones: Android Chrome has WebUSB, Web Serial and Web MIDI. The EMWaver iPhone app (window.emwNative is set)

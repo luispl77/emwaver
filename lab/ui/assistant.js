@@ -44,7 +44,7 @@
   <li><b>PCB settings:</b> keep the defaults for a 2-layer board (1.6&nbsp;mm FR-4, lead-free HASL or ENIG, black or your preferred solder mask).</li>
   <li><b>Turn on PCB Assembly</b> if you want it populated, then upload the <b>BOM CSV</b> and <b>CPL CSV</b>.</li>
   <li><b>Review carefully:</b> confirm every part matches (especially STM32F042G6U6, CC1101 radio module, USB-C connector, IR receiver/LED, and 433&nbsp;MHz antenna) and verify pin-1/rotation in the placement preview.</li>
-  <li><b>When it arrives:</b> inspect for shorts, plug into USB-C, and flash firmware directly from EMWaver over WebUSB.</li>
+  <li><b>When it arrives:</b> inspect for shorts, plug into USB-C, and flash firmware directly from EMWaver (desktop app or Chromium browser).</li>
 </ol>
 <div class="emwa-files">
   <a class="emwa-file primary" href="${FILES[0].href}" download><span>Gerbers (ZIP)</span><small>Step 1</small></a>
@@ -59,7 +59,7 @@
       label: 'What EMWaver does',
       prompt: 'What does EMWaver do?',
       title: 'What EMWaver does',
-      html: `<p><b>EMWaver</b> is an open-source hardware &amp; browser workbench (MIT license) that turns a plain-English request into microcontroller firmware and a live web control UI, then flashes your board straight over USB with nothing to install.</p>
+      html: `<p><b>EMWaver</b> is an open-source hardware &amp; software workbench (MIT license) that turns a plain-English request into microcontroller firmware and a live control UI, then flashes your board straight over USB from the desktop app or your browser.</p>
 <ul class="emwa-list">
   <li><b>Boards supported:</b> Arduino (AVR), ESP32 / ESP32-S3, ESP8266, STM32 (Blue Pill / Black Pill / F042), Raspberry Pi Pico (RP2040), and the open-hardware EMWaver board.</li>
   <li><b>EMWaver board:</b> compact USB-C dongle (STM32F042 + 433&nbsp;MHz CC1101 radio + infrared RX/TX + 2&times;4 / 1&times;8 expansion headers).</li>
@@ -80,10 +80,10 @@
       html: `<ol class="emwa-steps">
   <li><b>Describe what you want:</b> type in plain words (for example, <i>&ldquo;scan Wi-Fi on my ESP32&rdquo;</i> or <i>&ldquo;read my TV remote on EMWaver&rdquo;</i>).</li>
   <li><b>Cloud compile:</b> EMWaver writes the firmware and a matching web control page, then compiles it with the right toolchain (<code>arduino-cli</code>, <code>arm-none-eabi-gcc</code>, Pico SDK, etc.) on the server.</li>
-  <li><b>Direct USB flash:</b> your browser flashes the binary straight to your board over Web Serial, WebUSB DFU, UF2, or USB-MIDI.</li>
+  <li><b>Direct USB flash:</b> the EMWaver desktop app or any Chromium browser flashes the binary straight to your board over USB (serial, DFU, UF2, or USB-MIDI).</li>
   <li><b>Live control:</b> the app talks directly to your board over USB in the same tab.</li>
 </ol>
-<p class="emwa-note"><b>USB privacy:</b> a site can never scan or touch your USB ports silently. You pick one exact device in the browser&rsquo;s native permission popup, and you can revoke access anytime from site settings.</p>`,
+<p class="emwa-note"><b>USB privacy:</b> a site can never scan or touch your USB ports silently. You pick one exact device in the desktop app&rsquo;s board picker or your browser&rsquo;s permission popup, and you can revoke access anytime.</p>`,
       match: /\b(how it works|how does|compile|toolchain|security|safe|scar+y|privacy|permission|webusb|web ?serial|usb access|trust)\b/i,
     },
     {
@@ -92,8 +92,8 @@
       prompt: 'How do I connect a board and flash it?',
       title: 'Connecting & flashing your board',
       html: `<ul class="emwa-list">
-  <li><b>Web browsers:</b> any Chromium browser works (Chrome, Edge, Brave, Vivaldi, Opera) on macOS, Windows, Linux, or Chrome on Android.</li>
-  <li><b>Desktop app:</b> standalone app for macOS (Apple Silicon &amp; Intel), Windows, and Linux &mdash; no browser needed.</li>
+  <li><b>Desktop app:</b> standalone app for macOS (Apple Silicon &amp; Intel), Windows, and Linux &mdash; built-in board picker and remembered USB grants, no browser needed.</li>
+  <li><b>Web browsers:</b> any Chromium browser works (Chrome, Edge, Brave, Vivaldi, Opera) on desktop, plus Chrome on Android and the iPhone app for USB-MIDI boards.</li>
   <li><b>First connection:</b> click <b>Connect board</b>, pick your USB serial/DFU/MIDI device in the popup, and the page handles flashing and live data.</li>
   <li><b>Bootloader modes:</b> STM32 ROM DFU (hold BOOT0 while plugging in), Raspberry Pi Pico (hold BOOTSEL), ESP32/Arduino (standard USB serial).</li>
 </ul>

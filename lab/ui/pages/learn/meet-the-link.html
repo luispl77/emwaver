@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Meet your EMWaver board · Learn · EMWaver</title>
-<meta name="description" content="What is on the EMWaver board: an STM32F042 microcontroller, a 433 MHz radio, an infrared sender and receiver, and USB-C. How a web page talks to it.">
+<meta name="description" content="What is on the EMWaver board: an STM32F042 microcontroller, a 433 MHz radio, an infrared sender and receiver, and USB-C. How the desktop app and browser talk to it.">
 <link rel="canonical" href="https://emwaver.ai/learn/meet-the-link">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Meet your EMWaver board">
@@ -30,9 +30,9 @@
 <li><strong>The boot switch</strong>. Held while you plug in, it starts the chip's built-in updater, so new firmware can always be written, even if a program goes wrong.</li>
 </ul>
 
-<h2>How a web page talks to it</h2>
-<p>The board shows up as a USB-MIDI device, the same kind of device as a music keyboard. Phones and computers support that without drivers. A page asks the browser for the device with Web MIDI, then sends short messages: "start listening on 433.92 MHz", "send this infrared code". The board answers the same way, with readings and captured signals.</p>
-<p>To change the firmware itself, the page uses WebUSB to talk to the chip's updater. That is how EMWaver can build a new program and put it on your board from the browser.</p>
+<h2>How EMWaver talks to it</h2>
+<p>The board shows up as a USB-MIDI device, the same kind of device as a music keyboard. Phones and computers support that without drivers. The <a href="/download">EMWaver desktop app</a> or a Chromium browser asks for the device with Web MIDI, then sends short messages: "start listening on 433.92 MHz", "send this infrared code". The board answers the same way, with readings and captured signals.</p>
+<p>To change the firmware itself, the page uses WebUSB to talk to the chip's updater. That is how EMWaver can build a new program and put it on your board straight from the desktop app or your browser.</p>
 
 <h2>Try it</h2>
 <p>Plug in your board, open EMWaver and press <strong>Connect your EMWaver</strong>. The board's name appears next to the prompt.</p>

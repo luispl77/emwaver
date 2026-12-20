@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pricing · EMWaver</title>
-<meta name="description" content="Try EMWaver free with 30 messages, then go Unlimited for $9.99 / month. Describe the electronics you want; EMWaver writes the firmware and web app and flashes your board from the browser.">
+<meta name="description" content="Try EMWaver free with 30 messages, then go Unlimited for $9.99 / month. Describe the electronics you want; EMWaver writes the firmware and control app and flashes your board from the desktop app or your browser.">
 <link rel="icon" href="/ui/logo.png">
 <link rel="stylesheet" href="/ui/pages/page.css">
 </head>
@@ -12,14 +12,14 @@
 <header><a class="brand" href="/"><img src="/ui/logo.png" alt=""><span>EMWaver</span></a><span class="sp"></span><a class="btn" href="/">Build something</a></header>
 <main>
 <h1>Pricing</h1>
-<p class="lead">Try it free with 30 messages, then go Unlimited. Describe the electronics you want, plug in your board, and EMWaver writes the firmware and the app and flashes it from your browser.</p>
+<p class="lead">Try it free with 30 messages, then go Unlimited. Describe the electronics you want, plug in your board, and EMWaver writes the firmware and the app and flashes it from the desktop app or your browser.</p>
 
 <section class="plan">
 <div class="name">Free trial</div>
 <div class="price"><b>$0</b><span>30 free messages</span></div>
 <p>Build right away. No card needed.</p>
 <ul>
-<li>EMWaver writes the firmware and the web app, and flashes your board from the browser</li>
+<li>EMWaver writes the firmware and the control app, and flashes your board from the desktop app or any Chromium browser</li>
 <li>30 one-time free messages, enough to build and flash several real projects</li>
 <li>Your apps stay yours when the trial ends</li>
 </ul>
@@ -33,7 +33,7 @@
 <ul>
 <li>Unlimited building — EMWaver writes your firmware and the web app that drives it</li>
 <li>Builds for Arduino (AVR), ESP32, ESP8266, STM32, Raspberry Pi Pico and EMWaver boards, compiled on our servers</li>
-<li>Flashing and a serial console from your browser over WebUSB, Web Serial and Web MIDI, no installs</li>
+<li>Flashing and a serial console from the <a href="/download">desktop app</a> (macOS, Windows, Linux) or any Chromium browser &mdash; no IDE or toolchain</li>
 <li>Unlimited apps, each with its own chat and history</li>
 <li>No monthly usage cap or credit counter</li>
 <li>Your code is yours: download it or keep building on it</li>
@@ -60,10 +60,10 @@
 <dd>Payments are processed by Link, Stripe’s checkout, as the reseller and merchant of record. Your card statement shows the charge and your receipts and VAT invoices come from them. The price includes VAT where it applies.</dd>
 
 <dt>Which boards work?</dt>
-<dd>Arduino (AVR: Uno, Nano), ESP32, ESP8266, STM32 (such as the Black Pill), Raspberry Pi Pico (RP2040 / RP2350), and the open-hardware <a href="/device">EMWaver boards</a>. You need Chrome or Edge on a computer for USB and serial flashing from the browser (Android Chrome and the iPhone app also work with USB-MIDI boards).</dd>
+<dd>Arduino (AVR: Uno, Nano), ESP32, ESP8266, STM32 (such as the Black Pill), Raspberry Pi Pico (RP2040 / RP2350), and the open-hardware <a href="/device">EMWaver boards</a>. Use the <a href="/download">EMWaver desktop app</a> (macOS, Windows, Linux) or any Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera) for USB and serial flashing. Chrome on Android and the iPhone app also work with USB-MIDI boards.</dd>
 </dl>
 </main>
-<footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
+<footer><span>EMWaver · Luís Pedro Soares Marnoto Gaspar Lopes</span><a href="/learn">Learn</a><a href="/device">Device</a><a href="/blog">Blog</a><a href="/download">Desktop</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@emwaver.ai">support@emwaver.ai</a></footer>
 <script>
 fetch('/api/plans').then(r=>r.ok?r.json():null).then(p=>{
   if(!p||!p.price)return;
