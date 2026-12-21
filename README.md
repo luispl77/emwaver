@@ -11,7 +11,7 @@
 - [EMWaver Official Website](https://emwaver.ai) - Plug in a board, describe what you want, and EMWaver writes the firmware and control app, compiles it, and flashes it over USB with no installs.
 - [EMWaver Desktop App](https://emwaver.ai/download) - Standalone app for macOS (Apple Silicon & Intel), Windows, and Linux with a native USB/serial/MIDI picker and remembered device grants.
 - [EMWaver Mobile Apps](https://emwaver.ai/mobile) - Drive the EMWaver board from your phone over USB-C: [iOS App Store](https://apps.apple.com/app/id6747035939), [TestFlight beta](https://testflight.apple.com/join/b93xkUS5), and [Android closed testing](https://play.google.com/apps/testing/com.emwaver.emwaverandroidapp).
-- [Device & Open Hardware](https://emwaver.ai/device) - Schematics, PCB layouts, Gerbers, BOMs, pick-and-place files, printable cases, and the next-revision [Unified board](https://emwaver.ai/device/unified) in design.
+- [Device & Open Hardware](https://emwaver.ai/device) - Schematics, PCB layouts, Gerbers, BOMs, pick-and-place files, and printable cases for the EMWaver board family.
 - [Learn & Guides](https://emwaver.ai/learn) - Five short lessons covering USB-MIDI, infrared remotes, 433 MHz signals, capture/replay, and building your own app.
 
 # The Device
@@ -29,8 +29,8 @@ EMWaver is an open-hardware pocket USB-C board with a **433 MHz CC1101 radio** a
       <sub><b>Direct USB-C to phone</b><br />Class-compliant USB-MIDI, no drivers or MFi chip</sub>
     </td>
     <td align="center" width="33%">
-      <img src="/lab/ui/device-catalog/hardware/unified/emwaver-board.webp" alt="EMWaver Unified PCB layout rendered from EasyEDA source" width="100%" /><br />
-      <sub><b>Unified board (in design)</b><br />Discrete CC1101 + IR layout from EasyEDA source</sub>
+      <img src="/hardware/emwaver-link/catalog/images/IMG_0153.webp" alt="EMWaver board hardware detail photo" width="100%" /><br />
+      <sub><b>Hardware detail</b><br />STM32F042, E07 433 MHz radio, IR RX/TX</sub>
     </td>
   </tr>
 </table>
@@ -57,8 +57,6 @@ The entire design is open under MIT — study how it is built or have one fabric
 - [Pick and place (CSV)](/hardware/emwaver-link/PickAndPlace_PCB_EMWAVER_LINK_2026-03-26.csv)
 - [Printable case (STL)](/hardware/emwaver-link/EMWAVER_LINK_CASE.stl)
 - [Open in EasyEDA](https://easyeda.com/editor#project_id=ff8874c19a5b45968e60fea450903b20) · [OSHWLab project](https://oshwlab.com/maarnotto/stm32usb-c_copy_copy_copy_copy_copy_copy_copy_copy_copy_copy_copy_copy)
-
-> **Unified board (in design):** A separate next-revision board merging 433 MHz and infrared with a discrete CC1101 chip is documented in [`hardware/merged-board/`](/hardware/merged-board/README.md). EasyEDA is the single source of truth; the board is not yet ordered.
 
 # The App
 
@@ -217,8 +215,7 @@ Open `ios/EMWaver.xcodeproj` in Xcode to build and run on iPhone (iOS 17+).
 
 ## Documentation
 
-- [Hardware archive](/hardware/README.md) - Prototype boards, build files, and ordering checklist
-- [Unified board design](/hardware/merged-board/README.md) - Discrete CC1101 + IR board specification and EasyEDA source
+- [Hardware archive](/hardware/README.md) - Board family, schematics, build files, and ordering checklist
 - [STM32 firmware](/stm/README.md) - Pinouts, USB-MIDI SysEx transport, opcodes, and firmware notes
 - [Desktop app](/desktop/README.md) - Electron wrapper, USB/serial picker, signing, and Linux udev notes
 - [iOS app](/ios/README.md) - Native shell, Core MIDI bridge, and App Store architecture
