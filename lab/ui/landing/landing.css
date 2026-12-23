@@ -222,7 +222,8 @@ body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
 
 /* ---------- narrower screens ---------- */
 @media (max-width:899px){
-  .lp-hero-grid{grid-template-columns:minmax(0,1fr);gap:28px}
+  .lp-hero-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+  .lp-hero-dev{order:-1}
   .lp-hero-dev figcaption{text-align:left}
   .lp-split{grid-template-columns:minmax(0,1fr)}
   .lp-split>.lp-head{margin-bottom:8px}
@@ -232,7 +233,8 @@ body[data-view="home"] #eduNote button:hover{border-color:var(--lp-text-faint)}
   .lp-pcb{display:none}   /* phones: the photo carries it; the files are listed below */
 }
 @media (max-width:640px){
-  .lp-hero{padding-top:36px}
+  .lp-hero{padding-top:20px}
+  .lp-hero-dev img{aspect-ratio:16/10;object-position:center 48%}
   .lp-cta{gap:10px}
   .lp-cta .lp-btn{flex:1 0 100%}
   .lp-store{height:44px}
