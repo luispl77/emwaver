@@ -962,23 +962,31 @@ body.entering #top{animation:homeRise .7s ease .5s both}
         <div id="homeLib" hidden><div id="shelfHead"><span>From the library</span><span class="shr"><button type="button" id="libAll" aria-haspopup="dialog">See all ›</button></span></div><div id="libShelf"></div></div>
 
         <section class="lp-hero" aria-labelledby="lpTitle">
-          <div class="lp-wrap">
-            <h1 id="lpTitle">Describe the electronics. Plug in your board.</h1>
-            <p class="lp-lede">Open-source hardware and a full firmware workbench across desktop, browser, and mobile. Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico, or the <a href="/device" style="color:inherit;text-decoration:underline;text-underline-offset:3px">EMWaver board</a> (433&nbsp;MHz + IR) — describe what you want in plain words, and EMWaver writes the firmware and control app, compiles it, and flashes it over USB.</p>
-            <div class="lp-works" aria-label="Works with">
-              <span>Works with</span>
-              <img src="/ui/logos/arduino.svg" alt="Arduino">
-              <img src="/ui/logos/stmicroelectronics.svg" alt="STM32">
-              <img src="/ui/logos/espressif.svg" alt="ESP32 and ESP8266">
-              <img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico">
-              <span class="lp-emw-chip">EMWaver</span>
+          <div class="lp-wrap lp-hero-grid">
+            <div class="lp-hero-copy">
+              <h1 id="lpTitle">Describe the electronics. Plug in your board.</h1>
+              <p class="lp-lede">Open-source hardware and a full firmware workbench across desktop, browser, and mobile. Plug in an Arduino, ESP32, ESP8266, STM32, Raspberry Pi Pico, or the <a href="/device" style="color:inherit;text-decoration:underline;text-underline-offset:3px">EMWaver board</a> (433&nbsp;MHz + IR) — describe what you want in plain words, and EMWaver writes the firmware and control app, compiles it, and flashes it over USB.</p>
+              <div class="lp-works" aria-label="Works with">
+                <span>Works with</span>
+                <img src="/ui/logos/arduino.svg" alt="Arduino">
+                <img src="/ui/logos/stmicroelectronics.svg" alt="STM32">
+                <img src="/ui/logos/espressif.svg" alt="ESP32 and ESP8266">
+                <img src="/ui/logos/raspberrypi.svg" alt="Raspberry Pi Pico">
+                <span class="lp-emw-chip">EMWaver</span>
+              </div>
+              <div class="lp-cta">
+                <a class="lp-btn" href="#build-with-ai">Build an app</a>
+                <button type="button" class="lp-btn ghost" id="heroLibBtn">Browse Library</button>
+                <a class="lp-btn ghost" href="/lib/emwaver/">EMWaver app</a>
+              </div>
+              <p class="lp-note">No IDE, no toolchain, no drivers to install. Works in the <a href="/download">desktop app</a> (macOS, Windows, Linux), any Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera), Chrome on Android, and the EMWaver iPhone app.</p>
             </div>
-            <div class="lp-cta">
-              <a class="lp-btn" href="#build-with-ai">Build an app</a>
-              <button type="button" class="lp-btn ghost" id="heroLibBtn">Browse Library</button>
-              <a class="lp-btn ghost" href="/lib/emwaver/">EMWaver app</a>
-            </div>
-            <p class="lp-note">No IDE, no toolchain, no drivers to install. Works in the <a href="/download">desktop app</a> (macOS, Windows, Linux), any Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera), Chrome on Android, and the EMWaver iPhone app.</p>
+            <figure class="lp-hero-dev">
+              <a href="/device" aria-label="EMWaver board specs and open hardware files">
+                <img src="/ui/landing/board-top.webp" width="1400" height="1050" fetchpriority="high" alt="The EMWaver board in its clear case: 433 MHz radio module and antenna, 2x4 header, IR parts, and USB-C">
+              </a>
+              <figcaption><a href="/device">EMWaver board</a> &middot; 433&nbsp;MHz + IR &middot; <a href="/device">Open hardware &rarr;</a></figcaption>
+            </figure>
           </div>
           <div class="lp-wrap">
             <div class="lp-film" id="lpFilmBox">
