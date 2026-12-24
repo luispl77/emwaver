@@ -1316,6 +1316,7 @@ var emwTrack=(()=>{
   });
   return send;
 })();
+window.emwTrack=emwTrack;
 // signed in or out: the whole page changes shape (claude.ai-style landing vs. the bench)
 function setAuth(v,msg){
   signedIn=v;document.body.dataset.auth=v?'in':'out';document.body.dataset.guest=v&&me&&me.guest?'1':'';
