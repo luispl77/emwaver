@@ -429,6 +429,10 @@ function createMainWindow() {
   });
 
   const wc = mainWindow.webContents;
+  const ua = wc.getUserAgent();
+  if (!ua.includes('EMWaverDesktop/')) {
+    wc.setUserAgent(`${ua} EMWaverDesktop/${app.getVersion()}`);
+  }
 
   // Intercept external links and /signin so OAuth runs in the user's real browser.
   wc.setWindowOpenHandler(({ url }) => {
@@ -458,16 +462,48 @@ function createMainWindow() {
     }
   });
 
-  wc.on('did-fail-load', (_event, errorCode, _errorDescription, validatedURL, isMainFrame) => {
+  wc.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
     if (!isMainFrame || errorCode === -3) return; // -3 is ERR_ABORTED (navigation cancelled)
     if (validatedURL && validatedURL.startsWith('file://')) return;
+    reportTelemetry('native', 'desktop_load_fail', `${errorCode}: ${errorDescription || ''}`, {
+      platform: process.platform,
+    });
     mainWindow.loadFile(path.join(__dirname, 'offline.html'), {
       query: { url: APP_URL },
     });
   });
 
+  wc.on('render-process-gone', (_event, details) => {
+    reportTelemetry('native', 'desktop_renderer_gone', details && details.reason ? details.reason : 'unknown', {
+      platform: process.platform,
+      exitCode: details ? details.exitCode : -1,
+    });
+  });
+
   mainWindow.loadURL(APP_URL);
 }
+
+function reportTelemetry(kind, name, msg, meta) {
+  try {
+    const endpoint = new URL('/api/telemetry', APP_URL).toString();
+    fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'user-agent': `EMWaverDesktop/${app.getVersion()} (${process.platform}; ${process.arch})`,
+      },
+      body: JSON.stringify({ kind, name, msg: String(msg || '').slice(0, 500), meta: meta || undefined }),
+    }).catch(() => {});
+  } catch {}
+}
+
+process.on('uncaughtException', (err) => {
+  reportTelemetry('native', 'desktop_uncaught', err && (err.message || String(err)), { platform: process.platform });
+});
+
+process.on('unhandledRejection', (reason) => {
+  reportTelemetry('native', 'desktop_rejection', reason && (reason.message || String(reason)), { platform: process.platform });
+});
 
 // Register emwaver:// protocol so browser sign-in returns straight to the desktop app.
 if (process.defaultApp && process.argv.length >= 2) {

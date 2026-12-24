@@ -131,15 +131,35 @@ final class WebShellCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, W
         download.delegate = self
     }
 
+    private func reportTelemetry(kind: String, name: String, msg: String) {
+        guard let url = URL(string: "https://\(ShellConfig.appDomain)/api/telemetry") else { return }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("EMWaverApp/\(ShellConfig.shortVersion)", forHTTPHeaderField: "User-Agent")
+        let body: [String: Any] = ["kind": kind, "name": name, "msg": String(msg.prefix(500))]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        URLSession.shared.dataTask(with: req).resume()
+    }
+
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let ns = error as NSError
+        if ns.code != NSURLErrorCancelled {
+            reportTelemetry(kind: "native", name: "ios_load_fail", msg: "\(ns.domain) \(ns.code): \(error.localizedDescription)")
+        }
         showLoadError(error)
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        let ns = error as NSError
+        if ns.code != NSURLErrorCancelled {
+            reportTelemetry(kind: "native", name: "ios_nav_fail", msg: "\(ns.domain) \(ns.code): \(error.localizedDescription)")
+        }
         showLoadError(error)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        reportTelemetry(kind: "native", name: "ios_webproc_terminated", msg: "WKWebView content process terminated")
         if webView.url != nil {
             webView.reload()
         } else {
@@ -305,6 +325,7 @@ final class WebShellCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, W
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         downloadDestinations.removeValue(forKey: ObjectIdentifier(download))
+        reportTelemetry(kind: "native", name: "ios_download_fail", msg: error.localizedDescription)
         showAlert(title: "Download failed", message: error.localizedDescription)
     }
 

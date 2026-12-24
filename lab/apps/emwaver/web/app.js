@@ -167,6 +167,7 @@ async function loadTabs() {
       section.innerHTML = `<header class="vh"><h1>${esc(t.title)}</h1></header><p class="status bad">This tab failed to load: ${esc(errText(e))}</p>`;
       mounted.set(t.id, { section, api: {} });
       log(`tab ${t.id} failed to load: ${errText(e)}`);
+      window.emwTrack?.('error', 'tab_load_fail', { msg: `${t.id}: ${errText(e)}`, stack: e && e.stack || '' });
       console.error(e);
     }
   }));
@@ -182,8 +183,8 @@ function go(id, arg) {
   save('tab', id);
   if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
   const m = mounted.get(id);
-  if (m) { needBoard(m.section); try { m.api.show?.(arg); } catch (e) { console.error(e); } }
-  if (changed) scrollTo(0, 0);
+  if (m) { needBoard(m.section); try { m.api.show?.(arg); } catch (e) { console.error(e); window.emwTrack?.('error', 'tab_show_fail', { msg: `${id}: ${errText(e)}` }); } }
+  if (changed) { scrollTo(0, 0); window.emwTrack?.('tab', 'tab_open', { meta: { tab: id } }); }
 }
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== currentTab) go(h); });
 $('conn').onclick = () => go('home');
@@ -204,6 +205,7 @@ async function startMidi() {
       : 'Could not open MIDI: ' + errText(e), !denied);
     needDevice('Allow MIDI to reach your EMWaver');
     log('requestMIDIAccess failed: ' + errText(e));
+    window.emwTrack?.('board', 'midi_fail', { msg: errText(e), meta: { denied: !!denied } });
   }
   connUi();
 }

@@ -26,6 +26,13 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -136,6 +143,34 @@ public class MainActivity extends AppCompatActivity {
         super.onConfigurationChanged(newConfig);
         applySystemBars();
         if (webView != null) webView.setBackgroundColor(backgroundColor());
+    }
+
+    private void reportTelemetry(final String kind, final String name, final String msg) {
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL("https://" + ShellConfig.APP_DOMAIN + "/api/telemetry");
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(5000);
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setRequestProperty("User-Agent", ShellConfig.userAgentSuffix(BuildConfig.VERSION_NAME));
+                JSONObject body = new JSONObject();
+                body.put("kind", kind);
+                body.put("name", name);
+                body.put("msg", msg != null && msg.length() > 500 ? msg.substring(0, 500) : (msg != null ? msg : ""));
+                byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(bytes);
+                }
+                conn.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "emw-telemetry").start();
     }
 
     @Override
@@ -264,7 +299,9 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    showOfflinePage(error.getDescription() != null ? error.getDescription().toString() : "Offline");
+                    String desc = error.getDescription() != null ? error.getDescription().toString() : "Offline";
+                    reportTelemetry("native", "android_load_fail", error.getErrorCode() + ": " + desc);
+                    showOfflinePage(desc);
                 }
             }
         });

@@ -210,14 +210,24 @@ export class Emw extends EventTarget {
     if (!this.access) return;
     const alive = (p, map) => p && map.get(p.id) && map.get(p.id).state !== 'disconnected';
     if (this.input && (!alive(this.input, this.access.inputs) || !alive(this.output, this.access.outputs))) this._drop('unplugged');
-    if (!this.input) { const f = this._find(); if (f) this._open(f.input, f.output); }
+    if (!this.input) {
+      const names = this.portNames();
+      const key = names.join('|');
+      if (key !== this._lastPorts) {
+        this._lastPorts = key;
+        if (names.length) window.emwTrack?.('board', 'midi_ports', { meta: { count: names.length, ports: names.join(', ').slice(0, 120) } });
+      }
+      const f = this._find(); if (f) this._open(f.input, f.output);
+    }
   }
 
   _drop(why) {
     if (this.input) { try { this.input.onmidimessage = null; } catch {} try { this.input.removeEventListener?.('midimessage', this._onMsg); } catch {} }
     this.input = this.output = null; this.info = null; this._sampling = null;
     if (this._waiter) { const w = this._waiter; this._waiter = null; clearTimeout(w.timer); w.reject(new EmwError('Board unplugged.', 'gone')); }
-    this.state = 'none'; this.log('board ' + why); this._emit();
+    this.state = 'none'; this.log('board ' + why);
+    window.emwTrack?.('board', 'midi_disconnect', { meta: { why } });
+    this._emit();
   }
 
   async _open(input, output) {
@@ -234,11 +244,17 @@ export class Emw extends EventTarget {
         let name = '';
         try { name = await this.name(); } catch {}
         this.info = { version: [v[0], v[1], v[2]], versionText: `${v[0]}.${v[1]}.${v[2]}`, board, name };
-        this.state = 'ready'; this.log(`connected: fw ${this.info.versionText}, board ${board}${name ? ', name ' + name : ''}`); this._emit();
+        this.state = 'ready'; this.log(`connected: fw ${this.info.versionText}, board ${board}${name ? ', name ' + name : ''}`);
+        window.emwTrack?.('board', 'midi_connect', { meta: { fw: this.info.versionText, board: String(board) } });
+        this._emit();
         return;
       } catch (e) { if (e.code === 'gone') return; await sleep(300); }
     }
-    if (this.input === input) { this.state = 'silent'; this.log('the EMWaver port does not answer'); this._emit(); }
+    if (this.input === input) {
+      this.state = 'silent'; this.log('the EMWaver port does not answer');
+      window.emwTrack?.('board', 'midi_silent', { msg: `port "${input.name || ''}" did not answer` });
+      this._emit();
+    }
   }
 
   // Unplug/replug is the usual fix; this re-runs discovery without it.

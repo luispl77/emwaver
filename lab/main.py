@@ -45,7 +45,7 @@ from kernel.harness.models import Chat, ModelError  # noqa: E402
 import console  # noqa: E402  (lab/console.py: console.emwaver.ai)
 from host import PERSONAL, PERSONAL_TITLE, Host, HostError  # noqa: E402  (lab/host.py: the Lab as the kernel host's OS, Luís 30613)
 from preview import Preview  # noqa: E402  (lab/preview.py: the plan a visitor sees before signing in)
-from visits import Visits  # noqa: E402  (lab/visits.py: the visit funnel the console's Ads page reads)
+from visits import Visits, Telemetry  # noqa: E402  (lab/visits.py: visit funnel + unified app telemetry)
 import memory  # noqa: E402  (lab/memory.py: what a person's EMWaver knows about them)
 from library import Library, copy_app  # noqa: E402  (lab/library.py: the public app library, Luís 29798)
 import auth  # noqa: E402  (lab/auth.py: Firebase sign-in, the lab's own session cookie)
@@ -506,6 +506,7 @@ class Lab:
         self.host = Host(self, LAB)
         self.preview = Preview(state, self.models, NAME)
         self.visits = Visits(state)
+        self.telemetry = Telemetry(state)
         self.library = Library(state, self.models)
         self.library.author_of = self.author_of
         self.sessions_auth = auth.Sessions(state)
@@ -854,11 +855,24 @@ class Handler(BaseHTTPRequestHandler):
             d = lab.library.detail(libd[1])
             return self.send(200, d) if d else self.send(404, {"error": "no such app in the library"})
         lib = re.fullmatch(r"/lib/([a-z0-9][a-z0-9-]{0,39})(/.*)?", path)
-        if lib:  # public: a library app's own page, a live preview
+        if lib:  # public: a library app's own page, a live preview (inject visit.js for unified web/iOS/Android telemetry)
             if not lib[2]:
                 return self.send(302, "", headers=[("Location", path + "/")])
             web = lab.library.web(lib[1])
-            return self.static(web, unquote(lib[2][1:])) if web else self.send(404, "not found")
+            if not web:
+                return self.send(404, "not found")
+            rel = unquote(lib[2][1:])
+            full = os.path.realpath(os.path.join(web, rel))
+            if os.path.isdir(full):
+                full = os.path.join(full, "index.html")
+            if (full == os.path.realpath(web) or full.startswith(os.path.realpath(web) + os.sep)) and full.endswith(".html") and os.path.isfile(full):
+                with open(full, "rb") as f:
+                    data = f.read()
+                if b"/ui/visit.js" not in data:
+                    tag = b'<script src="/ui/visit.js" defer></script>'
+                    data = data.replace(b"</body>", tag + b"</body>", 1) if b"</body>" in data else data + tag
+                return self.send(200, data, mimetypes.guess_type(full)[0] or "text/html; charset=utf-8")
+            return self.static(web, rel)
         if path == "/api/plans":  # public: whether the subscription is open, and its localized price
             return self.send(200, {
                 "open": lab.billing.open(),
@@ -884,6 +898,18 @@ class Handler(BaseHTTPRequestHandler):
             ok = step in lab.visits.CLIENT and lab.visits.record(step, str(b.get("vid", "")), b.get("src") if isinstance(b.get("src"), dict) else None,
                                           self.headers, user["email"] if user else None, b)
             return self.send(204 if ok else 400, "")
+        if path == "/api/telemetry" and method == "POST":  # public: unified first-party errors & app events (web, /lib/, iOS, Android, Desktop)
+            b = self.body(8192) or {}
+            ok = lab.telemetry.record(b, self.headers, user["email"] if user else None)
+            return self.send(204 if ok else 400, "")
+        if path == "/api/telemetry/summary" and method == "GET":  # admin only: aggregated errors, hardware events & app usage
+            if not user or user["role"] != "admin":
+                return self.send(403, {"error": "admin only"})
+            try:
+                days = max(1, min(90, int(args.get("days") or 7)))
+            except ValueError:
+                days = 7
+            return self.send(200, lab.telemetry.summary(days))
         if path == "/api/billing/webhook" and method == "POST":
             size = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(size) if size < 1 << 20 else b""
@@ -1117,6 +1143,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {"error": "admins only"})
         if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/library/use") and guests.is_guest(user["email"]):
             if len(lab.listed(lab.apps(user["email"]))) >= 1:
+                lab.telemetry.record({"kind": "gate", "name": "guest_limit", "page": path}, self.headers, user["email"])
                 return self.send(403, {"error": "Sign in free to build a second app — your first app comes along with you.",
                                        "signin": True, "reason": "guest_limit"})
         if method == "POST" and path in ("/api/apps/create", "/api/apps/new", "/api/post", "/api/library/use") and not admin:
@@ -1269,6 +1296,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"text": "".join(lines)})
         if path == "/api/download":  # the app's code as a zip: fw/, web/ (with the built firmware), app.json, AGENTS.md (Luís #hertz 59281)
             if guests.is_guest(user["email"]):
+                lab.telemetry.record({"kind": "gate", "name": "guest_download", "page": path}, self.headers, user["email"])
                 return self.send(403, {"error": "Sign in free to save your project and download the code zip.",
                                        "signin": True, "reason": "guest_download"})
             name = str(args.get("app") or "")

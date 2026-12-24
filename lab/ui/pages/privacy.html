@@ -37,7 +37,7 @@ NIF 241286506<br>
 </ul>
 <p>This is stored on our server in Germany.</p>
 <h3>Visits to the website</h3>
-<p>To see how the site is used and fix what stops people, the website records each visit under a random id kept in your browser: your country, phone or computer, the site you came from, the buttons you press, the board you connect, and what you type in the request box, including before you sign in. If you sign in, the visit is linked to your email. No cookie, and no IP address is stored.</p>
+<p>To see how the site and apps are used and fix what stops people, EMWaver records first-party visit and diagnostic events under a random id kept in your browser: your country, phone or computer, app version, the site you came from, the buttons you press, the board you connect, firmware update outcomes, JavaScript or load errors, and what you type in the request box, including before you sign in. If you sign in, the visit is linked to your email. Secrets and email addresses are scrubbed from error messages. No third-party analytics, no advertising cookie, and no IP address is stored.</p>
 <h3>Using EMWaver without an account</h3>
 <p>If you build or open an app without signing in, you get a guest account: a session cookie with a random guest id, and your apps and chats are stored under it like anyone else's. To limit free use, we keep a one-way keyed hash of your IP address with the time the guest account was made; the address itself is not stored. If you sign in later, your guest apps move to your account.</p>
 <h3>AI processing</h3>
@@ -58,7 +58,7 @@ NIF 241286506<br>
 <p>EMWaver requests device permissions only to support local hardware workflows. USB access is used to communicate with the board, which appears as a class-compliant USB-MIDI device. The apps do not use Bluetooth, Wi-Fi provisioning, local-network discovery, or location.</p>
 
 <h2>Network use</h2>
-<p>The apps make no network calls. Not for hardware control, not for remote codes, not for anything else: the infrared catalogue ships inside the app, codes are rendered to pulses on your phone, and no remote you use and no signal you capture is ever sent anywhere. There is no account and no cloud service to require. The apps may open documentation and external community links, but only when you tap one.</p>
+<p>Hardware control runs locally over USB-C and the infrared catalogue ships inside the app: no remote you use and no RF or IR signal you capture is ever sent to our servers. The apps send minimal first-party diagnostic and error events (app version, tab opened, board connect/disconnect, firmware update pass/fail, and scrubbed error messages) to <code>emwaver.ai</code> so we can find bugs and improve reliability. No third-party analytics SDKs are included. If you choose to sign in or use the Assistant, those requests go to <code>emwaver.ai</code>. External documentation and community links open only when you tap one.</p>
 
 <h2>What we do not do</h2>
 <ul>

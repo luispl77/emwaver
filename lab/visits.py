@@ -36,6 +36,32 @@ DETAIL = {"what": 80, "text": 1000, "board": 120}  # the fields an event may car
 SRC_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "rdt_cid", "ref")
 PER_HOUR = 200  # lines one visitor id may add in an hour: a page sends a handful
 
+TEL_KINDS = {"error", "rejection", "board", "dfu", "tab", "action", "perf", "native", "gate"}
+TEL_PER_HOUR = 300
+_SCRUB_RE = [
+    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email]"),
+    (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"), r"\1[redacted]"),
+    (re.compile(r"(?i)([?&](?:code|token|key|secret|sig|signature|auth)=)[^&\s#]{4,}"), r"\1[redacted]"),
+    (re.compile(r"\b(?:sk|rk|pk|whsec)_(?:live|test)_[A-Za-z0-9]{10,}"), "[key]"),
+]
+
+
+def app_of(ua):
+    """Identify EMWaver client surface and version from User-Agent."""
+    ua = ua or ""
+    for prefix, name in (("EMWaverAndroidApp/", "android"), ("EMWaverApp/", "ios"), ("EMWaverDesktop/", "desktop")):
+        m = re.search(re.escape(prefix) + r"([0-9A-Za-z._-]{1,24})", ua)
+        if m:
+            return name, m.group(1)
+    return "web", ""
+
+
+def scrub(val, limit=500):
+    s = str(val if val is not None else "")
+    for pat, rep in _SCRUB_RE:
+        s = pat.sub(rep, s)
+    return s.strip()[:limit]
+
 
 class Visits:
     CLIENT = CLIENT  # the steps the page may post
@@ -67,10 +93,11 @@ class Visits:
             if headers:
                 line["country"] = (headers.get("CF-IPCountry") or "")[:2]
                 line["mobile"] = bool(re.search(r"Mobi|Android|iPhone|iPad", ua))
-                if "EMWaverAndroidApp/" in ua:
-                    line["app"] = "android"
-                elif "EMWaverApp/" in ua:
-                    line["app"] = "ios"
+                app, ver = app_of(ua)
+                if app != "web":
+                    line["app"] = app
+                    if ver:
+                        line["app_ver"] = ver
             with open(self.path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(line) + "\n")
         return True
@@ -175,3 +202,127 @@ def plans(state, limit=50):
     except OSError:
         pass
     return [{k: r.get(k) for k in ("ts", "text", "usd", "secs", "error")} for r in rows[-limit:]][::-1]
+
+
+class Telemetry:
+    """First-party, cookie-free event and error log shared by web, /lib/ apps, iOS, Android and Desktop.
+    Writes $LAB_STATE/telemetry.jsonl (no IP stored; secrets/emails scrubbed from messages and stacks)."""
+
+    def __init__(self, state):
+        self.path, self.lock, self.recent = os.path.join(state, "telemetry.jsonl"), threading.Lock(), {}
+
+    def record(self, body, headers=None, email=None):
+        if not isinstance(body, dict):
+            return False
+        kind = str(body.get("kind") or "")
+        name = str(body.get("name") or "")
+        if kind not in TEL_KINDS or not re.fullmatch(r"[a-z0-9_.:-]{1,64}", name):
+            return False
+        vid = body.get("vid")
+        if vid is not None and vid != "" and not re.fullmatch(r"[a-z0-9]{8,40}", str(vid)):
+            return False
+        ua = (headers.get("User-Agent") or "") if headers else ""
+        app, app_ver = app_of(ua)
+        if body.get("app") in ("web", "ios", "android", "desktop") and app == "web":
+            app = body["app"]
+        if body.get("app_ver") and not app_ver:
+            app_ver = re.sub(r"[^0-9A-Za-z._-]", "", str(body["app_ver"]))[:24]
+        now = time.time()
+        bucket = str(vid) if vid else f"native:{app}:{headers.get('CF-IPCountry', '') if headers else ''}"
+        with self.lock:
+            times = [t for t in self.recent.get(bucket, []) if now - t < 3600]
+            if len(times) >= TEL_PER_HOUR:
+                return False
+            self.recent[bucket] = times + [now]
+            line = {
+                "ts": int(now),
+                "app": app,
+                **({"app_ver": app_ver} if app_ver else {}),
+                "kind": kind,
+                "name": name,
+                **({"vid": str(vid)} if vid else {}),
+                **({"email": email} if email else {}),
+            }
+            page = body.get("page")
+            if isinstance(page, str) and page.startswith("/"):
+                line["page"] = scrub(page.split("?", 1)[0], 120)
+            msg = body.get("msg")
+            if msg:
+                line["msg"] = scrub(msg, 500)
+            stack = body.get("stack")
+            if stack:
+                line["stack"] = scrub(stack, 1500)
+            meta = body.get("meta")
+            if isinstance(meta, dict):
+                clean = {}
+                for k, v in list(meta.items())[:12]:
+                    ks = re.sub(r"[^a-zA-Z0-9_.-]", "", str(k))[:32]
+                    if not ks:
+                        continue
+                    if isinstance(v, (bool, int, float)):
+                        clean[ks] = v
+                    elif v is not None:
+                        clean[ks] = scrub(v, 160)
+                if clean:
+                    line["meta"] = clean
+            if headers:
+                line["country"] = (headers.get("CF-IPCountry") or "")[:2]
+                line["mobile"] = bool(re.search(r"Mobi|Android|iPhone|iPad", ua))
+            with open(self.path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(line) + "\n")
+        return True
+
+    def lines(self, since):
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                for raw in f:
+                    try:
+                        row = json.loads(raw)
+                    except ValueError:
+                        continue
+                    if row.get("ts", 0) >= since:
+                        yield row
+        except OSError:
+            return
+
+    def summary(self, days=7):
+        since = time.time() - days * 86400
+        by_app, by_ver, by_kind, by_name = defaultdict(int), defaultdict(int), defaultdict(int), defaultdict(int)
+        err_groups, recent_errs, hw = defaultdict(lambda: {"count": 0, "last_ts": 0}), [], defaultdict(int)
+        vids_by_app = defaultdict(set)
+        total = 0
+        for r in self.lines(since):
+            total += 1
+            app, ver, kind, name = r.get("app") or "web", r.get("app_ver") or "", r.get("kind") or "", r.get("name") or ""
+            by_app[app] += 1
+            if ver:
+                by_ver[f"{app}/{ver}"] += 1
+            by_kind[kind] += 1
+            by_name[name] += 1
+            if r.get("vid"):
+                vids_by_app[app].add(r["vid"])
+            if name in ("midi_connect", "midi_fail", "midi_silent", "midi_disconnect", "dfu_start", "dfu_ok", "dfu_fail"):
+                hw[name] += 1
+            if kind in ("error", "rejection") or name.endswith("_fail") or name == "midi_silent":
+                msg = (r.get("msg") or "")[:180]
+                gk = (app, name, msg)
+                g = err_groups[gk]
+                g["count"] += 1
+                g["last_ts"] = max(g["last_ts"], r.get("ts", 0))
+                recent_errs.append({k: r.get(k) for k in ("ts", "app", "app_ver", "kind", "name", "page", "msg", "meta", "country") if k in r})
+        top_errors = sorted(
+            ({"app": a, "name": n, "msg": m, "count": g["count"], "last_ts": g["last_ts"]} for (a, n, m), g in err_groups.items()),
+            key=lambda x: (-x["count"], -x["last_ts"]),
+        )[:30]
+        return {
+            "days": days,
+            "total": total,
+            "by_app": dict(sorted(by_app.items(), key=lambda x: -x[1])),
+            "unique_vids_by_app": {k: len(v) for k, v in sorted(vids_by_app.items())},
+            "by_ver": dict(sorted(by_ver.items(), key=lambda x: -x[1])),
+            "by_kind": dict(sorted(by_kind.items(), key=lambda x: -x[1])),
+            "by_name": dict(sorted(by_name.items(), key=lambda x: -x[1])[:30]),
+            "hardware": dict(hw),
+            "top_errors": top_errors,
+            "recent_errors": recent_errs[-50:][::-1],
+        }

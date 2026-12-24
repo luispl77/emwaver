@@ -248,6 +248,7 @@ export default {
     async function writeTo(device) {
       const prog = $('hm-prog'); prog.hidden = false; prog.value = 0;
       busy = true; render();
+      window.emwTrack?.('dfu', 'dfu_start', { meta: { target: String(pending?.m?.version || ''), from: String(emw.info?.versionText || '') } });
       try {
         const res = await dfuFlash(device, pending.fw, ({ phase, done, total }) => {
           prog.value = phase === 'erase' ? 0.15 * done / total : phase === 'write' ? 0.15 + 0.6 * done / total : 0.75 + 0.25 * done / total;
@@ -256,9 +257,11 @@ export default {
         prog.value = 1;
         ctx.status($('hm-ustatus'), `Done: firmware ${pending.m.version} written${res.verified ? ' and checked' : ''}. The board restarts and reconnects by itself.`, 'ok');
         ctx.log('update done');
+        window.emwTrack?.('dfu', 'dfu_ok', { meta: { target: String(pending?.m?.version || ''), verified: !!res.verified } });
       } catch (e) {
         ctx.status($('hm-ustatus'), 'Update failed: ' + ctx.errText(e) + ' Leave it plugged in and press Update firmware again.', 'bad');
         ctx.log('update failed: ' + ctx.errText(e));
+        window.emwTrack?.('dfu', 'dfu_fail', { msg: ctx.errText(e), meta: { target: String(pending?.m?.version || '') } });
       }
       busy = false; $('hm-pick').hidden = true; ctx.unlock('home'); render();
     }
