@@ -1305,11 +1305,12 @@ var emwTrack=(()=>{
   };
   addEventListener('error',e=>{
     const t=e&&e.target;
-    if(t&&t!==window&&(t.tagName==='SCRIPT'||t.tagName==='LINK')){
-      const raw=t.src||t.href||'';send('error','resource_error',{msg:t.tagName.toLowerCase()+' '+raw.split('?')[0].slice(0,200)});return;
+    if(t&&t!==window&&t.tagName){
+      const raw=t.currentSrc||t.src||t.href||'';if(raw)send('error','resource_error',{msg:t.tagName.toLowerCase()+' '+raw.split('?')[0].slice(0,200)});return;
     }
-    const f=e&&e.filename?e.filename.split('?')[0]:'';
-    send('error','js_error',{msg:((e&&e.message)||'Unknown error')+(f?' @ '+f+':'+(e.lineno||0)+':'+(e.colno||0):''),stack:(e&&e.error&&e.error.stack)||''});
+    if(!e||!e.message)return;
+    const f=e.filename?e.filename.split('?')[0]:'';
+    send('error','js_error',{msg:e.message+(f?' @ '+f+':'+(e.lineno||0)+':'+(e.colno||0):''),stack:(e.error&&e.error.stack)||''});
   },true);
   addEventListener('unhandledrejection',e=>{
     const r=e&&e.reason;send('rejection','promise_rejection',{msg:(r&&(r.message||String(r)))||'Unhandled rejection',stack:(r&&r.stack)||''});

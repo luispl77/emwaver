@@ -57,18 +57,19 @@
   window.addEventListener('error', e => {
     try {
       const t = e && e.target;
-      if (t && t !== window && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
-        const raw = t.src || t.href || '';
+      if (t && t !== window && t.tagName) {
+        const raw = t.currentSrc || t.src || t.href || '';
         const clean = raw ? raw.split('?')[0].slice(0, 200) : '';
-        track('error', 'resource_error', { msg: t.tagName.toLowerCase() + ' ' + clean });
+        if (clean) track('error', 'resource_error', { msg: t.tagName.toLowerCase() + ' ' + clean });
         return;
       }
-      const msg = (e && e.message) || 'Unknown error';
-      const srcFile = e && e.filename ? e.filename.split('?')[0] : '';
+      if (!e || !e.message) return;
+      const msg = e.message;
+      const srcFile = e.filename ? e.filename.split('?')[0] : '';
       const loc = srcFile ? ` @ ${srcFile}:${e.lineno || 0}:${e.colno || 0}` : '';
       track('error', 'js_error', {
         msg: msg + loc,
-        stack: (e && e.error && e.error.stack) || '',
+        stack: (e.error && e.error.stack) || '',
       });
     } catch (err) {}
   }, true);
